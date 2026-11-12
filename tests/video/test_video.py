@@ -4,7 +4,14 @@ import numpy as np
 import pytest
 
 from tests.conftest import read_number, sample_videos, write_numbered_video
-from vole.video import VideoError, VideoIndex, VideoReader, build_index, fingerprint, load_or_build_index
+from vole.video import (
+    VideoError,
+    VideoIndex,
+    VideoReader,
+    build_index,
+    fingerprint,
+    load_or_build_index,
+)
 
 
 def test_index_times_come_from_timestamps(numbered_video):
