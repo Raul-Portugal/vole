@@ -1,0 +1,13 @@
+Summary: Our source is BSD-3-Clause (pending user approval); this lists what we may not copy or bundle.
+
+**Do not copy code from:** ezTrack, idtracker.ai, BehaviorDEPOT, DLCAnalyzer, Pathfinder, DBscorer (GPL-3); TRex, DeepLabCut-live (AGPL-3); sleap-nn (LICENSE file is GPL-3 although pyproject says BSD-3 — treat as GPL); SimBA and DeepEthogram (academic-only, not open source); OptiMouse (no licence). Reimplement ideas from papers and credit them.
+
+**Do not use:** Ultralytics YOLO (AGPL-3 or paid).
+
+**Do not bundle or train shipped weights on:** DeepLabCut SuperAnimal weights and TopViewMouse-5K (academic non-commercial, non-transferable); DINOv3; SAM 3; keypoint-MoSeq (academic-only). MABe22 licence is unspecified: internal evaluation only.
+
+**FFmpeg.** The stock PyAV 19.0.2 wheel reports LGPL-3 but contains libx264 and libx265 (GPL), checked from the binary's configure string on 2026-11-12. Never call those encoders. Write review videos with the OS encoder (`h264_mf`, VideoToolbox) or VP9. An installer that bundles the stock wheel is distributed on GPL-compatible terms; our source stays BSD.
+
+**Safe to depend on:** PySide6 (LGPL, dynamically linked), OpenCV (Apache-2.0), NumPy/SciPy (BSD), ONNX Runtime (MIT), PyTorch (BSD), h5py, `movement` (BSD-3), sleap-io (BSD-3), MMPose/rtmlib code (Apache-2.0), AnimalTA (MIT), Bonsai (MIT). Importing DeepLabCut as an unmodified library is fine (LGPL).
+
+Re-check this note whenever a dependency is added. If the user chooses GPL-3 instead, the "do not copy" GPL-3 list no longer applies.

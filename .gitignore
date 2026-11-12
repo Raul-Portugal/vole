@@ -1,0 +1,33 @@
+# Lab videos and other large media never go into git
+20261012/
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wmv
+*.mpg
+*.seq
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Generated results, caches, models
+/eval/data/
+/eval/out/
+*.onnx
+*.pt
+*.ckpt
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
