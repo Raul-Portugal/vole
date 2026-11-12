@@ -7,6 +7,8 @@ Versions and licences were checked against PyPI / GitHub on this date unless mar
 - Qt Multimedia is not frame-exact (QTBUG-140440, open). Do not use it on the analysis path.
 - In use elsewhere: DeepLabCut 3.0.2 (PySide6 + napari), SLEAP 1.6.6 (PySide6), napari 0.10.0 (Qt + vispy), idtracker.ai 6.0.14 (PyQt6), SimBA 5.6.1 (tkinter [M]).
 - No benchmark of video scrubbing performance was found for any toolkit.
+- SLEAP's help pages (docs.sleap.ai/latest/help/) say some videos are "not reliably seekable" and tell users to re-encode; SLEAP discussion #2034 reports the GUI frame differing from the frame other readers return.
+- DeepLabCut GUI issues read by title: freezing (#3462), segfaults (#3165), napari labelling showing no frames (#2783), PySide6 install failure on Linux (#2838).
 
 ## Video
 - OpenCV: issue #9053 (inexact `CAP_PROP_POS_FRAMES`) still open; errors up to 33 frames on variable-frame-rate files.
@@ -51,7 +53,7 @@ CPU fine-tuning "in minutes" is unverified; plausible only with cached backbone 
 | DLC OpenField | zenodo.org/records/4008504 | 227 MB | CC-BY 4.0 | 1,066 frames, 4 keypoints, 7 mice |
 | Sturman 2020 videos | zenodo.org/records/3608658 | 2.5 GB | CC-BY 4.0 | 24 EPM, 29 FST, 20 OFT videos |
 | Sturman labels | github.com/ETHZ-INS/DLCAnalyzer | — | GPL-3 repo | FST floating labels verified; OFT rearing / EPM head-dip files not verified |
-| CalMS21 | data.caltech.edu/records/s0vdx-0k302 | 109.8 GB (videos 28.3 GB) | CC-BY 4.0 | > 1M frames of mouse-pair poses + behaviour labels |
+| CalMS21 | data.caltech.edu/records/s0vdx-0k302 | 109.8 GB (videos 28.3 GB) | CC-BY 4.0 | > 1M frames of mouse-pair poses + behaviour labels. Design reviewer's recollection (unverified): black vs white mice, poses machine-generated — so not a same-coat identity test and not human pose labels. Verify before use. |
 | MABe22 | data.caltech.edu/records/20186 | 13.4 GB | "other", unspecified | mouse triplets; internal use only |
 | maDLC tri-mouse | zenodo.org/records/5851157, /8437103 | 36 MB | Zenodo CC-BY 4.0 vs benchmark site CC BY-NC 4.0 (conflict) | 161 frames, 12 keypoints, 3 mice |
 | TopViewMouse-5K | zenodo.org/records/10618947 | 1.4 GB | academic non-commercial | internal evaluation only; never train shipped weights on it |

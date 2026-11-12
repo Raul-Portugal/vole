@@ -2,7 +2,7 @@
 
 Open, free rodent behavior analysis platform. The owner is a researcher; users are biologists, not programmers.
 
-**Status (2026-11-12):** design proposed in `docs/DESIGN.md`, awaiting the user's approval. No product code yet. Do not start milestone 0 until approved.
+**Status (2026-11-12):** design proposed in `docs/DESIGN.md` (revised once after independent review), awaiting the user's approval. No product code yet. Do not start milestone 0 until approved. Open requests to the user are in DESIGN.md section 16.
 
 ## Where things are
 - `docs/DESIGN.md` — architecture, stack, tracking approach, accuracy bars, milestones. The contract.

@@ -2,9 +2,9 @@ Summary: On the reference laptop, decoding and naive tracking of 720p video run 
 
 Measured 2026-11-12 on an Intel i5-13450HX, 16 GB RAM, Windows 11, with throwaway scripts on the sample videos (1280×720, H.264, 30 fps):
 
-- PyAV decode to greyscale: about 900 frames per second.
-- OpenCV decode at full resolution: 424–655 frames per second.
-- Naive tracker (median background, signed difference, largest shape, half resolution, one core): about 335 frames per second.
+- PyAV decode to greyscale: about 900 frames per second with default threading. The design reviewer measured about 425 on one thread and about 2,400 on all threads, so **always state the thread count with a decode figure**.
+- OpenCV decode at full resolution: 424–655 frames per second (thread count not controlled).
+- Naive tracker (median background, signed difference, largest shape, **half resolution**; the tracking loop is single-threaded but OpenCV's decoder may use several threads): about 335 frames per second. Per-core speed is not yet measured.
 - Timestamp index of an 8-minute video by demuxing only: 0.4 s.
 - Exact seek: 27 ms mean; 28 of 30 exact in the throwaway script (not yet explained).
 
