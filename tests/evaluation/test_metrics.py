@@ -139,10 +139,10 @@ def test_distance_ratio_and_jitter_while_the_animal_is_still():
     d = m["distance"]
     assert d["truth_px"] == pytest.approx(100.0)
     # while still: 60 steps of 2 px = 120 px in 6 s = 0.1 min -> 1200 px/min = 120 cm/min
-    assert d["while_truly_still_px"] == pytest.approx(120.0)
-    assert d["still_minutes"] == pytest.approx(0.1)
-    assert d["while_truly_still_px_per_min"] == pytest.approx(1200.0)
-    assert d["while_truly_still_cm_per_min"] == pytest.approx(120.0)
+    assert d["excess_while_resting_px"] == pytest.approx(120.0)
+    assert d["resting_minutes"] == pytest.approx(0.1)
+    assert d["excess_while_resting_px_per_min"] == pytest.approx(1200.0)
+    assert d["excess_while_resting_cm_per_min"] == pytest.approx(120.0)
     # while walking: 10 steps of sqrt(10^2 + 2^2)
     assert d["reported_px"] == pytest.approx(120.0 + 10 * np.hypot(10, 2))
 
@@ -158,6 +158,19 @@ def test_frames_are_matched_by_frame_number_not_by_row():
     m = compare_tracks(sub, truth)
     assert m["frames"]["compared"] == 6 and m["frames"]["truth_frames_not_analysed"] == 5
     assert m["centre_error"]["px"]["max"] == 0.0
+
+
+def test_true_drift_while_resting_is_not_charged_to_the_tracker():
+    # a resting animal whose centre drifts 0.05 px per frame (head movements); a perfect tracker
+    # reports exactly that and must be credited with zero excess distance
+    n = 61
+    truth = Tracks.empty(np.arange(n) / 10.0)
+    truth.position[:, 0, 0] = np.c_[100.0 + 0.05 * np.arange(n), np.full(n, 100.0)]
+    truth.state[:] = FrameState.GOOD
+    truth.length[:] = 40.0
+    d = compare_tracks(copy(truth), truth, px_per_cm=10.0)["distance"]
+    assert d["resting_minutes"] == pytest.approx(0.1)
+    assert d["excess_while_resting_px"] == pytest.approx(0.0, abs=1e-4)
 
 
 def test_path_length_skips_missing():

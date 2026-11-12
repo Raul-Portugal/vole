@@ -21,7 +21,7 @@ import numpy as np
 from vole.tracks import BODY_CENTRE, NOSE, TAIL_BASE, FrameState, Tracks
 
 GROSS_ERROR_BODY_LENGTHS = 0.5
-STATIONARY_STEP_PX = 0.01  # truth steps smaller than this count as "not moving"
+STILL_SPEED_BODY_LENGTHS_PER_S = 0.05  # truth slower than this counts as "resting" (~0.5 cm/s for a mouse)
 
 
 def _align(pred: Tracks, truth: Tracks) -> tuple[np.ndarray, np.ndarray]:
@@ -158,19 +158,25 @@ def compare_tracks(
     t_step = np.hypot(*(t_centre[1:] - t_centre[:-1]).T)
     p_step = np.hypot(*(p_centre[1:] - p_centre[:-1]).T)
     t_dist, p_dist = float(t_step[pair].sum()), float(p_step[pair].sum())
-    still = pair & (t_step < STATIONARY_STEP_PX)
+    # While the animal rests, any path the tracker reports beyond the true (tiny) movement is
+    # tracking jitter being counted as walking.
     dt = np.diff(truth.time_s[it])
+    if np.isfinite(body_len) and body_len > 0:
+        still = pair & (t_step < STILL_SPEED_BODY_LENGTHS_PER_S * body_len * dt)
+    else:
+        still = pair & (t_step == 0)
     still_minutes = float(dt[still].sum() / 60.0)
+    excess = float((p_step[still] - t_step[still]).sum())
     distance = {
         "truth_px": t_dist,
         "reported_px": p_dist,
         "ratio": p_dist / t_dist if t_dist > 0 else float("nan"),
-        "while_truly_still_px": float(p_step[still].sum()),
-        "still_minutes": still_minutes,
-        "while_truly_still_px_per_min": float(p_step[still].sum() / still_minutes) if still_minutes > 0 else float("nan"),
+        "excess_while_resting_px": excess,
+        "resting_minutes": still_minutes,
+        "excess_while_resting_px_per_min": excess / still_minutes if still_minutes > 0 else float("nan"),
     }
     if px_per_cm and still_minutes > 0:
-        distance["while_truly_still_cm_per_min"] = distance["while_truly_still_px_per_min"] / px_per_cm
+        distance["excess_while_resting_cm_per_min"] = distance["excess_while_resting_px_per_min"] / px_per_cm
     out["distance"] = distance
 
     # ---- do the frames marked doubtful point at the real problems, without crying wolf?

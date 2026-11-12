@@ -1,0 +1,70 @@
+"""Ready-made short scenarios: one per standard arena and one per hard condition.
+
+All are 640 x 480 at 30 frames per second and 12 s long (the absent-at-start one 16 s), so a
+test suite can render them quickly. "Standard" means a dark animal clearly darker than a light
+floor, even lighting, nothing covering the animal.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+from .scenario import (
+    ArenaSpec,
+    Conditions,
+    Drift,
+    Glare,
+    Gradient,
+    Hand,
+    MouseSpec,
+    Occluder,
+    Reflection,
+    Scenario,
+    Shadow,
+    Tether,
+)
+
+_DURATION_S = 12.0
+
+
+def standard_scenarios() -> dict[str, Scenario]:
+    """Named scenarios, freshly built on every call."""
+    of = Scenario(name="standard_open_field", duration_s=_DURATION_S, seed=1,
+                  arena=ArenaSpec.open_field())
+    out = {
+        "standard_open_field": of,
+        "standard_plus_maze": Scenario(name="standard_plus_maze", duration_s=_DURATION_S,
+                                       seed=2, arena=ArenaSpec.plus_maze()),
+        "standard_y_maze": Scenario(name="standard_y_maze", duration_s=_DURATION_S, seed=3,
+                                    arena=ArenaSpec.y_maze()),
+    }
+
+    def hard(name: str, seed: int, **changes) -> None:
+        out[name] = replace(of, name=name, seed=seed, **changes)
+
+    hard("low_contrast", 10, animals=(MouseSpec(contrast=-5.0),))
+    hard("light_on_dark", 11, animals=(MouseSpec(contrast=110.0),),
+         arena=ArenaSpec.open_field(floor_grey=60.0))
+    out["dark_on_dark"] = Scenario(name="dark_on_dark", duration_s=_DURATION_S, seed=12,
+                                   arena=ArenaSpec.plus_maze(),
+                                   animals=(MouseSpec(grey=120.0),))
+    hard("sensor_noise", 13, conditions=Conditions(noise_sigma=8.0))
+    hard("lighting_drift", 14, conditions=Conditions(drift=Drift(amplitude=0.25, period_s=8.0),
+                                                     flicker_sigma=0.04))
+    hard("uneven_light", 15, conditions=Conditions(gradient=Gradient(strength=0.4,
+                                                                     angle_deg=30.0)))
+    hard("glare", 16, conditions=Conditions(glare=Glare(centre_px=(260.0, 200.0),
+                                                        radius_px=50.0, peak=110.0)))
+    hard("shadow", 17, conditions=Conditions(shadow=Shadow()))
+    hard("tether", 18, conditions=Conditions(tether=Tether(anchor_px=(330.0, 10.0))))
+    hard("occluders", 19, conditions=Conditions(occluders=(
+        Occluder(polygon=((300, 0), (335, 0), (335, 480), (300, 480)), grey=70.0),
+        Occluder(polygon=((120, 40), (230, 40), (230, 140), (120, 140)), grey=110.0),
+    )))
+    hard("reflection", 20, conditions=Conditions(reflection=Reflection()))
+    hard("dropped_frames", 21, conditions=Conditions(drop_probability=0.08))
+    hard("absent_with_hand", 22, duration_s=16.0,
+         conditions=Conditions(absent_s=5.0, hand=Hand()))
+    hard("long_still", 23, animals=(MouseSpec(long_still_fraction=0.7),))
+    hard("two_animals", 24, animals=(MouseSpec(name="mouse_a"), MouseSpec(name="mouse_b")))
+    return out
