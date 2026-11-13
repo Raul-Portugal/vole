@@ -3,90 +3,90 @@
   "frames": 570,
   "found_rate": 1.0,
   "median_body_length_px": 115.79956180349164,
-  "tail_visible_rate": 0.9824561403508771,
-  "head_tail_wrong_rate_single_frame": 0.021052631578947323,
-  "head_tail_wrong_rate_when_tail_seen": 0.01607142857142857,
-  "share_of_frames_with_strong_evidence": 0.9824561403508771,
-  "head_tail_wrong_rate_when_evidence_strong": 0.01607142857142857,
+  "tail_visible_rate": 0.9701754385964912,
+  "head_tail_wrong_rate_single_frame": 0.019298245614035037,
+  "head_tail_wrong_rate_when_tail_seen": 0.014466546112115732,
+  "share_of_frames_with_strong_evidence": 0.9754385964912281,
+  "head_tail_wrong_rate_when_evidence_strong": 0.019784172661870502,
   "nose_error_pct_body_if_ends_right": {
-   "median": 3.22906692941486,
-   "p90": 9.315198832165773
+   "median": 3.265917863723353,
+   "p90": 9.36862425167759
   },
   "tail_base_error_pct_body_if_ends_right": {
-   "median": 4.904580559935147,
-   "p90": 11.1919497471414
+   "median": 4.3195989326934,
+   "p90": 9.837490288572377
   },
   "nose_error_px_if_ends_right": {
-   "median": 3.8578632190685784,
-   "p90": 10.33258774826419
+   "median": 3.8705401688526657,
+   "p90": 10.492046456234307
   },
   "heading_error_deg_when_right": {
-   "median": 2.6868789401254074,
-   "p90": 7.200217222004545
+   "median": 2.3447117397161117,
+   "p90": 6.768430416562673
   },
   "body_centre_distance_from_snout_tail_line_pct_body": {
-   "median": 3.035229204307127,
-   "p90": 8.87099008725731
+   "median": 3.056615213494519,
+   "p90": 8.693090774383585
   }
  },
  "recordings_inspected_during_tuning": {
   "frames": 347,
   "found_rate": 1.0,
   "median_body_length_px": 114.82172189093838,
-  "tail_visible_rate": 0.9798270893371758,
-  "head_tail_wrong_rate_single_frame": 0.023054755043227626,
-  "head_tail_wrong_rate_when_tail_seen": 0.01764705882352941,
-  "share_of_frames_with_strong_evidence": 0.9798270893371758,
-  "head_tail_wrong_rate_when_evidence_strong": 0.01764705882352941,
+  "tail_visible_rate": 0.9769452449567724,
+  "head_tail_wrong_rate_single_frame": 0.025936599423631135,
+  "head_tail_wrong_rate_when_tail_seen": 0.017699115044247787,
+  "share_of_frames_with_strong_evidence": 0.9855907780979827,
+  "head_tail_wrong_rate_when_evidence_strong": 0.02631578947368421,
   "nose_error_pct_body_if_ends_right": {
-   "median": 3.164050269754934,
-   "p90": 8.63551201080644
+   "median": 3.161413177941653,
+   "p90": 8.072402313923584
   },
   "tail_base_error_pct_body_if_ends_right": {
-   "median": 4.926885662996428,
-   "p90": 12.003508941947551
+   "median": 4.308613375203009,
+   "p90": 10.888448216143997
   },
   "nose_error_px_if_ends_right": {
-   "median": 3.7976128942324956,
-   "p90": 9.09346428916453
+   "median": 3.7573525970439055,
+   "p90": 9.170407098251136
   },
   "heading_error_deg_when_right": {
-   "median": 2.7472131451958117,
-   "p90": 7.089011927443368
+   "median": 2.2421320531070146,
+   "p90": 6.57976949300066
   },
   "body_centre_distance_from_snout_tail_line_pct_body": {
-   "median": 2.6876748866402216,
-   "p90": 8.091378835102434
+   "median": 2.825371780534861,
+   "p90": 7.921049874745522
   }
  },
  "recordings_never_inspected": {
   "frames": 223,
   "found_rate": 1.0,
   "median_body_length_px": 117.33342170498565,
-  "tail_visible_rate": 0.9865470852017937,
-  "head_tail_wrong_rate_single_frame": 0.017937219730941756,
-  "head_tail_wrong_rate_when_tail_seen": 0.013636363636363636,
-  "share_of_frames_with_strong_evidence": 0.9865470852017937,
-  "head_tail_wrong_rate_when_evidence_strong": 0.013636363636363636,
+  "tail_visible_rate": 0.9596412556053812,
+  "head_tail_wrong_rate_single_frame": 0.008968609865470878,
+  "head_tail_wrong_rate_when_tail_seen": 0.009345794392523364,
+  "share_of_frames_with_strong_evidence": 0.9596412556053812,
+  "head_tail_wrong_rate_when_evidence_strong": 0.009345794392523364,
   "nose_error_pct_body_if_ends_right": {
-   "median": 3.2967567173904486,
-   "p90": 10.541000412776489
+   "median": 3.3470793572857067,
+   "p90": 10.232318487024472
   },
   "tail_base_error_pct_body_if_ends_right": {
-   "median": 4.881955603009505,
-   "p90": 9.05311577335905
+   "median": 4.372455361653402,
+   "p90": 8.404303520005788
   },
   "nose_error_px_if_ends_right": {
-   "median": 3.9586534056936915,
-   "p90": 11.88761437221383
+   "median": 3.9655915802650155,
+   "p90": 11.61533851337014
   },
   "heading_error_deg_when_right": {
-   "median": 2.6645757958954888,
-   "p90": 8.09855945642761
+   "median": 2.5876927425906024,
+   "p90": 7.1435205277568565
   },
   "body_centre_distance_from_snout_tail_line_pct_body": {
-   "median": 3.527068623155082,
-   "p90": 10.347785137671124
+   "median": 3.4873802126493563,
+   "p90": 9.700313213596269
   }
  },
  "per_recording": {
@@ -94,30 +94,30 @@
    "frames": 115,
    "found_rate": 1.0,
    "median_body_length_px": 112.776892828274,
-   "tail_visible_rate": 0.9652173913043478,
-   "head_tail_wrong_rate_single_frame": 0.060869565217391286,
-   "head_tail_wrong_rate_when_tail_seen": 0.05405405405405406,
-   "share_of_frames_with_strong_evidence": 0.9652173913043478,
-   "head_tail_wrong_rate_when_evidence_strong": 0.05405405405405406,
+   "tail_visible_rate": 0.9739130434782609,
+   "head_tail_wrong_rate_single_frame": 0.07826086956521738,
+   "head_tail_wrong_rate_when_tail_seen": 0.05357142857142857,
+   "share_of_frames_with_strong_evidence": 1.0,
+   "head_tail_wrong_rate_when_evidence_strong": 0.0782608695652174,
    "nose_error_pct_body_if_ends_right": {
-    "median": 2.983869557348223,
-    "p90": 13.498384936025715
+    "median": 3.0298162826153687,
+    "p90": 11.367137484241608
    },
    "tail_base_error_pct_body_if_ends_right": {
-    "median": 5.9305008529266345,
-    "p90": 13.45864826450004
+    "median": 4.23057442411422,
+    "p90": 12.453989909793933
    },
    "nose_error_px_if_ends_right": {
-    "median": 3.540889214148953,
-    "p90": 12.703897117920135
+    "median": 3.4502504490920476,
+    "p90": 12.753129441196757
    },
    "heading_error_deg_when_right": {
-    "median": 2.9370501244742613,
-    "p90": 7.489051425142917
+    "median": 2.3921322557366445,
+    "p90": 6.746649003978561
    },
    "body_centre_distance_from_snout_tail_line_pct_body": {
-    "median": 2.668350854606746,
-    "p90": 8.699318786418573
+    "median": 2.796944174865117,
+    "p90": 8.553893129173973
    }
   },
   "m1s2": {
@@ -130,54 +130,54 @@
    "share_of_frames_with_strong_evidence": 0.9827586206896551,
    "head_tail_wrong_rate_when_evidence_strong": 0.0,
    "nose_error_pct_body_if_ends_right": {
-    "median": 3.602849575010482,
-    "p90": 9.175902542421936
+    "median": 3.734278840431329,
+    "p90": 9.341870626118078
    },
    "tail_base_error_pct_body_if_ends_right": {
-    "median": 5.003569054996499,
-    "p90": 12.58267824224199
+    "median": 4.526201878732201,
+    "p90": 11.817705690946232
    },
    "nose_error_px_if_ends_right": {
-    "median": 4.069029794978842,
-    "p90": 9.491750626773099
+    "median": 4.229734842391161,
+    "p90": 10.335438664577454
    },
    "heading_error_deg_when_right": {
-    "median": 3.406778557079139,
-    "p90": 7.907714292208414
+    "median": 2.6212110532967525,
+    "p90": 7.560820392804894
    },
    "body_centre_distance_from_snout_tail_line_pct_body": {
-    "median": 3.0750710934322076,
-    "p90": 7.944200950460559
+    "median": 3.0339342064709194,
+    "p90": 7.8106857281589805
    }
   },
   "m2s1": {
    "frames": 116,
    "found_rate": 1.0,
    "median_body_length_px": 116.49305338543292,
-   "tail_visible_rate": 0.9913793103448276,
-   "head_tail_wrong_rate_single_frame": 0.008620689655172376,
+   "tail_visible_rate": 0.9741379310344828,
+   "head_tail_wrong_rate_single_frame": 0.0,
    "head_tail_wrong_rate_when_tail_seen": 0.0,
-   "share_of_frames_with_strong_evidence": 0.9913793103448276,
+   "share_of_frames_with_strong_evidence": 0.9741379310344828,
    "head_tail_wrong_rate_when_evidence_strong": 0.0,
    "nose_error_pct_body_if_ends_right": {
-    "median": 3.0320270691024422,
-    "p90": 6.063406978230667
+    "median": 2.892733552588493,
+    "p90": 5.372103944742117
    },
    "tail_base_error_pct_body_if_ends_right": {
-    "median": 4.383826554472351,
-    "p90": 9.266739978284916
+    "median": 4.115588771168607,
+    "p90": 8.456587182794928
    },
    "nose_error_px_if_ends_right": {
-    "median": 3.5534764185253875,
-    "p90": 7.055606849002575
+    "median": 3.392561780561993,
+    "p90": 6.240780112877637
    },
    "heading_error_deg_when_right": {
-    "median": 2.4385517176236897,
-    "p90": 5.903381330947762
+    "median": 2.0942502812723434,
+    "p90": 5.441548266331093
    },
    "body_centre_distance_from_snout_tail_line_pct_body": {
-    "median": 2.5637403346094234,
-    "p90": 7.524749452090782
+    "median": 2.587068622689569,
+    "p90": 7.519327853287344
    }
   },
   "m3s1": {
@@ -185,89 +185,89 @@
    "found_rate": 1.0,
    "median_body_length_px": 118.46462609050451,
    "tail_visible_rate": 0.9833333333333333,
-   "head_tail_wrong_rate_single_frame": 0.050000000000000044,
+   "head_tail_wrong_rate_single_frame": 0.033333333333333326,
    "head_tail_wrong_rate_when_tail_seen": 0.03389830508474576,
    "share_of_frames_with_strong_evidence": 0.9833333333333333,
    "head_tail_wrong_rate_when_evidence_strong": 0.03389830508474576,
    "nose_error_pct_body_if_ends_right": {
-    "median": 3.3768495051322622,
-    "p90": 21.801097261584808
+    "median": 3.3878235470496003,
+    "p90": 19.570657018935158
    },
    "tail_base_error_pct_body_if_ends_right": {
-    "median": 4.454769863445443,
-    "p90": 9.155101319825
+    "median": 4.4841146102471345,
+    "p90": 8.649587536792895
    },
    "nose_error_px_if_ends_right": {
-    "median": 4.2824671858770795,
-    "p90": 20.889262402515246
+    "median": 4.191205989443755,
+    "p90": 20.737675769669412
    },
    "heading_error_deg_when_right": {
-    "median": 2.570514020145535,
-    "p90": 9.355971227842886
+    "median": 2.644956537806822,
+    "p90": 9.073400772712768
    },
    "body_centre_distance_from_snout_tail_line_pct_body": {
-    "median": 3.3914137708846,
-    "p90": 17.124114806675117
+    "median": 3.477955312185125,
+    "p90": 13.561118662184038
    }
   },
   "m3s2": {
    "frames": 47,
    "found_rate": 1.0,
    "median_body_length_px": 116.67376682442372,
-   "tail_visible_rate": 1.0,
-   "head_tail_wrong_rate_single_frame": 0.021276595744680882,
-   "head_tail_wrong_rate_when_tail_seen": 0.02127659574468085,
-   "share_of_frames_with_strong_evidence": 1.0,
-   "head_tail_wrong_rate_when_evidence_strong": 0.02127659574468085,
+   "tail_visible_rate": 0.9361702127659575,
+   "head_tail_wrong_rate_single_frame": 0.0,
+   "head_tail_wrong_rate_when_tail_seen": 0.0,
+   "share_of_frames_with_strong_evidence": 0.9361702127659575,
+   "head_tail_wrong_rate_when_evidence_strong": 0.0,
    "nose_error_pct_body_if_ends_right": {
-    "median": 3.37880668542758,
-    "p90": 13.653402714500162
+    "median": 3.5322491849984288,
+    "p90": 11.577115840393034
    },
    "tail_base_error_pct_body_if_ends_right": {
-    "median": 3.277460546589116,
-    "p90": 9.820063158532538
+    "median": 3.1291874483028184,
+    "p90": 7.804676437697604
    },
    "nose_error_px_if_ends_right": {
-    "median": 4.088274632542539,
-    "p90": 14.158240936994401
+    "median": 4.383769085200423,
+    "p90": 12.584901353599447
    },
    "heading_error_deg_when_right": {
-    "median": 2.5842464617686027,
-    "p90": 7.5379571682066775
+    "median": 1.7801550937448325,
+    "p90": 7.2922597549871755
    },
    "body_centre_distance_from_snout_tail_line_pct_body": {
-    "median": 4.822806326604492,
-    "p90": 8.82634518064744
+    "median": 4.551633212477159,
+    "p90": 8.844851380815815
    }
   },
   "m4s1": {
    "frames": 116,
    "found_rate": 1.0,
    "median_body_length_px": 117.25848683109544,
-   "tail_visible_rate": 0.9827586206896551,
+   "tail_visible_rate": 0.9568965517241379,
    "head_tail_wrong_rate_single_frame": 0.0,
    "head_tail_wrong_rate_when_tail_seen": 0.0,
-   "share_of_frames_with_strong_evidence": 0.9827586206896551,
+   "share_of_frames_with_strong_evidence": 0.9568965517241379,
    "head_tail_wrong_rate_when_evidence_strong": 0.0,
    "nose_error_pct_body_if_ends_right": {
-    "median": 3.236439436621556,
-    "p90": 7.582561490631312
+    "median": 3.1959169244182477,
+    "p90": 7.1792878246133425
    },
    "tail_base_error_pct_body_if_ends_right": {
-    "median": 5.868609146079658,
-    "p90": 8.532137401218957
+    "median": 5.064109429812779,
+    "p90": 8.225867214054643
    },
    "nose_error_px_if_ends_right": {
-    "median": 3.829008969539447,
-    "p90": 9.138626819149696
+    "median": 3.7511190939904226,
+    "p90": 8.44244455694422
    },
    "heading_error_deg_when_right": {
-    "median": 2.751522533644108,
-    "p90": 6.6354199875765
+    "median": 2.6273929347095217,
+    "p90": 6.48498327966742
    },
    "body_centre_distance_from_snout_tail_line_pct_body": {
-    "median": 3.082554029996282,
-    "p90": 8.903025740779642
+    "median": 3.1595342980752674,
+    "p90": 8.79287736255961
    }
   }
  },

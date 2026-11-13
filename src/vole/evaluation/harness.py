@@ -16,7 +16,7 @@ import platform
 import subprocess
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -26,6 +26,7 @@ import numpy as np
 
 from vole import __version__
 from vole.synth import Scenario, SynthResult, render_scenario, standard_scenarios
+from vole.tracking.context import TrackerContext
 from vole.tracks import BODY_CENTRE, Tracks, load_tracks
 from vole.video import VideoReader
 
@@ -34,18 +35,6 @@ from .metrics import compare_tracks
 REPO = Path(__file__).resolve().parents[3]
 DEFAULT_WORK_DIR = REPO / "eval" / "out"
 HISTORY_PATH = REPO / "eval" / "results" / "history.jsonl"
-
-
-@dataclass
-class TrackerContext:
-    """What the user tells the tracker about a video."""
-
-    arena_mask: np.ndarray | None  # (H, W) bool: where an animal can be; None = anywhere
-    px_per_cm: float | None
-    polarity: str  # "dark" or "light": the animal compared with the floor
-    n_animals: int = 1
-    animal_length_cm: float = 9.0  # nose to tail base; a mouse by default
-    zones: dict[str, np.ndarray] = field(default_factory=dict)
 
 
 Tracker = Callable[[Path, TrackerContext], Tracks]
@@ -141,8 +130,6 @@ def context_for(result: SynthResult, n_animals: int = 1, animal_length_cm: float
         cv2.fillPoly(mask, [np.round(np.asarray(poly)).astype(np.int32)], 1)
     truth = result.truth
     body_px = float(np.nanmedian(truth.length))
-    margin = max(3, int(round(0.6 * body_px)))
-    mask = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * margin + 1,) * 2))
     # is the animal darker or lighter than the floor? look at one frame where it is present
     centre = truth.point(BODY_CENTRE, 0)
     rows = np.flatnonzero(np.isfinite(centre[:, 0]))

@@ -55,8 +55,8 @@ def _analyse_view(folder: Path, names: list[str], full: list, labels: dict, tile
     small = [cv2.resize(im, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1 else im
              for im in full]
     background = build_background(np.stack(small), "dark")
-    expected_area = 0.35 * (body_px * scale) ** 2  # a mouse is roughly this share of length^2
-    params = SegmentParams(min_area=0.15 * expected_area, max_area=6 * expected_area)
+    expected_area = 0.27 * (body_px * scale) ** 2  # the tracker's figure for a mouse
+    params = SegmentParams(min_area=0.15 * expected_area)
     rows = []
     for name, im, im_full in zip(names, small, full, strict=True):
         lab = labels[name]
@@ -66,11 +66,15 @@ def _analyse_view(folder: Path, names: list[str], full: list, labels: dict, tile
         length = float(np.hypot(*(snout - tail)))
         row = {"folder": folder.name, "name": name, "view": f"{im_full.shape[1]}x{im_full.shape[0]}",
                "length_px": length, "found": False}
-        cands = find_candidates(im, background, params)
+        # choose as the tracker does: animal-sized, then the strongest
+        cands = [c for c in find_candidates(im, background, params)
+                 if 0.3 * expected_area <= c.core_area <= 3.0 * expected_area]
+        cands.sort(key=lambda c: c.core_area * c.strength, reverse=True)
         shape = None
         if cands:
             c = cands[0]
-            shape = analyse_shape(c.core, c.loose, offset=(c.x0, c.y0), difference=c.difference)
+            shape = analyse_shape(c.core, c.loose, offset=(c.x0, c.y0), difference=c.difference,
+                                  boundary=c.boundary)
         if shape is not None:
             nose = np.array(shape.nose) / scale
             tb = np.array(shape.tail_base) / scale

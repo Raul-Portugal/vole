@@ -8,6 +8,13 @@ two masks:
 * ``core``: only the strongly different part, relative to this region's own strongest
   difference. Shadows are weaker than the animal, so they fall away; so does much of the tail.
 
+**Three zones.** The *floor* is the arena the user drew. An animal may lean over its edge, so
+its silhouette is accepted within a *tolerance* band around the floor. Beyond that lies a
+*watched* band, where *any* change counts, darker or brighter, because a hand or sleeve may be
+either. The area of body-thick change in the watched band is reported for the whole frame as
+``outside_area``: a large value means something is reaching in. Thin things there (a tail, an
+implant cable leaving the arena) are not counted.
+
 Deciding which candidate is the animal is the tracker's job, not this module's.
 """
 
@@ -18,17 +25,53 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from .background import BackgroundModel
+from .background import BackgroundModel, brightness_gain
+
+SMOOTHING_SIGMA = 1.0  # pixels; the difference picture is smoothed a little before thresholding
+SMOOTHED_NOISE_SHARE = 0.5  # how much pixel noise remains after that smoothing
 
 
 @dataclass(frozen=True)
 class SegmentParams:
     z_threshold: float = 4.0  # how many noise units a pixel must depart to count as unusual
-    min_difference: float = 6.0  # ...and at least this many grey levels
+    min_difference: float = 3.0  # ...and at least this many grey levels
     core_fraction: float = 0.5  # core = at least this share of the region's strong difference
+    loose_fraction: float = 0.2  # loose = at least this share: sheds a shadow far fainter than the animal
     min_area: float = 20.0  # pixels; smaller regions are ignored
-    max_area: float = float("inf")
     correct_brightness: bool = True
+
+
+@dataclass(frozen=True)
+class SearchArea:
+    """Where to look, worked out once per video."""
+
+    floor: np.ndarray  # (H, W) bool: the arena as the user drew it
+    tolerance: np.ndarray  # (H, W) bool: floor plus a band where the animal may lean over
+    watched: np.ndarray  # (H, W) bool: tolerance plus the band watched for things reaching in
+    edge: np.ndarray  # (H, W) bool: last line of the watched area; a shape touching it runs on
+    thin_kernel: np.ndarray | None  # width filter: narrower parts do not count as "reaching in"
+
+    @classmethod
+    def build(cls, floor: np.ndarray | None, shape: tuple[int, int], tolerance_px: float = 0.0,
+              watch_px: float = 0.0, thin_width: float = 0.0) -> SearchArea:
+        if floor is None:
+            floor = np.ones(shape, bool)
+
+        def grow(mask: np.ndarray, by: float) -> np.ndarray:
+            if by < 1:
+                return mask
+            k = 2 * int(round(by)) + 1
+            return cv2.dilate(mask.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))) > 0
+
+        tolerance = grow(floor, tolerance_px)
+        watched = grow(tolerance, watch_px)
+        edge = watched & ~(cv2.erode(watched.astype(np.uint8), np.ones((3, 3), np.uint8),
+                                     borderType=cv2.BORDER_CONSTANT, borderValue=0) > 0)
+        kernel = None
+        if thin_width >= 2:
+            k = 2 * int(round(thin_width / 2)) + 1
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+        return cls(floor=floor, tolerance=tolerance, watched=watched, edge=edge, thin_kernel=kernel)
 
 
 @dataclass
@@ -44,75 +87,106 @@ class Candidate:
     core_area: int
     strength: float  # typical grey-level difference of the core
     centroid: tuple[float, float]  # of the core, full-frame coordinates
+    boundary: np.ndarray  # (h, w) bool: pixels of this region on the edge of the watched area
 
 
-def brightness_gain(frame: np.ndarray, background: BackgroundModel, roi: np.ndarray | None = None) -> float:
-    """Factor that brings this frame's overall brightness back to the background's.
+@dataclass
+class FrameScan:
+    """Everything found in one frame."""
 
-    Uses medians over a thinned grid of pixels, so the animal (a small share of the picture)
-    does not affect it.
-    """
-    f = frame[::4, ::4]
-    b = background.level[::4, ::4]
-    if roi is not None:
-        m = roi[::4, ::4]
-        f, b = f[m], b[m]
-    mf = float(np.median(f))
-    return float(np.median(b)) / mf if mf > 0 else 1.0
+    candidates: list[Candidate]  # animal-like regions on the floor, largest first
+    outside_area: float  # pixels of body-thick change in the watched band around the arena
 
 
 def difference(
     frame: np.ndarray, background: BackgroundModel, params: SegmentParams | None = None,
     roi: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Signed difference in grey levels, positive where the pixel looks like the animal."""
+    """Signed difference in grey levels, positive where the pixel looks like the animal.
+
+    The frame is first brought to the background's overall brightness, then the difference is
+    smoothed slightly so single-pixel noise does not break a faint animal into speckles.
+    """
     params = params or SegmentParams()
     f = frame.astype(np.float32)
     if params.correct_brightness:
-        gain = brightness_gain(frame, background, roi)
+        gain = brightness_gain(frame, background.level, roi)
         if abs(gain - 1.0) > 0.002:
             f *= gain
     d = background.level - f if background.polarity == "dark" else f - background.level
-    return d
+    return cv2.GaussianBlur(d, (0, 0), SMOOTHING_SIGMA)
+
+
+def scan_frame(
+    frame: np.ndarray,
+    background: BackgroundModel,
+    params: SegmentParams | None = None,
+    area: SearchArea | np.ndarray | None = None,
+) -> FrameScan:
+    """Find the animal-like regions in ``frame`` and measure what is going on around the arena.
+
+    ``area`` is a :class:`SearchArea` (preferred: built once per video), or a plain floor mask,
+    or ``None`` to search the whole picture.
+    """
+    params = params or SegmentParams()
+    if not isinstance(area, SearchArea):
+        area = SearchArea.build(area, frame.shape)
+    d = difference(frame, background, params, area.floor)
+    limit = np.maximum(params.z_threshold * SMOOTHED_NOISE_SHARE * background.noise, params.min_difference)
+    animal_like = (d > limit) & area.tolerance
+    band = (np.abs(d) > limit) & area.watched & ~area.tolerance  # here any change counts
+    outside_area = 0.0
+    if band.any():
+        thick = band.astype(np.uint8)
+        if area.thin_kernel is not None:
+            thick = cv2.morphologyEx(thick, cv2.MORPH_OPEN, area.thin_kernel)
+        outside_area = float(np.count_nonzero(thick))
+
+    changed = animal_like | band
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(changed.astype(np.uint8), connectivity=8)
+    out: list[Candidate] = []
+    for j in range(1, n):
+        if stats[j, cv2.CC_STAT_AREA] < params.min_area:
+            continue
+        x0, y0 = int(stats[j, cv2.CC_STAT_LEFT]), int(stats[j, cv2.CC_STAT_TOP])
+        w, h = int(stats[j, cv2.CC_STAT_WIDTH]), int(stats[j, cv2.CC_STAT_HEIGHT])
+        window = (slice(y0, y0 + h), slice(x0, x0 + w))
+        region = labels[window] == j
+        loose = region & animal_like[window]
+        if int((loose & area.floor[window]).sum()) < params.min_area:
+            continue  # essentially off the floor: not our concern
+        dd = d[window]
+        strong = float(np.percentile(dd[loose], 90))
+        core = loose & (dd >= params.core_fraction * strong)
+        nc, cl, cs, cc = cv2.connectedComponentsWithStats(core.astype(np.uint8), connectivity=8)
+        if nc <= 1:
+            continue
+        k = 1 + int(np.argmax(cs[1:, cv2.CC_STAT_AREA]))  # the largest piece of the core
+        # What counts as silhouette scales with the animal's own contrast: a strongly contrasting
+        # animal sheds its faint shadow, a faint animal keeps everything above the noise.
+        if params.loose_fraction > 0:
+            keep = loose & (dd >= params.loose_fraction * strong)
+            nl, ll, _, _ = cv2.connectedComponentsWithStats(keep.astype(np.uint8), connectivity=8)
+            ids = np.unique(ll[cl == k])
+            loose = np.isin(ll, ids[ids > 0])
+        out.append(
+            Candidate(
+                x0=x0, y0=y0, loose=loose, core=cl == k, difference=dd.copy(),
+                area=int(loose.sum()), core_area=int(cs[k, cv2.CC_STAT_AREA]),
+                strength=float(np.median(dd[cl == k])),
+                centroid=(float(cc[k, 0]) + x0, float(cc[k, 1]) + y0),
+                boundary=region & area.edge[window],
+            )
+        )
+    out.sort(key=lambda c: c.area, reverse=True)
+    return FrameScan(candidates=out, outside_area=outside_area)
 
 
 def find_candidates(
     frame: np.ndarray,
     background: BackgroundModel,
     params: SegmentParams | None = None,
-    roi: np.ndarray | None = None,
+    area: SearchArea | np.ndarray | None = None,
 ) -> list[Candidate]:
-    """All unusual regions of plausible size in ``frame``, largest first."""
-    params = params or SegmentParams()
-    d = difference(frame, background, params, roi)
-    unusual = (d > params.z_threshold * background.noise) & (d > params.min_difference)
-    if roi is not None:
-        unusual &= roi
-    n, labels, stats, _ = cv2.connectedComponentsWithStats(unusual.astype(np.uint8), connectivity=8)
-    out: list[Candidate] = []
-    for j in range(1, n):
-        area = int(stats[j, cv2.CC_STAT_AREA])
-        if area < params.min_area or area > params.max_area:
-            continue
-        x0, y0 = int(stats[j, cv2.CC_STAT_LEFT]), int(stats[j, cv2.CC_STAT_TOP])
-        w, h = int(stats[j, cv2.CC_STAT_WIDTH]), int(stats[j, cv2.CC_STAT_HEIGHT])
-        loose = labels[y0 : y0 + h, x0 : x0 + w] == j
-        dd = d[y0 : y0 + h, x0 : x0 + w]
-        strong = float(np.percentile(dd[loose], 90))
-        core = loose & (dd >= params.core_fraction * strong)
-        # keep only the largest piece of the core
-        nc, cl, cs, cc = cv2.connectedComponentsWithStats(core.astype(np.uint8), connectivity=8)
-        if nc <= 1:
-            continue
-        k = 1 + int(np.argmax(cs[1:, cv2.CC_STAT_AREA]))
-        core = cl == k
-        out.append(
-            Candidate(
-                x0=x0, y0=y0, loose=loose, core=core, difference=dd.copy(), area=area,
-                core_area=int(cs[k, cv2.CC_STAT_AREA]),
-                strength=float(np.median(dd[core])),
-                centroid=(float(cc[k, 0]) + x0, float(cc[k, 1]) + y0),
-            )
-        )
-    out.sort(key=lambda c: c.area, reverse=True)
-    return out
+    """The animal-like regions in ``frame``, largest first (see :func:`scan_frame`)."""
+    return scan_frame(frame, background, params, area).candidates

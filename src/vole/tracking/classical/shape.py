@@ -31,6 +31,7 @@ _SQUARE = np.ones((3, 3), np.uint8)
 BODY_WIDTH_FILTER = 0.5  # parts narrower than this share of the body's half-width are removed
 TAIL_MAX_THICKNESS = 0.35  # a tail's half-thickness is below this share of the body's half-width
 TAIL_MIN_LENGTH = 0.4  # ...and at least this share of the body length long (a snout or ear is shorter)
+TAIL_MAX_LENGTH = 1.5  # a thin piece longer than this many body lengths is a cable, not a tail
 TAIL_RIDGE_FRACTION = 0.15  # a tail stands out from its surroundings by this share of the body's contrast
 
 
@@ -112,6 +113,7 @@ def analyse_shape(
     loose: np.ndarray | None = None,
     offset: tuple[float, float] = (0.0, 0.0),
     difference: np.ndarray | None = None,
+    boundary: np.ndarray | None = None,
 ) -> BodyShape | None:
     """Measure one silhouette.
 
@@ -119,8 +121,10 @@ def analyse_shape(
     ``loose`` may additionally contain the thin tail and soft shadow; if omitted, ``core`` is
     used for both. Both are boolean arrays of the same shape. ``difference`` is the optional
     grey-level difference from the empty arena over the same crop (positive on the animal); with
-    it, a tail can be found even when it lies inside a wide soft shadow. ``offset`` is added to
-    all returned coordinates (the position of the crop in the full image).
+    it, a tail can be found even when it lies inside a wide soft shadow. ``boundary`` marks
+    pixels at the edge of the searched area: a thin piece reaching it continues beyond, so it is
+    a cable and not a tail. ``offset`` is added to all returned coordinates (the position of
+    the crop in the full image).
     Returns ``None`` if the silhouette is too small to measure.
     """
     core = np.asarray(core, bool)
@@ -130,6 +134,8 @@ def analyse_shape(
     loose = np.pad(loose, pad)
     if difference is not None:
         difference = np.pad(np.asarray(difference, np.float32), pad)
+    if boundary is not None:
+        boundary = np.pad(np.asarray(boundary, bool), pad)
     ox, oy = offset[0] - pad, offset[1] - pad
 
     # ---- 1. the body: remove everything narrower than a share of the body's half-width
@@ -157,9 +163,19 @@ def analyse_shape(
     dist_b = distance_inside(body, _nearest_pixel(body, end_b))
     length = float(length) + 2 * r * 0.5  # the width filter rounded both ends
 
-    # ---- 3a. is there a tail? a thin, long piece that starts at the body
-    tail_len, tail_attach = _find_tail(core, loose, body, half_width, difference)
-    tail_found = tail_attach is not None and tail_len >= TAIL_MIN_LENGTH * length
+    # ---- 3a. thin pieces that start at the body: a tail, or (if far too long) an implant cable
+    pieces = _thin_pieces(core, loose, body, half_width, difference, boundary)
+    tails, cables = [], []
+    for piece_len, attach, runs_on in pieces:
+        if piece_len < TAIL_MIN_LENGTH * length:
+            continue  # a snout, an ear, a whisker
+        if runs_on or piece_len > TAIL_MAX_LENGTH * length:
+            cables.append((piece_len, attach))  # leaves the arena, or far too long for a tail
+        else:
+            tails.append((piece_len, attach))
+    tail_len, tail_attach = max(tails, key=lambda p: p[0]) if tails else (0.0, None)
+    tail_found = tail_attach is not None
+    cable_attach = max(cables, key=lambda p: p[0])[1] if cables else None
 
     # ---- 3b. which end is narrower? (weak evidence for the head)
     zone = 0.2 * length
@@ -171,6 +187,11 @@ def analyse_shape(
         a_is_tail = np.hypot(*(tail_attach - end_a)) < np.hypot(*(tail_attach - end_b))
         head, tail_end = (end_b, end_a) if a_is_tail else (end_a, end_b)
         evidence = float(0.6 + 0.4 * min(1.0, tail_len / length))
+    elif cable_attach is not None:
+        # an implant cable is fixed to the head
+        a_is_head = np.hypot(*(cable_attach - end_a)) < np.hypot(*(cable_attach - end_b))
+        head, tail_end = (end_a, end_b) if a_is_head else (end_b, end_a)
+        evidence = 0.6
     else:
         a_is_head = taper >= 0
         head, tail_end = (end_a, end_b) if a_is_head else (end_b, end_a)
@@ -205,11 +226,16 @@ def analyse_shape(
     )
 
 
-def _find_tail(
+def _thin_pieces(
     core: np.ndarray, loose: np.ndarray, body: np.ndarray, half_width: float,
-    difference: np.ndarray | None = None,
-) -> tuple[float, np.ndarray | None]:
-    """Look for a tail. Returns its length and the point where it starts, or ``(0, None)``.
+    difference: np.ndarray | None = None, boundary: np.ndarray | None = None,
+) -> list[tuple[float, np.ndarray, bool]]:
+    """Thin pieces that start at the body, each as ``(length, point where it starts, whether it
+    runs on past the edge of the searched area)``.
+
+    The caller decides what each is: a tail (ends freely, about a body length or less), an
+    implant cable (far too long, or running out of the arena), or too short to matter (a snout,
+    an ear).
 
     Real silhouettes have a soft rim around the whole body (shadow, blur). That rim must not be
     mistaken for a tail, so thin pieces are found by asking what a width filter removes from the
@@ -231,11 +257,11 @@ def _find_tail(
         contrast = float(np.median(difference[body]))
         thin |= (ridge > max(TAIL_RIDGE_FRACTION * contrast, 3.0)) & loose & ~body_px
     if not thin.any():
-        return 0.0, None
+        return []
     anchor = cv2.dilate((fat | body_px).astype(np.uint8), _SQUARE, iterations=2) > 0
     to_body = cv2.distanceTransform((~body).astype(np.uint8), cv2.DIST_L2, 5)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(thin.astype(np.uint8), connectivity=8)
-    best_len, best_attach = 0.0, None
+    pieces: list[tuple[float, np.ndarray, bool]] = []
     for j in range(1, n):
         if stats[j, cv2.CC_STAT_AREA] < 4:
             continue
@@ -253,9 +279,9 @@ def _find_tail(
         start[ty[k], tx[k]] = True
         reach = distance_inside(piece, start)
         piece_len = float(reach[np.isfinite(reach)].max()) + float(to_body[ty[k], tx[k]])
-        if piece_len > best_len:
-            best_len, best_attach = piece_len, np.array([tx[k], ty[k]], float)
-    return best_len, best_attach
+        runs_on = bool(boundary is not None and (piece & boundary).any())
+        pieces.append((piece_len, np.array([tx[k], ty[k]], float), runs_on))
+    return pieces
 
 
 def _snout_tip(

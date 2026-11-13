@@ -9,10 +9,19 @@ The second is what makes detection robust to uneven lighting: a pixel under flic
 varies a lot and is trusted less; a pixel in a quiet dark corner varies little, so even a small
 darkening there is meaningful.
 
-The estimate is deliberately lopsided. If the animal is darker than the floor, the animal can
-only make a pixel darker, so the *brighter* samples of each pixel are the ones that show the
-empty floor. Using them (instead of the median) keeps an animal that sits in one place for most
-of the recording from being absorbed into the background.
+**An animal that sits still.** If the animal rests on a pixel for much of the recording, that
+pixel's samples fall into two groups: floor, and animal. A plain median would then pick the
+animal and it would vanish into the background (a failure other tools warn about). Here a pixel
+whose samples spread widely is treated as having two groups, and the group on the floor's side
+is used: the brighter group if the animal is darker than the floor, the darker group if it is
+lighter. This holds until the animal covers the pixel in about nine samples out of ten.
+The rule is applied only where an animal can rest. Elsewhere a pixel takes its most common
+value, so a sleeve that passed over a dark surround is not kept as background.
+
+**Lighting that drifts.** Each sampled frame is first brought to a common overall brightness, so
+slow changes in lighting do not masquerade as pixel noise. Brightness is compared pixel by
+pixel against a reference picture (and the typical ratio taken), never as "the picture's median
+grey": an arena with two floor colours, such as a plus maze, has no meaningful single median.
 """
 
 from __future__ import annotations
@@ -25,11 +34,9 @@ import numpy as np
 Polarity = Literal["dark", "light"]
 
 NOISE_FLOOR = 1.0  # grey levels; 8-bit rounding and compression alone give about this much
-
-# Quantiles used for a dark animal (mirrored for a light one), and the matching points of a
-# normal distribution, so level and noise can be recovered from the upper part of the samples.
-_Q_NEAR, _Q_FAR = 0.70, 0.95
-_Z_NEAR, _Z_FAR = 0.5244, 1.6449
+TWO_GROUPS_MIN_SPREAD = 12.0  # grey levels between the 5th and 95th percentile...
+TWO_GROUPS_NOISE_MULTIPLE = 6.0  # ...and this many times the picture's typical pixel noise
+_GRID = 4  # brightness is compared on every 4th pixel in each direction
 
 
 @dataclass(frozen=True)
@@ -44,28 +51,78 @@ class BackgroundModel:
         return self.level.shape
 
 
-def build_background(frames: np.ndarray, polarity: Polarity = "dark") -> BackgroundModel:
+def brightness_gain(frame: np.ndarray, reference: np.ndarray, roi: np.ndarray | None = None) -> float:
+    """The factor that brings ``frame`` to the overall brightness of ``reference``.
+
+    It is the typical ratio reference / frame over a thinned grid of pixels. The animal covers
+    too few pixels to affect it.
+    """
+    f = frame[::_GRID, ::_GRID].astype(np.float32)
+    r = reference[::_GRID, ::_GRID].astype(np.float32)
+    ok = f > 4.0  # avoid dividing by (almost) black pixels
+    if roi is not None:
+        ok &= roi[::_GRID, ::_GRID]
+    if ok.sum() < 20:
+        return 1.0
+    return float(np.median(r[ok] / f[ok]))
+
+
+def _pick(sorted_stack: np.ndarray, position: np.ndarray) -> np.ndarray:
+    """Value at a per-pixel (fractional) position along the sorted sample axis."""
+    idx = np.clip(np.rint(position).astype(np.intp), 0, sorted_stack.shape[0] - 1)
+    return np.take_along_axis(sorted_stack, idx[None], axis=0)[0]
+
+
+def build_background(
+    frames: np.ndarray, polarity: Polarity = "dark", roi: np.ndarray | None = None,
+    resting_area: np.ndarray | None = None, allow_resting: bool = True,
+) -> BackgroundModel:
     """Estimate the empty arena from a stack of grey frames, shape ``(N, H, W)``.
 
-    Works as long as the animal covers any given pixel in fewer than about two thirds of the
-    sampled frames.
+    ``roi`` is where overall brightness is measured (the floor). ``resting_area`` is where an
+    animal could rest for a long time (defaults to ``roi``); the two-group rule applies only
+    there. ``allow_resting=False`` turns that rule off, giving each pixel its most common value.
     """
     stack = np.asarray(frames)
     if stack.ndim != 3 or len(stack) < 5:
         raise ValueError("need at least 5 grey frames stacked as (N, H, W)")
-    if polarity == "dark":
-        near, far = np.quantile(stack, [_Q_NEAR, _Q_FAR], axis=0, method="linear")
-        sign = 1.0
-    elif polarity == "light":
-        near, far = np.quantile(stack, [1 - _Q_NEAR, 1 - _Q_FAR], axis=0, method="linear")
-        sign = -1.0
-    else:
+    if polarity not in ("dark", "light"):
         raise ValueError("polarity must be 'dark' or 'light'")
-    near = near.astype(np.float32)
-    far = far.astype(np.float32)
-    noise = np.maximum(np.abs(far - near) / (_Z_FAR - _Z_NEAR), NOISE_FLOOR).astype(np.float32)
-    level = (near - sign * _Z_NEAR * noise).astype(np.float32)
-    return BackgroundModel(level=level, noise=noise, polarity=polarity, n_samples=len(stack))
+    n = len(stack)
+
+    # bring every sample to a common overall brightness, measured against the per-pixel median
+    reference = np.median(stack, axis=0)
+    gains = np.array([brightness_gain(f, reference, roi) for f in stack], np.float32)
+    data = stack.astype(np.float32) * gains[:, None, None]
+    if polarity == "light":
+        data = -data  # from here on, "the animal makes a pixel lower" in both cases
+    data.sort(axis=0)
+
+    zeros = np.zeros(data.shape[1:], np.float32)
+    q = lambda fraction: _pick(data, zeros + fraction * (n - 1))  # noqa: E731
+    lo, hi = q(0.05), q(0.95)
+    plain_level = q(0.5)
+    plain_noise = (q(0.75) - q(0.25)) / 1.349
+    typical_noise = max(float(np.median(plain_noise)), NOISE_FLOOR)
+    two_groups = (hi - lo) > max(TWO_GROUPS_MIN_SPREAD, TWO_GROUPS_NOISE_MULTIPLE * typical_noise)
+    if not allow_resting:
+        two_groups[:] = False
+    elif resting_area is not None or roi is not None:
+        two_groups &= resting_area if resting_area is not None else roi
+
+    # for pixels with two groups: keep only the samples above the midpoint (the floor's side)
+    above = (data > (lo + hi) / 2).sum(axis=0).astype(np.float32)  # how many samples are floor
+    first = n - above
+    group_level = _pick(data, first + 0.5 * (above - 1))
+    group_noise = (_pick(data, first + 0.75 * (above - 1)) - _pick(data, first + 0.25 * (above - 1))) / 1.349
+
+    level = np.where(two_groups, group_level, plain_level)
+    noise = np.maximum(np.where(two_groups, group_noise, plain_noise), NOISE_FLOOR)
+    if polarity == "light":
+        level = -level
+    return BackgroundModel(
+        level=level.astype(np.float32), noise=noise.astype(np.float32), polarity=polarity, n_samples=n
+    )
 
 
 def background_from_empty_frames(frames: np.ndarray, polarity: Polarity = "dark") -> BackgroundModel:
