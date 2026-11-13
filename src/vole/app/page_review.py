@@ -6,7 +6,7 @@ import time
 
 import numpy as np
 from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import QImage, QKeyEvent, QPainter
+from PySide6.QtGui import QImage, QKeyEvent, QKeySequence, QPainter
 from PySide6.QtWidgets import (
     QDoubleSpinBox,
     QGridLayout,
@@ -21,7 +21,19 @@ from PySide6.QtWidgets import (
 from .page_arena import VideoChooser
 from .session import Session, VideoResult, format_duration
 from .threads import FrameDecoder
-from .widgets import FrameView, Page, Timeline, card, draw_animal, draw_arena, label, state_legend
+from .widgets import (
+    FrameView,
+    Page,
+    Timeline,
+    card,
+    draw_animal,
+    draw_arena,
+    draw_corrected,
+    label,
+    state_legend,
+)
+
+READY_TEXT = "Every fix you make on the right can be undone."
 
 NOT_FOUND_LIMIT = 0.05  # warn when the animal is missing from more than this share of the window
 
@@ -32,7 +44,7 @@ def window_quality(r: VideoResult) -> tuple[float, float]:
     from vole.measures import frame_durations
     from vole.tracks import FrameState
 
-    tracks, analysis = r.tracks, r.analysis
+    tracks, analysis = r.shown_tracks, r.analysis
     if tracks is None or analysis is None or tracks.n_frames == 0:
         return float("nan"), float("nan")
     t0, t1 = analysis.result.window_s
@@ -84,6 +96,9 @@ class ReviewPage(Page):
         left.setSpacing(8)
         self.view = FrameView()
         self.view.overlays.append(self._draw_overlay)
+        self.view.picked.connect(self.move_centre_to)
+        self.stretch_start: int | None = None  # video frames of a marked stretch
+        self.stretch_end: int | None = None
         left.addWidget(self.view, 1)
         controls = QHBoxLayout()
         self.play_button = QPushButton("Play")
@@ -108,8 +123,9 @@ class ReviewPage(Page):
         self.timeline = Timeline()
         self.timeline.seek.connect(self.seek_time)
         left.addWidget(self.timeline)
+        left.addWidget(state_legend())
         nav = QHBoxLayout()
-        nav.addWidget(state_legend(), 1)
+        nav.addStretch(1)
         nav.addWidget(label("Frames to check:", "muted", wrap=False))
         self.prev_problem = QPushButton("‹ Previous")
         self.next_problem = QPushButton("Next ›")
@@ -179,8 +195,9 @@ class ReviewPage(Page):
         self.window_words = label("", "muted")
         sl.addWidget(self.window_words)
         side.addWidget(start)
+        side.addWidget(self._fix_card())
         side.addStretch(1)
-        scroll = QScrollArea()
+        self.side_scroll = scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(side_inner)
         scroll.setFixedWidth(340)
@@ -188,12 +205,75 @@ class ReviewPage(Page):
         row.addWidget(scroll)
         self.body_layout.addLayout(row, 1)
 
-        self.status = label("Corrections to the tracking are not available yet.", "muted")
+        self.status = label(READY_TEXT, "muted")
         self.bar.addWidget(self.status, 1)
         self.next_button = QPushButton("Continue")
         self.next_button.setObjectName("primary")
         self.bar.addWidget(self.next_button)
         session.changed.connect(self._session_changed)
+
+    def _fix_card(self) -> QWidget:
+        box, fl = card(margins=14)
+        fl.addWidget(label("Fix the tracking", "sectionTitle"))
+        self.move_button = QPushButton("Move the body centre")
+        self.move_button.setCheckable(True)
+        self.move_button.setToolTip("While this is on, click the video to put the body centre of the frame "
+                                    "on show there")
+        self.move_button.toggled.connect(self.set_move_mode)
+        fl.addWidget(self.move_button)
+        fl.addWidget(label("Click the middle of the body, not the tail.", "muted"))
+        self.hide_button = QPushButton("Animal not visible on this frame")
+        self.hide_button.setToolTip("Say that the animal cannot be seen on the frame on show; it gets no position")
+        self.hide_button.clicked.connect(self.not_visible_here)
+        fl.addWidget(self.hide_button)
+
+        fl.addSpacing(4)
+        fl.addWidget(label("A stretch of frames", "", wrap=False))
+        ends = QGridLayout()
+        ends.setHorizontalSpacing(6)
+        self.stretch_start_button = QPushButton("Start of a stretch here")
+        self.stretch_end_button = QPushButton("End of a stretch here")
+        self.stretch_start_button.clicked.connect(self.mark_stretch_start)
+        self.stretch_end_button.clicked.connect(self.mark_stretch_end)
+        ends.addWidget(self.stretch_start_button, 0, 0)
+        ends.addWidget(self.stretch_end_button, 1, 0)
+        fl.addLayout(ends)
+        self.stretch_words = label("No stretch marked. Mark its first and last frame with the buttons above.",
+                                   "muted")
+        fl.addWidget(self.stretch_words)
+        self.stretch_hide_button = QPushButton("Not visible in this stretch")
+        self.stretch_hide_button.setToolTip("The animal cannot be seen on any frame of the stretch")
+        self.stretch_hide_button.clicked.connect(self.not_visible_in_stretch)
+        self.stretch_line_button = QPushButton("Straight line across this stretch")
+        self.stretch_line_button.setToolTip("Fill in the body centre on a straight line between the first and "
+                                            "the last frame of the stretch")
+        self.stretch_line_button.clicked.connect(self.line_across_stretch)
+        self.stretch_forget_button = QPushButton("Forget the stretch")
+        self.stretch_forget_button.clicked.connect(self.forget_stretch)
+        for b in (self.stretch_hide_button, self.stretch_line_button, self.stretch_forget_button):
+            fl.addWidget(b)
+
+        fl.addSpacing(4)
+        undo = QHBoxLayout()
+        undo.setSpacing(6)
+        self.undo_button = QPushButton("Undo")
+        self.undo_button.setToolTip("Take back the last fix (Ctrl+Z)")
+        self.undo_button.clicked.connect(self.undo)
+        self.redo_button = QPushButton("Redo")
+        self.redo_button.setToolTip("Make the last fix you took back again (Ctrl+Y)")
+        self.redo_button.clicked.connect(self.redo)
+        undo.addWidget(self.undo_button)
+        undo.addWidget(self.redo_button)
+        undo.addStretch(1)
+        fl.addLayout(undo)
+        self.corrections_words = label("No corrections", "muted")
+        fl.addWidget(self.corrections_words)
+        self.clear_button = QPushButton("Take back all")
+        self.clear_button.setToolTip("Take back every fix on this video (Redo brings them back one by one)")
+        self.clear_button.clicked.connect(self.clear_all)
+        fl.addWidget(self.clear_button)
+        self._update_fix_controls()
+        return box
 
     # ------------------------------------------------------------------ opening
     def refresh(self) -> None:
@@ -202,11 +282,27 @@ class ReviewPage(Page):
         if self.chooser.key() != self.key or (r is not None and r.tracks is not self._tracks):
             self._open()
         else:
+            self._refresh_tracks()
             self._show_result()
 
     def _session_changed(self, what: str) -> None:
-        if what == "measures" and self.key is not None:
+        if self.key is None:
+            return
+        if what == "corrections":
+            self._refresh_tracks()
+        elif what == "measures":
             self._show_result()
+
+    def _refresh_tracks(self) -> None:
+        """The corrected tracks changed: redraw the timeline and the frame on show (same frame)."""
+        r = self._result()
+        tracks = r.shown_tracks if r is not None else None
+        if tracks is None:
+            return
+        self.timeline.set_data(tracks.time_s, tracks.state[:, 0],
+                               r.analysis.result.window_s if r.analysis else None)
+        self._update_fix_controls()
+        self.view.update()
 
     def _result(self) -> VideoResult | None:
         return self.session.results.get(self.key) if self.key else None
@@ -234,8 +330,9 @@ class ReviewPage(Page):
         self.slider.blockSignals(True)
         self.slider.setRange(0, n - 1)
         self.slider.blockSignals(False)
-        self.timeline.set_data(r.tracks.time_s, r.tracks.state[:, 0],
-                               r.analysis.result.window_s if r.analysis else None)
+        self.stretch_start = self.stretch_end = None
+        self._show_stretch()
+        self._refresh_tracks()
         self.start_spin.blockSignals(True)
         self.start_spin.setRange(0.0, float(entry.index.time_s[-1]))
         self.start_spin.blockSignals(False)
@@ -359,12 +456,13 @@ class ReviewPage(Page):
         from vole.tracks import FrameState
 
         r = self._result()
-        if r is None or r.tracks is None:
+        tracks = r.shown_tracks if r is not None else None
+        if tracks is None:
             return
-        state = r.tracks.state[:, 0]
+        state = tracks.state[:, 0]
         bad = (state == FrameState.NOT_FOUND) | (state == FrameState.DOUBTFUL)
         starts = np.flatnonzero(bad & ~np.concatenate([[False], bad[:-1]]))
-        frames = r.tracks.frame[starts]
+        frames = tracks.frame[starts]
         self.pause()
         if direction > 0:
             later = frames[frames > self.current]
@@ -380,7 +478,12 @@ class ReviewPage(Page):
                 self.status.setText("No frames to check before this one.")
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        if event.key() == Qt.Key.Key_Space:
+        if event.matches(QKeySequence.StandardKey.Undo):
+            self.undo()
+        elif event.matches(QKeySequence.StandardKey.Redo) or (
+                event.key() == Qt.Key.Key_Y and event.modifiers() & Qt.KeyboardModifier.ControlModifier):
+            self.redo()
+        elif event.key() == Qt.Key.Key_Space:
             self.toggle_play()
         elif event.key() == Qt.Key.Key_Left:
             self.step(-1)
@@ -434,24 +537,171 @@ class ReviewPage(Page):
             self._remeasure.stop()
             self._apply_start()
 
+    # ------------------------------------------------------------------ corrections
+    def _correct(self, correction, done: str) -> bool:  # noqa: ANN001
+        """Apply one correction; say what happened in the status line (never a dialog)."""
+        from vole.corrections import CorrectionError
+
+        if self.key is None:
+            return False
+        try:
+            self.session.add_correction(self.key, correction)
+        except CorrectionError as exc:
+            text = str(exc)
+            self.status.setText(text[:1].upper() + text[1:] + ("" if text.endswith(".") else "."))
+            return False
+        self.status.setText(done)
+        return True
+
+    def set_move_mode(self, on: bool) -> None:
+        if self.move_button.isChecked() != on:
+            self.move_button.setChecked(on)  # comes back here through toggled
+            return
+        if on:
+            self.pause()
+            self.status.setText("Click the middle of the animal's body on the video. Use ◀ ▶ to go to "
+                                "another frame; click the button again when you are done.")
+        else:
+            self.status.setText(READY_TEXT)
+        self.view.set_picking(on)
+
+    def move_centre_to(self, x: float, y: float) -> None:
+        """Put the body centre of the frame on show at (x, y) picture pixels."""
+        from vole.corrections import set_point
+
+        self._correct(set_point(self.current, x, y),
+                      f"Body centre moved on the frame at {format_duration(self._time_of(self.current))}.")
+
+    def not_visible_here(self) -> None:
+        from vole.corrections import not_visible
+
+        self.pause()
+        self._correct(not_visible(self.current),
+                      f"Marked as not visible at {format_duration(self._time_of(self.current))}.")
+
+    def mark_stretch_start(self) -> None:
+        self.pause()
+        self.stretch_start = self.current
+        self._show_stretch()
+
+    def mark_stretch_end(self) -> None:
+        self.pause()
+        self.stretch_end = self.current
+        self._show_stretch()
+
+    def forget_stretch(self) -> None:
+        self.stretch_start = self.stretch_end = None
+        self._show_stretch()
+
+    def stretch(self) -> tuple[int, int] | None:
+        """The marked stretch as (first, last) video frame, if both ends are set."""
+        if self.stretch_start is None or self.stretch_end is None:
+            return None
+        return min(self.stretch_start, self.stretch_end), max(self.stretch_start, self.stretch_end)
+
+    def _show_stretch(self) -> None:
+        a, b = self.stretch_start, self.stretch_end
+        if self._index() is None or (a is None and b is None):
+            self.stretch_words.setText("No stretch marked. Mark its first and last frame with the buttons above.")
+            self.timeline.set_stretch(None, None)
+        elif a is None or b is None:
+            which = "starts" if a is not None else "ends"
+            self.stretch_words.setText(f"Stretch: {which} at {format_duration(self._time_of(a if b is None else b))}. "
+                                       f"Go to its other end and mark it.")
+            self.timeline.set_stretch(self._time_of(a) if a is not None else None,
+                                      self._time_of(b) if b is not None else None)
+        else:
+            f0, f1 = self.stretch()
+            t0, t1 = self._time_of(f0), self._time_of(f1)
+            self.stretch_words.setText(f"Stretch: {format_duration(t0)} to {format_duration(t1)} "
+                                       f"({f1 - f0 + 1} frames)")
+            self.timeline.set_stretch(t0, t1)
+        self._update_fix_controls()
+
+    def not_visible_in_stretch(self) -> None:
+        from vole.corrections import not_visible
+
+        span = self.stretch()
+        if span is None:
+            return
+        if self._correct(not_visible(*span), "Marked as not visible across the stretch."):
+            self.forget_stretch()
+
+    def line_across_stretch(self) -> None:
+        from vole.corrections import interpolate
+
+        span = self.stretch()
+        if span is None:
+            return
+        if span[0] == span[1]:
+            self.status.setText("A straight line needs two different frames: mark the end of the stretch on a "
+                                "later frame.")
+            return
+        if self._correct(interpolate(*span), "Filled in on a straight line across the stretch."):
+            self.forget_stretch()
+
+    def undo(self) -> None:
+        if self.key is not None and self.session.undo_correction(self.key):
+            self.status.setText("Took back the last fix.")
+
+    def redo(self) -> None:
+        if self.key is not None and self.session.redo_correction(self.key):
+            self.status.setText("Made the fix again.")
+
+    def clear_all(self) -> None:
+        r = self._result()
+        if self.key is None or r is None or not r.corrections:
+            return
+        n = len(r.corrections)
+        self.session.clear_corrections(self.key)
+        self.status.setText(f"Took back all {n} fixes. Redo brings them back one by one."
+                            if n > 1 else "Took back the fix. Redo brings it back.")
+
+    def _update_fix_controls(self) -> None:
+        r = self._result()
+        n = len(r.corrections) if r is not None else 0
+        self.corrections_words.setText("No corrections" if n == 0 else
+                                       f"{n} correction{'s' if n != 1 else ''}")
+        self.undo_button.setEnabled(n > 0)
+        self.clear_button.setEnabled(n > 0)
+        self.redo_button.setEnabled(r is not None and bool(r.undone))
+        has = self.stretch() is not None
+        for b in (self.stretch_hide_button, self.stretch_line_button):
+            b.setEnabled(has)
+        self.stretch_forget_button.setEnabled(self.stretch_start is not None or self.stretch_end is not None)
+
     # ------------------------------------------------------------------ drawing
     def _animal_at(self, frame: int):  # noqa: ANN202
+        """What to draw on a frame: ("tracker", outline, centre, nose), ("corrected" | "filled",
+        centre), or None where the animal was not found."""
+        from vole.tracks import FrameState
+
         r = self._result()
-        if r is None or r.tracks is None:
+        tr = r.shown_tracks if r is not None else None
+        if tr is None:
             return None
-        tr = r.tracks
         row = int(np.searchsorted(tr.frame, frame))
         if row >= tr.n_frames or tr.frame[row] != frame or not tr.found(0)[row]:
             return None  # not found: nothing is drawn
-        return (tr.outlines.get(row, 0), tr.point("body_centre")[row], tr.point("nose")[row])
+        centre = tr.point("body_centre")[row]
+        state = int(tr.state[row, 0])
+        if state == FrameState.CORRECTED:
+            return ("corrected", centre)
+        if state == FrameState.INTERPOLATED:
+            return ("filled", centre)
+        return ("tracker", tr.outlines.get(row, 0), centre, tr.point("nose")[row])
 
     def _draw_overlay(self, p: QPainter, s: float) -> None:
         arena = self.session.arena()
         if arena is not None:
             draw_arena(p, arena, s, fill_alpha=25)
         animal = self._animal_at(self.current)
-        if animal is not None:
-            draw_animal(p, s, *animal)
+        if animal is None:
+            return
+        if animal[0] == "tracker":
+            draw_animal(p, s, *animal[1:])
+        else:
+            draw_corrected(p, s, animal[1], filled=animal[0] == "corrected")
 
     def _draw_start_overlay(self, p: QPainter, s: float) -> None:
         arena = self.session.arena()
@@ -460,6 +710,7 @@ class ReviewPage(Page):
 
     def shutdown(self) -> None:
         self.pause()
+        self.move_button.setChecked(False)
         for d in (self.decoder, self.start_decoder):
             if d is not None:
                 d.stop()

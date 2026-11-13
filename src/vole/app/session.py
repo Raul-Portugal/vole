@@ -7,19 +7,25 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
 from PySide6.QtCore import QObject, Signal
 
 from .arena_fit import PlusMazeFit
 
 if TYPE_CHECKING:
     from vole.arena import Arena
+    from vole.corrections import Correction
     from vole.measures import AssayDefinition
     from vole.pipeline import Analysis
-    from vole.tracks import Tracks
+    from vole.tracks import IntervalLayer, Tracks
+    from vole.validation import Answer, CheckFrame
     from vole.video import VideoIndex
 
-STEPS = ("Videos", "Assay", "Arena", "Check tracking", "Run", "Review", "Results")
-VIDEOS, ASSAY, ARENA, CHECK, RUN, REVIEW, RESULTS = range(len(STEPS))
+STEPS = ("Videos", "Assay", "Arena", "Check tracking", "Run", "Review", "Validate", "Results")
+VIDEOS, ASSAY, ARENA, CHECK, RUN, REVIEW, VALIDATE, RESULTS = range(len(STEPS))
+
+CHECK_RANDOM_FRAMES = 20  # frames of the two-minute check picked at random from the window
+CHECK_DOUBTFUL_FRAMES = 10  # and up to this many the tracker itself was unsure about
 
 ENTRY_DEPTH = "depth"  # body centre at least N cm into the arm
 ENTRY_SHARE = "share"  # at least 80% of the body in the arm
@@ -86,14 +92,31 @@ class VideoResult:
     progress: float = 0.0
     message: str = ""
     paths: dict[str, str] = field(default_factory=dict)
-    tracks: Tracks | None = None
-    analysis: Analysis | None = None
+    tracks: Tracks | None = None  # what the tracker found; never changed
+    analysis: Analysis | None = None  # measures, and the tracks they came from (corrections applied)
     start_s: float | None = None  # the trial start in use (None: as detected)
     comparison: dict[str, dict[str, float]] | None = None
+    corrections: list[Correction] = field(default_factory=list)  # made by the user, in order
+    undone: list[Correction] = field(default_factory=list)  # taken back, can be made again
+    check_frames: list[CheckFrame] | None = None  # the frames of the two-minute check
+    check_window: tuple[float, float] | None = None  # the analysis window they were drawn from
+    check_attempt: int = 0  # how often the check was started again (each time: new frames)
+    check_seed: int | None = None  # what the frames on show were drawn with
+    answers: dict[int, Answer] = field(default_factory=dict)  # the user's answers, by frame number
+    validation: dict[str, Any] | None = None  # the summary of the finished check
+    manual_score: IntervalLayer | None = None  # the user's own scoring of where the animal is
+    score_comparison: dict[str, Any] | None = None  # that scoring against the software's
+    manual_tracks: Tracks | None = None  # the animal marked by hand on every Nth frame
+    track_comparison: dict[str, Any] | None = None  # those marks against the tracking
 
     @property
     def finished(self) -> bool:
         return self.status in ("error", "cancelled") or (self.status == "done" and self.analysis is not None)
+
+    @property
+    def shown_tracks(self) -> Tracks | None:
+        """The tracks to draw and export: the tracker's, with the user's corrections applied."""
+        return self.analysis.tracks if self.analysis is not None else self.tracks
 
 
 class Session(QObject):
@@ -230,8 +253,13 @@ class Session(QObject):
         arena = self.arena()
         if r is None or r.tracks is None or arena is None:
             return
-        r.analysis = measure(Path(key), r.tracks, arena, self.definition(), start_s=r.start_s)
+        r.analysis = measure(Path(key), r.tracks, arena, self.definition(), start_s=r.start_s,
+                             corrections=r.corrections, validation=r.validation)
         r.comparison = None
+        if r.manual_score is not None:
+            self._compare_score(r)
+        if r.manual_tracks is not None:
+            self._compare_track(r)
         if emit:
             self.changed.emit("measures")
 
@@ -248,6 +276,181 @@ class Session(QObject):
             return
         r.start_s = float(start_s)
         self.remeasure(key)
+
+    # ------------------------------------------------------------------ corrections
+    def add_correction(self, key: str, correction: Correction) -> None:
+        """Apply one correction to a video's tracks and recompute its measures. Raises
+        ``vole.corrections.CorrectionError`` (with words for the user) if it cannot be applied;
+        nothing changes in that case."""
+        from vole.corrections import apply_corrections
+
+        r = self.results.get(key)
+        if r is None or r.tracks is None:
+            return
+        apply_corrections(r.tracks, [*r.corrections, correction])  # raises if it does not apply
+        r.corrections.append(correction)
+        r.undone.clear()
+        self.remeasure(key, emit=False)
+        self.changed.emit("corrections")
+        self.changed.emit("measures")
+
+    def undo_correction(self, key: str) -> bool:
+        r = self.results.get(key)
+        if r is None or not r.corrections:
+            return False
+        r.undone.append(r.corrections.pop())
+        self.remeasure(key, emit=False)
+        self.changed.emit("corrections")
+        self.changed.emit("measures")
+        return True
+
+    def redo_correction(self, key: str) -> bool:
+        r = self.results.get(key)
+        if r is None or not r.undone:
+            return False
+        r.corrections.append(r.undone.pop())
+        self.remeasure(key, emit=False)
+        self.changed.emit("corrections")
+        self.changed.emit("measures")
+        return True
+
+    def clear_corrections(self, key: str) -> None:
+        """Take back every correction of a video (they can be made again one by one with redo)."""
+        r = self.results.get(key)
+        if r is None or not r.corrections:
+            return
+        r.undone.extend(reversed(r.corrections))
+        r.corrections.clear()
+        self.remeasure(key, emit=False)
+        self.changed.emit("corrections")
+        self.changed.emit("measures")
+
+    # ------------------------------------------------------------------ the two-minute check
+    def check_frames(self, key: str) -> list[CheckFrame]:
+        """The frames of this video's check, chosen once: spread at random over the analysis
+        window, plus some the tracker was unsure about. The choice depends only on the video
+        file, so the same video is always checked on the same frames."""
+        from vole.validation import choose_check_frames
+
+        r = self.results.get(key)
+        if r is None or r.tracks is None or r.analysis is None:
+            return []
+        window = tuple(r.analysis.result.window_s)
+        if r.check_frames is not None and r.check_window != window and not r.answers:
+            r.check_frames = None  # the test's start was moved before any answer: choose again
+        if r.check_frames is None:
+            r.check_window = window
+            fingerprint = str(r.tracks.attrs.get("video", {}).get("fingerprint", key))
+            seed = (sum(ord(c) * (i + 1) for i, c in enumerate(fingerprint)) + r.check_attempt) % (2**32)
+            r.check_seed = seed
+            r.check_frames = choose_check_frames(r.tracks, r.analysis.result.window_s, CHECK_RANDOM_FRAMES,
+                                                 CHECK_DOUBTFUL_FRAMES, seed=seed)
+        return r.check_frames
+
+    def set_answer(self, key: str, answer: Answer) -> None:
+        """Store the user's answer for one frame of the check (replacing an earlier one)."""
+        r = self.results.get(key)
+        if r is None:
+            return
+        r.answers[answer.frame] = answer
+        self.changed.emit("answers")
+
+    def finish_check(self, key: str) -> dict[str, Any] | None:
+        """Compare the answers given so far with what the tracker found (not with corrected
+        tracks: the check measures the tracker) and keep the summary with the result."""
+        from vole.validation import summarise
+
+        r = self.results.get(key)
+        arena = self.arena()
+        if r is None or r.tracks is None or arena is None:
+            return None
+        order = {c.frame: i for i, c in enumerate(r.check_frames or [])}
+        answers = sorted(r.answers.values(), key=lambda a: order.get(a.frame, a.frame))
+        r.validation = summarise(r.tracks, arena, answers) if answers else None
+        if r.validation is not None:
+            r.validation["sample"] = {"seed": r.check_seed, "attempt": r.check_attempt + 1,
+                                      "window_s": list(r.check_window or ())}
+        if r.analysis is not None:
+            r.analysis.record["validation"] = r.validation  # the tracks did not change: no remeasuring
+        self.changed.emit("validation")
+        return r.validation
+
+    def restart_check(self, key: str) -> None:
+        """Throw the answers away and draw new frames, so that a second check is not made on
+        pictures the user has already seen. The summary records which attempt it came from."""
+        r = self.results.get(key)
+        if r is None:
+            return
+        r.answers.clear()
+        r.validation = None
+        r.check_frames = None
+        r.check_attempt += 1
+        if r.analysis is not None:
+            r.analysis.record["validation"] = None
+        self.changed.emit("validation")
+
+    def checked_videos(self) -> int:
+        return sum(1 for _, r in self.done_results() if r.validation is not None)
+
+    # ------------------------------------------------------------------ scoring and tracking by hand
+    def set_manual_score(self, key: str, layer: IntervalLayer | None) -> None:
+        """Keep the user's own scoring of where the animal was, and compare it with the software's."""
+        r = self.results.get(key)
+        if r is None or r.analysis is None:
+            return
+        r.manual_score, r.score_comparison = layer, None
+        if layer is not None:
+            self._compare_score(r)
+        self.changed.emit("manual")
+
+    def _compare_score(self, r: VideoResult) -> None:
+        from vole.scoring import compare_layers, zone_group_layer
+
+        arena = self.arena()
+        if arena is None or r.analysis is None or r.manual_score is None:
+            return
+        t0, t1 = r.analysis.result.window_s
+        if len(r.manual_score.start_s):  # compare only the stretch the user actually scored
+            t0 = max(t0, float(r.manual_score.start_s.min()))
+            t1 = min(t1, float(r.manual_score.stop_s.max()))
+        if t1 <= t0:
+            r.score_comparison = None
+            return
+        automatic = zone_group_layer(r.analysis.result, arena)
+        r.score_comparison = compare_layers(r.manual_score, automatic, t0, t1)
+
+    def set_manual_tracks(self, key: str, tracks: Tracks | None) -> None:
+        """Keep the positions the user marked by hand, and compare them with the tracking."""
+        r = self.results.get(key)
+        if r is None or r.analysis is None:
+            return
+        r.manual_tracks, r.track_comparison = tracks, None
+        if tracks is not None:
+            self._compare_track(r)
+        self.changed.emit("manual")
+
+    def _compare_track(self, r: VideoResult) -> None:
+        """Distance between the user's marks and the tracker's body centre on the frames the user
+        clicked (the straight lines between clicks are not marks and are left out)."""
+        from vole.tracks import FrameState
+
+        if r.tracks is None or r.manual_tracks is None:
+            return
+        manual = r.manual_tracks
+        clicked = np.flatnonzero(manual.state[:, 0] == FrameState.CORRECTED)
+        _, im, it = np.intersect1d(manual.frame[clicked], r.tracks.frame, return_indices=True)
+        marks = manual.point("body_centre")[clicked[im]].astype(float)
+        tracked = r.tracks.point("body_centre")[it].astype(float)
+        have = np.isfinite(tracked).all(axis=1)
+        d = np.hypot(*(marks[have] - tracked[have]).T)
+        r.track_comparison = {
+            "n_marks": int(len(clicked)), "n_compared": int(have.sum()),
+            "n_tracker_missing": int(len(clicked) - have.sum()),
+            "median_px": float(np.median(d)) if len(d) else None,
+            "p95_px": float(np.percentile(d, 95)) if len(d) else None,
+            "max_px": float(d.max()) if len(d) else None,
+            "px_per_cm": self.fit.px_per_cm if self.fit is not None else None,
+        }
 
     def run_finished(self) -> bool:
         good = self.good_videos
@@ -275,6 +478,8 @@ class Session(QObject):
             return self.run_finished()
         if step == REVIEW:
             return REVIEW in self.confirmed and self.run_finished()
+        if step == VALIDATE:  # done, or knowingly skipped; Results says which
+            return VALIDATE in self.confirmed and self.run_finished()
         return False
 
     def is_reachable(self, step: int) -> bool:

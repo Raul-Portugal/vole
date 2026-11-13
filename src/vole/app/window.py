@@ -24,8 +24,9 @@ from .page_check import CheckPage
 from .page_results import ResultsPage
 from .page_review import ReviewPage
 from .page_run import RunPage
+from .page_validate import ValidatePage
 from .page_videos import VideosPage
-from .session import RESULTS, STEPS, Session
+from .session import RESULTS, RUN, STEPS, Session
 from .widgets import Page, label
 
 
@@ -92,7 +93,7 @@ class MainWindow(QMainWindow):
         lay.addWidget(self.stack, 1)
         s = self.session
         self.pages: list[Page] = [VideosPage(s), AssayPage(s), ArenaPage(s), CheckPage(s), RunPage(s),
-                                  ReviewPage(s), ResultsPage(s)]
+                                  ReviewPage(s), ValidatePage(s), ResultsPage(s)]
         for i, page in enumerate(self.pages):
             self.stack.addWidget(page)
             nxt = getattr(page, "next_button", None)
@@ -112,6 +113,7 @@ class MainWindow(QMainWindow):
         if isinstance(previous, ReviewPage):
             previous.flush()
             previous.pause()
+            previous.move_button.setChecked(False)
         self.current = step
         self.stack.setCurrentIndex(step)
         self.pages[step].refresh()
@@ -160,11 +162,11 @@ class MainWindow(QMainWindow):
         self.pages[self.current].refresh()
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        run_page = self.pages[4]
+        run_page = self.pages[RUN]
         if isinstance(run_page, RunPage):
             run_page.runner.shutdown()
         for page in self.pages:
-            if isinstance(page, ArenaPage | ReviewPage):
+            if isinstance(page, ArenaPage | ReviewPage | ValidatePage):
                 page.shutdown()
         QThreadPool.globalInstance().waitForDone(15000)  # let pictures and checks finish
         super().closeEvent(event)

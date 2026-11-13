@@ -471,6 +471,7 @@ def track_video(
                "n_frames": n},
         px_per_cm=context.px_per_cm,
         polarity=context.polarity,
+        animal_length_cm=context.animal_length_cm,
         trial_start_s=_trial_start(time_s, tracks.found(0), foreign, params.trial_start_stable_s),
         cancelled=cancelled,
     )

@@ -1,0 +1,207 @@
+"""A methods paragraph written from the run records of the videos it describes.
+
+Everything in the text is read from the run records, so it states what was actually done:
+the software version, how the animal was found, the scale, the analysis window, the rule for
+being in a zone, how distance was computed, how much was corrected by hand and what the user's
+own check of the tracking found. Where videos were analysed with different settings the text
+says so and does not pretend otherwise.
+
+The paragraph is a starting point for the user to edit, not a substitute for reading it.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from vole.validation import RANDOM
+
+SOFTWARE_NAME = "Vole"
+
+
+def _same(records: list[dict[str, Any]], *path: str) -> tuple[bool, Any]:
+    """Whether every record has the same value at ``path``, and the first record's value."""
+    values = []
+    for r in records:
+        v: Any = r
+        for key in path:
+            v = v.get(key) if isinstance(v, dict) else None
+        values.append(v)
+    return all(v == values[0] for v in values), values[0]
+
+
+def _range(values: list[float], fmt: str, unit: str = "") -> str:
+    lo, hi = min(values), max(values)
+    a, b = format(lo, fmt), format(hi, fmt)
+    return f"{a}{unit}" if a == b else f"{a}-{b}{unit}"
+
+
+def _n_videos(n: int) -> str:
+    return "the video" if n == 1 else f"each of the {n} videos"
+
+
+def _zone_rule_words(rule: dict[str, Any]) -> str:
+    gap = f"{rule.get('max_gap_s', 0):g}"
+    if rule.get("point") == "body_share":
+        where = (f"The animal was counted as being in a zone when at least "
+                 f"{100 * rule.get('body_share', 0.8):.0f}% of its body outline lay inside that zone; "
+                 "while it straddled two zones it was counted as still being in the one it came from.")
+    else:
+        point = str(rule.get("point", "body_centre")).replace("_", " ")
+        depth = rule.get("entry_depth_cm", 0) or 0
+        if depth > 0:
+            where = (f"The animal's zone was decided by its {point} (tail excluded). A change of zone, "
+                     f"and so an entry, was counted only once the {point} was at least {depth:g} cm "
+                     "beyond the edge of the zone it was leaving, so that an animal resting on a line "
+                     "did not generate entries.")
+        else:
+            where = (f"The animal's zone was decided by its {point} (tail excluded), and an entry was "
+                     "counted whenever it crossed a zone line.")
+    if rule.get("min_visit_s", 0):
+        where += f" Visits shorter than {rule['min_visit_s']:g} s were not counted."
+    where += (f" When the animal was not detected for up to {gap} s it was kept in the zone it was in; "
+              "longer gaps were reported as time not accounted for and assigned to no zone.")
+    return where
+
+
+def _motion_words(rule: dict[str, Any]) -> str:
+    return (f"Distance travelled was the path length of the {str(rule.get('point', 'body_centre')).replace('_', ' ')} "
+            f"after averaging positions over {rule.get('smoothing_window_s', 0):g} s and ignoring "
+            f"movements smaller than {rule.get('min_step_cm', 0):g} cm, so that tracking jitter was "
+            "not counted as locomotion.")
+
+
+def _citations(records: list[dict[str, Any]]) -> list[str]:
+    seen: list[str] = []
+    for r in records:
+        for m in r.get("assay", {}).get("measures", []):
+            c = m.get("citation")
+            if c and c not in seen:
+                seen.append(c)
+    return seen
+
+
+def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
+    """A methods paragraph for one or several analysed videos, from their run records."""
+    if isinstance(records, dict):
+        records = [records]
+    if not records:
+        return ""
+    n = len(records)
+    parts: list[str] = []
+
+    same_version, version = _same(records, "version")
+    same_rev, rev = _same(records, "code_revision")
+    version_words = f"version {version}" if same_version else "several versions (see the run records)"
+    if same_version and same_rev and rev and rev != "unknown":
+        version_words += f", code revision {rev}"
+    parts.append(f"Behaviour was analysed from video with {SOFTWARE_NAME} ({version_words}), an "
+                 "open-source program for rodent behaviour analysis.")
+
+    same_pol, polarity = _same(records, "tracker", "polarity")
+    same_len, length = _same(records, "tracker", "animal_length_cm")
+    _, tracker = _same(records, "tracker", "name")
+    if tracker == "classical":
+        contrast = {"dark": "darker than", "light": "lighter than"}.get(polarity, "different from")
+        text = ("In every frame the animal was detected by comparing the image with a model of the "
+                "apparatus without the animal, estimated from frames spread across the same video")
+        if same_pol:
+            text += f" (animal {contrast} the floor"
+            text += f"; expected body length {length:g} cm)" if same_len and length else ")"
+        text += (". The body centre was computed from the detected outline with the tail excluded. "
+                 "Frames in which no plausible animal was present were recorded as not found and "
+                 "were not given a position.")
+        parts.append(text)
+    elif tracker == "manual":
+        parts.append("The position of the animal was marked by hand and filled in on a straight line "
+                     "between marked frames.")
+    parts.append("All times were taken from the timestamp stored with each video frame, not from the "
+                 "nominal frame rate.")
+
+    same_w, width = _same(records, "video", "width")
+    same_h, height = _same(records, "video", "height")
+    if same_w and same_h and width and height:
+        parts.append(f"Videos were {width} x {height} pixels." if n > 1 else
+                     f"The video was {width} x {height} pixels.")
+    scales = [r["arena"]["px_per_cm"] for r in records if r.get("arena", {}).get("px_per_cm")]
+    if len(scales) == n:
+        parts.append("Zones were placed by hand on the floor of the apparatus in a frame of the video, "
+                     f"and the image was calibrated at {_range(scales, '.2f')} pixels per cm from one "
+                     "known dimension of the apparatus.")
+    else:
+        parts.append("Zones were placed by hand on the floor of the apparatus in a frame of the video. "
+                     "The image was not calibrated, so distances are in pixels.")
+
+    same_assay, assay_name = _same(records, "assay", "name")
+    durations = [r["analysis"].get("duration_s") for r in records]
+    sources = {r["analysis"].get("start_source") for r in records}
+    assay_words = f"{assay_name}: the" if same_assay and assay_name else "The"
+    if all(d is not None for d in durations):
+        window = f"{assay_words} analysis covered {_range([d / 60.0 for d in durations], 'g')} min"
+    else:
+        window = f"{assay_words} analysis ran to the end of the video"
+    if sources == {"found by the software"}:
+        window += (" from the start of the test, which the software took as the first moment the animal "
+                   "was in the apparatus with nothing else in view.")
+    elif sources == {"set by the user"}:
+        window += " from the start of the test, which was set by the experimenter."
+    elif sources == {"start of the video"}:
+        window += " from the first frame of the video."
+    else:
+        window += (" from the start of the test, found by the software and, where needed, moved by the "
+                   "experimenter (the run records say which).")
+    parts.append(window)
+
+    same_rule, rule = _same(records, "assay", "zone_rule")
+    if same_rule and rule:
+        parts.append(_zone_rule_words(rule))
+    else:
+        parts.append("The rule for being in a zone differed between videos; see the run records.")
+    same_motion, motion = _same(records, "assay", "motion_rule")
+    if same_motion and motion:
+        parts.append(_motion_words(motion))
+
+    found = [100 * r["quality"]["found_share"] for r in records
+             if r.get("quality", {}).get("found_share") is not None]
+    if found:
+        text = f"The animal had a position in {_range(found, '.1f', '%')} of the analysis window of {_n_videos(n)}"
+        doubt = [100 * r["quality"]["doubtful_share"] for r in records
+                 if r.get("quality", {}).get("doubtful_share") is not None]
+        if doubt:
+            text += f"; the software marked {_range(doubt, '.1f', '%')} of it as worth checking"
+        parts.append(text + ".")
+
+    corrected = [(r["quality"].get("corrected_frames", 0), r["quality"].get("interpolated_frames", 0),
+                  len(r.get("corrections") or [])) for r in records if r.get("quality")]
+    n_corrected_videos = sum(1 for _, _, k in corrected if k)
+    if n_corrected_videos:
+        frames = sum(a + b for a, b, k in corrected if k)
+        parts.append(f"Tracking was corrected by hand in {n_corrected_videos} of {n} "
+                     f"video{'s' if n != 1 else ''} ({frames} frames in all, each marked as corrected or "
+                     "filled in in the exported frame tables; the corrections are listed in the run records).")
+    else:
+        parts.append("No position was corrected by hand.")
+
+    checked = [r["validation"] for r in records if r.get("validation")]
+    checked = [v for v in checked if v[RANDOM]["n_both"]]
+    if checked:
+        n_frames = sum(v[RANDOM]["n_both"] for v in checked)
+        key, unit, fmt = ("error_cm", " cm", ".2f") if all(v[RANDOM]["error_cm"] for v in checked) else (
+            "error_px", " pixels", ".1f")
+        medians = [v[RANDOM][key]["median"] for v in checked]
+        same = sum(v[RANDOM]["zone"]["n_same"] for v in checked)
+        compared = sum(v[RANDOM]["zone"]["n_compared"] for v in checked)
+        text = (f"Tracking was checked in {len(checked)} of {n} video{'s' if n != 1 else ''} against "
+                f"the experimenter's own marks, made without seeing the tracking, on {n_frames} frames "
+                f"drawn at random from the analysis window: the median distance between the tracked "
+                f"body centre and the mark was {_range(medians, fmt, unit)}")
+        if compared:
+            text += f", and the two lay in the same zone on {same} of {compared} frames"
+        parts.append(text + ". A sample of this size estimates the typical error and cannot exclude "
+                     "rare or local failures.")
+    else:
+        parts.append("The tracking was not checked against marks made by hand.")
+
+    cites = _citations(records)
+    if cites:
+        parts.append("Measures follow " + "; ".join(cites) + ".")
+    return " ".join(parts)

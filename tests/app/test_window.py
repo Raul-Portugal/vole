@@ -11,7 +11,7 @@ from PySide6.QtGui import QImage
 
 from vole.app.arena_fit import PlusMazeFit
 from vole.app.page_results import format_value
-from vole.app.session import RESULTS, REVIEW, RUN, STEPS, timing_note
+from vole.app.session import RESULTS, REVIEW, RUN, STEPS, VALIDATE, timing_note
 from vole.app.threads import busy_tasks
 
 from .conftest import process_until
@@ -80,7 +80,7 @@ def test_walk_every_step_with_state_injected(qapp, synth_maze, synth_tracks):
     def reachable():
         return [s.is_reachable(i) for i in range(len(STEPS))]
 
-    assert reachable() == [True] + [False] * 6
+    assert reachable() == [True] + [False] * (len(STEPS) - 1)
     assert not win.go(3) and win.current == 0
     assert not win.step_buttons[1].isEnabled()
 
@@ -139,8 +139,16 @@ def test_walk_every_step_with_state_injected(qapp, synth_maze, synth_tracks):
     process_until(lambda: review.current == s.video(key).index.frame_at_time(2.0))
     review.jump_problem(1)  # works with or without doubtful frames
     win.advance(REVIEW)
+    assert win.current == VALIDATE
+    # 7 Validate: can be skipped knowingly
+    validate = win.pages[VALIDATE]
+    assert validate.next_button.text() == "Continue without checking"
+    assert validate.status.text() == "0 of 1 video checked"
+    process_until(lambda: validate.shown_frame is not None)
+    assert not s.is_reachable(RESULTS)
+    win.advance(VALIDATE)
     assert win.current == RESULTS
-    # 7 Results
+    # 8 Results
     results = win.pages[RESULTS]
     labels = [results.table.item(i, 0).text() for i in range(results.table.rowCount())]
     assert labels[0] == "Time in open arms" and len(labels) == len(r.analysis.result.definition.measures)

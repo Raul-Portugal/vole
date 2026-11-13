@@ -1,5 +1,7 @@
 """Drive the real application offscreen through the whole plus-maze flow and save a picture of
-every step, in the light and the dark theme.
+every step, in the light and the dark theme. Also shows the trust tools: a corrected stretch on
+the Review page, the two-minute check (mid-check and its result), and the Results cards on the
+check, on how much the numbers rest on the maze outline, and the methods text.
 
     uv run python eval/tools/app_screens.py [--video PATH] [--out eval/out/app_screens]
 
@@ -50,7 +52,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
 
     from PySide6.QtGui import QFont
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QScrollArea
 
     from vole.app import theme
     from vole.app.arena_fit import PlusMazeFit
@@ -65,7 +67,7 @@ def main() -> int:
     win.resize(*SIZE)
     win.show()
     s = win.session
-    videos, assay, arena_page, check, run, review, results = win.pages
+    videos, assay, arena_page, check, run, review, validate, results = win.pages
 
     def grab(name: str) -> None:
         wait_until(lambda: busy_tasks() == 0, 300, "background tasks")
@@ -113,29 +115,119 @@ def main() -> int:
     wait_until(lambda: review.view.image() is not None and review.start_view.image() is not None, 30,
                "the review frames")
     grab("6_review")
+    r = s.results[key]
+    index = s.video(key).index
+    w0 = r.analysis.result.window_s[0]
+
+    def show(frame: int) -> None:
+        review.seek_frame(frame)
+        wait_until(lambda: review.current == frame, 30, f"frame {frame}")
+
+    def tracked(frame: int) -> tuple[float, float] | None:
+        row = int(r.tracks.frame.searchsorted(frame))
+        xy = r.tracks.point("body_centre")[row]
+        return (float(xy[0]), float(xy[1])) if bool((xy == xy).all()) else None
+
+    # A corrected stretch: the body centre set by hand on two frames six seconds apart (on the
+    # tracker's own position, so the numbers barely move) and a straight line between them.
+    a, b = index.frame_at_time(w0 + 60.0), index.frame_at_time(w0 + 66.0)
+    for f in (a, b):
+        show(f)
+        xy = tracked(f) or (585.0, 360.0)
+        review.move_button.setChecked(True)
+        review.move_centre_to(*xy)
+        review.move_button.setChecked(False)
+    show(a)
+    review.stretch_start_button.click()
+    show(b)
+    review.stretch_end_button.click()
+    review.stretch_line_button.click()
+    # a second stretch marked but not used, so the bracket on the timeline shows
+    show(index.frame_at_time(w0 + 120.0))
+    review.stretch_start_button.click()
+    show(index.frame_at_time(w0 + 126.0))
+    review.stretch_end_button.click()
+    show(index.frame_at_time(w0 + 63.0))  # a filled-in frame: the ring in the corrected colour
+
+    def review_fix(name: str) -> None:
+        bar = review.side_scroll.verticalScrollBar()
+        bar.setValue(bar.maximum())
+        grab(name)
+        bar.setValue(0)
+
+    review_fix("6_review_fix")
+    win.resize(1100, 700)  # the smallest window: the side panel must still fit
+    review_fix("6_review_fix_smallest")
+    win.resize(*SIZE)
     win.advance(5)
-    # 7 Results
-    wait_until(lambda: key in results._pictures and s.results[key].comparison is not None, 300,
-               "pictures and the entry-rule comparison")
-    grab("7_results")
-    results.body.grab().save(str(out / "7_results_full_light.png"))
+
+    # 7 Validate. The script answers the check by clicking where the tracker put the body
+    # centre plus a few pixels (so the result shows small, honest-looking distances), says
+    # "No animal in view" once, and "Can't tell" where the tracker found nothing.
+    wait_until(lambda: validate.current_frame() is not None and
+               validate.shown_frame == validate.current_frame().frame, 30, "the first check picture")
+    grab("7_validate_start")
+    said_no_animal = False
+    while validate.mode == "check":
+        f = validate.current_frame()
+        wait_until(lambda f=f: validate.shown_frame == f.frame, 30, "a check picture")
+        if validate.pos == 7:
+            grab("7_validate_mid")
+        xy = tracked(f.frame)
+        if validate.pos == 5 and not said_no_animal:
+            validate.no_animal()
+            said_no_animal = True
+        elif xy is None:
+            validate.cannot_tell()
+        else:
+            validate.click(xy[0] + 3.0, xy[1] - 2.0)
+    wait_until(lambda: validate.shown_frame is not None, 30, "the result picture")
+    grab("7_validate_result")
+    win.resize(1100, 700)
+    grab("7_validate_result_smallest")
+    win.resize(*SIZE)
+    win.advance(6)
+
+    # 8 Results
+    def results_ready() -> bool:
+        return (key in results._pictures and s.results[key].comparison is not None
+                and key in results._sensitivity)
+
+    wait_until(results_ready, 300, "pictures, the entry-rule comparison and the outline check")
+    area = results.findChild(QScrollArea)
+
+    def results_trust(name: str) -> None:
+        area.verticalScrollBar().setValue(0)
+        area.ensureWidgetVisible(results.check_words, 0, 220)
+        grab(f"{name}_a")
+        area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+        grab(f"{name}_b")
+        area.verticalScrollBar().setValue(0)
+
+    grab("8_results")
+    results_trust("8_results_trust")
+    results.body.grab().save(str(out / "8_results_full_light.png"))
     results.export()
     wait_until(lambda: results.status.text().startswith(("Saved", "Export failed")), 120, "the export")
     print(results.status.text())
-    grab("7_results_exported")
+    grab("8_results_exported")
 
     # The same screens in the dark theme, reusing the analysis
     win.appearance.setCurrentIndex(win.appearance.findData("dark"))  # as the user would
     for step, name in enumerate(("1_videos", "2_assay", "3_arena", "4_check", "5_run", "6_review",
-                                 "7_results")):
+                                 "7_validate_result", "8_results")):
         assert win.go(step), f"step {step} could not be shown"
-        if step == 6:
-            wait_until(lambda: key in results._pictures and s.results[key].comparison is not None, 120,
-                       "results")
+        if step == 5:
+            wait_until(lambda: review.view.image() is not None, 30, "the review frame")
+            show(index.frame_at_time(w0 + 63.0))
+            review_fix("6_review_fix")
+        if step == 7:
+            wait_until(results_ready, 120, "results")
         grab(name)
-    results.body.grab().save(str(out / "7_results_full_dark.png"))
+        if step == 7:
+            results_trust("8_results_trust")
+    results.body.grab().save(str(out / "8_results_full_dark.png"))
 
-    r = s.results[key]
     v = r.analysis.result.values
     summary = {
         "video": Path(key).name,
@@ -143,6 +235,8 @@ def main() -> int:
         "window_end_s": round(r.analysis.result.window_s[1], 2),
         "measures": {k: (round(x, 2) if x == x else None) for k, x in v.items()},
         "entry_rules": [(name, {k: round(x, 2) for k, x in vals.items()}) for name, vals in r.comparison],
+        "corrections": len(r.corrections),
+        "check": r.validation["random"] if r.validation else None,
         "seconds": round(time.monotonic() - t_start, 1),
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")

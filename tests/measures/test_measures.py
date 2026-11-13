@@ -235,3 +235,27 @@ def test_plus_maze_arms_can_have_their_own_lengths():
     assert arena.px_per_cm == pytest.approx((200 + 220) / 2 / 25.0)  # scale from the open arms
     with pytest.raises(ValueError):
         plus_maze((0, 0), 100, 20, arm_lengths_px={"north": 5})
+
+
+def test_shift_sensitivity_shows_how_much_rests_on_where_the_arena_was_drawn():
+    from vole.measures.sensitivity import shift_sensitivity, shifted
+
+    arena = plus_maze((320, 240), 150, 30, arm_length_cm=30)  # centre square x 305-335
+    time_s = np.arange(300) / 30.0
+    tracks = Tracks.empty(time_s)
+    # 5 s two pixels inside the centre square (next to the right arm), then 5 s deep in that arm
+    tracks.position[:150, 0, 0] = [333.0, 240.0]
+    tracks.position[150:, 0, 0] = [420.0, 240.0]
+    tracks.state[:] = 1
+    rule = ZoneRule(entry_depth_cm=0.0)
+    definition = replace(elevated_plus_maze(), zone_rule=rule)
+    moved = shifted(arena, -3.0, 0.0)
+    assert moved.zones["centre"][:, 0].max() == pytest.approx(332.0) and moved.px_per_cm == arena.px_per_cm
+    out = shift_sensitivity(tracks, arena, definition, start_s=0.0, duration_s=10.0, shift_px=3.0)
+    assert out["centre_time"]["value"] == pytest.approx(5.0, abs=0.04)
+    # moved 3 px to the left, the first position falls in the arm: no centre time at all
+    assert out["centre_time"]["min"] == pytest.approx(0.0, abs=0.04)
+    assert out["centre_time"]["max"] == pytest.approx(5.0, abs=0.04)
+    assert out["open_time"]["max"] == pytest.approx(10.0, abs=0.04)
+    assert out["open_entries"]["value"] == 1 and out["open_entries"]["min"] == 0
+    assert out["closed_time"] == {"value": 0.0, "min": 0.0, "max": 0.0}

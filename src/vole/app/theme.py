@@ -11,7 +11,8 @@ from PySide6.QtWidgets import QApplication
 # Data colours (not part of the interface accent): zone groups and frame states.
 GROUP_COLOURS = {"open": "#E69F00", "closed": "#0072B2", "centre": "#CC79A7"}
 GROUP_WORDS = {"open": "Open arms", "closed": "Closed arms", "centre": "Centre"}
-STATE_COLOURS = {"good": "#3A9E7A", "doubtful": "#E2B33C", "not_found": "#D55E00", "none": "#8A9099"}
+STATE_COLOURS = {"good": "#3A9E7A", "doubtful": "#E2B33C", "not_found": "#D55E00", "none": "#8A9099",
+                 "corrected": "#56B4E9"}  # corrected by the user, or filled in between corrections
 
 
 @dataclass(frozen=True)

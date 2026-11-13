@@ -9,15 +9,18 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QPixmap
+from PySide6.QtGui import QDesktopServices, QGuiApplication, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QPlainTextEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
 from .page_arena import VideoChooser
@@ -26,8 +29,11 @@ from .session import Session
 from .threads import run_in_thread, to_qimage
 from .widgets import Page, card, label
 
+SCORE_NAMES = {"open": "open arms", "closed": "closed arms", "centre": "centre"}
 DECIMALS = {"count": 0, "s": 1, "%": 1, "cm": 1, "cm/s": 2}
 PICTURE_FRAME = 30  # the frame the pictures are drawn on (as in eval/tools/epm_real.py)
+SHIFT_PX = 3.0  # how far the maze outline is moved to see how much the numbers rest on it
+SHIFT_MEASURES = ("open_time", "closed_time", "centre_time", "open_entries", "closed_entries")
 
 
 def format_value(value: float | None, unit: str) -> str:
@@ -80,10 +86,29 @@ def crop_to_arena(img: np.ndarray, arena, margin: int = 16) -> np.ndarray:  # no
     return img[max(y0, 0):min(y1, h), max(x0, 0):min(x1, w)]
 
 
+def corrections_words(r) -> str:  # noqa: ANN001
+    """One line on what the user corrected by hand in a video."""
+    n = len(r.corrections)
+    if not n:
+        return "Nothing was corrected by hand."
+    q = (r.analysis.record.get("quality") or {}) if r.analysis is not None else {}
+    corrected, filled = int(q.get("corrected_frames") or 0), int(q.get("interpolated_frames") or 0)
+    if corrected or filled:
+        return (f"{corrected} frame{'s were' if corrected != 1 else ' was'} corrected by hand and {filled} "
+                f"filled in between corrections, in the analysis window.")
+    return (f"{n} correction{'s were' if n != 1 else ' was'} made by hand; none of them sets a position "
+            "inside the analysis window.")
+
+
 def export_all(session: Session, out_dir: Path) -> list[Path]:
-    """Write the measure tables for all videos, and per video the frame table, run record and the
-    two pictures. Runs off the window's thread."""
+    """Write the measure tables and the methods text for all videos, and per video the frame
+    table, run record, the two pictures and, where they exist, the corrections, the corrected
+    tracks, the check of the tracking and the scoring by hand. Runs off the window's thread."""
+    import json
+
     from vole.export import write_frames_csv, write_long_csv, write_run_record, write_wide_csv
+    from vole.methods import methods_text
+    from vole.tracks import save_tracks
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -92,12 +117,36 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     results = {v.name: r.analysis.result for v, r in done}
     written = [write_long_csv(out_dir / "measures_long.csv", results),
                write_wide_csv(out_dir / "measures_wide.csv", results)]
+    methods = out_dir / "methods.txt"
+    methods.write_text(methods_text([r.analysis.record for _, r in done]) + "\n", encoding="utf-8")
+    written.append(methods)
     for v, r in done:
         a = r.analysis
         stem = v.path.stem
-        written.append(write_frames_csv(out_dir / f"{stem}_frames.csv", r.tracks, arena, a.result))
+        written.append(write_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks, arena, a.result))
         written.append(write_run_record(out_dir / f"{stem}_run.json", a.record))
-        path_img, heat_img = make_pictures(v.path, v.index, arena, r.tracks, a.result)
+        if a.corrections:
+            written.append(save_tracks(a.tracks, out_dir / f"{stem}_tracks_corrected.h5"))
+            written.append(write_run_record(
+                out_dir / f"{stem}_corrections.json",
+                {"format": "vole-corrections", "format_version": 1, "video": a.record["video"],
+                 "corrections": [c.to_dict() for c in a.corrections]}))
+        if r.validation is not None:
+            written.append(write_run_record(out_dir / f"{stem}_check.json", r.validation))
+        if r.score_comparison is not None and r.manual_score is not None:
+            layer = r.manual_score
+            target = out_dir / f"{stem}_scored_by_hand.json"
+            target.write_text(json.dumps({
+                "source": layer.source,
+                "intervals": [{"start_s": float(s0), "stop_s": float(s1), "label": lab}
+                              for s0, s1, lab in zip(layer.start_s, layer.stop_s, layer.label, strict=True)],
+                "compared_with_software": r.score_comparison}, indent=1), encoding="utf-8")
+            written.append(target)
+        if r.manual_tracks is not None:
+            written.append(save_tracks(r.manual_tracks, out_dir / f"{stem}_tracked_by_hand.h5"))
+            if r.track_comparison is not None:
+                written.append(write_run_record(out_dir / f"{stem}_tracked_by_hand.json", r.track_comparison))
+        path_img, heat_img = make_pictures(v.path, v.index, arena, a.tracks, a.result)
         for suffix, img in (("path", path_img), ("heatmap", heat_img)):
             target = out_dir / f"{stem}_{suffix}.png"
             ok, buf = cv2.imencode(".png", img)
@@ -116,6 +165,8 @@ class ResultsPage(Page):
         self.key: str | None = None
         self._pictures: dict[str, tuple] = {}
         self._comparisons_running: set[str] = set()
+        self._sensitivity: dict[str, dict] = {}  # per video: how the numbers move with the maze outline
+        self._sensitivity_running: set[str] = set()
 
         top = QHBoxLayout()
         top.addWidget(label("Video", "sectionTitle", wrap=False))
@@ -181,6 +232,21 @@ class ResultsPage(Page):
         row.addWidget(pics, 6)
         self.body_layout.addLayout(row)
 
+        checked, cl = card()
+        cl.addWidget(label("Was the tracking checked?", "sectionTitle"))
+        self.check_words = label("", "")
+        cl.addWidget(self.check_words)
+        self.check_warnings = QWidget()
+        self.check_warnings_layout = QVBoxLayout(self.check_warnings)
+        self.check_warnings_layout.setContentsMargins(0, 0, 0, 0)
+        self.check_warnings_layout.setSpacing(8)
+        cl.addWidget(self.check_warnings)
+        self.corrections_line = label("", "muted")
+        cl.addWidget(self.corrections_line)
+        self.score_line = label("", "")
+        cl.addWidget(self.score_line)
+        self.body_layout.addWidget(checked)
+
 
         rules, rl = card()
         rl.addWidget(label("How the entry rule changes these numbers", "sectionTitle"))
@@ -200,11 +266,55 @@ class ResultsPage(Page):
         rl.addWidget(self.rules_table)
         self.body_layout.addWidget(rules)
 
+        self.body_layout.addWidget(self._shift_card())
+        self.body_layout.addWidget(self._methods_card())
         self.body_layout.addStretch(1)
 
         self.status = label("", "muted")
         self.bar.addWidget(self.status, 1)
         session.changed.connect(self._session_changed)
+
+    def _shift_card(self) -> QWidget:
+        box, sl = card()
+        sl.addWidget(label("How much the numbers depend on where the maze was drawn", "sectionTitle"))
+        self.shift_table = QTableWidget(len(SHIFT_MEASURES), 3)
+        self.shift_table.setHorizontalHeaderLabels(
+            ["Measure", "As drawn", f"If the maze were {SHIFT_PX:g} pixels off (smallest – largest)"])
+        self.shift_table.verticalHeader().setVisible(False)
+        self.shift_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.shift_table.setShowGrid(False)
+        self.shift_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.shift_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        sh = self.shift_table.horizontalHeader()
+        sh.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for c in (1, 2):
+            sh.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
+        sl.addWidget(self.shift_table)
+        sl.addWidget(label(f"Nobody places the maze outline to the pixel. The same tracking was scored again "
+                           f"with the outline moved {SHIFT_PX:g} pixels left, right, up and down: the range "
+                           "shows how much of each number rests on where the outline was drawn.", "muted"))
+        return box
+
+    def _methods_card(self) -> QWidget:
+        box, ml = card()
+        head = QHBoxLayout()
+        head.addWidget(label("Methods text", "sectionTitle"), 1)
+        self.copy_button = QPushButton("Copy")
+        self.copy_button.setToolTip("Copy the methods text to paste it into your manuscript")
+        self.copy_button.clicked.connect(self.copy_methods)
+        head.addWidget(self.copy_button)
+        ml.addLayout(head)
+        self.methods = QPlainTextEdit()
+        self.methods.setReadOnly(True)
+        self.methods.setMinimumHeight(150)
+        self.methods.setMaximumHeight(210)
+        ml.addWidget(self.methods)
+        ml.addWidget(label("Check and edit this before using it. Export also saves it as methods.txt.", "muted"))
+        return box
+
+    def copy_methods(self) -> None:
+        QGuiApplication.clipboard().setText(self.methods.toPlainText())
+        self.status.setText("The methods text is copied; paste it where you need it.")
 
     # ------------------------------------------------------------------ showing
     def refresh(self) -> None:
@@ -214,10 +324,13 @@ class ResultsPage(Page):
         self.status.setText(f"Results folder: {folder}" if folder else "")
 
     def _session_changed(self, what: str) -> None:
-        if what in ("measures", "results", "assay"):
+        if what in ("measures", "results", "assay", "fit"):
             self._pictures.clear()
+            self._sensitivity.clear()
             if self.isVisible():
                 self._show()
+        elif what in ("validation", "manual") and self.isVisible():
+            self._show()  # the tracks are the same: only the words about the check change
 
     def _show(self) -> None:
         key = self.chooser.key()
@@ -226,6 +339,7 @@ class ResultsPage(Page):
         entry = self.session.video(key) if key else None
         if r is None or r.analysis is None or entry is None:
             self.table.setRowCount(0)
+            self.methods.setPlainText("")
             return
         result = r.analysis.result
         measures = result.definition.measures
@@ -259,6 +373,9 @@ class ResultsPage(Page):
             f"{result.definition.notes}")
         self._show_pictures(key, entry, r)
         self._show_rules(key, r)
+        self._show_check(r)
+        self._show_shift(key, r)
+        self._show_methods()
 
     def _explain(self) -> None:
         rows = {i.row() for i in self.table.selectedIndexes()}
@@ -280,11 +397,15 @@ class ResultsPage(Page):
         analysis = r.analysis
 
         def work():
-            path_img, heat_img = make_pictures(entry.path, entry.index, arena, r.tracks, analysis.result)
+            path_img, heat_img = make_pictures(entry.path, entry.index, arena, analysis.tracks, analysis.result)
             return tuple(to_qimage(cv2.cvtColor(crop_to_arena(i, arena), cv2.COLOR_BGR2RGB))
                          for i in (path_img, heat_img))
 
         def done(images) -> None:  # noqa: ANN001
+            if r.analysis is not analysis:  # the measures changed while drawing: draw again
+                if self.key == key and self.isVisible():
+                    self._show_pictures(key, entry, r)
+                return
             self._pictures[key] = images
             if self.key == key:
                 self._set_pictures(*images)
@@ -307,10 +428,15 @@ class ResultsPage(Page):
             return
         self._comparisons_running.add(key)
         arena, definition, start = self.session.arena(), self.session.definition(), r.analysis.result.window_s[0]
-        tracks = r.tracks
+        analysis = r.analysis
+        tracks = analysis.tracks
 
         def done(rows) -> None:  # noqa: ANN001
             self._comparisons_running.discard(key)
+            if r.analysis is not analysis:  # the measures changed meanwhile: work it out again
+                if self.key == key and self.isVisible():
+                    self._show_rules(key, r)
+                return
             r.comparison = rows
             if self.key == key:
                 self._fill_rules(rows)
@@ -339,6 +465,97 @@ class ResultsPage(Page):
         self.rules_table.resizeRowsToContents()
         h = self.rules_table.horizontalHeader().height() + sum(self.rules_table.rowHeight(i) for i in range(3)) + 4
         self.rules_table.setFixedHeight(h)
+
+    def _show_check(self, r) -> None:  # noqa: ANN001
+        from vole.validation import words
+
+        while self.check_warnings_layout.count():
+            item = self.check_warnings_layout.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+        if r.validation is None:
+            self.check_words.setText("The tracking of this video has not been checked against your own marks "
+                                     "(step Validate).")
+        else:
+            self.check_words.setText(words(r.validation))
+            for sentence in r.validation.get("attention") or []:
+                self.check_warnings_layout.addWidget(label(sentence, "warning"))
+        self.check_warnings.setVisible(self.check_warnings_layout.count() > 0)
+        self.corrections_line.setText(corrections_words(r))
+        from vole.scoring import comparison_words
+
+        self.score_line.setVisible(r.score_comparison is not None)
+        if r.score_comparison is not None:
+            self.score_line.setText("Your own scoring. " + comparison_words(r.score_comparison, SCORE_NAMES))
+
+    def _show_shift(self, key: str, r) -> None:  # noqa: ANN001
+        if key in self._sensitivity:
+            self._fill_shift(r, self._sensitivity[key])
+            return
+        for row in range(len(SHIFT_MEASURES)):
+            for c in range(3):
+                self.shift_table.setItem(row, c, QTableWidgetItem("…" if c else "Working it out…"))
+        self._fit_table(self.shift_table)
+        if key in self._sensitivity_running:
+            return
+        self._sensitivity_running.add(key)
+        from vole.measures.sensitivity import shift_sensitivity
+
+        arena, definition = self.session.arena(), self.session.definition()
+        analysis = r.analysis
+        start = analysis.result.window_s[0]
+
+        def work():
+            return shift_sensitivity(analysis.tracks, arena, definition, start_s=start, shift_px=SHIFT_PX,
+                                     measures=SHIFT_MEASURES)
+
+        def done(values) -> None:  # noqa: ANN001
+            self._sensitivity_running.discard(key)
+            if r.analysis is not analysis:  # the measures changed meanwhile: work it out again
+                if self.key == key and self.isVisible():
+                    self._show_shift(key, r)
+                return
+            self._sensitivity[key] = values
+            if self.key == key:
+                self._fill_shift(r, values)
+
+        def failed(e: BaseException, _tb: str) -> None:
+            self._sensitivity_running.discard(key)
+            if self.key == key:
+                self.shift_table.setItem(0, 0, QTableWidgetItem(f"This could not be worked out: {e}"))
+
+        run_in_thread(work, done, failed)
+
+    def _fill_shift(self, r, values: dict) -> None:  # noqa: ANN001
+        measures = {m.id: m for m in r.analysis.result.definition.measures}
+        for i, mid in enumerate(SHIFT_MEASURES):
+            m = measures.get(mid)
+            v = values.get(mid, {})
+            unit = m.unit if m is not None else ""
+            name = m.label if m is not None else mid
+            shown_unit = "" if unit == "count" else f" {unit}"
+            low, high = format_value(v.get("min"), unit), format_value(v.get("max"), unit)
+            value = format_value(v.get("value"), unit)
+            cells = [name, value + shown_unit if value else "",
+                     f"{low} – {high}{shown_unit}" if low and high else ""]
+            for c, text in enumerate(cells):
+                item = QTableWidgetItem(text)
+                if c:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.shift_table.setItem(i, c, item)
+        self._fit_table(self.shift_table)
+
+    @staticmethod
+    def _fit_table(table: QTableWidget) -> None:
+        table.resizeRowsToContents()
+        table.setFixedHeight(table.horizontalHeader().height() + sum(
+            table.rowHeight(i) for i in range(table.rowCount())) + 4)
+
+    def _show_methods(self) -> None:
+        from vole.methods import methods_text
+
+        records = [r.analysis.record for _, r in self.session.done_results()]
+        self.methods.setPlainText(methods_text(records))
 
     # ------------------------------------------------------------------ export
     def export(self) -> None:

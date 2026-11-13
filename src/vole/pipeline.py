@@ -5,16 +5,20 @@ from __future__ import annotations
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from vole import __version__
 from vole.arena import Arena
+from vole.corrections import Correction, apply_corrections
 from vole.export import write_frames_csv, write_long_csv, write_run_record, write_wide_csv
-from vole.measures import AssayDefinition, AssayResult, compute_assay
+from vole.measures import AssayDefinition, AssayResult, compute_assay, frame_durations
+from vole.tracking.classical.segment import SegmentParams
 from vole.tracking.classical.tracker import (
     ClassicalParams,
     FramePreview,
@@ -22,16 +26,23 @@ from vole.tracking.classical.tracker import (
     track_video,
 )
 from vole.tracking.context import TrackerContext
-from vole.tracks import Tracks, save_tracks
+from vole.tracks import BODY_CENTRE, FrameState, Tracks, save_tracks
 from vole.video import build_index
 
 
 @dataclass
 class Analysis:
     video: Path
-    tracks: Tracks
+    tracks: Tracks  # the tracks the measures were computed from (with any corrections applied)
     result: AssayResult
     record: dict[str, Any]  # the run record: everything needed to reproduce the numbers
+    raw_tracks: Tracks | None = None  # the tracker's own output; None means ``tracks`` is it
+    corrections: list[Correction] = field(default_factory=list)
+
+    @property
+    def tracker_tracks(self) -> Tracks:
+        """What the tracker found, before anyone corrected anything."""
+        return self.raw_tracks if self.raw_tracks is not None else self.tracks
 
 
 @lru_cache(maxsize=1)
@@ -82,26 +93,86 @@ def preview(
 
 def save_analysis(analysis: Analysis, arena: Arena, out_dir: str | Path) -> dict[str, Path]:
     """Write everything about one analysed video into ``out_dir``: the track file, the per-frame
-    table, the measures (long and wide tables) and the run record. Returns the paths."""
+    table, the measures (long and wide tables) and the run record. Returns the paths.
+
+    The track file always holds what the tracker found. If the user corrected anything, the
+    corrected tracks go into a second file beside it and the list of corrections into a third;
+    the per-frame table then shows the corrected tracks, with each frame's state saying so."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     stem = analysis.video.stem
     results = {analysis.video.name: analysis.result}
-    return {
-        "tracks": save_tracks(analysis.tracks, out / f"{stem}_tracks.h5"),
+    paths = {
+        "tracks": save_tracks(analysis.tracker_tracks, out / f"{stem}_tracks.h5"),
         "frames": write_frames_csv(out / f"{stem}_frames.csv", analysis.tracks, arena, analysis.result),
         "measures_long": write_long_csv(out / f"{stem}_measures_long.csv", results),
         "measures_wide": write_wide_csv(out / f"{stem}_measures_wide.csv", results),
         "run_record": write_run_record(out / f"{stem}_run.json", analysis.record),
+    }
+    if analysis.corrections:
+        paths["tracks_corrected"] = save_tracks(analysis.tracks, out / f"{stem}_tracks_corrected.h5")
+        paths["corrections"] = write_run_record(
+            out / f"{stem}_corrections.json",
+            {"format": "vole-corrections", "format_version": 1, "video": analysis.record["video"],
+             "corrections": [c.to_dict() for c in analysis.corrections]})
+    return paths
+
+
+def quality(tracks: Tracks, window_s: tuple[float, float], individual: int = 0) -> dict[str, Any]:
+    """How the analysis window divides, by time, between frames where the animal was found,
+    found but doubtful, not found, corrected by the user and filled in between corrections."""
+    dt = frame_durations(tracks.time_s)
+    inside = (tracks.time_s >= window_s[0]) & (tracks.time_s < window_s[1])
+    total = float(dt[inside].sum())
+    state = tracks.state[:, individual]
+
+    def share(*states: FrameState) -> float | None:
+        if total <= 0:
+            return None
+        return float(dt[inside & np.isin(state, [int(s) for s in states])].sum()) / total
+
+    def frames(s: FrameState) -> int:
+        return int((inside & (state == s)).sum())
+
+    # "found" means the body centre has a position, whatever the state says (a frame on which the
+    # user set only the nose is corrected, but its body centre is still unknown)
+    if tracks.has_keypoint(BODY_CENTRE):
+        have = np.isfinite(tracks.point(BODY_CENTRE, individual)).all(axis=1)
+    else:
+        have = tracks.found(individual)
+    found_share = float(dt[inside & have].sum()) / total if total > 0 else None
+
+    return {
+        "window_frames": int(inside.sum()),
+        "found_share": found_share,
+        "doubtful_share": share(FrameState.DOUBTFUL),
+        "not_found_share": share(FrameState.NOT_FOUND, FrameState.NOT_ANALYSED),
+        "corrected_frames": frames(FrameState.CORRECTED),
+        "interpolated_frames": frames(FrameState.INTERPOLATED),
     }
 
 
 def measure(
     video: str | Path, tracks: Tracks, arena: Arena, definition: AssayDefinition,
     start_s: float | None = None, duration_s: float | None = None,
+    corrections: list[Correction] | None = None, validation: dict[str, Any] | None = None,
 ) -> Analysis:
-    """Compute an assay's measures from existing tracks and assemble the run record."""
-    result = compute_assay(tracks, arena, definition, start_s=start_s, duration_s=duration_s)
+    """Compute an assay's measures from existing tracks and assemble the run record.
+
+    ``tracks`` is the tracker's output. ``corrections`` made by the user are applied to a copy
+    first, and listed in the record. ``validation`` is the summary of the user's check of the
+    tracking (``vole.validation.summarise``), stored in the record as it is."""
+    corrections = list(corrections or [])
+    used = apply_corrections(tracks, corrections) if corrections else tracks
+    result = compute_assay(used, arena, definition, start_s=start_s, duration_s=duration_s)
+    found_start = tracks.attrs.get("trial_start_s")
+    start = result.settings["start_s"]
+    if found_start is not None and abs(start - found_start) < 1e-6:
+        start_source = "found by the software"
+    elif start_s is None:
+        start_source = "start of the video"
+    else:
+        start_source = "set by the user"
     record = {
         "software": "vole",
         "version": __version__,
@@ -113,15 +184,20 @@ def measure(
             "version": tracks.attrs.get("version"),
             "params": tracks.attrs.get("params"),
             "polarity": tracks.attrs.get("polarity"),
+            "animal_length_cm": tracks.attrs.get("animal_length_cm"),
             "working_scale": tracks.attrs.get("working_scale"),
-            "trial_start_found_s": tracks.attrs.get("trial_start_s"),
+            "trial_start_found_s": found_start,
         },
         "arena": arena.to_dict(),
         "assay": definition.to_dict(),
-        "analysis": result.settings | {"window_s": list(result.window_s)},
+        "analysis": result.settings | {"window_s": list(result.window_s), "start_source": start_source},
+        "quality": quality(used, result.window_s),
+        "corrections": [c.to_dict() for c in corrections],
+        "validation": validation,
         "warnings": list(result.warnings),
     }
-    return Analysis(video=Path(video), tracks=tracks, result=result, record=record)
+    return Analysis(video=Path(video), tracks=used, result=result, record=record,
+                    raw_tracks=tracks if corrections else None, corrections=corrections)
 
 
 def analyse_video(
@@ -137,3 +213,47 @@ def analyse_video(
 
 def default_params_dict() -> dict[str, Any]:
     return asdict(ClassicalParams())
+
+
+def params_from_dict(data: dict[str, Any]) -> ClassicalParams:
+    """Tracker settings as stored in a run record, back as settings."""
+    data = dict(data)
+    segment = SegmentParams(**data.pop("segment", {}))
+    return ClassicalParams(segment=segment, **data)
+
+
+class ReproduceError(ValueError):
+    """A run record that cannot be run again as it stands; the message is for the user."""
+
+
+def reproduce(video: str | Path, record: dict[str, Any],
+              progress: Callable[[float], bool | None] | None = None) -> Analysis:
+    """Run the analysis described by a run record again, on the same video.
+
+    Tracks the video with the recorded tracker settings, applies the recorded corrections and
+    computes the recorded assay over the recorded window. With the same version of the software
+    the measures come out identical. Refuses a different video: the record stores a fingerprint
+    of the file it was made from.
+    """
+    index = build_index(video)
+    want = record.get("video", {}).get("fingerprint")
+    if want and want != index.fingerprint:
+        raise ReproduceError(
+            f"{Path(video).name} is not the video this record was made from (the record is for "
+            f"{record.get('video', {}).get('name', 'another file')}).")
+    tracker = record.get("tracker", {})
+    if tracker.get("name") != "classical":
+        raise ReproduceError(f"this record was made with the tracker {tracker.get('name')!r}, which "
+                             "cannot be run again from a record")
+    if tracker.get("animal_length_cm") is None or tracker.get("params") is None:
+        raise ReproduceError("this record was written by an older version and does not hold every "
+                             "tracker setting, so it cannot be run again exactly")
+    arena = Arena.from_dict(record["arena"])
+    definition = AssayDefinition.from_dict(record["assay"])
+    tracks = track(video, arena, tracker.get("polarity") or "dark", float(tracker["animal_length_cm"]),
+                   params_from_dict(tracker["params"]), progress)
+    corrections = [Correction.from_dict(c) for c in record.get("corrections") or []]
+    settings = record["analysis"]
+    return measure(video, tracks, arena, definition, start_s=settings["start_s"],
+                   duration_s=settings.get("duration_s"), corrections=corrections,
+                   validation=record.get("validation"))

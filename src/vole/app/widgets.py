@@ -142,6 +142,37 @@ def draw_animal(p: QPainter, scale: float, outline: np.ndarray | None, centre, n
         p.drawEllipse(QPointF(float(nose[0]), float(nose[1])), r, r)
 
 
+def draw_corrected(p: QPainter, scale: float, centre, filled: bool = True) -> None:
+    """A body centre set by the user (filled) or filled in between corrections (ring only)."""
+    if centre is None or not np.all(np.isfinite(centre)):
+        return
+    blue = QColor(theme.STATE_COLOURS["corrected"])
+    c = QPointF(float(centre[0]), float(centre[1]))
+    if filled:
+        r = 6.0 / scale
+        p.setPen(QPen(QColor("#FFFFFF"), 1.5 / scale))
+        p.setBrush(blue)
+        p.drawEllipse(c, r, r)
+    else:
+        r = 5.5 / scale
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(QColor("#FFFFFF"), 4.0 / scale))
+        p.drawEllipse(c, r, r)
+        p.setPen(QPen(blue, 2.5 / scale))
+        p.drawEllipse(c, r, r)
+
+
+def draw_cross(p: QPainter, scale: float, x: float, y: float, colour: str = "#FFFFFF", size: float = 7.0) -> None:
+    """A cross with a dark edge (readable on light and dark floors): a mark made by the user."""
+    r = size / scale
+    lines = ((QPointF(x - r, y - r), QPointF(x + r, y + r)), (QPointF(x - r, y + r), QPointF(x + r, y - r)))
+    for pen in (QPen(QColor(0, 0, 0, 200), 4.5 / scale), QPen(QColor(colour), 2.2 / scale)):
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        p.setPen(pen)
+        for a, b in lines:
+            p.drawLine(a, b)
+
+
 class Legend(QWidget):
     """Small coloured squares with words: what the colours on the picture mean."""
 
@@ -170,7 +201,12 @@ def zone_legend() -> Legend:
 
 # ---------------------------------------------------------------------------- video display
 class FrameView(QWidget):
-    """Shows one video frame, scaled to fit, with overlays drawn in picture coordinates."""
+    """Shows one video frame, scaled to fit, with overlays drawn in picture coordinates.
+
+    With picking on (:meth:`set_picking`), the cursor is a cross and a left click, or a drag
+    ended where the mouse is released, emits ``picked(x, y)`` in picture pixels."""
+
+    picked = Signal(float, float)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -178,8 +214,41 @@ class FrameView(QWidget):
         self._view: QRectF | None = None  # the part of the picture to show; None = all
         self.overlays: list[Overlay] = []
         self.message = ""
+        self.picking = False
+        self._pressed = False
         self.setMinimumSize(320, 200)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+    def set_picking(self, on: bool) -> None:
+        self.picking = bool(on)
+        self._pressed = False
+        self.setCursor(Qt.CursorShape.CrossCursor if self.picking else Qt.CursorShape.ArrowCursor)
+
+    def pick_at(self, pos: QPointF) -> bool:
+        """Emit ``picked`` for a widget position, if picking is on and it lies on the picture."""
+        if not self.picking or self._image is None:
+            return False
+        x, y = self.to_picture(pos)
+        src = self._source()
+        if not (src.left() <= x <= src.right() and src.top() <= y <= src.bottom()):
+            return False
+        self.picked.emit(float(x), float(y))
+        return True
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if self.picking and event.button() == Qt.MouseButton.LeftButton:
+            self._pressed = True
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        if self.picking and self._pressed and event.button() == Qt.MouseButton.LeftButton:
+            self._pressed = False
+            self.pick_at(event.position())
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
 
     def sizeHint(self) -> QSize:
         return QSize(640, 400)
@@ -355,8 +424,10 @@ class ArenaEditor(FrameView):
 
 
 # ---------------------------------------------------------------------------- timeline
-_SEVERITY = {0: 0, 1: 1, 4: 1, 5: 1, 2: 2, 3: 3}  # FrameState -> none, good, doubtful, not found
-_SEVERITY_COLOUR = {0: "none", 1: "good", 2: "doubtful", 3: "not_found"}
+# FrameState -> severity, worst wins where several frames share a pixel column:
+# not found > worth a look > corrected or filled in > found
+_SEVERITY = {0: 0, 1: 1, 4: 2, 5: 2, 2: 3, 3: 4}
+_SEVERITY_COLOUR = {0: "none", 1: "good", 2: "corrected", 3: "doubtful", 4: "not_found"}
 
 
 class Timeline(QWidget):
@@ -370,12 +441,18 @@ class Timeline(QWidget):
         self.time_s = np.zeros(0)
         self.severity = np.zeros(0, int)
         self.window: tuple[float, float] | None = None
+        self.stretch: tuple[float | None, float | None] = (None, None)  # a marked stretch, in seconds
         self.position = 0.0
         self._cache: QImage | None = None
         self.setFixedHeight(34)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Green: animal found. Yellow: found, worth a look. Red: not found. The shaded "
-                        "ends lie outside the analysis window. Click to go there.")
+        self.setToolTip("Green: animal found. Yellow: found, worth a look. Red: not found. Blue: corrected "
+                        "by you or filled in between your corrections. The shaded ends lie outside the "
+                        "analysis window. Click to go there.")
+
+    def set_stretch(self, start: float | None, end: float | None) -> None:
+        self.stretch = (start, end)
+        self.update()
 
     def set_data(self, time_s: np.ndarray, state: np.ndarray, window: tuple[float, float] | None) -> None:
         self.time_s = np.asarray(time_s, float)
@@ -441,10 +518,42 @@ class Timeline(QWidget):
             p.setPen(QPen(QColor(t.text), 2))
             p.drawLine(QPointF(x0, 2), QPointF(x0, self.height() - 2))
             p.drawLine(QPointF(x1, 2), QPointF(x1, self.height() - 2))
+        self._paint_stretch(p, t)
         x = self._x(self.position)
         p.setPen(QPen(QColor(t.accent), 3))
         p.drawLine(QPointF(x, 0), QPointF(x, self.height()))
         p.end()
+
+    def _paint_stretch(self, p: QPainter, t: theme.Theme) -> None:
+        """The marked stretch: a tinted band with a bracket above and below; one end alone is a
+        bracket on its own."""
+        a, b = self.stretch
+        if (a is None and b is None) or not len(self.time_s):
+            return
+        h = self.height()
+        ends = [x for x in (a, b) if x is not None]
+        x0, x1 = self._x(min(ends)), self._x(max(ends))
+        x1 = max(x1, x0 + 2)
+        colour = QColor(t.text)
+        if a is not None and b is not None:
+            band = QColor(t.text)
+            band.setAlpha(70)
+            p.fillRect(QRectF(x0, 8, x1 - x0, h - 16), band)
+        pen = QPen(colour, 2)
+        pen.setCapStyle(Qt.PenCapStyle.FlatCap)
+        p.setPen(pen)
+        tick = 5.0
+        if a is not None and b is not None:
+            for y, dy in ((1.0, 1.0), (h - 1.0, -1.0)):
+                p.drawLine(QPointF(x0, y), QPointF(x1, y))
+                p.drawLine(QPointF(x0, y), QPointF(x0, y + dy * tick))
+                p.drawLine(QPointF(x1, y), QPointF(x1, y + dy * tick))
+        else:
+            x = x0
+            direction = 1.0 if a is not None else -1.0  # the bracket opens towards the rest of the stretch
+            for y, dy in ((1.0, 1.0), (h - 1.0, -1.0)):
+                p.drawLine(QPointF(x, y), QPointF(x + direction * tick, y))
+                p.drawLine(QPointF(x, y), QPointF(x, y + dy * tick))
 
     def _seek_to(self, x: float) -> None:
         a, b = self._span()
@@ -464,4 +573,5 @@ class Timeline(QWidget):
 
 def state_legend() -> Legend:
     c = theme.STATE_COLOURS
-    return Legend([(c["good"], "Found"), (c["doubtful"], "Worth a look"), (c["not_found"], "Not found")])
+    return Legend([(c["good"], "Found"), (c["doubtful"], "Worth a look"), (c["not_found"], "Not found"),
+                   (c["corrected"], "Corrected by you")])
