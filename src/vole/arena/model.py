@@ -112,6 +112,7 @@ def plus_maze(
     open_axis: str = "horizontal",
     arm_length_cm: float | None = None,
     name: str = "Elevated plus maze",
+    arm_lengths_px: dict[str, float] | None = None,
 ) -> Arena:
     """An elevated plus maze: four arms and a centre square.
 
@@ -120,14 +121,32 @@ def plus_maze(
     right) or ``"vertical"`` (up and down). Give ``arm_length_cm`` to calibrate in the same step.
     Zones: ``open_1``, ``open_2``, ``closed_1``, ``closed_2``, ``centre``; groups ``open``,
     ``closed``.
+
+    ``arm_lengths_px`` gives individual arms their own length, keyed ``"left"``, ``"right"``,
+    ``"up"``, ``"down"`` (before rotation); arms not named use ``arm_length_px``. A camera that is
+    not exactly overhead makes walled arms look longer than open ones, so this is the normal
+    case for a real video. The scale is then set from the mean length of the two *open* arms,
+    whose floor ends are visible.
     """
     if open_axis not in ("horizontal", "vertical"):
         raise ValueError("open_axis must be 'horizontal' or 'vertical'")
     c = np.asarray(centre, float)
-    h, far = arm_width_px / 2.0, arm_width_px / 2.0 + arm_length_px
+    h = arm_width_px / 2.0
+    lengths = {k: float(arm_length_px) for k in ("left", "right", "up", "down")}
+    for k, v in (arm_lengths_px or {}).items():
+        if k not in lengths:
+            raise ValueError("arm_lengths_px keys must be 'left', 'right', 'up' or 'down'")
+        lengths[k] = float(v)
+    if min(lengths.values()) <= 0 or arm_width_px <= 0:
+        raise ValueError("arm lengths and width must be positive")
     square = np.array([[-h, -h], [h, -h], [h, h], [-h, h]])
-    right = np.array([[h, -h], [far, -h], [far, h], [h, h]])
-    arms = {"right": right, "left": -right, "down": right[:, ::-1], "up": -right[:, ::-1]}
+
+    def rightward(length: float) -> np.ndarray:
+        far = h + length
+        return np.array([[h, -h], [far, -h], [far, h], [h, h]])
+
+    arms = {"right": rightward(lengths["right"]), "left": -rightward(lengths["left"]),
+            "down": rightward(lengths["down"])[:, ::-1], "up": -rightward(lengths["up"])[:, ::-1]}
     horizontal, vertical = ("left", "right"), ("up", "down")
     open_pair, closed_pair = (horizontal, vertical) if open_axis == "horizontal" else (vertical, horizontal)
     zones = {
@@ -141,5 +160,5 @@ def plus_maze(
         groups={"open": ["open_1", "open_2"], "closed": ["closed_1", "closed_2"], "centre": ["centre"]},
     )
     if arm_length_cm:
-        arena.calibrate(arm_length_px, arm_length_cm)
+        arena.calibrate((lengths[open_pair[0]] + lengths[open_pair[1]]) / 2.0, arm_length_cm)
     return arena

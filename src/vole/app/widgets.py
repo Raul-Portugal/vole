@@ -1,0 +1,467 @@
+"""Reusable pieces: the video display, the maze editor, the timeline strip, page layout."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import numpy as np
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QImage,
+    QMouseEvent,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPen,
+    QPolygonF,
+)
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QScrollArea,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
+
+from . import theme
+from .arena_fit import HANDLES, PlusMazeFit
+
+Overlay = Callable[[QPainter, float], None]  # painter in picture pixels, screen px per picture px
+
+
+# ---------------------------------------------------------------------------- page layout
+def label(text: str, name: str = "", wrap: bool = True) -> QLabel:
+    lab = QLabel(text)
+    if name:
+        lab.setObjectName(name)
+    lab.setWordWrap(wrap)
+    lab.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+    return lab
+
+
+def card(layout_cls: type = QVBoxLayout, margins: int = 16, spacing: int = 10) -> tuple[QFrame, QVBoxLayout]:
+    frame = QFrame()
+    frame.setObjectName("card")
+    lay = layout_cls(frame)
+    lay.setContentsMargins(margins, margins, margins, margins)
+    lay.setSpacing(spacing)
+    return frame, lay
+
+
+class Page(QWidget):
+    """A step's page: a title, one line saying what to do, a body, and a bottom bar."""
+
+    def __init__(self, title: str, intro: str, scroll: bool = True) -> None:
+        super().__init__()
+        self.setObjectName("page")
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        head = QWidget()
+        head.setObjectName("pageBody")
+        hl = QVBoxLayout(head)
+        hl.setContentsMargins(32, 24, 32, 8)
+        hl.setSpacing(4)
+        self.title = label(title, "pageTitle")
+        self.intro = label(intro, "pageIntro")
+        hl.addWidget(self.title)
+        hl.addWidget(self.intro)
+        outer.addWidget(head)
+        self.body = QWidget()
+        self.body.setObjectName("pageBody")
+        self.body_layout = QVBoxLayout(self.body)
+        self.body_layout.setContentsMargins(32, 12, 32, 12)
+        self.body_layout.setSpacing(14)
+        if scroll:
+            area = QScrollArea()
+            area.setWidgetResizable(True)
+            area.setWidget(self.body)
+            area.setFrameShape(QFrame.Shape.NoFrame)
+            outer.addWidget(area, 1)
+        else:
+            outer.addWidget(self.body, 1)
+        bar = QWidget()
+        bar.setObjectName("pageBody")
+        self.bar = QHBoxLayout(bar)
+        self.bar.setContentsMargins(32, 10, 32, 18)
+        self.bar.setSpacing(10)
+        outer.addWidget(bar)
+
+    def refresh(self) -> None:
+        """Bring the page up to date with the session (called when the page is shown)."""
+
+
+# ---------------------------------------------------------------------------- drawing helpers
+def qcolor(hex_colour: str, alpha: int = 255) -> QColor:
+    c = QColor(hex_colour)
+    c.setAlpha(alpha)
+    return c
+
+
+def polygon(points: np.ndarray) -> QPolygonF:
+    return QPolygonF([QPointF(float(x), float(y)) for x, y in np.asarray(points, float)])
+
+
+def zone_group(arena, zone: str) -> str:
+    for group, members in arena.groups.items():
+        if zone in members:
+            return group
+    return ""
+
+
+def draw_arena(p: QPainter, arena, scale: float, fill_alpha: int = 50) -> None:
+    for name, poly in arena.zones.items():
+        colour = theme.GROUP_COLOURS.get(zone_group(arena, name), "#9E9E9E")
+        p.setBrush(QBrush(qcolor(colour, fill_alpha)))
+        pen = QPen(qcolor(colour, 235), 2.0 / scale)
+        pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+        p.setPen(pen)
+        p.drawPolygon(polygon(poly))
+
+
+def draw_animal(p: QPainter, scale: float, outline: np.ndarray | None, centre, nose) -> None:
+    """Body outline, body centre and nose, where the tracker reported them."""
+    if outline is not None and len(outline) >= 3:
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(QColor("#39D0D8"), 2.0 / scale))
+        p.drawPolygon(polygon(outline))
+    if centre is not None and np.all(np.isfinite(centre)):
+        r = 5.0 / scale
+        p.setPen(QPen(QColor("#FFFFFF"), 1.5 / scale))
+        p.setBrush(QColor("#39D0D8"))
+        p.drawEllipse(QPointF(float(centre[0]), float(centre[1])), r, r)
+    if nose is not None and np.all(np.isfinite(nose)):
+        r = 4.0 / scale
+        p.setPen(QPen(QColor("#FFFFFF"), 1.5 / scale))
+        p.setBrush(QColor("#FF4D6D"))
+        p.drawEllipse(QPointF(float(nose[0]), float(nose[1])), r, r)
+
+
+class Legend(QWidget):
+    """Small coloured squares with words: what the colours on the picture mean."""
+
+    def __init__(self, items: list[tuple[str, str]]) -> None:
+        super().__init__()
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(16)
+        for colour, words in items:
+            box = QLabel()
+            box.setFixedSize(12, 12)
+            box.setStyleSheet(f"background: {colour}; border-radius: 3px;")
+            row = QHBoxLayout()
+            row.setSpacing(6)
+            row.addWidget(box)
+            text = QLabel(words)
+            text.setObjectName("muted")
+            row.addWidget(text)
+            lay.addLayout(row)
+        lay.addStretch(1)
+
+
+def zone_legend() -> Legend:
+    return Legend([(theme.GROUP_COLOURS[g], theme.GROUP_WORDS[g]) for g in ("open", "closed", "centre")])
+
+
+# ---------------------------------------------------------------------------- video display
+class FrameView(QWidget):
+    """Shows one video frame, scaled to fit, with overlays drawn in picture coordinates."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._image: QImage | None = None
+        self._view: QRectF | None = None  # the part of the picture to show; None = all
+        self.overlays: list[Overlay] = []
+        self.message = ""
+        self.setMinimumSize(320, 200)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+    def sizeHint(self) -> QSize:
+        return QSize(640, 400)
+
+    def set_image(self, image: QImage | None) -> None:
+        self._image = image
+        self.update()
+
+    def image(self) -> QImage | None:
+        return self._image
+
+    def set_view(self, rect: QRectF | None) -> None:
+        self._view = rect
+        self.update()
+
+    def _source(self) -> QRectF:
+        if self._view is not None:
+            return self._view
+        if self._image is None:
+            return QRectF(0, 0, 1, 1)
+        return QRectF(0, 0, self._image.width(), self._image.height())
+
+    def _transform(self) -> tuple[float, float, float]:
+        """Scale and offset from picture pixels to widget pixels."""
+        src = self._source()
+        s = min(self.width() / max(src.width(), 1), self.height() / max(src.height(), 1))
+        ox = (self.width() - src.width() * s) / 2 - src.x() * s
+        oy = (self.height() - src.height() * s) / 2 - src.y() * s
+        return s, ox, oy
+
+    def to_picture(self, pos: QPointF) -> tuple[float, float]:
+        s, ox, oy = self._transform()
+        return (pos.x() - ox) / s, (pos.y() - oy) / s
+
+    def to_widget(self, x: float, y: float) -> QPointF:
+        s, ox, oy = self._transform()
+        return QPointF(x * s + ox, y * s + oy)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        p.fillRect(self.rect(), QColor(theme.current().video_bg))
+        if self._image is not None:
+            s, ox, oy = self._transform()
+            p.save()
+            p.translate(ox, oy)
+            p.scale(s, s)
+            p.setClipRect(self._source())
+            p.drawImage(QPointF(0, 0), self._image)
+            for overlay in self.overlays:
+                overlay(p, s)
+            p.restore()
+        if self.message:
+            p.setPen(QColor("#E7E9EC"))
+            f = QFont(self.font())
+            f.setPointSizeF(11)
+            p.setFont(f)
+            p.drawText(self.rect().adjusted(20, 20, -20, -20),
+                       Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.message)
+        p.end()
+
+
+class ArenaEditor(FrameView):
+    """A video frame with the plus maze drawn over it and handles to drag it into place."""
+
+    fit_changed = Signal()
+    HIT_PX = 13
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.fit: PlusMazeFit | None = None
+        self._drag: str | None = None
+        self._offset = (0.0, 0.0)
+        self.setMouseTracking(True)
+        self.overlays.append(self._draw_fit)
+
+    def set_fit(self, fit: PlusMazeFit | None) -> None:
+        self.fit = fit
+        self.update()
+
+    def handle_at(self, pos: QPointF) -> str | None:
+        """The handle under a widget position, or ``"centre"`` inside the maze, or ``None``."""
+        if self.fit is None:
+            return None
+        best, best_d = None, float(self.HIT_PX)
+        for name, (x, y) in self.fit.handles().items():
+            w = self.to_widget(x, y)
+            d = ((w.x() - pos.x()) ** 2 + (w.y() - pos.y()) ** 2) ** 0.5
+            if d <= best_d:
+                best, best_d = name, d
+        if best is not None:
+            return best
+        px, py = self.to_picture(pos)
+        arena = self.fit.to_arena()
+        for name in arena.zone_names:
+            if arena.signed_distance(name, np.array([[px, py]]))[0] >= 0:
+                return "centre"  # anywhere on the maze moves the whole maze
+        return None
+
+    def press(self, pos: QPointF) -> bool:
+        name = self.handle_at(pos)
+        if name is None or self.fit is None:
+            return False
+        hx, hy = self.fit.handles()[name]
+        px, py = self.to_picture(pos)
+        self._drag, self._offset = name, (hx - px, hy - py)
+        return True
+
+    def move(self, pos: QPointF) -> None:
+        if self._drag is None or self.fit is None:
+            return
+        px, py = self.to_picture(pos)
+        self.fit.drag(self._drag, px + self._offset[0], py + self._offset[1])
+        self.update()
+        self.fit_changed.emit()
+
+    def release(self) -> None:
+        self._drag = None
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if event.button() == Qt.MouseButton.LeftButton and self.press(event.position()):
+            event.accept()
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        if self._drag is not None:
+            self.move(event.position())
+            return
+        name = self.handle_at(event.position())
+        cursors = {"centre": Qt.CursorShape.SizeAllCursor, "rotation": Qt.CursorShape.CrossCursor}
+        self.setCursor(cursors.get(name or "", Qt.CursorShape.PointingHandCursor if name else
+                                   Qt.CursorShape.ArrowCursor))
+        tips = {"centre": "Drag to move the whole maze", "rotation": "Drag to turn the maze",
+                "width": "Drag to change the arm width"}
+        self.setToolTip(tips.get(name or "", "Drag to set where this arm ends" if name else ""))
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        self.release()
+
+    def _draw_fit(self, p: QPainter, s: float) -> None:
+        if self.fit is None:
+            return
+        draw_arena(p, self.fit.to_arena(), s, fill_alpha=45)
+        accent = QColor(theme.current().accent)
+        handles = self.fit.handles()
+        cx, cy = self.fit.centre
+        rx, ry = handles["rotation"]
+        p.setPen(QPen(QColor(255, 255, 255, 160), 1.2 / s, Qt.PenStyle.DashLine))
+        p.drawLine(QPointF(cx, cy), QPointF(rx, ry))
+        for name in HANDLES:
+            x, y = handles[name]
+            r = 7.0 / s
+            p.setPen(QPen(QColor("#FFFFFF"), 2.0 / s))
+            p.setBrush(accent)
+            if name == "width":
+                p.drawRect(QRectF(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6))
+            elif name == "rotation":
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.setPen(QPen(accent, 3.0 / s))
+                p.drawEllipse(QPointF(x, y), r, r)
+                path = QPainterPath()
+                path.moveTo(x + r, y - r * 0.6)
+                path.lineTo(x + r, y + r * 0.2)
+                path.lineTo(x + r * 0.3, y)
+                p.drawPath(path)
+            elif name == "centre":
+                p.drawEllipse(QPointF(x, y), r * 1.2, r * 1.2)
+                p.setPen(QPen(QColor("#FFFFFF"), 1.5 / s))
+                p.drawLine(QPointF(x - r * 0.7, y), QPointF(x + r * 0.7, y))
+                p.drawLine(QPointF(x, y - r * 0.7), QPointF(x, y + r * 0.7))
+            else:
+                p.drawEllipse(QPointF(x, y), r, r)
+
+
+# ---------------------------------------------------------------------------- timeline
+_SEVERITY = {0: 0, 1: 1, 4: 1, 5: 1, 2: 2, 3: 3}  # FrameState -> none, good, doubtful, not found
+_SEVERITY_COLOUR = {0: "none", 1: "good", 2: "doubtful", 3: "not_found"}
+
+
+class Timeline(QWidget):
+    """A strip coloured by how sure the tracker was over time, with the analysis window marked.
+    Click or drag to move through the video."""
+
+    seek = Signal(float)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.time_s = np.zeros(0)
+        self.severity = np.zeros(0, int)
+        self.window: tuple[float, float] | None = None
+        self.position = 0.0
+        self._cache: QImage | None = None
+        self.setFixedHeight(34)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip("Green: animal found. Yellow: found, worth a look. Red: not found. The shaded "
+                        "ends lie outside the analysis window. Click to go there.")
+
+    def set_data(self, time_s: np.ndarray, state: np.ndarray, window: tuple[float, float] | None) -> None:
+        self.time_s = np.asarray(time_s, float)
+        lut = np.zeros(256, int)
+        for k, v in _SEVERITY.items():
+            lut[k] = v
+        self.severity = lut[np.asarray(state, np.uint8)]
+        self.window = window
+        self._cache = None
+        self.update()
+
+    def set_window(self, window: tuple[float, float] | None) -> None:
+        self.window = window
+        self.update()
+
+    def set_position(self, t: float) -> None:
+        self.position = t
+        self.update()
+
+    def _span(self) -> tuple[float, float]:
+        if len(self.time_s) == 0:
+            return 0.0, 1.0
+        return float(self.time_s[0]), float(self.time_s[-1]) + 1e-9
+
+    def _x(self, t: float) -> float:
+        a, b = self._span()
+        return (t - a) / (b - a) * self.width()
+
+    def _strip(self) -> QImage:
+        w = max(self.width(), 1)
+        if self._cache is not None and self._cache.width() == w:
+            return self._cache
+        img = QImage(w, 1, QImage.Format.Format_RGB32)
+        img.fill(QColor(theme.STATE_COLOURS["none"]))
+        if len(self.time_s):
+            a, b = self._span()
+            col = np.clip(((self.time_s - a) / (b - a) * w).astype(int), 0, w - 1)
+            worst = np.zeros(w, int)
+            np.maximum.at(worst, col, self.severity)
+            # columns no frame fell into take their left neighbour (videos shorter than the strip)
+            have = np.zeros(w, bool)
+            have[col] = True
+            idx = np.where(have, np.arange(w), 0)
+            np.maximum.accumulate(idx, out=idx)
+            worst = worst[idx]
+            colours = {k: QColor(theme.STATE_COLOURS[v]).rgb() for k, v in _SEVERITY_COLOUR.items()}
+            for x in range(w):
+                img.setPixel(x, 0, colours[int(worst[x])])
+        self._cache = img
+        return img
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        p = QPainter(self)
+        t = theme.current()
+        bar = QRectF(0, 8, self.width(), self.height() - 16)
+        p.drawImage(bar, self._strip())
+        if self.window is not None and len(self.time_s):
+            x0, x1 = self._x(self.window[0]), self._x(self.window[1])
+            shade = QColor(t.window)
+            shade.setAlpha(170)
+            p.fillRect(QRectF(0, 8, max(x0, 0), bar.height()), shade)
+            p.fillRect(QRectF(x1, 8, max(self.width() - x1, 0), bar.height()), shade)
+            p.setPen(QPen(QColor(t.text), 2))
+            p.drawLine(QPointF(x0, 2), QPointF(x0, self.height() - 2))
+            p.drawLine(QPointF(x1, 2), QPointF(x1, self.height() - 2))
+        x = self._x(self.position)
+        p.setPen(QPen(QColor(t.accent), 3))
+        p.drawLine(QPointF(x, 0), QPointF(x, self.height()))
+        p.end()
+
+    def _seek_to(self, x: float) -> None:
+        a, b = self._span()
+        self.seek.emit(a + min(max(x / max(self.width(), 1), 0.0), 1.0) * (b - a))
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        self._seek_to(event.position().x())
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        if event.buttons() & Qt.MouseButton.LeftButton:
+            self._seek_to(event.position().x())
+
+    def resizeEvent(self, event) -> None:  # noqa: ANN001
+        self._cache = None
+        super().resizeEvent(event)
+
+
+def state_legend() -> Legend:
+    c = theme.STATE_COLOURS
+    return Legend([(c["good"], "Found"), (c["doubtful"], "Worth a look"), (c["not_found"], "Not found")])

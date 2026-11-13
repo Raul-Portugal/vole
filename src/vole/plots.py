@@ -1,0 +1,189 @@
+"""Pictures of a result: the animal's path over the arena, and where it spent its time.
+
+Headless: numpy and OpenCV only, so batch scripts and the application make the same pictures.
+Every picture is a BGR ``uint8`` array (OpenCV's order); save it with ``cv2.imwrite``.
+
+Only positions the tracker reported are drawn. Time spent at a place is taken from frame
+timestamps: a frame stands for the interval until the next frame, so a frame followed by a
+dropped frame counts for longer.
+"""
+
+from __future__ import annotations
+
+import cv2
+import numpy as np
+
+from vole.arena import Arena
+from vole.measures.zones import frame_durations
+
+# Zone group colours (BGR), chosen to be told apart with common colour blindness (Okabe & Ito).
+GROUP_COLOURS_BGR: dict[str, tuple[int, int, int]] = {
+    "open": (0, 159, 230),  # orange
+    "closed": (178, 114, 0),  # blue
+    "centre": (167, 121, 204),  # reddish purple
+}
+OTHER_COLOUR_BGR = (160, 160, 160)
+
+
+def group_of_zone(arena: Arena, zone: str | None) -> str | None:
+    """The group (e.g. ``"open"``) a zone belongs to, or ``None``."""
+    if zone is None:
+        return None
+    for group, members in arena.groups.items():
+        if zone in members:
+            return group
+    return None
+
+
+def zone_colour(arena: Arena, zone: str) -> tuple[int, int, int]:
+    return GROUP_COLOURS_BGR.get(group_of_zone(arena, zone) or "", OTHER_COLOUR_BGR)
+
+
+def _as_bgr(frame: np.ndarray) -> np.ndarray:
+    img = np.asarray(frame)
+    if img.ndim == 2:
+        return cv2.cvtColor(img.astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    return img.astype(np.uint8).copy()
+
+
+def draw_zones(img: np.ndarray, arena: Arena, fill_alpha: float = 0.18, thickness: int = 2) -> np.ndarray:
+    """Draw every zone, outlined and lightly filled in its group colour. Returns ``img``."""
+    if fill_alpha > 0:
+        layer = img.copy()
+        for name, poly in arena.zones.items():
+            cv2.fillPoly(layer, [np.round(poly).astype(np.int32)], zone_colour(arena, name), cv2.LINE_AA)
+        cv2.addWeighted(layer, fill_alpha, img, 1 - fill_alpha, 0, dst=img)
+    for name, poly in arena.zones.items():
+        cv2.polylines(img, [np.round(poly).astype(np.int32)], True, zone_colour(arena, name),
+                      thickness, cv2.LINE_AA)
+    return img
+
+
+def _window_mask(time_s: np.ndarray, window_s: tuple[float, float] | None) -> np.ndarray:
+    if window_s is None:
+        return np.ones(len(time_s), bool)
+    return (time_s >= window_s[0]) & (time_s < window_s[1])
+
+
+def path_picture(
+    frame: np.ndarray,
+    arena: Arena,
+    xy: np.ndarray,
+    time_s: np.ndarray,
+    zones: list[str | None] | None = None,
+    window_s: tuple[float, float] | None = None,
+    dim: float = 0.55,
+) -> np.ndarray:
+    """The path of ``xy`` (``(T, 2)`` pixels, NaN where not found) drawn over a video frame.
+
+    Consecutive found frames are joined; nothing is drawn across a frame where the animal was
+    not found. With ``zones`` (the zone of each frame), each step is coloured by the group of
+    the zone the animal was in; otherwise the path is white.
+    """
+    img = (_as_bgr(frame).astype(np.float32) * dim).astype(np.uint8)
+    draw_zones(img, arena, fill_alpha=0.12, thickness=2)
+    xy = np.asarray(xy, float)
+    time_s = np.asarray(time_s, float)
+    keep = _window_mask(time_s, window_s) & np.isfinite(xy).all(axis=1)
+    pts = np.round(np.where(np.isfinite(xy), xy, 0)).astype(np.int32)
+    thickness = max(2, int(round(max(img.shape[:2]) / 450)))
+    for t in range(1, len(xy)):
+        if not (keep[t] and keep[t - 1]):
+            continue
+        group = group_of_zone(arena, zones[t]) if zones is not None else None
+        colour = GROUP_COLOURS_BGR.get(group or "", (235, 235, 235))
+        cv2.line(img, tuple(int(v) for v in pts[t - 1]), tuple(int(v) for v in pts[t]), colour, thickness,
+                 cv2.LINE_AA)
+    return img
+
+
+def occupancy_grid(
+    shape: tuple[int, int],
+    xy: np.ndarray,
+    time_s: np.ndarray,
+    window_s: tuple[float, float] | None = None,
+    cell_px: int = 4,
+) -> np.ndarray:
+    """Seconds spent in each ``cell_px`` square of a ``(height, width)`` picture.
+
+    Each found frame adds its own duration (time to the next frame, from timestamps) to the
+    cell holding its position. Frames where the animal was not found add nothing.
+    """
+    height, width = shape
+    gh, gw = -(-height // cell_px), -(-width // cell_px)
+    grid = np.zeros((gh, gw), np.float64)
+    xy = np.asarray(xy, float)
+    time_s = np.asarray(time_s, float)
+    dt = frame_durations(time_s)
+    ok = _window_mask(time_s, window_s) & np.isfinite(xy).all(axis=1)
+    if not ok.any():
+        return grid
+    col = np.clip((xy[ok, 0] + 0.5) // cell_px, 0, gw - 1).astype(int)
+    row = np.clip((xy[ok, 1] + 0.5) // cell_px, 0, gh - 1).astype(int)
+    np.add.at(grid, (row, col), dt[ok])
+    return grid
+
+
+def heatmap_picture(
+    frame: np.ndarray,
+    arena: Arena,
+    xy: np.ndarray,
+    time_s: np.ndarray,
+    window_s: tuple[float, float] | None = None,
+    blur_cm: float = 1.5,
+    cell_px: int = 4,
+) -> np.ndarray:
+    """Where the animal spent its time, as colour over a dimmed frame, inside the arena only.
+
+    Brighter (yellow) means more time. A colour bar at the bottom left says so in words.
+    """
+    base = _as_bgr(frame)
+    height, width = base.shape[:2]
+    grid = occupancy_grid((height, width), xy, time_s, window_s, cell_px)
+    px_per_cm = arena.px_per_cm or 6.0
+    sigma = max(blur_cm * px_per_cm / cell_px, 0.5)
+    smooth = cv2.GaussianBlur(grid.astype(np.float32), (0, 0), sigma)
+    smooth = cv2.resize(smooth, (width, height), interpolation=cv2.INTER_LINEAR)
+    peak = float(smooth.max())
+    level = np.sqrt(smooth / peak) if peak > 0 else np.zeros_like(smooth)  # square root: shows low time
+    colour = cv2.applyColorMap(np.round(level * 255).astype(np.uint8), cv2.COLORMAP_INFERNO)
+    out = (base.astype(np.float32) * 0.35).astype(np.uint8)
+    floor = arena.floor_mask(width, height)
+    out[floor] = colour[floor]
+    for poly in arena.zones.values():
+        cv2.polylines(out, [np.round(poly).astype(np.int32)], True, (200, 200, 200), 1, cv2.LINE_AA)
+    _colour_bar(out)
+    return out
+
+
+def _colour_bar(img: np.ndarray) -> None:
+    """A small 'less time ... more time' bar in the bottom-left corner."""
+    h, w = img.shape[:2]
+    bw, bh = max(min(w // 5, 220), 60), max(h // 60, 8)
+    x0, y0 = 16, h - 16 - bh - 22
+    if y0 < 0 or x0 + bw >= w:
+        return
+    ramp = np.sqrt(np.linspace(0, 1, bw))[None, :].repeat(bh, axis=0)
+    bar = cv2.applyColorMap(np.round(ramp * 255).astype(np.uint8), cv2.COLORMAP_INFERNO)
+    img[y0:y0 + bh, x0:x0 + bw] = bar
+    cv2.rectangle(img, (x0 - 1, y0 - 1), (x0 + bw, y0 + bh), (200, 200, 200), 1)
+    scale = max(h / 1400, 0.4)
+    for text, x in (("less time", x0), ("more time", x0 + bw)):
+        (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 1)
+        tx = x if x == x0 else x - tw
+        cv2.putText(img, text, (tx, y0 + bh + th + 6), cv2.FONT_HERSHEY_SIMPLEX, scale, (230, 230, 230),
+                    1, cv2.LINE_AA)
+
+
+# ---------------------------------------------------------------------------- from a result
+def result_path_picture(frame: np.ndarray, arena: Arena, tracks, result) -> np.ndarray:
+    """:func:`path_picture` for an analysed video: the body centre the tracker reported, coloured
+    by the zone the measures assigned, over the analysis window."""
+    xy = tracks.point("body_centre")
+    zones = [result.occupancy.zone_name(t) for t in range(tracks.n_frames)]
+    return path_picture(frame, arena, xy, tracks.time_s, zones, result.window_s)
+
+
+def result_heatmap_picture(frame: np.ndarray, arena: Arena, tracks, result) -> np.ndarray:
+    """:func:`heatmap_picture` for an analysed video, over the analysis window."""
+    return heatmap_picture(frame, arena, tracks.point("body_centre"), tracks.time_s, result.window_s)

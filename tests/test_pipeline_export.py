@@ -79,3 +79,28 @@ def test_csv_files_open_cleanly_and_leave_missing_values_empty(analysed):
     assert {"time_s", "zone", "state", "body_centre_x_px", "body_centre_x_cm", "nose_x_px"} <= set(frames[0])
     assert frames[10]["zone"] in arena.zone_names
     np.testing.assert_allclose(float(frames[10]["time_s"]), analysis.tracks.time_s[10], atol=1e-4)
+
+
+def test_preview_finds_the_animal_where_the_full_run_does(analysed):
+    from vole.pipeline import preview
+
+    analysis, _, arena, _ = analysed
+    frames = [20, 150, 300]
+    length_cm = float(np.nanmedian(analysis.tracks.length)) / arena.px_per_cm
+    previews = preview(analysis.video, arena, frames, animal_length_cm=length_cm)
+    assert [p.frame for p in previews] == frames
+    for p in previews:
+        assert p.found and not p.foreign_object and len(p.outline) >= 3
+        np.testing.assert_allclose(p.centre, analysis.tracks.point("body_centre")[p.frame], atol=1.5)
+        assert p.time_s == pytest.approx(analysis.tracks.time_s[p.frame])
+
+
+def test_save_analysis_writes_every_file(analysed):
+    from vole.pipeline import save_analysis
+    from vole.tracks import load_tracks
+
+    analysis, _, arena, out = analysed
+    paths = save_analysis(analysis, arena, out / "saved")
+    assert set(paths) == {"tracks", "frames", "measures_long", "measures_wide", "run_record"}
+    assert all(p.exists() and p.stat().st_size > 0 for p in paths.values())
+    assert load_tracks(paths["tracks"]).n_frames == analysis.tracks.n_frames

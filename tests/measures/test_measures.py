@@ -223,3 +223,15 @@ def test_definition_round_trip_and_every_measure_is_documented():
     r = compute_assay(make_tracks(scripted_path()), maze(), d, start_s=0.0)
     assert any("ends" in w for w in r.warnings)  # a 6 s video cannot fill a 300 s window
     assert {row["measure"] for row in r.rows()} == {m.id for m in d.measures}
+
+
+def test_plus_maze_arms_can_have_their_own_lengths():
+    arena = plus_maze((500, 400), arm_length_px=200, arm_width_px=40, open_axis="horizontal",
+                      arm_length_cm=25.0, arm_lengths_px={"up": 260, "down": 250, "right": 220})
+    assert arena.zones["closed_1"][:, 1].min() == pytest.approx(400 - 20 - 260)  # up
+    assert arena.zones["closed_2"][:, 1].max() == pytest.approx(400 + 20 + 250)  # down
+    assert arena.zones["open_2"][:, 0].max() == pytest.approx(500 + 20 + 220)  # right
+    assert arena.zones["open_1"][:, 0].min() == pytest.approx(500 - 20 - 200)  # left: the default
+    assert arena.px_per_cm == pytest.approx((200 + 220) / 2 / 25.0)  # scale from the open arms
+    with pytest.raises(ValueError):
+        plus_maze((0, 0), 100, 20, arm_lengths_px={"north": 5})

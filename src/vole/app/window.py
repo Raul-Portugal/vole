@@ -1,0 +1,173 @@
+"""The main window: the guided steps on the left, the current step on the right."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import Qt, QThreadPool
+from PySide6.QtGui import QCloseEvent
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from . import theme
+from .page_arena import ArenaPage
+from .page_assay import AssayPage
+from .page_check import CheckPage
+from .page_results import ResultsPage
+from .page_review import ReviewPage
+from .page_run import RunPage
+from .page_videos import VideosPage
+from .session import RESULTS, STEPS, Session
+from .widgets import Page, label
+
+
+class MainWindow(QMainWindow):
+    def __init__(self, session: Session | None = None, appearance: str = "system") -> None:
+        super().__init__()
+        self.session = session or Session()
+        self.setWindowTitle("Vole — rodent behaviour analysis")
+        self.resize(1280, 800)
+        self.setMinimumSize(1100, 700)
+
+        root = QWidget()
+        lay = QHBoxLayout(root)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        self.setCentralWidget(root)
+
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(220)
+        sl = QVBoxLayout(sidebar)
+        sl.setContentsMargins(14, 22, 14, 16)
+        sl.setSpacing(4)
+        sl.addWidget(label("Vole", "appTitle"))
+        sl.addWidget(label("Elevated plus maze", "appSubtitle"))
+        sl.addSpacing(18)
+        self.step_buttons: list[QPushButton] = []
+        self.step_marks: list[QLabel] = []
+        for i, name in enumerate(STEPS):
+            b = QPushButton()
+            b.setObjectName("stepButton")
+            b.setCheckable(True)
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            b.clicked.connect(lambda _=False, s=i: self.go(s))
+            b.setMinimumHeight(38)
+            bl = QHBoxLayout(b)
+            bl.setContentsMargins(12, 0, 12, 0)
+            bl.setSpacing(10)
+            mark = QLabel(str(i + 1))
+            mark.setObjectName("stepMark")
+            mark.setFixedWidth(18)
+            mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            text = QLabel(name)
+            text.setObjectName("stepText")
+            for w in (mark, text):
+                w.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+                bl.addWidget(w)
+            bl.addStretch(1)
+            sl.addWidget(b)
+            self.step_buttons.append(b)
+            self.step_marks.append(mark)
+        sl.addStretch(1)
+        sl.addWidget(label("Appearance", "muted"))
+        self.appearance = QComboBox()
+        self.appearance.addItem("Follow the system", "system")
+        self.appearance.addItem("Light", "light")
+        self.appearance.addItem("Dark", "dark")
+        self.appearance.setCurrentIndex(max(self.appearance.findData(appearance), 0))
+        self.appearance.currentIndexChanged.connect(lambda _: self.set_appearance(self.appearance.currentData()))
+        sl.addWidget(self.appearance)
+        lay.addWidget(sidebar)
+
+        self.stack = QStackedWidget()
+        lay.addWidget(self.stack, 1)
+        s = self.session
+        self.pages: list[Page] = [VideosPage(s), AssayPage(s), ArenaPage(s), CheckPage(s), RunPage(s),
+                                  ReviewPage(s), ResultsPage(s)]
+        for i, page in enumerate(self.pages):
+            self.stack.addWidget(page)
+            nxt = getattr(page, "next_button", None)
+            if nxt is not None:
+                nxt.clicked.connect(lambda _=False, step=i: self.advance(step))
+        self.current = 0
+        self.session.changed.connect(lambda _: self.update_steps())
+        self.go(0)
+
+    # ------------------------------------------------------------------ navigation
+    def go(self, step: int) -> bool:
+        """Show a step, if every earlier step is complete."""
+        if not self.session.is_reachable(step):
+            self.update_steps()
+            return False
+        previous = self.pages[self.current]
+        if isinstance(previous, ReviewPage):
+            previous.flush()
+            previous.pause()
+        self.current = step
+        self.stack.setCurrentIndex(step)
+        self.pages[step].refresh()
+        self.update_steps()
+        return True
+
+    def advance(self, step: int) -> None:
+        """The user is done with ``step``: mark it and move on."""
+        page = self.pages[step]
+        if isinstance(page, ReviewPage):
+            page.flush()
+        self.session.confirm(step)
+        if step + 1 < len(self.pages):
+            self.go(step + 1)
+
+    def update_steps(self) -> None:
+        for i, b in enumerate(self.step_buttons):
+            done = self.session.is_complete(i) and i != RESULTS
+            self.step_marks[i].setText("✓" if done else f"{i + 1}")
+            self.step_marks[i].setProperty("done", done)
+            b.setEnabled(self.session.is_reachable(i))
+            b.setChecked(i == self.current)
+            for text in b.findChildren(QLabel, "stepText"):
+                text.setProperty("current", i == self.current)
+            for w in (b, *b.findChildren(QLabel)):
+                w.style().unpolish(w)
+                w.style().polish(w)
+        if not self.session.is_reachable(self.current):  # an earlier change made this step stale
+            for i in range(self.current, -1, -1):
+                if self.session.is_reachable(i):
+                    self.current = i
+                    self.stack.setCurrentIndex(i)
+                    self.pages[i].refresh()
+                    for j, b in enumerate(self.step_buttons):
+                        b.setChecked(j == i)
+                    break
+
+    # ------------------------------------------------------------------ look
+    def set_appearance(self, choice: str) -> None:
+        app = QApplication.instance()
+        if app is None:
+            return
+        theme.apply(app, choice)
+        for w in self.findChildren(QWidget):
+            w.update()
+        self.pages[self.current].refresh()
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        run_page = self.pages[4]
+        if isinstance(run_page, RunPage):
+            run_page.runner.shutdown()
+        for page in self.pages:
+            if isinstance(page, ArenaPage | ReviewPage):
+                page.shutdown()
+        QThreadPool.globalInstance().waitForDone(15000)  # let pictures and checks finish
+        super().closeEvent(event)
+
+
+__all__ = ["MainWindow"]

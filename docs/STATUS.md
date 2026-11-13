@@ -54,7 +54,7 @@ entry depth gives 17, 14 and 11 open-arm entries; the default (2 cm depth) gives
    five-minute checks; two of three such videos fail. The owner's three real videos are not
    affected (found in 99.6–100% of the test window) but a sedated or freezing animal would be.
    A quick fix was tried and withdrawn because it made other cases worse; a better idea is
-   written down. See `docs/notes/resting-animal-is-absorbed-above-93-percent.md`.
+   written down. See `docs/notes/resting-animal-and-the-learned-background.md`.
 2. **Head and tail on real frames** are the wrong way round in 1.9% of single frames, against a
    bar of 0.5%. The tracker's whole-video pass, which should fix most of these, has not been
    measured on real video (it needs labelled consecutive frames, which we do not have yet).

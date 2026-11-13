@@ -24,11 +24,15 @@ from vole.tracks import CLASSICAL_KEYPOINTS, FrameState, IntervalLayer, Outlines
 from vole.video import VideoReader
 
 from ..context import TrackerContext
-from .background import BackgroundModel, build_background
+from .background import NOISE_FLOOR, BackgroundModel, brightness_gain, build_background
 from .segment import Candidate, FrameScan, SearchArea, SegmentParams, scan_frame
 from .shape import BodyShape, analyse_shape
 
 MOUSE_AREA_SHARE = 0.27  # body area as a share of (nose-to-tail-base length) squared
+GHOST_MIN_FRAMES = 2  # an absorbed animal must show up as a 'ghost' in at least this many sampled frames
+GHOST_ON_FLOOR_SHARE = 0.8  # ...and at least this share of the ghost must lie on the floor
+NEAR_ANIMAL_BODY_LENGTHS = 0.75  # beyond the floor edge, frames with the animal this close are not used
+MIN_FRAMES_WITHOUT_ANIMAL = 2  # ...and a pixel needs at least this many frames without it
 
 
 @dataclass
@@ -83,7 +87,112 @@ def _learn_background(
                       for f in stack])
     if clean.sum() >= max(10, len(stack) // 2):
         stack = stack[clean]
-    return build_background(stack, polarity, search.floor, resting_area=search.tolerance)
+    # The rule that protects a resting animal assumes the floor is on one known side of the
+    # animal's grey (lighter, for a dark animal). That is what the user told us about the floor;
+    # it says nothing about what lies beyond the floor's edge. A grey animal's head over a
+    # black surround is the lighter of the two, and the rule would keep the head as background.
+    # So the rule applies on the floor only.
+    background = build_background(stack, polarity, search.floor, resting_area=search.floor)
+    background = _uncover_resting_animal(stack, background, search, seg, expected_area, params)
+    return _relearn_beyond_the_floor(stack, background, search, seg, expected_area, params)
+
+
+def _relearn_beyond_the_floor(
+    stack: np.ndarray, background: BackgroundModel, search: SearchArea, seg: SegmentParams,
+    expected_area: float, params: ClassicalParams,
+) -> BackgroundModel:
+    """Learn the band just beyond the floor edge (wall tops, the drop beside an open arm) from
+    the sampled frames in which the animal was somewhere else.
+
+    Grey levels alone cannot say what is background there: an animal leaning on a wall for
+    most of the test, and a grey animal's head briefly over a black surround, give a pixel the
+    same two groups of values with opposite right answers. Where the animal was does say. The
+    animal is found on the floor in each sampled frame with the background learned so far, and
+    each pixel of the band takes its typical value over the frames in which the animal was
+    more than about a body length away. Pixels with too few such frames keep what they had.
+    """
+    band = search.tolerance & ~search.floor
+    if not band.any():
+        return background
+    body_px = float(np.sqrt(expected_area / MOUSE_AREA_SHARE))
+    k = 2 * int(round(NEAR_ANIMAL_BODY_LENGTHS * body_px)) + 1
+    reach = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    near = np.zeros(stack.shape, bool)
+    for i, frame in enumerate(stack):
+        cand = _pick(scan_frame(frame, background, seg, search), expected_area, None, np.inf, params)[0]
+        if cand is not None:
+            h, w = cand.loose.shape
+            mark = np.zeros(frame.shape, np.uint8)
+            mark[cand.y0:cand.y0 + h, cand.x0:cand.x0 + w] = cand.loose
+            near[i] = cv2.dilate(mark, reach) > 0
+    ys, xs = np.nonzero(band)
+    gains = np.array([brightness_gain(f, background.level, search.floor) for f in stack], np.float32)
+    values = stack[:, ys, xs].astype(np.float32) * gains[:, None]
+    values[near[:, ys, xs]] = np.nan
+    enough = np.isfinite(values).sum(axis=0) >= MIN_FRAMES_WITHOUT_ANIMAL
+    if not enough.any():
+        return background
+    values, ys, xs = values[:, enough], ys[enough], xs[enough]
+    typical = np.nanmedian(values, axis=0)
+    spread = 1.4826 * np.nanmedian(np.abs(values - typical), axis=0)
+    level, noise = background.level.copy(), background.noise.copy()
+    level[ys, xs] = typical
+    # possibly few samples: never trust such a pixel more than a typical one
+    noise[ys, xs] = np.maximum(spread, max(float(np.median(background.noise)), NOISE_FLOOR))
+    return BackgroundModel(level=level, noise=noise, polarity=background.polarity,
+                           n_samples=background.n_samples)
+
+
+def _uncover_resting_animal(
+    stack: np.ndarray, background: BackgroundModel, search: SearchArea, seg: SegmentParams,
+    expected_area: float, params: ClassicalParams,
+) -> BackgroundModel:
+    """Repair the background where an animal that hardly moved was taken for floor.
+
+    An animal that stays in one spot for nearly the whole recording ends up in the learned
+    background. The sign of this is a *ghost*: in the few sampled frames where the animal was
+    somewhere else, that spot shows an animal-sized patch that differs from the background
+    the wrong way round (brighter, for a dark animal). Where such a patch appears in at least
+    ``GHOST_MIN_FRAMES`` sampled frames, the floor is what those frames show, and the
+    background is corrected there. Frames with something foreign in view are not used.
+    See docs/notes/resting-animal-and-the-learned-background.md.
+    """
+    opposite = BackgroundModel(level=background.level, noise=background.noise,
+                               polarity="light" if background.polarity == "dark" else "dark",
+                               n_samples=background.n_samples)
+    lo, hi = params.min_area_ratio * expected_area, params.max_area_ratio * expected_area
+    seen = np.zeros(stack.shape, bool)
+    grow = np.ones((5, 5), np.uint8)  # the rim of an absorbed animal is faint: take a little more
+    for k, frame in enumerate(stack):
+        scan = scan_frame(frame, opposite, seg, search)
+        if _foreign(scan, expected_area, params):
+            continue
+        for c in scan.candidates:
+            h, w = c.loose.shape
+            on_floor = int((c.core & search.floor[c.y0:c.y0 + h, c.x0:c.x0 + w]).sum())
+            # A ghost lies on the floor, where an animal rests. A patch mostly beyond the floor
+            # edge is something else: a dark animal's head over a darker surround looks brighter
+            # than what is beneath it, and must not be taken for one.
+            if lo <= c.core_area <= hi and on_floor >= GHOST_ON_FLOOR_SHARE * c.core_area:
+                seen[k, c.y0:c.y0 + h, c.x0:c.x0 + w] |= c.loose
+        if seen[k].any():
+            seen[k] = cv2.dilate(seen[k].astype(np.uint8), grow) > 0
+    ghost = (seen.sum(axis=0) >= GHOST_MIN_FRAMES) & search.tolerance
+    ghost &= cv2.dilate(search.floor.astype(np.uint8), grow) > 0  # the floor and its very edge only
+    if not ghost.any():
+        return background
+    ys, xs = np.nonzero(ghost)
+    gains = np.array([brightness_gain(f, background.level, search.floor) for f in stack], np.float32)
+    values = stack[:, ys, xs].astype(np.float32) * gains[:, None]
+    values[~seen[:, ys, xs]] = np.nan
+    floor_level = np.nanmedian(values, axis=0)
+    spread = 1.4826 * np.nanmedian(np.abs(values - floor_level), axis=0)
+    typical = max(float(np.median(background.noise)), NOISE_FLOOR)
+    level, noise = background.level.copy(), background.noise.copy()
+    level[ys, xs] = floor_level
+    noise[ys, xs] = np.maximum(spread, typical)  # few samples: never trust it more than a typical pixel
+    return BackgroundModel(level=level, noise=noise, polarity=background.polarity,
+                           n_samples=background.n_samples)
 
 
 def _foreign(scan: FrameScan, expected_area: float, params: ClassicalParams) -> bool:
@@ -190,6 +299,88 @@ def _confidence(obs: list[_Observation | None]) -> np.ndarray:
     return conf
 
 
+@dataclass
+class _Setup:
+    """Everything worked out once per video before frames are analysed."""
+
+    scale: float
+    body_px: float  # expected animal length in working pixels
+    size: tuple[int, int]  # working picture (width, height)
+    sx: float
+    sy: float
+    expected_area: float
+    seg: SegmentParams
+    search: SearchArea
+    background: BackgroundModel
+
+    def to_full(self, p: tuple[float, float]) -> tuple[float, float]:
+        """A working-picture position in pixels of the full-size picture."""
+        return (p[0] + 0.5) / self.sx - 0.5, (p[1] + 0.5) / self.sy - 0.5
+
+
+def _prepare(reader: VideoReader, context: TrackerContext, params: ClassicalParams) -> _Setup:
+    index = reader.index
+    scale, body_px = _working_scale(context, params)
+    size = (max(8, round(index.width * scale)), max(8, round(index.height * scale)))
+    sx, sy = size[0] / index.width, size[1] / index.height
+    roi = None
+    if context.arena_mask is not None:
+        roi = cv2.resize(context.arena_mask.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST) > 0
+    expected_area = MOUSE_AREA_SHARE * body_px**2
+    seg = SegmentParams(**{**asdict(params.segment), "min_area": 0.1 * expected_area})
+    search = SearchArea.build(roi, (size[1], size[0]), tolerance_px=params.lean_over * body_px,
+                              watch_px=body_px, thin_width=0.2 * body_px)
+    background = _learn_background(reader, size, context.polarity, params.n_background_frames,
+                                   search, seg, expected_area, params)
+    return _Setup(scale, body_px, size, sx, sy, expected_area, seg, search, background)
+
+
+@dataclass
+class FramePreview:
+    """What the tracker finds on one frame looked at alone. Positions are in pixels of the
+    full-size picture. Which end is the head is a single-frame guess here; the full run decides
+    it over the whole video."""
+
+    frame: int
+    time_s: float
+    found: bool
+    foreign_object: bool  # something too large for an animal, or reaching in, was in view
+    centre: tuple[float, float] | None = None
+    nose: tuple[float, float] | None = None
+    tail_base: tuple[float, float] | None = None
+    outline: np.ndarray | None = None  # (n, 2)
+
+
+def preview_frames(
+    video_path: str | Path, context: TrackerContext, frame_numbers: list[int],
+    params: ClassicalParams | None = None,
+) -> list[FramePreview]:
+    """Run the tracker's detection on a few chosen frames, for checking settings before a full
+    run. The empty arena is learned exactly as in a full run (this takes a few seconds)."""
+    params = params or ClassicalParams()
+    out: list[FramePreview] = []
+    with VideoReader(video_path) as reader:
+        st = _prepare(reader, context, params)
+        for i in sorted({int(f) for f in frame_numbers}):
+            small = cv2.resize(reader.read(i), st.size, interpolation=cv2.INTER_AREA)
+            scan = scan_frame(small, st.background, st.seg, st.search)
+            cand, _, _, foreign = _pick(scan, st.expected_area, None, np.inf, params)
+            preview = FramePreview(frame=i, time_s=float(reader.index.time_s[i]), found=False,
+                                   foreign_object=bool(foreign))
+            shape = None
+            if cand is not None:
+                shape = analyse_shape(cand.core, cand.loose, offset=(cand.x0, cand.y0),
+                                      difference=cand.difference, boundary=cand.boundary)
+            if shape is not None:
+                preview.found = True
+                preview.centre, preview.nose = st.to_full(shape.centre), st.to_full(shape.nose)
+                preview.tail_base = st.to_full(shape.tail_base)
+                preview.outline = np.c_[(shape.outline[:, 0] + 0.5) / st.sx - 0.5,
+                                        (shape.outline[:, 1] + 0.5) / st.sy - 0.5]
+            out.append(preview)
+    return out
+
+
 def track_video(
     video_path: str | Path,
     context: TrackerContext,
@@ -206,19 +397,9 @@ def track_video(
         raise NotImplementedError("the fast tracker follows one animal per arena for now")
     with VideoReader(video_path) as reader:
         index = reader.index
-        scale, body_px = _working_scale(context, params)
-        size = (max(8, round(index.width * scale)), max(8, round(index.height * scale)))
-        sx, sy = size[0] / index.width, size[1] / index.height
-        roi = None
-        if context.arena_mask is not None:
-            roi = cv2.resize(context.arena_mask.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST) > 0
-
-        expected_area = MOUSE_AREA_SHARE * body_px**2
-        seg = SegmentParams(**{**asdict(params.segment), "min_area": 0.1 * expected_area})
-        search = SearchArea.build(roi, (size[1], size[0]), tolerance_px=params.lean_over * body_px,
-                                  watch_px=body_px, thin_width=0.2 * body_px)
-        background = _learn_background(reader, size, context.polarity, params.n_background_frames,
-                                       search, seg, expected_area, params)
+        st = _prepare(reader, context, params)
+        scale, body_px, size, sx, sy = st.scale, st.body_px, st.size, st.sx, st.sy
+        expected_area, seg, search, background = st.expected_area, st.seg, st.search, st.background
         max_speed_px = params.max_speed_cm_s / context.animal_length_cm * body_px  # per second
 
         n = index.n_frames

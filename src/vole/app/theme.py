@@ -1,0 +1,142 @@
+"""Colours and the style sheet: quiet neutrals, one accent, light and dark."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QGuiApplication, QPalette
+from PySide6.QtWidgets import QApplication
+
+# Data colours (not part of the interface accent): zone groups and frame states.
+GROUP_COLOURS = {"open": "#E69F00", "closed": "#0072B2", "centre": "#CC79A7"}
+GROUP_WORDS = {"open": "Open arms", "closed": "Closed arms", "centre": "Centre"}
+STATE_COLOURS = {"good": "#3A9E7A", "doubtful": "#E2B33C", "not_found": "#D55E00", "none": "#8A9099"}
+
+
+@dataclass(frozen=True)
+class Theme:
+    name: str
+    window: str
+    surface: str
+    sunken: str
+    border: str
+    text: str
+    muted: str
+    accent: str
+    accent_text: str
+    accent_soft: str
+    warning_bg: str
+    warning_text: str
+    error_text: str
+    video_bg: str
+
+
+LIGHT = Theme(
+    name="light", window="#F4F5F7", surface="#FFFFFF", sunken="#ECEEF1", border="#DDE1E6",
+    text="#1C2026", muted="#5E6773", accent="#0F7C86", accent_text="#FFFFFF", accent_soft="#DCEFF0",
+    warning_bg="#FFF4DA", warning_text="#6B4A00", error_text="#B3261E", video_bg="#1E2125",
+)
+DARK = Theme(
+    name="dark", window="#16181C", surface="#1F2227", sunken="#262A30", border="#33383F",
+    text="#E7E9EC", muted="#9AA3AE", accent="#4CBAC3", accent_text="#0E1A1C", accent_soft="#1E3A3D",
+    warning_bg="#3A3016", warning_text="#F3D58A", error_text="#FF8A80", video_bg="#0E0F11",
+)
+
+_current: Theme = LIGHT
+
+
+def current() -> Theme:
+    return _current
+
+
+def system_prefers_dark() -> bool:
+    try:
+        return QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Dark
+    except AttributeError:
+        return False
+
+
+def apply(app: QApplication, choice: str = "system") -> Theme:
+    """Apply ``"light"``, ``"dark"`` or ``"system"`` to the whole application."""
+    global _current
+    theme = (DARK if system_prefers_dark() else LIGHT) if choice == "system" else (
+        DARK if choice == "dark" else LIGHT)
+    _current = theme
+    app.setStyle("Fusion")
+    pal = QPalette()
+    roles = {
+        QPalette.ColorRole.Window: theme.window, QPalette.ColorRole.WindowText: theme.text,
+        QPalette.ColorRole.Base: theme.surface, QPalette.ColorRole.AlternateBase: theme.sunken,
+        QPalette.ColorRole.Text: theme.text, QPalette.ColorRole.Button: theme.surface,
+        QPalette.ColorRole.ButtonText: theme.text, QPalette.ColorRole.Highlight: theme.accent,
+        QPalette.ColorRole.HighlightedText: theme.accent_text, QPalette.ColorRole.ToolTipBase: theme.surface,
+        QPalette.ColorRole.ToolTipText: theme.text, QPalette.ColorRole.PlaceholderText: theme.muted,
+        QPalette.ColorRole.Link: theme.accent, QPalette.ColorRole.Mid: theme.border,
+    }
+    for role, colour in roles.items():
+        pal.setColor(role, QColor(colour))
+    for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText):
+        pal.setColor(QPalette.ColorGroup.Disabled, role, QColor(theme.muted))
+    app.setPalette(pal)
+    # Fusion outlines radio buttons and check boxes in a darker shade of the window colour,
+    # which vanishes on a dark window: give those a lighter window colour of their own.
+    marks = QPalette(pal)
+    marks.setColor(QPalette.ColorRole.Window, QColor("#9AA3AE" if theme is DARK else theme.window))
+    for cls in ("QRadioButton", "QCheckBox"):
+        app.setPalette(marks, cls)
+    app.setStyleSheet(style_sheet(theme))
+    return theme
+
+
+def style_sheet(t: Theme) -> str:
+    return f"""
+    QWidget {{ font-size: 10pt; color: {t.text}; }}
+    QMainWindow, #page, #pageBody {{ background: {t.window}; }}
+    QScrollArea {{ border: none; background: {t.window}; }}
+    #sidebar {{ background: {t.surface}; border-right: 1px solid {t.border}; }}
+    #appTitle {{ font-size: 15pt; font-weight: 600; }}
+    #appSubtitle {{ color: {t.muted}; }}
+    #stepButton {{ text-align: left; padding: 9px 12px; border: none; border-radius: 8px;
+                   background: transparent; color: {t.text}; }}
+    #stepButton:hover:enabled {{ background: {t.sunken}; }}
+    #stepButton:checked {{ background: {t.accent_soft}; }}
+    #stepText {{ color: {t.text}; }}
+    #stepText[current="true"] {{ font-weight: 600; }}
+    #stepText:disabled, #stepMark:disabled {{ color: {t.muted}; }}
+    #stepMark {{ color: {t.muted}; }}
+    #stepMark[done="true"] {{ color: {t.accent}; font-weight: 700; }}
+    #pageTitle {{ font-size: 18pt; font-weight: 600; }}
+    #pageIntro {{ color: {t.muted}; font-size: 10.5pt; }}
+    #sectionTitle {{ font-size: 11.5pt; font-weight: 600; }}
+    #muted {{ color: {t.muted}; }}
+    #card {{ background: {t.surface}; border: 1px solid {t.border}; border-radius: 10px; }}
+    #warning {{ background: {t.warning_bg}; color: {t.warning_text}; border-radius: 8px; padding: 10px 12px; }}
+    #error {{ color: {t.error_text}; }}
+    #bigNumber {{ font-size: 15pt; font-weight: 600; }}
+    QPushButton {{ background: {t.surface}; border: 1px solid {t.border}; border-radius: 7px;
+                   padding: 6px 14px; min-height: 18px; }}
+    QPushButton:hover:enabled {{ background: {t.sunken}; }}
+    QPushButton:disabled {{ color: {t.muted}; }}
+    QPushButton#primary {{ background: {t.accent}; color: {t.accent_text}; border: 1px solid {t.accent};
+                           font-weight: 600; padding: 7px 18px; }}
+    QPushButton#primary:hover:enabled {{ background: {t.accent}; }}
+    QPushButton#primary:disabled {{ background: {t.sunken}; color: {t.muted}; border: 1px solid {t.border}; }}
+    QLineEdit {{ background: {t.surface}; border: 1px solid {t.border}; border-radius: 6px;
+                 padding: 4px 8px; min-height: 20px; }}
+    QSpinBox, QDoubleSpinBox, QComboBox {{ min-height: 24px; }}
+    QRadioButton, QCheckBox {{ spacing: 8px; }}
+    QTableWidget, QListWidget {{ background: {t.surface}; border: 1px solid {t.border}; border-radius: 8px;
+                   gridline-color: {t.border}; }}
+    QTableWidget::item:selected, QListWidget::item:selected {{ background: {t.accent_soft}; color: {t.text}; }}
+    QHeaderView::section {{ background: {t.sunken}; color: {t.muted}; border: none;
+                   border-bottom: 1px solid {t.border}; padding: 6px 8px; font-weight: 600; }}
+    QProgressBar {{ background: {t.sunken}; border: none; border-radius: 4px; height: 8px;
+                   text-align: center; color: transparent; max-height: 8px; }}
+    QProgressBar::chunk {{ background: {t.accent}; border-radius: 4px; }}
+    QSlider::groove:horizontal {{ height: 4px; background: {t.border}; border-radius: 2px; }}
+    QSlider::sub-page:horizontal {{ background: {t.accent}; border-radius: 2px; }}
+    QSlider::handle:horizontal {{ background: {t.surface}; border: 2px solid {t.accent}; width: 12px;
+                   height: 12px; margin: -6px 0; border-radius: 8px; }}
+    QToolTip {{ background: {t.surface}; color: {t.text}; border: 1px solid {t.border}; padding: 6px; }}
+    """

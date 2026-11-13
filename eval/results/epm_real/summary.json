@@ -1,44 +1,44 @@
 {
  "EPM_MIR369_2025-11-20_14-03-12.mp4": {
-  "seconds_to_analyse": 82.5,
-  "times_real_time": 4.0,
+  "seconds_to_analyse": 50.2,
+  "times_real_time": 6.6,
   "trial_start_s": 5.6,
   "window_end_s": 305.6,
   "found_in_window": 1.0,
   "doubtful_in_window": 0.0069,
   "default rule (centre, 2 cm depth)": {
    "open_time": 16.27,
-   "closed_time": 208.7,
-   "centre_time": 75.03,
+   "closed_time": 208.73,
+   "centre_time": 75.0,
    "unknown_time": 0.0,
    "open_entries": 4.0,
    "closed_entries": 13.0,
    "open_time_pct_of_arms": 7.23,
    "open_entries_pct": 23.53,
    "latency_open": 100.67,
-   "distance_total": 789.75,
+   "distance_total": 789.65,
    "mean_speed": 2.63
   },
   "body centre, no depth": {
-   "open_time": 19.37,
+   "open_time": 19.4,
    "closed_time": 196.63,
-   "centre_time": 84.0,
+   "centre_time": 83.97,
    "open_entries": 17.0,
    "closed_entries": 24.0
   },
   "80% of body in zone": {
    "open_time": 12.27,
-   "closed_time": 236.37,
-   "centre_time": 49.73,
+   "closed_time": 236.4,
+   "centre_time": 49.7,
    "open_entries": 3.0,
    "closed_entries": 11.0
   },
-  "raw_distance_cm": 1061.1,
+  "raw_distance_cm": 1060.9,
   "warnings": []
  },
  "EPM_MIR370_2025-11-20_14-10-56.mp4": {
-  "seconds_to_analyse": 71.4,
-  "times_real_time": 4.7,
+  "seconds_to_analyse": 55.1,
+  "times_real_time": 6.0,
   "trial_start_s": 4.53,
   "window_end_s": 304.53,
   "found_in_window": 0.996,
@@ -53,13 +53,13 @@
    "open_time_pct_of_arms": 11.63,
    "open_entries_pct": 33.33,
    "latency_open": 3.2,
-   "distance_total": 703.23,
+   "distance_total": 703.2,
    "mean_speed": 2.35
   },
   "body centre, no depth": {
    "open_time": 37.13,
-   "closed_time": 211.2,
-   "centre_time": 50.53,
+   "closed_time": 211.17,
+   "centre_time": 50.57,
    "open_entries": 14.0,
    "closed_entries": 11.0
   },
@@ -70,12 +70,12 @@
    "open_entries": 3.0,
    "closed_entries": 7.0
   },
-  "raw_distance_cm": 959.7,
+  "raw_distance_cm": 959.6,
   "warnings": []
  },
  "EPM_MIR372_2025-11-20_14-18-24.mp4": {
-  "seconds_to_analyse": 105.7,
-  "times_real_time": 3.2,
+  "seconds_to_analyse": 97.2,
+  "times_real_time": 3.5,
   "trial_start_s": 6.33,
   "window_end_s": 306.33,
   "found_in_window": 1.0,
@@ -90,7 +90,7 @@
    "open_time_pct_of_arms": 1.07,
    "open_entries_pct": 14.29,
    "latency_open": 134.2,
-   "distance_total": 593.3,
+   "distance_total": 593.48,
    "mean_speed": 1.98
   },
   "body centre, no depth": {
@@ -107,7 +107,7 @@
    "open_entries": 1.0,
    "closed_entries": 5.0
   },
-  "raw_distance_cm": 861.7,
+  "raw_distance_cm": 862.3,
   "warnings": []
  }
 }

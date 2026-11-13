@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-13, second session):** design approved. Milestone 0 is closed: built, independently reviewed, review findings fixed. Milestone 1 (elevated plus maze end to end) is half done: tracker, zone rules, measures, exports and run record work headless and have run on the owner's three plus-maze videos; the harness now checks zone times and entries on full 5-minute synthetic plus mazes (one of three fails: a resting animal, see `docs/notes/resting-animal-is-absorbed-above-93-percent.md`). No interface, no installer yet.
+**Status (2026-11-13, second session):** design approved. Milestone 0 is closed: built, independently reviewed, review findings fixed. Milestone 1 (elevated plus maze end to end) is half done: tracker, zone rules, measures, exports and run record work headless and have run on the owner's three plus-maze videos; the harness now checks zone times and entries on full 5-minute synthetic plus mazes (one of three fails: a resting animal, see `docs/notes/resting-animal-and-the-learned-background.md`). No interface, no installer yet.
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.

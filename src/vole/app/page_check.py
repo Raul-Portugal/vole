@@ -1,0 +1,287 @@
+"""Step 4: check that the animal is found, on a few frames of the user's video."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QDoubleSpinBox,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QProgressBar,
+    QPushButton,
+    QRadioButton,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .page_arena import VideoChooser
+from .session import Session, format_duration
+from .threads import run_in_thread, to_qimage
+from .widgets import Page, card, label
+
+N_CHECK_FRAMES = 8
+THUMB_WIDTH = 300
+THUMB_HEIGHT = 175
+
+
+@dataclass
+class CheckedFrame:
+    frame: int
+    time_s: float
+    found: bool
+    foreign_object: bool
+    image: QImage
+
+    @property
+    def words(self) -> str:
+        when = format_duration(self.time_s)
+        if self.foreign_object and not self.found:
+            return f"{when}: a hand or other large object is in view; animal not found"
+        if self.foreign_object:
+            return f"{when}: animal found, but a hand or other large object is in view"
+        return f"{when}: animal found" if self.found else f"{when}: animal not found"
+
+
+def check_frames(n_frames: int, count: int = N_CHECK_FRAMES) -> list[int]:
+    """Frames spread evenly across the video, away from the very start and end."""
+    return sorted({int(round(f)) for f in np.linspace(0.06, 0.94, count) * (n_frames - 1)})
+
+
+def thumbnail(frame_bgr: np.ndarray, arena, preview) -> np.ndarray:  # noqa: ANN001
+    """One checked frame, cropped to the maze, with what the tracker found drawn on it (RGB)."""
+    from vole.plots import draw_zones
+
+    img = draw_zones(frame_bgr.copy(), arena, fill_alpha=0.0, thickness=1)
+    if preview.outline is not None and len(preview.outline) >= 3:
+        cv2.polylines(img, [np.round(preview.outline).astype(np.int32)], True, (216, 208, 57), 2, cv2.LINE_AA)
+    for point, colour in ((preview.centre, (216, 208, 57)), (preview.nose, (109, 77, 255))):
+        if point is not None and np.all(np.isfinite(point)):
+            c = tuple(int(round(v)) for v in point)
+            cv2.circle(img, c, 6, (255, 255, 255), -1, cv2.LINE_AA)
+            cv2.circle(img, c, 4, colour, -1, cv2.LINE_AA)
+    pts = np.concatenate(list(arena.zones.values()))
+    h, w = img.shape[:2]
+    x0, y0 = np.floor(pts.min(axis=0)).astype(int) - 12
+    x1, y1 = np.ceil(pts.max(axis=0)).astype(int) + 12
+    crop = img[max(y0, 0):min(y1, h), max(x0, 0):min(x1, w)]
+    scale = THUMB_WIDTH / crop.shape[1]
+    small = cv2.resize(crop, (THUMB_WIDTH, max(int(crop.shape[0] * scale), 1)), interpolation=cv2.INTER_AREA)
+    return cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
+
+
+def run_check(path: Path, arena, polarity: str, animal_length_cm: float) -> list[CheckedFrame]:  # noqa: ANN001
+    """Find the animal on a few frames and draw the pictures (runs off the window's thread)."""
+    from vole.pipeline import preview
+    from vole.video import VideoReader, build_index
+
+    index = build_index(path)
+    frames = check_frames(index.n_frames)
+    previews = preview(path, arena, frames, polarity=polarity, animal_length_cm=animal_length_cm)
+    out = []
+    with VideoReader(path, index=index) as reader:
+        for p in previews:
+            rgb = thumbnail(reader.read(p.frame, "bgr"), arena, p)
+            out.append(CheckedFrame(p.frame, p.time_s, p.found, p.foreign_object, to_qimage(rgb)))
+    return out
+
+
+def summary_words(checked: list[CheckedFrame]) -> str:
+    found = sum(c.found for c in checked)
+    text = f"Animal found in {found} of {len(checked)} frames."
+    foreign = sum(c.foreign_object for c in checked)
+    if foreign:
+        text += f" A hand or other large object was in view on {foreign}."
+    if found == len(checked):
+        text += " The settings look right."
+    elif found >= len(checked) - 1:
+        text += " Frames from before the animal is placed in the maze can be empty; look at the picture."
+    else:
+        text += (" Check the outline on the pictures. If the animal is missed, try the other "
+                 "colour choice, or check the maze fit in the Arena step.")
+    return text
+
+
+class CheckPage(Page):
+    def __init__(self, session: Session) -> None:
+        super().__init__("Check tracking", "Tell the software what the animal looks like, then check that it "
+                                           "finds the animal on a few frames of your video.", scroll=False)
+        self.session = session
+        self.checked: list[CheckedFrame] = []
+        self.running = False
+
+        top = QHBoxLayout()
+        top.setSpacing(16)
+        left = QVBoxLayout()
+        left.setSpacing(14)
+        find, fl = card()
+        fl.addWidget(label("Find the animal", "sectionTitle"))
+        self.dark = QRadioButton("The animal is darker than the floor")
+        self.light = QRadioButton("The animal is lighter than the floor")
+        group = QButtonGroup(self)
+        for b in (self.dark, self.light):
+            group.addButton(b)
+            fl.addWidget(b)
+        self.dark.setChecked(True)
+        self.advanced = QToolButton()
+        self.advanced.setText("Advanced")
+        self.advanced.setCheckable(True)
+        self.advanced.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.advanced.setArrowType(Qt.ArrowType.RightArrow)
+        self.advanced.setStyleSheet("QToolButton { border: none; padding: 2px 0; }")
+        fl.addWidget(self.advanced)
+        self.advanced_box = QWidget()
+        al = QGridLayout(self.advanced_box)
+        al.setContentsMargins(18, 0, 0, 0)
+        al.addWidget(QLabel("Animal length"), 0, 0)
+        self.length = QDoubleSpinBox()
+        self.length.setRange(2.0, 40.0)
+        self.length.setDecimals(1)
+        self.length.setSuffix(" cm")
+        self.length.setValue(session.animal_length_cm)
+        al.addWidget(self.length, 0, 1)
+        al.setColumnStretch(2, 1)
+        al.addWidget(label("9 cm: adult mouse, nose to base of tail. About 20 cm for an adult rat.", "muted"),
+                     1, 0, 1, 3)
+        self.advanced_box.setVisible(False)
+        fl.addWidget(self.advanced_box)
+        self.advanced.toggled.connect(self._toggle_advanced)
+        left.addWidget(find)
+
+        run, rl = card()
+        rl.addWidget(label("Check", "sectionTitle"))
+        self.chooser = VideoChooser()
+        rl.addWidget(self.chooser)
+        br = QHBoxLayout()
+        self.check_button = QPushButton("Check")
+        self.check_button.setObjectName("primary")
+        self.check_button.clicked.connect(self.start_check)
+        br.addWidget(self.check_button)
+        self.busy = QProgressBar()
+        self.busy.setRange(0, 0)
+        self.busy.setVisible(False)
+        br.addWidget(self.busy, 1)
+        rl.addLayout(br)
+        self.summary = label("Looks at 8 frames spread across the video. Takes a few seconds.", "muted")
+        rl.addWidget(self.summary)
+        left.addWidget(run)
+        left.addStretch(1)
+        left.setContentsMargins(0, 0, 0, 0)
+        left_holder = QWidget()
+        left_holder.setLayout(left)
+        left_holder.setFixedWidth(330)
+        top.addWidget(left_holder)
+
+        self.results_card, res = card()
+        res.addWidget(label("What the software found", "sectionTitle"))
+        res.addWidget(label("Turquoise outline: the body it found. Turquoise dot: body centre. Red dot: nose. "
+                           "Maze edges are drawn thin.", "muted"))
+        self.placeholder = label("Press Check to see what the software finds on 8 frames spread across "
+                                 "your video.", "muted")
+        res.addWidget(self.placeholder)
+        self.grid = QGridLayout()
+        self.grid.setHorizontalSpacing(12)
+        self.grid.setVerticalSpacing(12)
+        res.addLayout(self.grid)
+        res.addStretch(1)
+        top.addWidget(self.results_card, 1)
+        self.body_layout.addLayout(top, 1)
+
+        self.status = label("", "muted")
+        self.bar.addWidget(self.status, 1)
+        self.next_button = QPushButton("Continue")
+        self.next_button.setObjectName("primary")
+        self.bar.addWidget(self.next_button)
+
+        group.buttonToggled.connect(lambda *_: self._settings_changed())
+        self.length.valueChanged.connect(lambda _: self._settings_changed())
+        session.changed.connect(self._session_changed)
+
+    def _toggle_advanced(self, on: bool) -> None:
+        self.advanced_box.setVisible(on)
+        self.advanced.setArrowType(Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)
+
+    def _settings_changed(self) -> None:
+        self.session.set_tracking("light" if self.light.isChecked() else "dark", self.length.value())
+
+    def _session_changed(self, what: str) -> None:
+        if what in ("fit", "tracking", "videos") and not self.session.check_done and self.checked:
+            self.checked = []
+            self._show_results()
+        self._update_bar()
+
+    def refresh(self) -> None:
+        self.chooser.set_items([(v.key, v.name) for v in self.session.good_videos])
+        self.dark.setChecked(self.session.polarity == "dark")
+        self.light.setChecked(self.session.polarity == "light")
+        self.length.setValue(self.session.animal_length_cm)
+        self._update_bar()
+
+    def start_check(self) -> None:
+        key = self.chooser.key()
+        entry = self.session.video(key) if key else None
+        arena = self.session.arena()
+        if entry is None or arena is None or self.running:
+            return
+        self.running = True
+        self.check_button.setEnabled(False)
+        self.busy.setVisible(True)
+        self.summary.setText("Learning what the empty maze looks like, then looking for the animal…")
+        polarity, length = self.session.polarity, self.session.animal_length_cm
+        run_in_thread(lambda: run_check(entry.path, arena, polarity, length), self._checked, self._failed)
+
+    def _finish(self) -> None:
+        self.running = False
+        self.check_button.setEnabled(True)
+        self.busy.setVisible(False)
+
+    def _checked(self, checked: list[CheckedFrame]) -> None:
+        self._finish()
+        self.checked = checked
+        self.summary.setText(summary_words(checked))
+        self._show_results()
+        self.session.set_check_done(True)
+
+    def _failed(self, exc: BaseException, _tb: str) -> None:
+        self._finish()
+        self.summary.setText(f"The check could not be run: {exc}. Check the video and the maze fit, then "
+                             "try again.")
+
+    def _show_results(self) -> None:
+        while self.grid.count():
+            w = self.grid.takeAt(0).widget()
+            if w is not None:
+                w.hide()  # hidden at once; deleted when the event loop next runs
+                w.deleteLater()
+        for k, c in enumerate(self.checked):
+            box = QWidget()
+            bl = QVBoxLayout(box)
+            bl.setContentsMargins(0, 0, 0, 0)
+            bl.setSpacing(4)
+            pic = QLabel()
+            pix = QPixmap.fromImage(c.image).scaled(
+                150, THUMB_HEIGHT, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            pic.setPixmap(pix)
+            pic.setFixedSize(pix.size())
+            pic.setAlignment(Qt.AlignmentFlag.AlignLeft)
+            bl.addWidget(pic)
+            words = label(c.words, "" if c.found and not c.foreign_object else "error")
+            words.setMaximumWidth(170)
+            bl.addWidget(words)
+            self.grid.addWidget(box, k // 4, k % 4, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.placeholder.setVisible(not self.checked)
+
+    def _update_bar(self) -> None:
+        if self.session.check_done:
+            self.status.setText("If the animal is found on the frames where it is in the maze, continue.")
+        else:
+            self.status.setText("Run the check to continue.")
+        self.next_button.setEnabled(self.session.check_done)

@@ -6,15 +6,22 @@ import subprocess
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from vole import __version__
 from vole.arena import Arena
+from vole.export import write_frames_csv, write_long_csv, write_run_record, write_wide_csv
 from vole.measures import AssayDefinition, AssayResult, compute_assay
-from vole.tracking.classical.tracker import ClassicalParams, track_video
+from vole.tracking.classical.tracker import (
+    ClassicalParams,
+    FramePreview,
+    preview_frames,
+    track_video,
+)
 from vole.tracking.context import TrackerContext
-from vole.tracks import Tracks
+from vole.tracks import Tracks, save_tracks
 from vole.video import build_index
 
 
@@ -26,8 +33,10 @@ class Analysis:
     record: dict[str, Any]  # the run record: everything needed to reproduce the numbers
 
 
+@lru_cache(maxsize=1)
 def code_revision() -> str:
-    """The exact revision of the source code, when running from a git checkout."""
+    """The exact revision of the source code, when running from a git checkout (looked up once
+    per program run)."""
     try:
         root = Path(__file__).resolve().parents[2]
         out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True,
@@ -46,12 +55,39 @@ def track(
     params: ClassicalParams | None = None, progress: Callable[[float], bool | None] | None = None,
 ) -> Tracks:
     """Track the animal in one video with the fast tracker."""
+    return track_video(video, _context(video, arena, polarity, animal_length_cm), params, progress)
+
+
+def _context(video: str | Path, arena: Arena, polarity: str, animal_length_cm: float) -> TrackerContext:
     index = build_index(video)
-    context = TrackerContext(
+    return TrackerContext(
         arena_mask=arena.floor_mask(index.width, index.height), px_per_cm=arena.px_per_cm,
         polarity=polarity, animal_length_cm=animal_length_cm, zones=dict(arena.zones),
     )
-    return track_video(video, context, params, progress)
+
+
+def preview(
+    video: str | Path, arena: Arena, frame_numbers: list[int], polarity: str = "dark",
+    animal_length_cm: float = 9.0, params: ClassicalParams | None = None,
+) -> list[FramePreview]:
+    """What the fast tracker finds on a few chosen frames, to check settings before a run."""
+    return preview_frames(video, _context(video, arena, polarity, animal_length_cm), frame_numbers, params)
+
+
+def save_analysis(analysis: Analysis, arena: Arena, out_dir: str | Path) -> dict[str, Path]:
+    """Write everything about one analysed video into ``out_dir``: the track file, the per-frame
+    table, the measures (long and wide tables) and the run record. Returns the paths."""
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    stem = analysis.video.stem
+    results = {analysis.video.name: analysis.result}
+    return {
+        "tracks": save_tracks(analysis.tracks, out / f"{stem}_tracks.h5"),
+        "frames": write_frames_csv(out / f"{stem}_frames.csv", analysis.tracks, arena, analysis.result),
+        "measures_long": write_long_csv(out / f"{stem}_measures_long.csv", results),
+        "measures_wide": write_wide_csv(out / f"{stem}_measures_wide.csv", results),
+        "run_record": write_run_record(out / f"{stem}_run.json", analysis.record),
+    }
 
 
 def measure(
