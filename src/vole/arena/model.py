@@ -1,0 +1,145 @@
+"""An arena: named zones on the floor, and the scale that turns pixels into centimetres.
+
+Zones are polygons in picture pixels, drawn on the floor (not on wall tops). An arena is plain
+data: it can be saved as JSON, shared between labs, and stored with every result.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+import cv2
+import numpy as np
+
+ARENA_FORMAT_VERSION = 1
+
+
+@dataclass
+class Arena:
+    name: str
+    zones: dict[str, np.ndarray]  # zone name -> (n, 2) polygon in picture pixels
+    px_per_cm: float | None = None  # None until calibrated
+    groups: dict[str, list[str]] = field(default_factory=dict)  # e.g. "open" -> two arm zones
+    kind: str = "custom"  # which template it came from, e.g. "plus_maze"
+    notes: str = ""
+
+    def __post_init__(self) -> None:
+        self.zones = {k: np.asarray(v, float).reshape(-1, 2) for k, v in self.zones.items()}
+        for name, poly in self.zones.items():
+            if len(poly) < 3:
+                raise ValueError(f"zone {name!r} needs at least three corners")
+        for group, members in self.groups.items():
+            missing = [m for m in members if m not in self.zones]
+            if missing:
+                raise ValueError(f"group {group!r} names zones that do not exist: {missing}")
+
+    # ------------------------------------------------------------------ geometry
+    @property
+    def zone_names(self) -> list[str]:
+        return list(self.zones)
+
+    def floor_mask(self, width: int, height: int) -> np.ndarray:
+        """Boolean picture of everywhere that belongs to some zone."""
+        mask = np.zeros((height, width), np.uint8)
+        for poly in self.zones.values():
+            cv2.fillPoly(mask, [np.round(poly).astype(np.int32)], 1)
+        return mask > 0
+
+    def zone_mask(self, name: str, width: int, height: int) -> np.ndarray:
+        mask = np.zeros((height, width), np.uint8)
+        cv2.fillPoly(mask, [np.round(self.zones[name]).astype(np.int32)], 1)
+        return mask > 0
+
+    def signed_distance(self, name: str, points: np.ndarray) -> np.ndarray:
+        """Distance in pixels from each point to the edge of a zone: positive inside, negative
+        outside. ``points`` is ``(n, 2)``; NaN points give NaN."""
+        poly = self.zones[name].astype(np.float32).reshape(-1, 1, 2)
+        out = np.full(len(points), np.nan)
+        for i, (x, y) in enumerate(np.asarray(points, float)):
+            if np.isfinite(x) and np.isfinite(y):
+                out[i] = cv2.pointPolygonTest(poly, (float(x), float(y)), True)
+        return out
+
+    def cm(self, pixels: float | np.ndarray) -> float | np.ndarray:
+        """Convert a length in pixels to centimetres."""
+        if not self.px_per_cm:
+            raise ValueError("this arena has no scale yet: enter one real dimension to calibrate it")
+        return pixels / self.px_per_cm
+
+    def calibrate(self, pixel_length: float, real_cm: float) -> None:
+        """Set the scale from one known length, e.g. an arm measured in the picture and in life."""
+        if pixel_length <= 0 or real_cm <= 0:
+            raise ValueError("both lengths must be positive")
+        self.px_per_cm = pixel_length / real_cm
+
+    # ------------------------------------------------------------------ storage
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "format": "vole-arena",
+            "format_version": ARENA_FORMAT_VERSION,
+            "name": self.name,
+            "kind": self.kind,
+            "px_per_cm": self.px_per_cm,
+            "zones": {k: np.round(v, 2).tolist() for k, v in self.zones.items()},
+            "groups": {k: list(v) for k, v in self.groups.items()},
+            "notes": self.notes,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Arena:
+        if data.get("format") != "vole-arena":
+            raise ValueError("this is not an arena file")
+        if int(data.get("format_version", 1)) > ARENA_FORMAT_VERSION:
+            raise ValueError("this arena file was written by a newer version of the software")
+        return cls(
+            name=data["name"], zones=data["zones"], px_per_cm=data.get("px_per_cm"),
+            groups=data.get("groups", {}), kind=data.get("kind", "custom"), notes=data.get("notes", ""),
+        )
+
+
+def _rotated(points: np.ndarray, centre: np.ndarray, angle_deg: float) -> np.ndarray:
+    a = np.radians(angle_deg)
+    rot = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+    return (np.asarray(points, float) - centre) @ rot.T + centre
+
+
+def plus_maze(
+    centre: tuple[float, float],
+    arm_length_px: float,
+    arm_width_px: float,
+    rotation_deg: float = 0.0,
+    open_axis: str = "horizontal",
+    arm_length_cm: float | None = None,
+    name: str = "Elevated plus maze",
+) -> Arena:
+    """An elevated plus maze: four arms and a centre square.
+
+    ``arm_length_px`` is measured from the edge of the centre square to the end of an arm.
+    ``open_axis`` says which pair of arms is open before rotation: ``"horizontal"`` (left and
+    right) or ``"vertical"`` (up and down). Give ``arm_length_cm`` to calibrate in the same step.
+    Zones: ``open_1``, ``open_2``, ``closed_1``, ``closed_2``, ``centre``; groups ``open``,
+    ``closed``.
+    """
+    if open_axis not in ("horizontal", "vertical"):
+        raise ValueError("open_axis must be 'horizontal' or 'vertical'")
+    c = np.asarray(centre, float)
+    h, far = arm_width_px / 2.0, arm_width_px / 2.0 + arm_length_px
+    square = np.array([[-h, -h], [h, -h], [h, h], [-h, h]])
+    right = np.array([[h, -h], [far, -h], [far, h], [h, h]])
+    arms = {"right": right, "left": -right, "down": right[:, ::-1], "up": -right[:, ::-1]}
+    horizontal, vertical = ("left", "right"), ("up", "down")
+    open_pair, closed_pair = (horizontal, vertical) if open_axis == "horizontal" else (vertical, horizontal)
+    zones = {
+        "open_1": arms[open_pair[0]], "open_2": arms[open_pair[1]],
+        "closed_1": arms[closed_pair[0]], "closed_2": arms[closed_pair[1]],
+        "centre": square,
+    }
+    zones = {k: _rotated(v + c, c, rotation_deg) for k, v in zones.items()}
+    arena = Arena(
+        name=name, zones=zones, kind="plus_maze",
+        groups={"open": ["open_1", "open_2"], "closed": ["closed_1", "closed_2"], "centre": ["centre"]},
+    )
+    if arm_length_cm:
+        arena.calibrate(arm_length_px, arm_length_cm)
+    return arena
