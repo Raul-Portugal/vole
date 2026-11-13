@@ -1,18 +1,19 @@
 # Where the project stands
 
-Last updated: 2026-11-13, during the second working session. Read this first when resuming.
+Last updated: 2026-11-13, end of the second working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
 
-The design is approved. Milestone 0 (foundations) is **closed**: an independent reviewer checked
-it, gave "pass with fixes", and the fixes are in (see "What the milestone 0 review found").
-Milestone 1 (elevated plus maze end to end) is still about half done: the fast tracker, the zone
-rules, the plus-maze measures, the exports and the run record all work from the command line and
-have been run on the owner's three plus-maze videos. New this session: the harness checks zone
-times and entry counts on full five-minute synthetic plus mazes, and that check found a real
-weakness (an animal resting in one place for most of the test is lost; gap 1 below). There is
-**no interface yet and no installer**. Nothing has been published; the repository is local only.
+The design is approved. Milestone 0 (foundations) is **closed**: independently reviewed, fixes in.
+Milestone 1 (elevated plus maze end to end) is **built and awaiting its independent review**:
+there is now an application with the guided flow *Videos → Assay → Arena → Check tracking → Run →
+Review → Results*, which has run on the owner's first plus-maze video from adding the file to
+exported tables, and a self-contained Windows build of it that needs no Python. The tracker no
+longer loses an animal that rests in one place for most of the test. Two things found this
+session limit what can be claimed: the body centre of an animal standing across a light and a
+dark floor is uncertain by up to about 1 cm (gap 1), and one-core speed is 4.8× real time
+against a target of 5×. Nothing has been published; the repository is local only.
 
 ## What exists and how well it works
 
@@ -26,12 +27,14 @@ works on animals. "Real" means recordings of real mice.
 | Track file format | Round trip exact. A file written by the current code passes the `movement` package's own check and its velocity function runs on it (movement 0.18.0, in a separate environment; the automated test for this is skipped unless `movement` is installed). Files written before this session still load. | Test, run by hand |
 | Project database and job queue | 26 tests incl. four processes claiming 60 jobs with none lost or doubled, resume after a simulated crash, and a worker that lost its job being refused when it reports late. Not yet used by any other code. | Test |
 | Fast tracker, standard conditions | Body centre median error 0.8–1.1 mm, nose 3–4 mm, heading 1.0–1.5°, head and tail never confused, animal found in 100% of frames; 13, 13 and 12 of 13 acceptance bars met on the 12-second open field, plus maze and Y-maze (the Y-maze misses the distance bar by a hair: ratio 1.020 against a limit of 1.02). The bars now include zone times and entries, and a value the tracker does not report counts as a failure. | Synthetic |
-| Fast tracker, hard conditions | 12-second videos. Position handled (about 1 mm error, 100% found): animal resting 70% of the video in one place, dropped frames, reflection, lighting drift, sensor noise, uneven light, glare, light animal on dark floor. But distance for a resting animal is over-credited under uneven light, glare and shadow (10, 7 and 17 cm per minute against a bar of 1) and under-credited behind an occluder (-30 cm per minute). Partly handled: dark animal on dark floor (97.5% found but 45% of frames marked doubtful, centre error 4.5 mm), shadow (3.5 mm), partial occlusion. **Not handled:** see "Known gaps". | Synthetic |
+| Fast tracker, hard conditions | 12-second videos. Position handled (about 1 mm error, 100% found): animal resting 70% of the video in one place, dropped frames, reflection, lighting drift, sensor noise, uneven light, glare, light animal on dark floor. But distance for a resting animal is over-credited under uneven light, glare and shadow (10, 7 and 17 cm per minute against a bar of 1) and under-credited behind an occluder (-30 cm per minute). Partly handled: dark animal on dark floor (98.9% found but 49% of frames marked doubtful, centre error 4.2 mm), shadow (3.5 mm), partial occlusion. | Synthetic |
 | Nose, tail base, heading from the outline | 570 human-labelled frames, each analysed alone: nose median 3.3% of body length (about 3 mm), 90th percentile 9.4%; heading 2.3°; head and tail confused in 1.9% of frames (0.9% on the three recordings whose failures were never inspected). | Real |
 | Plus-maze measures | Match hand-calculated answers (15 tests); the reviewer's own point-in-polygon code gave the same zone times to four decimals. | Test |
-| Zone times and entries after tracking, full 5-minute synthetic plus mazes | Three videos, each compared with the same measures computed from the true positions. (1) Animal moving between open and closed arms: worst zone time off by 0.14% of the test, all 18 entries right; but median centre error 3.0 mm, over the 2 mm bar (0.8 mm on the 12-second version). (2) Animal that settles in one closed arm for 93% of the test: **found in 5% of frames; 89% of the test reported as time not accounted for.** (3) Dark animal with a long rest: **found in 6% of frames.** In (2) and (3) nothing wrong is reported as fact (the frames are "not found"), but the result is unusable. | Synthetic |
-| The owner's three plus-maze videos | Animal found in 99.6–100% of the 5-minute window; the arm placing the mouse is detected and the trial start set automatically (4.5–6.3 s). Zone assignment agreed with a blind labeller on **104 of 104** frames the labeller could judge; the labeller called a further 76 frames "on a line" (all within half a body length of a border by the tracker too), which are not scored. The labeller was an AI model looking at still frames, not a person. | Real |
-| Speed | On one 1280×720 plus-maze video (331 s, 9,943 frames), machine otherwise idle, measured once each: **4.9× real time (147 frames/s) with the whole program confined to one processor core**; 4.0× when left free to use all cores, which is slower and not yet explained. The target is 5× on one core. | Real |
+| Zone times and entries after tracking, full 5-minute synthetic plus mazes | Three videos, each compared with the same measures computed from the true positions: an animal moving between open and closed arms, an animal that settles in one closed arm for 93% of the test, and a dark animal with a long rest. In all three the animal is found in 100% of frames, the worst zone time is off by 0.14%, 0.08% and 0.01% of the test, and all entries (18, 4, 7) are right. Before this session's fix the two resting animals were found in 5% and 6% of frames. **Not met:** median centre error is 2.9 and 2.6 mm on the first two (bar 2 mm; 0.8 mm on 12-second videos), and on the dark animal 14.7 mm with head and tail the wrong way round in 94% of frames while it rests across two floor colours (gap 1). | Synthetic |
+| The owner's three plus-maze videos | Animal found in 99.6–100% of the 5-minute window; the arm placing the mouse is detected and the trial start set automatically (4.5–6.3 s). Zone assignment agreed with a blind labeller on **104 of 104** frames the labeller could judge; the labeller called a further 76 frames "on a line", which are not scored, and those are the frames where gap 1 applies. The labeller was an AI model looking at still frames, not a person. Rerun after this session's tracker fix: every measure within 0.05 s and 0.2 cm of before, entries identical. | Real |
+| Speed | On one 1280×720 plus-maze video (331 s, 9,943 frames), machine otherwise idle, measured once each on the final tracker: **4.8× real time (144 frames/s) with the whole program confined to one processor core**; 4.3× when left free to use all cores, which is slower and not yet explained. The target is 5× on one core. | Real |
+| The application (guided plus-maze flow) | Driven by a script through every step on the owner's first plus-maze video, really tracking it, in light and dark themes; I looked at every screen (`eval/out/app_screens/`, made by `eval/tools/app_screens.py`). The numbers on its Results screen equal the command-line results. 27 automated tests. Nobody has used it by hand yet; no person other than its authors has seen it. | Real video, scripted |
+| Self-contained Windows build | `dist/Vole/Vole.exe` and a 121 MB zip (314 MB unpacked: OpenCV 111 MB, Qt 74 MB, FFmpeg 64 MB). Started on this machine without using the project's Python: first window after 2.8 s on the first start and 1.6–1.7 s on the next two (target 2 s); 134 MB of memory when idle. Its built-in self-check analysed the first plus-maze video in a worker process and wrote all files; the 15 measures equal the stored results exactly. Not tried on a second computer. Not a setup program yet (no installer tool is on this machine). | Real, this machine |
 | Pose mode feasibility | A 4.5 M-parameter network on a 256×256 crop: 52 frames/s on one CPU thread (194 with default threads); usable model from 100 labels in 2.7 min (pretrained start) or 5.7 min (from scratch) without a GPU; error 3.0–3.7 px on two held-out mice against DeepLabCut's published 3.09 px. Pretrained weights were not needed. The general-model question is untouched. | Real |
 
 Results for the owner's plus-maze videos (5 minutes from trial start, default entry rule;
@@ -49,57 +52,62 @@ entry depth gives 17, 14 and 11 open-arm entries; the default (2 cm depth) gives
 
 ## Known gaps (each is recorded in the harness, so progress will show)
 
-1. **An animal that rests in one place for most of the test is lost.** Above roughly 93% of
-   the video in one spot, the animal is taken for part of the empty arena. Found by the new
-   five-minute checks; two of three such videos fail. The owner's three real videos are not
-   affected (found in 99.6–100% of the test window) but a sedated or freezing animal would be.
-   A quick fix was tried and withdrawn because it made other cases worse; a better idea is
-   written down. See `docs/notes/resting-animal-and-the-learned-background.md`.
+1. **Body centre across two floor colours.** When the animal stands across a light and a dark
+   floor (centre square and closed arm), its outline is too tight on the dark side and the body
+   centre shifts towards the light floor, by up to about 1 cm on the owner's videos. Centre time
+   and closed-arm time are affected; entries less so because of the 2 cm entry depth. A fix that
+   worked on every synthetic video made real frames worse and was withdrawn. It needs real
+   frames marked by a person. See `docs/notes/two-coloured-floors-shift-the-body-centre.md`.
 2. **Head and tail on real frames** are the wrong way round in 1.9% of single frames, against a
    bar of 0.5%. The tracker's whole-video pass, which should fix most of these, has not been
    measured on real video (it needs labelled consecutive frames, which we do not have yet).
-3. **Implant cable.** The cable is taken for the tail in 29% of frames of the cable scenario.
-   The body centre is unaffected (0.4 mm); nose and heading are wrong in those frames. Idea not
-   yet tried: a cable's far end stays at one fixed point across the whole video, a tail's does
-   not. See `docs/notes/cable-is-not-yet-told-from-tail.md`.
+3. **Implant cable.** The cable is taken for the tail in 17–29% of frames of the cable scenario.
+   The body centre is unaffected (0.4 mm). See `docs/notes/cable-is-not-yet-told-from-tail.md`.
 4. **Hand at the arena edge.** 16 frames of the hand scenario still give a position where
-   there is no animal (fingertips on the floor before the arm is far enough in). On the real
-   videos the gloved hand was handled correctly.
-5. **Very low contrast** (animal 5 grey levels from the floor): found in only 38% of frames.
-6. **Too many doubtful frames in dark-on-dark** (45%): the confidence score penalises the
-   size changes that low contrast causes.
-7. **Speed on one core is 4.9× real time**, a hair under the 5× target, and lower when the
-   program is left to use all cores.
-8. **Distance for a resting animal** is wrong under uneven light, glare, shadow and occlusion
-   (see the hard-conditions row above).
-9. The wide CSV repeats the unit in percentage column headers ("… (%) (%)").
+   there is no animal. On the real videos the gloved hand was handled correctly.
+5. **Very low contrast** (animal 5 grey levels from the floor): found in only 43% of frames.
+6. **Too many doubtful frames in dark-on-dark** (49%), related to gap 1.
+7. **Speed on one core is 4.8× real time**, under the 5× target, and lower when the program is
+   left to use all cores. The packaged build took 95 s for the same video in its self-check
+   (3.5×, including starting a process), not investigated.
+8. **Distance for a resting animal** is wrong under uneven light, glare, shadow and occlusion.
+9. **An animal in one spot for more than about 98% of the video** is still lost (reported as
+   not found). See `docs/notes/resting-animal-and-the-learned-background.md`.
+10. The wide CSV repeats the unit in percentage column headers ("… (%) (%)").
+
+In the application (all from its first build; none fixed yet):
+- Check tracking cannot be cancelled while it runs (several seconds).
+- Changing the videos, the arena or the tracking settings clears all results, and every video
+  has to be run again.
+- The arena can only be fitted by dragging (plus save and load); no number fields.
+- Playback has one speed. No corrections, no validation step (milestone 2).
+- Once, during the automated tests, Windows reported memory corruption while a video frame was
+  being decoded in the background as the theme changed. The builder changed the shutdown order
+  and it has not recurred in the runs since, but the cause is not proven.
+- The project database and job queue are still not used: the application keeps a session in
+  memory and writes result files beside the videos. Closing it loses the session (the exported
+  files remain).
 
 ## What has not been started
 
-- The interface (PySide6), the first-run flow, screenshots.
-- The installer.
-- The arena fitting tool (the plus maze for the owner's videos was fitted by hand in
-  `eval/tools/epm_real.py`).
+- A setup program (the build is a folder and a zip), code signing, macOS and Linux builds.
+- The four-corner fit for a camera that is not overhead; the arena editor for other assays.
+- Using the project database from the application (planned with batch runs, milestone 3).
 - Milestones 2–7.
 
 ## Next steps, in order
 
-1. **Fix the resting-animal failure** (gap 1) with the two-pass idea in the note, and use the
-   empty seconds before the animal is placed when a video has them. This is background code:
-   afterwards rerun `vole-eval run --suite single`, `--suite assay`, the real-frame nose test,
-   `eval/tools/epm_real.py` and the blind zone check, and compare each with the stored results.
-   Done when all three five-minute videos pass.
-2. **Finish milestone 1:**
-   a. (done) Zone-time and entry bars in the harness, on full five-minute synthetic plus mazes.
-   b. Bring one-core speed from 4.9× to at least 5× real time on 720p
-      (`eval/tools/speed_one_core.py`), and find out why using all cores is slower.
-   c. Build the interface for the guided flow *Videos → Assay → Arena → Check tracking → Run →
-      Review → Results* for the plus maze, calling `vole.pipeline`. Check every screen from
-      screenshots.
-   d. First Windows installer; measure its size and start-up time.
-   e. Independent review of milestone 1, then report to the owner.
-3. Then milestone 2 (confidence timeline, corrections, manual tracking and scoring, the
-   two-minute validation check) as in `docs/DESIGN.md` section 13.
+1. **Independent review of milestone 1** by a fresh subagent (rerun the harness, recompute a
+   sample of plus-maze measures by hand from the raw tracks, use the application through
+   `eval/tools/app_screens.py` and by reading its screens as a new user would). Fix what it
+   finds, then report to the owner. If this file still lists this step, the review has not
+   been done.
+2. **Milestone 2** (`docs/DESIGN.md` section 13): confidence timeline with jump to doubtful
+   frames (the timeline exists), corrections, manual tracking and scoring, the two-minute
+   validation check, manual-versus-automatic comparison, generated methods text. The validation
+   check is also what gap 1 needs: clicked positions on the user's own frames.
+3. Alongside: speed to 5× on one core; a real setup program once the owner agrees to a tool for
+   it; cancel for Check tracking; keep results when only the trial start or the entry rule changes.
 
 ## What the milestone 0 review found (2026-11-13)
 
@@ -146,8 +154,12 @@ Not fixed, still open:
 
 ## How this session worked, for whoever continues
 
-- The independent review of milestone 0 (one Opus subagent, medium effort) used roughly a
-  sixth of a five-hour allowance. Plan the allowance before starting a review.
+- Cost, as a share of one five-hour allowance: the independent review of milestone 0 (Opus,
+  medium effort) about a sixth; building the interface (Opus, medium effort, 140 tool calls)
+  about a quarter. Check the allowance before starting either.
+- A change to the silhouette step improved every synthetic number and made the real-frame nose
+  test much worse (90th-percentile nose error 9% → 31% of body length). It was caught only
+  because the real-frame test was run before committing. Keep doing that.
 - Subagents (Opus or Sonnet at medium effort, as the owner asked) built the synthetic
   generator, the project database, the pose feasibility test and the blind labelling. Each was
   verified by running its tests and looking at its output. Usage limits interrupted them several

@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-13, second session):** design approved. Milestone 0 is closed: built, independently reviewed, review findings fixed. Milestone 1 (elevated plus maze end to end) is half done: tracker, zone rules, measures, exports and run record work headless and have run on the owner's three plus-maze videos; the harness now checks zone times and entries on full 5-minute synthetic plus mazes (one of three fails: a resting animal, see `docs/notes/resting-animal-and-the-learned-background.md`). No interface, no installer yet.
+**Status (2026-11-13, end of second session):** design approved. Milestone 0 closed (reviewed, fixed). Milestone 1 (elevated plus maze end to end) is built and awaits its independent review: tracker, measures, exports, the guided application (`src/vole/app`) and a self-contained Windows build all work on the owner's plus-maze videos. Open accuracy gap: body centre across two floor colours (`docs/notes/two-coloured-floors-shift-the-body-centre.md`). One-core speed 4.8× (target 5×).
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
@@ -16,10 +16,12 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
   - `project` — SQLite study store and job queue (not yet used by other code).
   - `tracking/classical` — `background`, `segment`, `shape`, `tracker` (the fast tracker).
   - `arena` — zones and scale; plus-maze template. `measures` — zone rules, distance, assay definitions (`definitions.py`), engine.
-  - `pipeline` — video → tracks → measures → run record. `export` — CSV and run-record files.
+  - `pipeline` — video → tracks → measures → run record; `preview` (detection on a few frames), `save_analysis`. `export` — CSV and run-record files. `plots` — path picture and heat map as arrays (no Qt).
+  - `app` — the PySide6 application (the only place Qt may be imported): one `page_*.py` per step of the guided flow, `session` (state and step gating), `jobs`/`runner` (worker processes), `arena_fit` (the draggable plus-maze fit), `selfcheck`.
   - `synth` — synthetic videos with ground truth. `evaluation` — accuracy measures, bars, harness, naive baseline.
 - `eval/results/` — recorded harness runs (`history.jsonl`), real-frame nose results, and results and blind labels for the owner's plus-maze videos (`epm_real/`).
 - `eval/tools/` — `debug_sheet.py` (worst frames of a synthetic scenario), `track_real.py` (run the tracker on any video), `epm_real.py` (the owner's three plus-maze videos end to end), `blind_zone_check.py` (make sheets for blind labelling, score them).
+- `packaging/` — `build_windows.py` makes `dist/Vole/` and a zip with PyInstaller.
 - `eval/spikes/` — feasibility experiments (not product code). `eval/data/`, `eval/out/` — downloaded data and generated output (not in git).
 - `20261012/` — the owner's sample videos (epm, ymaze, tst). Never commit; never modify.
 
@@ -31,17 +33,21 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Real labelled frames (nose, heading): `uv run python eval/spikes/nose_feasibility/run.py` (needs `eval/data/dlc-openfield/`, Zenodo 4008504, CC-BY 4.0)
 - Owner's plus-maze videos: `uv run python eval/tools/epm_real.py`
 - Look at failures: `uv run python eval/tools/debug_sheet.py SCENARIO out.jpg`
+- Run the application: `uv run vole` (or `uv run python -m vole.app`)
+- Screens of every step on a real video (~3 min, needs `20261012/`): `uv run python eval/tools/app_screens.py` → `eval/out/app_screens/`; then look at the PNGs
+- One-core speed: `uv run python eval/tools/speed_one_core.py [--free]` (idle machine)
+- Packaged build: `uv run python packaging/build_windows.py`; test it with `dist/Vole/Vole.exe --self-check VIDEO FIT.json OUT_DIR` (writes `self_check.json`)
 
 ## Conventions
 - Time comes from frame timestamps, never frame number ÷ fps. Frame numbers mean presentation order.
 - The tracker may say "not found"; it never invents a position. Raw pixel coordinates are never overwritten.
 - Everything about one video is a `vole.tracks.Tracks`; ground truth uses the same structure.
 - The user's arena is the floor exactly. Tolerance and watched bands are the tracker's business.
-- Core library has no interface imports; everything the app does is callable headless.
+- Core library has no interface imports; everything the app does is callable headless. The app uses only PySide6-Essentials (no QtMultimedia, no Addons) and draws its own video frames.
 - Every result stores its full run record (settings, version, code revision, video fingerprint, arena, assay definition).
 - Assays are data (`AssayDefinition`); every measure carries a plain-language definition and citation. Where two conventions are common, export both under unambiguous names.
 - Licence boundaries: read `docs/notes/licence-boundaries.md` before adding a dependency or borrowing from another tool's code. Never call libx264/libx265.
-- **After any change to background, segmentation or shape code, run both the harness and the real-frame nose test.** Synthetic tests show intent and regressions; only real labelled data shows accuracy. Report the two separately. `m3s1, m3s2, m4s1` of the open-field set are an untouched check: do not look at their failure frames.
+- **After any change to background, segmentation or shape code, run both the harness (`single` and `assay`) and the real-frame nose test, and for anything that can move the body centre also `eval/tools/epm_real.py --out eval/out/NEW` compared with `eval/results/epm_real/summary.json`.** Synthetic tests show intent and regressions; only real labelled data shows accuracy. Report the two separately. `m3s1, m3s2, m4s1` of the open-field set are an untouched check: do not look at their failure frames.
 - Bars on a measure compare like with like (the measure from tracking against the measure from truth). A perfect tracker must pass every bar. A bar about flagging needs a cap on how much is flagged. A value the tracker does not report fails its bar on a gated case (`Bar.required`); never let "not reported" mean "does not apply".
 - Test at full assay length as well as on 12-second scenarios: the resting-animal failure only showed at 5 minutes.
 - Track files are format 2 (dimensions `keypoint`, `individual`, as `movement` ≥ 0.17 expects); format 1 files still load.
