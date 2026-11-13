@@ -26,11 +26,15 @@ def folder_size(path: Path) -> int:
 
 def main() -> None:
     from vole import __version__
+    from vole.pipeline import code_revision
 
     dist, work = ROOT / "dist", ROOT / "build" / "pyinstaller"
+    work.mkdir(parents=True, exist_ok=True)
+    revision = work / "vole_revision.txt"  # so every run record of a packaged copy names its code
+    revision.write_text(code_revision(), encoding="utf-8")
     cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--onedir",
            "--name", "Vole", "--distpath", str(dist), "--workpath", str(work), "--specpath", str(work),
-           "--paths", str(ROOT / "src")]
+           "--paths", str(ROOT / "src"), "--add-data", f"{revision}{';' if sys.platform == 'win32' else ':'}."]
     for name in EXCLUDE:
         cmd += ["--exclude-module", name]
     cmd.append(str(ROOT / "packaging" / "vole_app.py"))

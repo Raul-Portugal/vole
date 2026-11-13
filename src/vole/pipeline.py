@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -37,6 +38,11 @@ class Analysis:
 def code_revision() -> str:
     """The exact revision of the source code, when running from a git checkout (looked up once
     per program run)."""
+    if getattr(sys, "frozen", False):  # a packaged copy: the revision was written in at build time
+        try:
+            return (Path(sys._MEIPASS) / "vole_revision.txt").read_text(encoding="utf-8").strip()
+        except (OSError, AttributeError):
+            return "unknown"
     try:
         root = Path(__file__).resolve().parents[2]
         out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True,
