@@ -1,5 +1,7 @@
 # Pose mode feasibility test (2026-11-13)
 
+> **Note from the milestone 0 review (2026-11-13).** The raw outputs behind this report (benchmark and training logs) were written to a scratch folder and are not in the repository, so its numbers cannot be rechecked without rerunning `eval/spikes/pose_feasibility/`. The summary below gives 3.2–3.7 px and section 7 gives 3.0–3.7 px (0.96–1.18× the published 3.09 px); which runs each range covers was not recorded. Treat the figures as measured once, not independently confirmed. The next pose work should store its results under `eval/results/`.
+
 Summary: a 4.5 M-parameter keypoint network on a 256×256 crop meets all three pose targets on the DeepLabCut open-field data, and training a usable model on a laptop CPU takes minutes, not half an hour.
 
 **Answer to the three targets** (all measured on this laptop unless marked published):

@@ -110,12 +110,24 @@ def test_opens_in_xarray_with_movement_layout(tmp_path):
     tr = make_tracks()
     path = save_tracks(tr, tmp_path / "x.nc")
     with xr.open_dataset(path, engine="h5netcdf") as ds:
-        assert ds["position"].dims == ("time", "space", "keypoints", "individuals")
-        assert ds["confidence"].dims == ("time", "keypoints", "individuals")
+        assert ds["position"].dims == ("time", "space", "keypoint", "individual")
+        assert ds["confidence"].dims == ("time", "keypoint", "individual")
         assert list(ds["space"].values) == ["x", "y"]
-        assert list(ds["keypoints"].values) == tr.keypoints
-        assert list(ds["individuals"].values) == tr.individuals
+        assert list(ds["keypoint"].values) == tr.keypoints
+        assert list(ds["individual"].values) == tr.individuals
         np.testing.assert_allclose(ds["time"].values, tr.time_s)
-        x = ds["position"].sel(space="x", keypoints=NOSE, individuals="m1").values
+        x = ds["position"].sel(space="x", keypoint=NOSE, individual="m1").values
         np.testing.assert_array_equal(x, tr.point(NOSE, 1)[:, 0])
         assert ds.attrs["ds_type"] == "poses"
+
+
+def test_file_passes_the_movement_package_own_check(tmp_path):
+    """Runs only where `movement` is installed (it is not a dependency; checked by hand with
+    movement 0.18.0 on 2026-11-13)."""
+    pytest.importorskip("movement")
+    xr = pytest.importorskip("xarray")
+    from movement.validators.datasets import ValidPosesInputs
+
+    path = save_tracks(make_tracks(), tmp_path / "m.nc")
+    with xr.open_dataset(path, engine="h5netcdf") as ds:
+        ValidPosesInputs.validate(ds)

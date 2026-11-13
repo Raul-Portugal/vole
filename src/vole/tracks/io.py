@@ -24,7 +24,7 @@ import numpy as np
 from .model import IntervalLayer, Outlines, Tracks
 
 FORMAT_NAME = "vole-tracks"
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2  # 2: dimensions named 'keypoint' and 'individual', as movement >= 0.17 expects
 
 _PER_ANIMAL = ("frame_confidence", "area", "orientation", "length", "width")
 _UNITS = {
@@ -71,8 +71,8 @@ def save_tracks(tracks: Tracks, path: str | os.PathLike) -> Path:
 
         f.dimensions["time"] = n_t
         f.dimensions["space"] = 2
-        f.dimensions["keypoints"] = n_k
-        f.dimensions["individuals"] = n_i
+        f.dimensions["keypoint"] = n_k
+        f.dimensions["individual"] = n_i
         f.dimensions["outline_point"] = None  # variable length
         f.dimensions["outline_offset"] = len(tracks.outlines.offsets)
 
@@ -81,31 +81,31 @@ def save_tracks(tracks: Tracks, path: str | os.PathLike) -> Path:
         t.attrs["units"] = "seconds"
         t.attrs["long_name"] = "seconds since the first video frame, from frame timestamps"
         _write_strings(f, "space", "space", ["x", "y"])
-        _write_strings(f, "keypoints", "keypoints", tracks.keypoints)
-        _write_strings(f, "individuals", "individuals", tracks.individuals)
+        _write_strings(f, "keypoint", "keypoint", tracks.keypoints)
+        _write_strings(f, "individual", "individual", tracks.individuals)
 
         v = f.create_variable("frame", ("time",), np.int64)
         v[:] = tracks.frame
         v.attrs["long_name"] = "index of the video frame in presentation order"
 
-        # movement layout: (time, space, keypoints, individuals); ours in memory: (T, I, K, 2)
+        # movement layout: (time, space, keypoint, individual); ours in memory: (T, I, K, 2)
         v = f.create_variable(
-            "position", ("time", "space", "keypoints", "individuals"), np.float32, **comp
+            "position", ("time", "space", "keypoint", "individual"), np.float32, **comp
         )
         v[...] = np.transpose(tracks.position, (0, 3, 2, 1))
         v.attrs["units"] = _UNITS["position"]
 
-        v = f.create_variable("confidence", ("time", "keypoints", "individuals"), np.float32, **comp)
+        v = f.create_variable("confidence", ("time", "keypoint", "individual"), np.float32, **comp)
         v[...] = np.transpose(tracks.confidence, (0, 2, 1))
         v.attrs["units"] = _UNITS["confidence"]
 
-        v = f.create_variable("state", ("time", "individuals"), np.uint8, **comp)
+        v = f.create_variable("state", ("time", "individual"), np.uint8, **comp)
         v[...] = tracks.state
         v.attrs["flag_values"] = np.arange(6, dtype=np.uint8)
         v.attrs["flag_meanings"] = "not_analysed good doubtful not_found interpolated corrected"
 
         for name in _PER_ANIMAL:
-            v = f.create_variable(name, ("time", "individuals"), np.float32, **comp)
+            v = f.create_variable(name, ("time", "individual"), np.float32, **comp)
             v[...] = getattr(tracks, name)
             v.attrs["units"] = _UNITS[name]
 
@@ -151,8 +151,10 @@ def load_tracks(path: str | os.PathLike) -> Tracks:
                 f"{path} was written by a newer version of the software (format {version}); "
                 f"this version reads up to format {FORMAT_VERSION}"
             )
-        individuals = _read_strings(f.variables["individuals"])
-        keypoints = _read_strings(f.variables["keypoints"])
+        # format 1 used the plural names of older movement versions
+        plural = "s" if version < 2 else ""
+        individuals = _read_strings(f.variables["individual" + plural])
+        keypoints = _read_strings(f.variables["keypoint" + plural])
         layers = {}
         if "layers" in f.groups:
             for key, g in f.groups["layers"].groups.items():

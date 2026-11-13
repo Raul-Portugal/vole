@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import platform
 import subprocess
 import time
@@ -26,11 +27,12 @@ import numpy as np
 
 from vole import __version__
 from vole.measures import motion
-from vole.synth import Scenario, SynthResult, render_scenario, standard_scenarios
+from vole.synth import Scenario, SynthResult, assay_scenarios, render_scenario, standard_scenarios
 from vole.tracking.context import TrackerContext
 from vole.tracks import BODY_CENTRE, Tracks, load_tracks
 from vole.video import VideoReader
 
+from .assay_check import assay_measures
 from .metrics import STILL_SPEED_BODY_LENGTHS_PER_S, compare_tracks
 
 REPO = Path(__file__).resolve().parents[3]
@@ -51,6 +53,10 @@ class Bar:
     op: str  # "<=", ">=", "==", "between"
     limit: float | tuple[float, float]
     standard_only: bool = True  # hard conditions are reported, not gated, unless False
+    # A required bar whose value is missing FAILS on a gated case: a tracker must not be able
+    # to escape a bar by not reporting the thing it checks. Only bars that can legitimately
+    # have nothing to check (no large errors to mark, no resting time) are not required.
+    required: bool = True
 
     def check(self, metrics: dict[str, Any]) -> tuple[bool | None, float | None]:
         """``(passed, value)``; ``(None, None)`` when the bar does not apply to this case."""
@@ -77,20 +83,27 @@ BARS: tuple[Bar, ...] = (
     Bar("animal found when visible", "found.rate_when_present", ">=", 0.995),
     Bar("centre error, median (mm)", "centre_error.mm.median", "<=", 2.0),
     Bar("centre error, 95th percentile (% body length)", "centre_error.percent_body_length.p95", "<=", 10.0),
+    Bar("frames of the video not analysed", "frames.truth_frames_not_analysed", "==", 0),
+    Bar("heading reported (share of frames with the animal visible)", "heading_error.reported_rate", ">=", 0.99),
     Bar("heading error, median (degrees)", "heading_error.deg.median", "<=", 15.0),
     Bar("head/tail the wrong way round (share of frames)", "heading_error.flip_rate", "<=", 0.005),
     Bar("distance travelled (ratio to truth)", "distance_measure.ratio", "between", (0.98, 1.02)),
-    Bar("extra distance credited while resting (cm per minute)", "distance_measure.excess_while_resting_cm_per_min", "<=", 1.0),
-    Bar("large errors that were marked doubtful (share)", "doubtful.problems_marked", ">=", 0.90),
+    Bar("distance credited while resting, tracker minus truth (cm per minute)",
+        "distance_measure.excess_while_resting_cm_per_min", "between", (-1.0, 1.0), required=False),
+    Bar("large errors that were marked doubtful (share)", "doubtful.problems_marked", ">=", 0.90, required=False),
     Bar("frames marked doubtful (share)", "doubtful.share_of_frames_marked", "<=", 0.05),
+    Bar("time in each zone (worst zone, % of the test)", "assay.time_worst_zone_error_percent_of_test", "<=", 1.0),
+    Bar("zone entries that differ from the truth (count)", "assay.entries_wrong", "==", 0),
 )
+
+SMOKE = ("standard_open_field", "standard_plus_maze", "standard_y_maze")
 
 
 # ---------------------------------------------------------------------------- cases
 def _scenario_hash(scenario: Scenario) -> str:
     from vole.synth import save_scenario  # local import: keeps module import light
 
-    tmp = DEFAULT_WORK_DIR / "_hash.json"
+    tmp = DEFAULT_WORK_DIR / f"_hash_{os.getpid()}.json"  # per process: suites may run side by side
     tmp.parent.mkdir(parents=True, exist_ok=True)
     save_scenario(scenario, tmp)
     digest = hashlib.sha256(tmp.read_bytes()).hexdigest()[:16]
@@ -176,12 +189,15 @@ def run_case(name: str, scenario: Scenario, tracker: Tracker, work_dir: Path = D
         pred, truth, visible_fraction=result.extras.get("visible_fraction"), px_per_cm=context.px_per_cm
     )
     metrics["distance_measure"] = _distance_measure(pred, truth, context.px_per_cm)
+    metrics["assay"] = assay_measures(pred, truth, result.zones, context.px_per_cm)
     standard = name.startswith("standard_")
     bars = []
     for bar in BARS:
         passed, value = bar.check(metrics)
-        bars.append({"name": bar.name, "value": value, "passed": passed,
-                     "gated": standard or not bar.standard_only})
+        gated = standard or not bar.standard_only
+        if passed is None and gated and bar.required:
+            passed = False  # not reported: that is a failure, not "does not apply"
+        bars.append({"name": bar.name, "value": value, "passed": passed, "gated": gated})
     duration = float(truth.time_s[-1] - truth.time_s[0]) if truth.n_frames > 1 else 0.0
     return CaseResult(
         name=name, standard=standard, metrics=metrics,
@@ -225,16 +241,19 @@ def _distance_measure(pred: Tracks, truth: Tracks, px_per_cm: float | None) -> d
 
 # ---------------------------------------------------------------------------- suites
 def suite(name: str) -> dict[str, Scenario]:
-    """Named groups of scenarios: ``smoke`` (three standard arenas), ``single`` (every
-    single-animal scenario), ``all``."""
+    """Named groups of scenarios: ``smoke`` (three short standard arenas), ``single`` (every
+    short single-animal scenario), ``assay`` (full five-minute plus-maze tests, for the zone
+    measures), ``all``."""
     scenarios = standard_scenarios()
     if name == "smoke":
-        return {k: v for k, v in scenarios.items() if k.startswith("standard_")}
+        return {k: scenarios[k] for k in SMOKE}
     if name == "single":
         return {k: v for k, v in scenarios.items() if len(v.animals) == 1}
+    if name == "assay":
+        return assay_scenarios()
     if name == "all":
-        return scenarios
-    raise ValueError("suite must be 'smoke', 'single' or 'all'")
+        return scenarios | assay_scenarios()
+    raise ValueError("suite must be 'smoke', 'single', 'assay' or 'all'")
 
 
 def _git(*args: str) -> str:
@@ -292,6 +311,9 @@ def format_report(report: dict[str, Any]) -> str:
         ("dist", "distance_measure.ratio", 1, "{:5.3f}"),
         ("rest cm/m", "distance_measure.excess_while_resting_cm_per_min", 1, "{:8.2f}"),
         ("doubt %", "doubtful.share_of_frames_marked", 100, "{:7.2f}"),
+        ("zone t %", "assay.time_worst_zone_error_percent_of_test", 1, "{:7.2f}"),
+        ("entries", "assay.entries_truth_total", 1, "{:5.0f}"),
+        ("wrong", "assay.entries_wrong", 1, "{:5.0f}"),
     ]
     lines = [
         f"tracker: {report['tracker']}   suite: {report['suite']}   revision: {report['revision']}"
@@ -308,6 +330,7 @@ def format_report(report: dict[str, Any]) -> str:
         row += f"{case['times_real_time']:>8.1f}{f'{len(gated) - len(failed)}/{len(gated)}':>7}"
         lines.append(row)
         for b in failed:
-            lines.append(f"    BAR NOT MET: {b['name']}: {b['value']:.4g}")
+            shown = "not reported" if b["value"] is None else f"{b['value']:.4g}"
+            lines.append(f"    BAR NOT MET: {b['name']}: {shown}")
     lines.append(f"bars not met: {report['bars_failed']}")
     return "\n".join(lines)

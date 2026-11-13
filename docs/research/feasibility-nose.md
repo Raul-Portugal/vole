@@ -98,8 +98,10 @@ against the wall.
 - The outline-based nose passes its bar on this data, so the plan's fallback ("nose-dependent
   assays require pose mode") is not triggered. They stay scheduled with pose mode in milestone
   5 anyway, because they need validation against manual scoring on their own videos.
-- The head/tail bar (wrong on ≤ 0.5% of frames) is not met by single frames (2.1%). It is to be
-  met by the tracker's whole-video pass in milestone 1 and measured then.
+- The head/tail bar (wrong on ≤ 0.5% of frames) is not met by single frames (1.9%; 2.1% was the
+  first version of this test). It is to be met by the tracker's whole-video pass, which has
+  **not yet been measured on real frames** (the labelled frames are isolated stills, so this
+  needs labelled consecutive frames).
 - The seven recordings unusable here are the right test set for pose mode.
 
 ## Update, 2026-11-13: a regression that only real frames showed
@@ -116,3 +118,6 @@ strongly contrasting mouse sheds its faint shadow while a faint mouse keeps ever
 the noise. That one setting was chosen among four values (10%, 15%, 20%, 30%) by looking at the
 summary figures for all recordings, including the three never-inspected ones; their individual
 failure frames have still not been looked at. The result was flat between 10% and 20%.
+Because their summary figures entered that one choice, those three recordings are no longer a
+fully untouched check (noted by the milestone 0 review, 2026-11-13): read the 0.9% wrong-way
+figure on them as slightly optimistic.

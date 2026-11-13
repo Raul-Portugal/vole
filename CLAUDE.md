@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-13):** design approved. Milestone 0 built; its independent review is still to do. Milestone 1 (elevated plus maze end to end) is half done: tracker, zone rules, measures, exports and run record work headless and have run on the owner's three plus-maze videos. No interface, no installer yet.
+**Status (2026-11-13, second session):** design approved. Milestone 0 is closed: built, independently reviewed, review findings fixed. Milestone 1 (elevated plus maze end to end) is half done: tracker, zone rules, measures, exports and run record work headless and have run on the owner's three plus-maze videos; the harness now checks zone times and entries on full 5-minute synthetic plus mazes (one of three fails: a resting animal, see `docs/notes/resting-animal-is-absorbed-above-93-percent.md`). No interface, no installer yet.
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
@@ -27,7 +27,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Set up: `uv sync`
 - Tests: `uv run pytest -m "not samples"` (~25 s) · `uv run pytest -m samples` (needs `20261012/`, ~1 min)
 - Lint: `uv run ruff check src tests eval/tools`
-- Accuracy harness: `uv run vole-eval run --suite smoke|single|all [--tracker naive|classical] [--no-record]`
+- Accuracy harness: `uv run vole-eval run --suite smoke|single|assay|all [--tracker naive|classical] [--no-record]` (`single` ~3 min, `assay` ~4 min; `all` includes a two-animal scenario the fast tracker cannot run yet, so use `single` and `assay`)
 - Real labelled frames (nose, heading): `uv run python eval/spikes/nose_feasibility/run.py` (needs `eval/data/dlc-openfield/`, Zenodo 4008504, CC-BY 4.0)
 - Owner's plus-maze videos: `uv run python eval/tools/epm_real.py`
 - Look at failures: `uv run python eval/tools/debug_sheet.py SCENARIO out.jpg`
@@ -42,7 +42,10 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Assays are data (`AssayDefinition`); every measure carries a plain-language definition and citation. Where two conventions are common, export both under unambiguous names.
 - Licence boundaries: read `docs/notes/licence-boundaries.md` before adding a dependency or borrowing from another tool's code. Never call libx264/libx265.
 - **After any change to background, segmentation or shape code, run both the harness and the real-frame nose test.** Synthetic tests show intent and regressions; only real labelled data shows accuracy. Report the two separately. `m3s1, m3s2, m4s1` of the open-field set are an untouched check: do not look at their failure frames.
-- Bars on a measure compare like with like (the measure from tracking against the measure from truth). A perfect tracker must pass every bar. A bar about flagging needs a cap on how much is flagged.
+- Bars on a measure compare like with like (the measure from tracking against the measure from truth). A perfect tracker must pass every bar. A bar about flagging needs a cap on how much is flagged. A value the tracker does not report fails its bar on a gated case (`Bar.required`); never let "not reported" mean "does not apply".
+- Test at full assay length as well as on 12-second scenarios: the resting-animal failure only showed at 5 minutes.
+- Track files are format 2 (dimensions `keypoint`, `individual`, as `movement` ≥ 0.17 expects); format 1 files still load.
+- Job-queue workers pass their `worker_id` to `heartbeat`, `set_progress`, `finish_run` and `fail_run`, and pass results to `finish_run` so both are stored in one step.
 - Reports to the owner: outcome first, numbers with their basis (measured / published / unverified), plain words, no internal labels.
 - At each milestone: run the harness and record it, get an independent fresh-context review against the brief and `docs/DESIGN.md`, look at the interface through screenshots, commit, update `docs/STATUS.md`.
 - Subagents: the owner asked for Opus or Sonnet at medium effort where appropriate. Use them for self-contained, specified pieces with tests; keep timing, the track format, the measures and the tracker in the main session. Verify everything that comes back by running it, and check a delegated report for unfilled placeholders (usage limits interrupt agents mid-report).

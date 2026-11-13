@@ -89,6 +89,15 @@ def compare_tracks(
     hidden = t_has & ~present
     absent = ~t_has
 
+    # frames of the truth that the tracker did not return at all count as misses
+    all_centre = truth.point(BODY_CENTRE, ti)
+    all_has = np.isfinite(all_centre).all(axis=1) & (truth.state[:, ti] != FrameState.NOT_FOUND)
+    if visible_fraction is not None:
+        all_has &= (vf[:, ti] if vf.ndim == 2 else vf) >= min_visible
+    not_returned = np.ones(truth.n_frames, bool)
+    not_returned[it] = False
+    present_not_returned = int((all_has & not_returned).sum())
+
     p_centre = pred.point(BODY_CENTRE, individual)[ip]
     p_has = np.isfinite(p_centre).all(axis=1)
     p_state = pred.state[ip, individual]
@@ -108,10 +117,10 @@ def compare_tracks(
     }
 
     # ---- is the animal found when it is there, and not invented when it is not?
-    n_present, n_absent = int(present.sum()), int(absent.sum())
+    n_present, n_absent = int(present.sum()) + present_not_returned, int(absent.sum())
     out["found"] = {
         "rate_when_present": float((p_has & present).sum() / n_present) if n_present else float("nan"),
-        "missed_when_present": int((~p_has & present).sum()),
+        "missed_when_present": int((~p_has & present).sum()) + present_not_returned,
         "positions_when_absent": int((p_has & absent).sum()),
         "rate_when_absent": float((p_has & absent).sum() / n_absent) if n_absent else float("nan"),
     }

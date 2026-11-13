@@ -345,3 +345,28 @@ def test_results_replace_stale_and_query(
     assert len(project.get_results()) == 4
     project.save_results(r1, _rows(12.0))  # fresh results are not stale
     assert not any(r.stale for r in project.get_results(run_id=r1))
+
+
+def test_a_worker_that_lost_its_run_cannot_overwrite_the_new_owner(project: Project, video_id: int) -> None:
+    rid = project.enqueue_run(video_id, "classical", {})
+    assert project.claim_next_run("A").id == rid
+    assert project.requeue_stale(timeout_s=-1) == 1  # A went silent; the run goes back in the queue
+    assert project.claim_next_run("B").id == rid
+    for late_call in (
+        lambda: project.heartbeat(rid, "A"),
+        lambda: project.set_progress(rid, 0.5, "A"),
+        lambda: project.finish_run(rid, "from_A.h5", "A"),
+        lambda: project.fail_run(rid, "boom", "A"),
+    ):
+        with pytest.raises(RunStateError, match="now belongs to 'B'"):
+            late_call()
+    project.finish_run(rid, "from_B.h5", "B")
+    assert project.get_run(rid).tracks_relpath == "from_B.h5"
+
+
+def test_finishing_a_run_can_store_its_results_in_the_same_step(project: Project, video_id: int) -> None:
+    rid = project.enqueue_run(video_id, "classical", {})
+    project.claim_next_run("A")
+    rows = [{"assay": "epm", "measure": "open_time", "individual": "", "value": 1.5, "unit": "s"}]
+    project.finish_run(rid, "t.h5", "A", results=rows)
+    assert [r.value for r in project.get_results(run_id=rid)] == [1.5]

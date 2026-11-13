@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="vole-eval", description="Measure tracking accuracy and speed.")
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run", help="run a tracker over test scenarios and score it")
-    run.add_argument("--suite", default="smoke", choices=["smoke", "single", "all"])
+    run.add_argument("--suite", default="smoke", choices=["smoke", "single", "assay", "all"])
     run.add_argument("--tracker", default=None, help="which tracker (default: the best available)")
     run.add_argument("--no-record", action="store_true", help="do not append to the history file")
     args = parser.parse_args(argv)

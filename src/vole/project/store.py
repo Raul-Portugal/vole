@@ -519,10 +519,11 @@ class Project:
         return self.get_run(int(row["id"]))
 
     def _transition(
-        self, run_id: int, allowed: tuple[str, ...], action: str, sets: str, params: Iterable[Any]
+        self, run_id: int, allowed: tuple[str, ...], action: str, sets: str, params: Iterable[Any],
+        worker_id: str | None = None, results: Iterable[dict[str, Any]] | None = None,
     ) -> None:
         with self._tx() as c:
-            row = c.execute("SELECT status FROM runs WHERE id=?", (run_id,)).fetchone()
+            row = c.execute("SELECT status, worker_id FROM runs WHERE id=?", (run_id,)).fetchone()
             if row is None:
                 raise NotFound(f"There is no analysis run with id {run_id} in this project.")
             if row["status"] not in allowed:
@@ -530,35 +531,52 @@ class Project:
                     f"Cannot {action} run {run_id}: it is '{row['status']}', but it must be "
                     f"{' or '.join(repr(a) for a in allowed)}."
                 )
+            if worker_id is not None and row["worker_id"] != worker_id:
+                raise RunStateError(
+                    f"Cannot {action} run {run_id}: it was taken back from worker {worker_id!r} "
+                    f"(it went silent for too long) and now belongs to {row['worker_id']!r}."
+                )
             c.execute(f"UPDATE runs SET {sets} WHERE id=?", (*params, run_id))
+            if results is not None:
+                self._write_results(c, run_id, results)
 
-    def heartbeat(self, run_id: int) -> None:
+    # Workers pass their ``worker_id`` to every call below. A worker that went silent, had its
+    # run handed to another worker, and then wakes up is refused instead of overwriting the
+    # other worker's result.
+    def heartbeat(self, run_id: int, worker_id: str | None = None) -> None:
         """Tell the project a running analysis is still alive."""
-        self._transition(run_id, ("running",), "send a heartbeat for", "heartbeat_at=?", [_now()])
+        self._transition(run_id, ("running",), "send a heartbeat for", "heartbeat_at=?", [_now()],
+                         worker_id)
 
-    def set_progress(self, run_id: int, fraction: float) -> None:
+    def set_progress(self, run_id: int, fraction: float, worker_id: str | None = None) -> None:
         """Record how far a running analysis has got (0 to 1); also counts as a heartbeat."""
         if not 0.0 <= fraction <= 1.0:
             raise ProjectError("Progress must be a fraction between 0 and 1.")
         self._transition(
             run_id, ("running",), "set progress of", "progress=?, heartbeat_at=?",
-            [fraction, _now()],
+            [fraction, _now()], worker_id,
         )
 
-    def finish_run(self, run_id: int, tracks_relpath: str) -> None:
-        """Mark a running analysis as done and note where its track file is."""
+    def finish_run(
+        self, run_id: int, tracks_relpath: str, worker_id: str | None = None,
+        results: Iterable[dict[str, Any]] | None = None,
+    ) -> None:
+        """Mark a running analysis as done and note where its track file is.
+
+        Give ``results`` to store the measures in the same step, so that a crash can never
+        leave a run marked done with no results."""
         now = _now()
         self._transition(
             run_id, ("running",), "finish",
             "status='done', progress=1.0, tracks_relpath=?, finished_at=?, heartbeat_at=?",
-            [tracks_relpath, now, now],
+            [tracks_relpath, now, now], worker_id, results,
         )
 
-    def fail_run(self, run_id: int, error_text: str) -> None:
+    def fail_run(self, run_id: int, error_text: str, worker_id: str | None = None) -> None:
         """Mark a running analysis as failed, keeping the explanation."""
         self._transition(
             run_id, ("running",), "mark as failed",
-            "status='failed', error=?, finished_at=?", [error_text, _now()],
+            "status='failed', error=?, finished_at=?", [error_text, _now()], worker_id,
         )
 
     def cancel_run(self, run_id: int) -> None:
@@ -594,16 +612,20 @@ class Project:
         """Store the measures of a run, replacing any saved before for that run."""
         self.get_run(run_id)
         with self._tx() as c:
-            c.execute("DELETE FROM results WHERE run_id=?", (run_id,))
-            c.executemany(
-                "INSERT INTO results (run_id, assay, measure, individual, value, unit,"
-                " definition) VALUES (?,?,?,?,?,?,?)",
-                [
-                    (run_id, r["assay"], r["measure"], r["individual"], r.get("value"),
-                     r.get("unit", ""), r.get("definition", ""))
-                    for r in rows
-                ],
-            )
+            self._write_results(c, run_id, rows)
+
+    @staticmethod
+    def _write_results(c: Any, run_id: int, rows: Iterable[dict[str, Any]]) -> None:
+        c.execute("DELETE FROM results WHERE run_id=?", (run_id,))
+        c.executemany(
+            "INSERT INTO results (run_id, assay, measure, individual, value, unit,"
+            " definition) VALUES (?,?,?,?,?,?,?)",
+            [
+                (run_id, r["assay"], r["measure"], r["individual"], r.get("value"),
+                 r.get("unit", ""), r.get("definition", ""))
+                for r in rows
+            ],
+        )
 
     def get_results(
         self, run_id: int | None = None, video_id: int | None = None

@@ -6,7 +6,7 @@ and per-frame extras (how much of each animal is visible, its zone, its speed, o
 animals). :func:`standard_scenarios` gives short ready-made scenarios.
 """
 
-from .presets import standard_scenarios
+from .presets import assay_scenarios, standard_scenarios
 from .render import RenderedFrame, SceneRenderer, SynthResult, render_scenario
 from .scenario import (
     ArenaSpec,
@@ -41,6 +41,7 @@ __all__ = [
     "Shadow",
     "SynthResult",
     "Tether",
+    "assay_scenarios",
     "load_scenario",
     "render_scenario",
     "save_scenario",

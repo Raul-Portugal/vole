@@ -97,3 +97,57 @@ def test_bars_cover_the_design_document():
     for needed in ("no animal", "found when visible", "centre error", "heading", "distance", "doubtful"):
         assert needed in names
     assert harness.suite("smoke").keys() == {"standard_open_field", "standard_plus_maze", "standard_y_maze"}
+
+
+def _oracle_with(short_plus_maze, change):
+    scenario, work = short_plus_maze
+    truth_path = prepare_case(scenario, work).truth_path
+
+    def tracker(video_path, context):
+        tr = copy.deepcopy(load_tracks(truth_path))
+        return change(tr) or tr
+
+    return run_case("standard_short", scenario, tracker, work)
+
+
+def test_not_reporting_a_checked_value_fails_the_bar(short_plus_maze):
+    def no_heading(tr):
+        tr.orientation[:] = np.nan
+
+    failed = [b["name"] for b in _oracle_with(short_plus_maze, no_heading).failed_bars]
+    assert any("heading reported" in n for n in failed)
+    assert any("heading error" in n for n in failed)  # missing, so failed, not "does not apply"
+
+
+def test_returning_only_part_of_the_video_fails(short_plus_maze):
+    def first_half(tr):
+        n = tr.n_frames // 2
+        from vole.tracks import Tracks
+
+        out = Tracks.empty(tr.time_s[:n], keypoints=tr.keypoints)
+        out.frame = tr.frame[:n].copy()
+        for name in ("position", "confidence", "state", "frame_confidence", "area", "orientation",
+                     "length", "width"):
+            setattr(out, name, getattr(tr, name)[:n].copy())
+        return out
+
+    result = _oracle_with(short_plus_maze, first_half)
+    failed = [b["name"] for b in result.failed_bars]
+    assert "frames of the video not analysed" in failed
+    assert "animal found when visible" in failed  # unreturned frames count as misses
+    assert result.metrics["found"]["rate_when_present"] == pytest.approx(0.5, abs=0.02)
+
+
+def test_zone_bars_catch_a_track_that_is_in_the_wrong_place(short_plus_maze):
+    def shifted(tr):
+        tr.position[..., 0] += 40.0  # about 6 cm sideways: zone times and entries change
+
+    result = _oracle_with(short_plus_maze, shifted)
+    assert result.metrics["assay"]["time_worst_zone_error_percent_of_test"] > 1.0
+    assert any("time in each zone" in b["name"] for b in result.failed_bars)
+
+
+def test_the_resting_distance_bar_is_two_sided():
+    bar = next(b for b in BARS if "while resting" in b.name)
+    assert bar.check({"distance_measure": {"excess_while_resting_cm_per_min": -29.6}})[0] is False
+    assert bar.check({"distance_measure": {"excess_while_resting_cm_per_min": 0.4}})[0] is True

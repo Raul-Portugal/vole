@@ -304,7 +304,7 @@ Each milestone ends with evaluation numbers, an independent review, a git commit
 | 7 | **Release** | Installers for three systems, in-app help, sample data, a first-run walk-through. | Clean-machine install on each system; a person who has never seen it reaches a plus-maze result unaided. |
 | Later | Deep phenotyping | Supervised classifiers and unsupervised behaviour discovery, written into the behaviour layers that already exist. | Not in this phase. |
 
-Nose-dependent assays move earlier if the outline-based nose passes its bar in milestone 0.
+Nose-dependent assays were to move earlier if the outline-based nose passed its bar in milestone 0. It passed on the one public dataset tested (`docs/research/feasibility-nose.md`), but they stay with pose mode in milestone 5, because they need validating against manual scoring on their own videos.
 
 ## 14. Where I am departing from the brief
 

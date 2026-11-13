@@ -68,3 +68,25 @@ def standard_scenarios() -> dict[str, Scenario]:
     hard("long_still", 23, animals=(MouseSpec(long_still_fraction=0.7),))
     hard("two_animals", 24, animals=(MouseSpec(name="mouse_a"), MouseSpec(name="mouse_b")))
     return out
+
+
+def assay_scenarios() -> dict[str, Scenario]:
+    """Full-length plus-maze tests (five minutes), for checking zone times and entry counts.
+
+    * ``standard_plus_maze_5min``: the animal visits open and closed arms.
+    * ``standard_plus_maze_5min_resting``: the animal settles in one closed arm after 20 s and
+      stays there for 93% of the test (the case that first showed a resting animal being
+      absorbed into the background).
+    * ``dark_on_dark_plus_maze_5min``: a dark animal, little contrast in the closed arms.
+    """
+    out = {
+        "standard_plus_maze_5min": Scenario(name="standard_plus_maze_5min", duration_s=300.0, seed=33,
+                                             arena=ArenaSpec.plus_maze()),
+        "standard_plus_maze_5min_resting": Scenario(name="standard_plus_maze_5min_resting",
+                                                     duration_s=300.0, seed=32,
+                                                     arena=ArenaSpec.plus_maze()),
+        "dark_on_dark_plus_maze_5min": Scenario(name="dark_on_dark_plus_maze_5min", duration_s=300.0,
+                                                 seed=34, arena=ArenaSpec.plus_maze(),
+                                                 animals=(MouseSpec(grey=120.0),)),
+    }
+    return out
