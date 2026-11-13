@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-13, end of second session):** design approved. Milestone 0 closed (reviewed, fixed). Milestone 1 (elevated plus maze end to end) is built and independently reviewed (pass with fixes; open items in `docs/STATUS.md`): tracker, measures, exports, the guided application (`src/vole/app`) and a self-contained Windows build all work on the owner's plus-maze videos. Open accuracy gap: body centre across two floor colours (`docs/notes/two-coloured-floors-shift-the-body-centre.md`). The arena fit moves plus-maze numbers (`docs/notes/arena-fit-moves-plus-maze-numbers.md`). One-core speed 4.8× (target 5×). Next: milestone 2.
+**Status (2026-11-13, end of third session):** design approved. Milestones 0 and 1 done and reviewed. Milestone 2 (trust and review) is built and independently reviewed (pass with fixes): corrections on Review, the Validate step (the two-minute check), scoring by hand, agreement statistics, methods text, re-running from a run record. Not on screen yet: marking the animal on every Nth frame, agreement across several videos, re-tracking a stretch. No person has done the check on a real video yet. Open accuracy gaps unchanged: body centre across two floor colours (`docs/notes/two-coloured-floors-shift-the-body-centre.md`), arena fit (`docs/notes/arena-fit-moves-plus-maze-numbers.md`, now shown on Results). Next: the owner's own check, finish milestone 2, then milestone 3.
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
@@ -16,11 +16,12 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
   - `project` — SQLite study store and job queue (not yet used by other code).
   - `tracking/classical` — `background`, `segment`, `shape`, `tracker` (the fast tracker).
   - `arena` — zones and scale; plus-maze template. `measures` — zone rules, distance, assay definitions (`definitions.py`), engine.
-  - `pipeline` — video → tracks → measures → run record; `preview` (detection on a few frames), `save_analysis`. `export` — CSV and run-record files. `plots` — path picture and heat map as arrays (no Qt).
-  - `app` — the PySide6 application (the only place Qt may be imported): one `page_*.py` per step of the guided flow, `session` (state and step gating), `jobs`/`runner` (worker processes), `arena_fit` (the draggable plus-maze fit), `selfcheck`.
+  - `corrections` — the user's fixes as a list applied to a copy of the tracks; manual tracking. `validation` — the two-minute check (which frames, the summary). `agreement` — position error, intraclass correlation, Bland-Altman, kappa, event matching. `scoring` — key scoring into behaviour layers and their comparison with the automatic zones. `methods` — methods paragraph from run records. `measures/sensitivity` — measures with the arena moved a few pixels.
+  - `pipeline` — video → tracks → measures → run record; `preview` (detection on a few frames), `save_analysis`, `quality`, `reproduce` (run a record again). `export` — CSV and run-record files. `plots` — path picture and heat map as arrays (no Qt).
+  - `app` — the PySide6 application (the only place Qt may be imported): one `page_*.py` per step of the guided flow (eight steps; `page_validate` is the check), `score_by_hand` (the key-scoring window), `session` (state and step gating), `jobs`/`runner` (worker processes), `arena_fit` (the draggable plus-maze fit), `selfcheck`.
   - `synth` — synthetic videos with ground truth. `evaluation` — accuracy measures, bars, harness, naive baseline.
 - `eval/results/` — recorded harness runs (`history.jsonl`), real-frame nose results, and results and blind labels for the owner's plus-maze videos (`epm_real/`).
-- `eval/tools/` — `debug_sheet.py` (worst frames of a synthetic scenario), `track_real.py` (run the tracker on any video), `epm_real.py` (the owner's three plus-maze videos end to end), `blind_zone_check.py` (make sheets for blind labelling, score them).
+- `eval/tools/` — `debug_sheet.py` (worst frames of a synthetic scenario), `track_real.py` (run the tracker on any video), `epm_real.py` (the owner's three plus-maze videos end to end), `blind_zone_check.py` (make sheets for blind labelling, score them), `reproduce_real.py` (run a stored run record again on a real video and compare).
 - `packaging/` — `build_windows.py` makes `dist/Vole/` and a zip with PyInstaller.
 - `eval/spikes/` — feasibility experiments (not product code). `eval/data/`, `eval/out/` — downloaded data and generated output (not in git).
 - `20261012/` — the owner's sample videos (epm, ymaze, tst). Never commit; never modify.
@@ -31,10 +32,10 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Lint: `uv run ruff check src tests eval/tools`
 - Accuracy harness: `uv run vole-eval run --suite smoke|single|assay|all [--tracker naive|classical] [--no-record]` (`single` ~3 min, `assay` ~4 min; `all` includes a two-animal scenario the fast tracker cannot run yet, so use `single` and `assay`)
 - Real labelled frames (nose, heading): `uv run python eval/spikes/nose_feasibility/run.py` (needs `eval/data/dlc-openfield/`, Zenodo 4008504, CC-BY 4.0)
-- Owner's plus-maze videos: `uv run python eval/tools/epm_real.py`
+- Owner's plus-maze videos: `uv run python eval/tools/epm_real.py`; then `uv run python eval/tools/reproduce_real.py --dir eval/out/epm` checks that the run record reproduces the run
 - Look at failures: `uv run python eval/tools/debug_sheet.py SCENARIO out.jpg`
 - Run the application: `uv run vole` (or `uv run python -m vole.app`)
-- Screens of every step on a real video (~3 min, needs `20261012/`): `uv run python eval/tools/app_screens.py` → `eval/out/app_screens/`; then look at the PNGs
+- Screens of every step on a real video (~1.5 min, needs `20261012/`): `uv run python eval/tools/app_screens.py` → `eval/out/app_screens/`; then look at the PNGs
 - One-core speed: `uv run python eval/tools/speed_one_core.py [--free]` (idle machine)
 - Packaged build: `uv run python packaging/build_windows.py`; test it with `dist/Vole/Vole.exe --self-check VIDEO FIT.json OUT_DIR` (writes `self_check.json`)
 
@@ -44,6 +45,8 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Everything about one video is a `vole.tracks.Tracks`; ground truth uses the same structure.
 - The user's arena is the floor exactly. Tolerance and watched bands are the tracker's business.
 - Core library has no interface imports; everything the app does is callable headless. The app uses only PySide6-Essentials (no QtMultimedia, no Addons) and draws its own video frames.
+- The tracker's output is never edited: corrections are a list applied to a copy (`vole.corrections`), `VideoResult.tracks` is the tracker's, `shown_tracks` is what to draw and export, and the check of the tracking is always computed against the tracker's own output.
+- The check shows frames without marks or zone lines, and its wording never claims more than a sample of twenty frames supports.
 - Every result stores its full run record (settings, version, code revision, video fingerprint, arena, assay definition).
 - Assays are data (`AssayDefinition`); every measure carries a plain-language definition and citation. Where two conventions are common, export both under unambiguous names.
 - Licence boundaries: read `docs/notes/licence-boundaries.md` before adding a dependency or borrowing from another tool's code. Never call libx264/libx265.
@@ -54,5 +57,5 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Job-queue workers pass their `worker_id` to `heartbeat`, `set_progress`, `finish_run` and `fail_run`, and pass results to `finish_run` so both are stored in one step.
 - Reports to the owner: outcome first, numbers with their basis (measured / published / unverified), plain words, no internal labels.
 - At each milestone: run the harness and record it, get an independent fresh-context review against the brief and `docs/DESIGN.md`, look at the interface through screenshots, commit, update `docs/STATUS.md`.
-- Subagents: the owner asked for Opus or Sonnet at medium effort where appropriate. Use them for self-contained, specified pieces with tests; keep timing, the track format, the measures and the tracker in the main session. Verify everything that comes back by running it, and check a delegated report for unfilled placeholders (usage limits interrupt agents mid-report).
+- Subagents: the owner asked for Opus or Sonnet at medium effort where appropriate. For screens, write and test the session interface first and hand the builder that plus a test file. Use them for self-contained, specified pieces with tests; keep timing, the track format, the measures and the tracker in the main session. Verify everything that comes back by running it, and check a delegated report for unfilled placeholders (usage limits interrupt agents mid-report).
 - Shell: `cd` in a Bash call can move the session's working directory; start commands with `cd` to the repository root. For multi-line code edits, write a patch script to a file and run it; long heredocs with triple-quoted strings break.
