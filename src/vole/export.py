@@ -33,6 +33,14 @@ def _cell(v: Any) -> Any:
     return v
 
 
+def _column_title(label: str, unit: str) -> str:
+    """``label (unit)``, without repeating a unit the label already ends with, as in
+    "Open-arm time (% of arm time)"."""
+    if not unit or (label.endswith(")") and f"({unit}" in label):
+        return label
+    return f"{label} ({unit})"
+
+
 def write_long_csv(path: str | Path, analyses: dict[str, AssayResult]) -> Path:
     """One row per video per measure. ``analyses`` maps a video name to its result."""
     path = Path(path)
@@ -55,7 +63,7 @@ def write_wide_csv(path: str | Path, analyses: dict[str, AssayResult]) -> Path:
         w = csv.writer(f)
         first = next(iter(analyses.values()), None)
         measures = first.definition.measures if first else []
-        w.writerow(["video", "window start (s)", "window end (s)"] + [f"{m.label} ({m.unit})" for m in measures])
+        w.writerow(["video", "window start (s)", "window end (s)"] + [_column_title(m.label, m.unit) for m in measures])
         for video, result in analyses.items():
             w.writerow([video, _cell(result.window_s[0]), _cell(result.window_s[1])]
                        + [_cell(result.values[m.id]) for m in measures])

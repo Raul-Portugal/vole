@@ -6,14 +6,17 @@ The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 ## In one paragraph
 
 The design is approved. Milestone 0 (foundations) is **closed**: independently reviewed, fixes in.
-Milestone 1 (elevated plus maze end to end) is **built and awaiting its independent review**:
+Milestone 1 (elevated plus maze end to end) is **built and independently reviewed (pass with
+fixes; see "What the milestone 1 review found")**, though not every proof the design promised
+for it exists yet:
 there is now an application with the guided flow *Videos → Assay → Arena → Check tracking → Run →
 Review → Results*, which has run on the owner's first plus-maze video from adding the file to
 exported tables, and a self-contained Windows build of it that needs no Python. The tracker no
 longer loses an animal that rests in one place for most of the test. Two things found this
 session limit what can be claimed: the body centre of an animal standing across a light and a
-dark floor is uncertain by up to about 1 cm (gap 1), and one-core speed is 4.8× real time
-against a target of 5×. Nothing has been published; the repository is local only.
+dark floor is uncertain by up to about 1 cm (gap 1); moving the arena template by 3 pixels
+changes open-arm entries by one (gap 2); and one-core speed is 4.8× real time against a target
+of 5×. Nothing has been published; the repository is local only.
 
 ## What exists and how well it works
 
@@ -31,7 +34,8 @@ works on animals. "Real" means recordings of real mice.
 | Nose, tail base, heading from the outline | 570 human-labelled frames, each analysed alone: nose median 3.3% of body length (about 3 mm), 90th percentile 9.4%; heading 2.3°; head and tail confused in 1.9% of frames (0.9% on the three recordings whose failures were never inspected). | Real |
 | Plus-maze measures | Match hand-calculated answers (15 tests); the reviewer's own point-in-polygon code gave the same zone times to four decimals. | Test |
 | Zone times and entries after tracking, full 5-minute synthetic plus mazes | Three videos, each compared with the same measures computed from the true positions: an animal moving between open and closed arms, an animal that settles in one closed arm for 93% of the test, and a dark animal with a long rest. In all three the animal is found in 100% of frames, the worst zone time is off by 0.14%, 0.08% and 0.01% of the test, and all entries (18, 4, 7) are right. Before this session's fix the two resting animals were found in 5% and 6% of frames. **Not met:** median centre error is 2.9 and 2.6 mm on the first two (bar 2 mm; 0.8 mm on 12-second videos), and on the dark animal 14.7 mm with head and tail the wrong way round in 94% of frames while it rests across two floor colours (gap 1). | Synthetic |
-| The owner's three plus-maze videos | Animal found in 99.6–100% of the 5-minute window; the arm placing the mouse is detected and the trial start set automatically (4.5–6.3 s). Zone assignment agreed with a blind labeller on **104 of 104** frames the labeller could judge; the labeller called a further 76 frames "on a line", which are not scored, and those are the frames where gap 1 applies. The labeller was an AI model looking at still frames, not a person. Rerun after this session's tracker fix: every measure within 0.05 s and 0.2 cm of before, entries identical. | Real |
+| The owner's three plus-maze videos | Animal found in 99.6–100% of the 5-minute window; the arm placing the mouse is detected and the trial start set automatically (4.5–6.3 s). Zone assignment agreed with a blind labeller on **104 of 104** frames the labeller could judge; the labeller called a further 76 frames "on a line", which are not scored, and those are the frames where gap 1 applies. The labeller was an AI model looking at still frames, not a person. Rerun after this session's tracker fix: every measure within 0.05 s and 0.2 cm of before, entries identical. The milestone 1 reviewer recomputed open, closed and centre time, both entry counts and the latency for the first video with its own code from the raw track file: all equal. No position is reported in the first 3 s of any of the three videos, when the maze is empty (0 of 90 frames each). | Real |
+| Memory | Peak 340 MB while analysing one 5.5-minute 1280×720 video, reached while the empty arena is learned and flat from 10% of the run to the end. A one-hour video has not been measured (target: under 500 MB at 1080p). | Real, one run |
 | Speed | On one 1280×720 plus-maze video (331 s, 9,943 frames), machine otherwise idle, measured once each on the final tracker: **4.8× real time (144 frames/s) with the whole program confined to one processor core**; 4.3× when left free to use all cores, which is slower and not yet explained. The target is 5× on one core. | Real |
 | The application (guided plus-maze flow) | Driven by a script through every step on the owner's first plus-maze video, really tracking it, in light and dark themes; I looked at every screen (`eval/out/app_screens/`, made by `eval/tools/app_screens.py`). The numbers on its Results screen equal the command-line results. 27 automated tests. Nobody has used it by hand yet; no person other than its authors has seen it. | Real video, scripted |
 | Self-contained Windows build | `dist/Vole/Vole.exe` and a 121 MB zip (314 MB unpacked: OpenCV 111 MB, Qt 74 MB, FFmpeg 64 MB). Started on this machine without using the project's Python: first window after 2.8 s on the first start and 1.6–1.7 s on the next two (target 2 s); 134 MB of memory when idle. Its built-in self-check analysed the first plus-maze video in a worker process and wrote all files; the 15 measures equal the stored results exactly. Not tried on a second computer. Not a setup program yet (no installer tool is on this machine). | Real, this machine |
@@ -58,7 +62,12 @@ entry depth gives 17, 14 and 11 open-arm entries; the default (2 cm depth) gives
    and closed-arm time are affected; entries less so because of the 2 cm entry depth. A fix that
    worked on every synthetic video made real frames worse and was withdrawn. It needs real
    frames marked by a person. See `docs/notes/two-coloured-floors-shift-the-body-centre.md`.
-2. **Head and tail on real frames** are the wrong way round in 1.9% of single frames, against a
+2. **The arena fit moves the numbers.** Shifting the plus-maze template by 3 pixels (0.3 cm)
+   changes open-arm entries by one (of 4) on two of the owner's three videos, open-arm time by
+   up to 2.6 s and centre time by up to 5 s; making the arms 4 pixels narrower changes open-arm
+   time from 16.3 to 21.2 s on one. Where the arms end makes no difference. The application
+   does not yet show this to the user. See `docs/notes/arena-fit-moves-plus-maze-numbers.md`.
+2b. **Head and tail on real frames** are the wrong way round in 1.9% of single frames, against a
    bar of 0.5%. The tracker's whole-video pass, which should fix most of these, has not been
    measured on real video (it needs labelled consecutive frames, which we do not have yet).
 3. **Implant cable.** The cable is taken for the tail in 17–29% of frames of the cable scenario.
@@ -73,10 +82,11 @@ entry depth gives 17, 14 and 11 open-arm entries; the default (2 cm depth) gives
 8. **Distance for a resting animal** is wrong under uneven light, glare, shadow and occlusion.
 9. **An animal in one spot for more than about 98% of the video** is still lost (reported as
    not found). See `docs/notes/resting-animal-and-the-learned-background.md`.
-10. The wide CSV repeats the unit in percentage column headers ("… (%) (%)").
 
 In the application (all from its first build; none fixed yet):
 - Check tracking cannot be cancelled while it runs (several seconds).
+- A worker that crashes is reported and the other videos continue, but a worker that hangs
+  (for example on a damaged file) is only stopped by Cancel; there is no time limit.
 - Changing the videos, the arena or the tracking settings clears all results, and every video
   has to be run again.
 - The arena can only be fitted by dragging (plus save and load); no number fields.
@@ -97,17 +107,18 @@ In the application (all from its first build; none fixed yet):
 
 ## Next steps, in order
 
-1. **Independent review of milestone 1** by a fresh subagent (rerun the harness, recompute a
-   sample of plus-maze measures by hand from the raw tracks, use the application through
-   `eval/tools/app_screens.py` and by reading its screens as a new user would). Fix what it
-   finds, then report to the owner. If this file still lists this step, the review has not
-   been done.
-2. **Milestone 2** (`docs/DESIGN.md` section 13): confidence timeline with jump to doubtful
+1. **Milestone 2** (`docs/DESIGN.md` section 13): confidence timeline with jump to doubtful
    frames (the timeline exists), corrections, manual tracking and scoring, the two-minute
    validation check, manual-versus-automatic comparison, generated methods text. The validation
-   check is also what gap 1 needs: clicked positions on the user's own frames.
-3. Alongside: speed to 5× on one core; a real setup program once the owner agrees to a tool for
-   it; cancel for Check tracking; keep results when only the trial start or the entry rule changes.
+   check is also what gaps 1 and 2 need: positions clicked by the user on their own frames.
+2. Left over from milestone 1, in this order: show in Results how much the numbers move when the
+   arena is shifted a few pixels (gap 2); a time limit for a hung worker; cancel for Check
+   tracking; keep results when only the trial start or the entry rule changes; speed to 5× on
+   one core; measure memory on a one-hour video; a real setup program once the owner agrees to
+   a tool for it; try the packaged build on a second computer.
+3. Milestone 1 proofs still missing (from the review): agreement with a person's scoring of the
+   plus-maze videos (needs the owner's manual scores); the "on a line" frames of the blind check
+   remain unjudged.
 
 ## What the milestone 0 review found (2026-11-13)
 
@@ -140,6 +151,29 @@ Not fixed, still open:
   changed centre error from 0.8 to at most 1.1 mm in the reviewer's test, so this is minor.
 - The seek test in the test suite compares the reader with itself; the reviewer's independent
   check passed, but that check is not part of the automated tests.
+
+## What the milestone 1 review found (2026-11-13)
+
+Verdict: pass with fixes. The reviewer reran the tests and the five-minute harness suite (same
+numbers as above), recomputed the plus-maze measures of one real video with its own code (all
+equal), re-ran the application through every step on the real video (finished without error,
+same numbers as the command line), and read the interface code against eight specific claims
+(time from timestamps, no marker on not-found frames, the 5% warning, empty cells for missing
+values, re-measuring after moving the trial start, a complete run record, no Qt in the core,
+crashed workers reported): all held on reading.
+
+Acted on: the Arena step's text contradicted the fit used for the validated results and now
+says what matters (the centre square's edges); the sensitivity of the results to the arena fit
+was measured (gap 2); the repeated unit in the wide table's column titles is fixed; the "no
+animal" check on the empty seconds of the real videos was counted (zero positions); peak memory
+was measured.
+
+One finding was wrong and is recorded so it is not repeated: the reviewer attributed a
+difference between two result sets to the length of the closed arms. The older set had been
+made with a tracker change that was later withdrawn; arm length changes nothing (measured).
+
+Still open from the review: no time limit for a hung worker; no setup program; the proofs listed
+under "Next steps" item 3; nobody other than the authors has used the application by hand.
 
 ## Waiting on the owner (from `docs/DESIGN.md` section 16)
 

@@ -31,8 +31,8 @@ HOW_TO = (
     "• <b>round handles</b> set where each arm ends<br>"
     "• the <b>square handle</b> sets the arm width<br>"
     "• the <b>ring</b> turns the maze<br>"
-    "Fit the floor, not the tops of the walls. Arms may need different lengths when the camera "
-    "is not straight above the maze."
+    "Place the edges of the centre square with care: they decide when an entry counts. "
+    "If the end of a walled arm is hard to see, make the arm a little too long, not too short."
 )
 
 

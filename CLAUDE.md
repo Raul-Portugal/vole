@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-13, end of second session):** design approved. Milestone 0 closed (reviewed, fixed). Milestone 1 (elevated plus maze end to end) is built and awaits its independent review: tracker, measures, exports, the guided application (`src/vole/app`) and a self-contained Windows build all work on the owner's plus-maze videos. Open accuracy gap: body centre across two floor colours (`docs/notes/two-coloured-floors-shift-the-body-centre.md`). One-core speed 4.8× (target 5×).
+**Status (2026-11-13, end of second session):** design approved. Milestone 0 closed (reviewed, fixed). Milestone 1 (elevated plus maze end to end) is built and independently reviewed (pass with fixes; open items in `docs/STATUS.md`): tracker, measures, exports, the guided application (`src/vole/app`) and a self-contained Windows build all work on the owner's plus-maze videos. Open accuracy gap: body centre across two floor colours (`docs/notes/two-coloured-floors-shift-the-body-centre.md`). The arena fit moves plus-maze numbers (`docs/notes/arena-fit-moves-plus-maze-numbers.md`). One-core speed 4.8× (target 5×). Next: milestone 2.
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.

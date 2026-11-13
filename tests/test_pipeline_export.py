@@ -71,6 +71,8 @@ def test_csv_files_open_cleanly_and_leave_missing_values_empty(analysed):
     with open(write_wide_csv(out / "wide.csv", results), newline="", encoding="utf-8-sig") as f:
         wide = list(csv.reader(f))
     assert len(wide) == 2 and wide[0][0] == "video" and "Time in open arms (s)" in wide[0]
+    assert "Open-arm time (% of arm time)" in wide[0]  # the unit is not repeated
+    assert not any(title.endswith("(%) (%)") or title.endswith(") (%)") for title in wide[0])
 
     with open(write_frames_csv(out / "frames.csv", analysis.tracks, arena, analysis.result), newline="",
               encoding="utf-8-sig") as f:
