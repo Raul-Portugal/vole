@@ -1,0 +1,902 @@
+{
+ "1": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 492,
+  "kind": "near_change"
+ },
+ "2": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3192,
+  "kind": "uniform"
+ },
+ "3": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 4168,
+  "kind": "uniform"
+ },
+ "4": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4080,
+  "kind": "near_change"
+ },
+ "5": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 1366,
+  "kind": "uniform"
+ },
+ "6": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 5041,
+  "kind": "uniform"
+ },
+ "7": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 5721,
+  "kind": "uniform"
+ },
+ "8": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4162,
+  "kind": "near_change"
+ },
+ "9": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 5574,
+  "kind": "uniform"
+ },
+ "10": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 498,
+  "kind": "uniform"
+ },
+ "11": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 3191,
+  "kind": "near_change"
+ },
+ "12": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7389,
+  "kind": "uniform"
+ },
+ "13": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 5407,
+  "kind": "uniform"
+ },
+ "14": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 7517,
+  "kind": "uniform"
+ },
+ "15": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 5115,
+  "kind": "near_change"
+ },
+ "16": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 8717,
+  "kind": "near_change"
+ },
+ "17": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 9035,
+  "kind": "uniform"
+ },
+ "18": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 2352,
+  "kind": "near_change"
+ },
+ "19": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 601,
+  "kind": "uniform"
+ },
+ "20": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7058,
+  "kind": "uniform"
+ },
+ "21": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 6856,
+  "kind": "near_change"
+ },
+ "22": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 6069,
+  "kind": "uniform"
+ },
+ "23": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 6741,
+  "kind": "uniform"
+ },
+ "24": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 5073,
+  "kind": "uniform"
+ },
+ "25": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 8697,
+  "kind": "near_change"
+ },
+ "26": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 1651,
+  "kind": "near_change"
+ },
+ "27": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 5394,
+  "kind": "near_change"
+ },
+ "28": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 8000,
+  "kind": "uniform"
+ },
+ "29": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 2894,
+  "kind": "uniform"
+ },
+ "30": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7275,
+  "kind": "uniform"
+ },
+ "31": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 1641,
+  "kind": "near_change"
+ },
+ "32": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 4872,
+  "kind": "near_change"
+ },
+ "33": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 1863,
+  "kind": "uniform"
+ },
+ "34": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3191,
+  "kind": "near_change"
+ },
+ "35": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 986,
+  "kind": "near_change"
+ },
+ "36": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 314,
+  "kind": "uniform"
+ },
+ "37": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3184,
+  "kind": "near_change"
+ },
+ "38": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 8654,
+  "kind": "uniform"
+ },
+ "39": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 724,
+  "kind": "near_change"
+ },
+ "40": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 1700,
+  "kind": "uniform"
+ },
+ "41": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 3005,
+  "kind": "uniform"
+ },
+ "42": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 739,
+  "kind": "uniform"
+ },
+ "43": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 528,
+  "kind": "uniform"
+ },
+ "44": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 4283,
+  "kind": "uniform"
+ },
+ "45": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 2467,
+  "kind": "uniform"
+ },
+ "46": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 1234,
+  "kind": "uniform"
+ },
+ "47": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 8294,
+  "kind": "uniform"
+ },
+ "48": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 2305,
+  "kind": "uniform"
+ },
+ "49": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 799,
+  "kind": "uniform"
+ },
+ "50": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 7243,
+  "kind": "uniform"
+ },
+ "51": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 4338,
+  "kind": "uniform"
+ },
+ "52": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4383,
+  "kind": "uniform"
+ },
+ "53": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 6256,
+  "kind": "uniform"
+ },
+ "54": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 8437,
+  "kind": "near_change"
+ },
+ "55": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 1045,
+  "kind": "near_change"
+ },
+ "56": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 2729,
+  "kind": "uniform"
+ },
+ "57": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 3657,
+  "kind": "uniform"
+ },
+ "58": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 480,
+  "kind": "uniform"
+ },
+ "59": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 6856,
+  "kind": "uniform"
+ },
+ "60": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3502,
+  "kind": "near_change"
+ },
+ "61": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 5517,
+  "kind": "uniform"
+ },
+ "62": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 4365,
+  "kind": "uniform"
+ },
+ "63": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 4796,
+  "kind": "uniform"
+ },
+ "64": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 656,
+  "kind": "near_change"
+ },
+ "65": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 4959,
+  "kind": "near_change"
+ },
+ "66": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3359,
+  "kind": "uniform"
+ },
+ "67": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 2463,
+  "kind": "uniform"
+ },
+ "68": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 6093,
+  "kind": "uniform"
+ },
+ "69": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 4156,
+  "kind": "uniform"
+ },
+ "70": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 8352,
+  "kind": "uniform"
+ },
+ "71": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 2215,
+  "kind": "uniform"
+ },
+ "72": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 6538,
+  "kind": "uniform"
+ },
+ "73": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 306,
+  "kind": "uniform"
+ },
+ "74": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4171,
+  "kind": "near_change"
+ },
+ "75": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 2983,
+  "kind": "near_change"
+ },
+ "76": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 3470,
+  "kind": "near_change"
+ },
+ "77": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7034,
+  "kind": "near_change"
+ },
+ "78": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3121,
+  "kind": "near_change"
+ },
+ "79": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 6898,
+  "kind": "uniform"
+ },
+ "80": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 7115,
+  "kind": "uniform"
+ },
+ "81": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 1724,
+  "kind": "uniform"
+ },
+ "82": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7017,
+  "kind": "uniform"
+ },
+ "83": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 6194,
+  "kind": "uniform"
+ },
+ "84": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 3156,
+  "kind": "uniform"
+ },
+ "85": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7743,
+  "kind": "uniform"
+ },
+ "86": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 2057,
+  "kind": "uniform"
+ },
+ "87": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 953,
+  "kind": "near_change"
+ },
+ "88": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 1117,
+  "kind": "uniform"
+ },
+ "89": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4025,
+  "kind": "uniform"
+ },
+ "90": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4360,
+  "kind": "near_change"
+ },
+ "91": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 8217,
+  "kind": "near_change"
+ },
+ "92": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 2412,
+  "kind": "uniform"
+ },
+ "93": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4887,
+  "kind": "uniform"
+ },
+ "94": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 5147,
+  "kind": "near_change"
+ },
+ "95": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 1851,
+  "kind": "uniform"
+ },
+ "96": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 469,
+  "kind": "uniform"
+ },
+ "97": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 2101,
+  "kind": "uniform"
+ },
+ "98": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3438,
+  "kind": "uniform"
+ },
+ "99": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 4968,
+  "kind": "near_change"
+ },
+ "100": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 5487,
+  "kind": "uniform"
+ },
+ "101": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 5480,
+  "kind": "uniform"
+ },
+ "102": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 5477,
+  "kind": "uniform"
+ },
+ "103": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7278,
+  "kind": "near_change"
+ },
+ "104": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 8535,
+  "kind": "uniform"
+ },
+ "105": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 1788,
+  "kind": "uniform"
+ },
+ "106": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 3223,
+  "kind": "uniform"
+ },
+ "107": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 3060,
+  "kind": "near_change"
+ },
+ "108": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 663,
+  "kind": "uniform"
+ },
+ "109": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4301,
+  "kind": "near_change"
+ },
+ "110": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 8219,
+  "kind": "uniform"
+ },
+ "111": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 2743,
+  "kind": "uniform"
+ },
+ "112": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 1163,
+  "kind": "near_change"
+ },
+ "113": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 442,
+  "kind": "near_change"
+ },
+ "114": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 2482,
+  "kind": "uniform"
+ },
+ "115": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 6171,
+  "kind": "uniform"
+ },
+ "116": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 2975,
+  "kind": "near_change"
+ },
+ "117": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4377,
+  "kind": "near_change"
+ },
+ "118": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 1190,
+  "kind": "uniform"
+ },
+ "119": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 1817,
+  "kind": "uniform"
+ },
+ "120": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 3090,
+  "kind": "uniform"
+ },
+ "121": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4642,
+  "kind": "uniform"
+ },
+ "122": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 5752,
+  "kind": "uniform"
+ },
+ "123": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 7969,
+  "kind": "near_change"
+ },
+ "124": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 5418,
+  "kind": "near_change"
+ },
+ "125": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 766,
+  "kind": "near_change"
+ },
+ "126": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7107,
+  "kind": "near_change"
+ },
+ "127": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 9058,
+  "kind": "uniform"
+ },
+ "128": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 8088,
+  "kind": "uniform"
+ },
+ "129": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 5677,
+  "kind": "uniform"
+ },
+ "130": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 1365,
+  "kind": "uniform"
+ },
+ "131": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 8950,
+  "kind": "uniform"
+ },
+ "132": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3033,
+  "kind": "near_change"
+ },
+ "133": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 6582,
+  "kind": "near_change"
+ },
+ "134": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 7463,
+  "kind": "uniform"
+ },
+ "135": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 6853,
+  "kind": "near_change"
+ },
+ "136": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4947,
+  "kind": "uniform"
+ },
+ "137": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 5640,
+  "kind": "uniform"
+ },
+ "138": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 5422,
+  "kind": "uniform"
+ },
+ "139": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 7151,
+  "kind": "uniform"
+ },
+ "140": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7676,
+  "kind": "uniform"
+ },
+ "141": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 1177,
+  "kind": "uniform"
+ },
+ "142": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7175,
+  "kind": "uniform"
+ },
+ "143": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 8310,
+  "kind": "uniform"
+ },
+ "144": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4176,
+  "kind": "near_change"
+ },
+ "145": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 8500,
+  "kind": "uniform"
+ },
+ "146": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7261,
+  "kind": "uniform"
+ },
+ "147": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 3232,
+  "kind": "near_change"
+ },
+ "148": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 4614,
+  "kind": "uniform"
+ },
+ "149": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 5692,
+  "kind": "near_change"
+ },
+ "150": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 5363,
+  "kind": "near_change"
+ },
+ "151": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3767,
+  "kind": "uniform"
+ },
+ "152": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7766,
+  "kind": "near_change"
+ },
+ "153": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 5424,
+  "kind": "near_change"
+ },
+ "154": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 2193,
+  "kind": "uniform"
+ },
+ "155": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 1059,
+  "kind": "near_change"
+ },
+ "156": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 7269,
+  "kind": "uniform"
+ },
+ "157": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 8573,
+  "kind": "uniform"
+ },
+ "158": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 7004,
+  "kind": "uniform"
+ },
+ "159": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3657,
+  "kind": "uniform"
+ },
+ "160": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 4324,
+  "kind": "uniform"
+ },
+ "161": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 652,
+  "kind": "near_change"
+ },
+ "162": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 361,
+  "kind": "near_change"
+ },
+ "163": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 2879,
+  "kind": "uniform"
+ },
+ "164": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 1560,
+  "kind": "near_change"
+ },
+ "165": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 5741,
+  "kind": "uniform"
+ },
+ "166": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 2046,
+  "kind": "uniform"
+ },
+ "167": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 3106,
+  "kind": "near_change"
+ },
+ "168": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 745,
+  "kind": "uniform"
+ },
+ "169": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 2791,
+  "kind": "uniform"
+ },
+ "170": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 3283,
+  "kind": "near_change"
+ },
+ "171": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 821,
+  "kind": "uniform"
+ },
+ "172": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 4419,
+  "kind": "near_change"
+ },
+ "173": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 8295,
+  "kind": "uniform"
+ },
+ "174": {
+  "video": "EPM_MIR369_2025-11-20_14-03-12.mp4",
+  "frame": 2883,
+  "kind": "near_change"
+ },
+ "175": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 6894,
+  "kind": "uniform"
+ },
+ "176": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 984,
+  "kind": "uniform"
+ },
+ "177": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 2397,
+  "kind": "uniform"
+ },
+ "178": {
+  "video": "EPM_MIR370_2025-11-20_14-10-56.mp4",
+  "frame": 6574,
+  "kind": "uniform"
+ },
+ "179": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 8579,
+  "kind": "uniform"
+ },
+ "180": {
+  "video": "EPM_MIR372_2025-11-20_14-18-24.mp4",
+  "frame": 6002,
+  "kind": "uniform"
+ }
+}

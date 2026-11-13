@@ -1,6 +1,6 @@
 # Design: an open, free rodent behavior analysis platform
 
-Status: **proposal, awaiting approval.** Nothing has been built yet.
+Status: **approved by the owner on 2026-11-12.** Progress, measured results and known gaps: `docs/STATUS.md`.
 Working name: **Vole** (a placeholder; see section 16).
 Date: 2026-11-12. Revised once after an independent review (section 17).
 
@@ -116,7 +116,7 @@ Analysis is done on recorded video, so the tracker may look at the whole recordi
 2. **Score each pixel by how unusual it is**, relative to that pixel's own normal variation and after correcting each frame for overall brightness changes. A patch of glare flickers a lot and is automatically trusted less; a dark closed arm is quiet, so even a small darkening counts.
 3. **Find the animal as a shape.** Connected regions are kept only if their size in real units is plausible for the species. The search starts near where the animal was expected and widens to the whole arena if nothing is found. If nothing plausible exists, the frame is recorded as "not found".
 4. **Strip what is not body.** Thin structures (tail, implant cable, a reflection along a wall edge) are separated from the body by a width filter sized from the animal. The body centre is computed without the tail, which keeps it stable.
-5. **Heading, nose and tail base** from the outline: locate the tail base where the tail was stripped, take the nose as the farthest point along the body from it, then decide front versus back over the whole track at once using direction of travel and continuity. **How accurate this nose is on real mice is not known**: no existing tool reports it. Milestone 1 measures it against human-labelled open-field frames, and assays that depend on the nose are not offered with this method unless it passes (section 12).
+5. **Heading, nose and tail base** from the outline: locate the tail base where the tail was stripped, take the nose as the farthest point along the body from it, then decide front versus back over the whole track at once using direction of travel and continuity. On 570 human-labelled open-field frames the nose was a median 3.3% of body length from the label (about 3 mm) and heading within 2.3° (**measured**; `docs/research/feasibility-nose.md`). That is one laboratory and one camera, so nose-dependent assays still need validating against manual scoring on their own videos.
 6. **Score every frame.** Each frame gets a *confidence* between 0 and 1 from: its size compared with this animal's usual size, how many competing candidates there were, how far it jumped, and whether shapes merged. Frames are labelled *good*, *doubtful*, *not found* or *corrected by user*.
 7. **Find when the trial starts.** The analysis window begins when the animal is present and nothing large and foreign (a hand, a foot) is in the arena. The detected start is **shown to the user for confirmation** and can be moved. The window length is set by the assay (for example 5 minutes).
 8. **Hidden zones.** Where part of the apparatus cannot be seen (the dark side of a light/dark box, a shelter), a zone can be marked hidden; an animal that disappears through its doorway is counted as inside it until it reappears.
@@ -151,7 +151,7 @@ The slow part of DeepLabCut and SLEAP on a CPU is running a large network over t
 - **Training** runs in the background with progress shown and finishes by reporting error on frames it never saw, in pixels and millimetres. It works on a CPU (slower) and on NVIDIA or Apple GPUs.
 - **A general mouse model** trained by us on openly licensed data, so common top-view setups work with little or no labelling.
 
-**These are plans, not results.** How fast training is on a laptop CPU, and how good a general model can be when trained only on openly licensed data, are unknown. Milestone 0 includes a two-day feasibility test that trains and runs this model on public data on the reference laptop, so the pose plan is confirmed or changed before anything is built on it.
+**What the feasibility test showed (2026-11-13).** A 4.5-million-parameter network of this kind ran at 52 frames per second on one CPU thread, reached a usable model from 100 labelled frames in under 6 minutes without a GPU, and came within 1.0–1.2× of DeepLabCut's published error on held-out animals (**measured**; `docs/research/feasibility-pose.md`). Starting weights were not needed. The test used heatmaps, not the SimCC output first planned, because heatmaps cope better with an off-centre crop. How good a *general* model can be when trained only on openly licensed data is still unknown.
 
 **Importing from DeepLabCut and SLEAP.**
 
@@ -250,7 +250,7 @@ I will check every screen myself from screenshots at each milestone and fix what
 | Opening a one-hour video | under 5 s | Timestamp table: 0.4 s per 8 min (**measured**) |
 | Jump to any frame | under 100 ms, the exact frame every time | 27 ms (**measured**). My test script landed on the exact frame 28 times in 30; the cause is not yet known and the real video layer must reach 30 in 30. |
 | Standard installer | under 300 MB | To be measured in milestone 1 |
-| Training a usable pose model from 100 labelled frames | under 30 min without a GPU | **Unverified**; the milestone 0 feasibility test will confirm or replace this number |
+| Training a usable pose model from 100 labelled frames | under 10 min without a GPU | 2.7 min from a pretrained start, 5.7 min from scratch (**measured**, `docs/research/feasibility-pose.md`) |
 
 ## 12. How accuracy will be measured
 

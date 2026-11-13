@@ -1,0 +1,4 @@
+﻿video,window start (s),window end (s),Time in open arms (s),Time in closed arms (s),Time in the centre (s),Time not accounted for (s),Open-arm entries (count),Closed-arm entries (count),Total arm entries (count),Open-arm time (% of arm time) (%),Open-arm time (% of test) (%),Open-arm entries (% of arm entries) (%),Latency to first open-arm entry (s),Distance travelled (cm),Distance in open arms (cm),Distance in closed arms (cm),Mean speed (cm/s)
+EPM_MIR369_2025-11-20_14-03-12.mp4,5.6,305.6,16.2667,208.7,75.0333,0,4,13,17,7.2307,5.42222,23.5294,100.667,789.749,51.3873,601.862,2.6325
+EPM_MIR370_2025-11-20_14-10-56.mp4,4.53333,304.533,29.3,222.533,47.0333,1.13333,4,8,12,11.6347,9.76667,33.3333,3.2,703.233,109.633,490.407,2.353
+EPM_MIR372_2025-11-20_14-18-24.mp4,6.33333,306.333,2.83333,261.433,35.7333,0,1,6,7,1.07215,0.944444,14.2857,134.2,593.303,6.7361,482.384,1.97768

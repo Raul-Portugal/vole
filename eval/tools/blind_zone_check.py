@@ -20,12 +20,11 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from epm_real import VIDEOS, owner_epm_arena  # noqa: I001
 
 from vole.measures import ZoneRule, assign_zones
 from vole.tracks import load_tracks
 from vole.video import VideoReader
-
-from epm_real import VIDEOS, owner_epm_arena  # noqa: I001
 
 NAMES = {"open_1": "open_left", "open_2": "open_right", "closed_1": "closed_top",
          "closed_2": "closed_bottom", "centre": "centre"}

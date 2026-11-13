@@ -1,0 +1,32 @@
+{
+ "uniform": {
+  "frames": 120,
+  "labelled_on_a_line": 23,
+  "labelled_not_visible": 0,
+  "tracker_not_found": 0,
+  "clear_frames": 97,
+  "agree": 97,
+  "agreement": 1.0,
+  "disagreements": []
+ },
+ "near_change": {
+  "frames": 60,
+  "labelled_on_a_line": 53,
+  "labelled_not_visible": 0,
+  "tracker_not_found": 1,
+  "clear_frames": 7,
+  "agree": 7,
+  "agreement": 1.0,
+  "disagreements": []
+ },
+ "all": {
+  "frames": 180,
+  "labelled_on_a_line": 76,
+  "labelled_not_visible": 0,
+  "tracker_not_found": 1,
+  "clear_frames": 104,
+  "agree": 104,
+  "agreement": 1.0,
+  "disagreements": []
+ }
+}

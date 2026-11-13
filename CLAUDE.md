@@ -2,33 +2,48 @@
 
 Open, free rodent behavior analysis platform (working name Vole, package `vole`). The owner is a researcher; users are biologists, not programmers.
 
-**Status (2026-11-12):** design approved by the owner. Milestone 0 (foundations) is being finished; milestone 1 (elevated plus maze end to end) is next. Milestones and their proofs: `docs/DESIGN.md` section 13. Open requests to the owner: section 16.
+**Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
+
+**Status (2026-11-13):** design approved. Milestone 0 built; its independent review is still to do. Milestone 1 (elevated plus maze end to end) is half done: tracker, zone rules, measures, exports and run record work headless and have run on the owner's three plus-maze videos. No interface, no installer yet.
 
 ## Where things are
-- `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract.
-- `docs/research/` — evidence (prior art, assay conventions, licences, datasets, feasibility tests).
-- `docs/notes/` — lessons learned, one per file, one-line summary first. Update, don't duplicate; delete if wrong.
-- `src/vole/` — `video` (exact timestamps, seeking), `tracks` (the one data model + file format), `project` (SQLite study store and job queue), `tracking/classical` (background, segmentation, shape), `synth` (synthetic videos with ground truth), `evaluation` (measures, bars, harness).
-- `eval/results/history.jsonl` — every recorded harness run. `eval/spikes/` — feasibility experiments (not product code). `eval/data/`, `eval/out/` — downloaded data and rendered videos (not in git).
+- `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
+- `docs/research/` — evidence: prior art, assay conventions (the spec for assay measures), licences and datasets, the two feasibility tests.
+- `docs/notes/` — lessons learned, one per file, one-line summary first. Update, don't duplicate; delete if wrong. Read them before touching the tracker.
+- `src/vole/`
+  - `video` — exact frame timestamps, ordered reading, frame-exact seeking.
+  - `tracks` — the one data model (`Tracks`) and its file format.
+  - `project` — SQLite study store and job queue (not yet used by other code).
+  - `tracking/classical` — `background`, `segment`, `shape`, `tracker` (the fast tracker).
+  - `arena` — zones and scale; plus-maze template. `measures` — zone rules, distance, assay definitions (`definitions.py`), engine.
+  - `pipeline` — video → tracks → measures → run record. `export` — CSV and run-record files.
+  - `synth` — synthetic videos with ground truth. `evaluation` — accuracy measures, bars, harness, naive baseline.
+- `eval/results/` — recorded harness runs (`history.jsonl`), real-frame nose results, and results and blind labels for the owner's plus-maze videos (`epm_real/`).
+- `eval/tools/` — `debug_sheet.py` (worst frames of a synthetic scenario), `track_real.py` (run the tracker on any video), `epm_real.py` (the owner's three plus-maze videos end to end), `blind_zone_check.py` (make sheets for blind labelling, score them).
+- `eval/spikes/` — feasibility experiments (not product code). `eval/data/`, `eval/out/` — downloaded data and generated output (not in git).
 - `20261012/` — the owner's sample videos (epm, ymaze, tst). Never commit; never modify.
 
 ## Commands (run from the repository root)
 - Set up: `uv sync`
-- Tests: `uv run pytest -m "not samples"` (fast, ~20 s) · `uv run pytest -m samples` (needs `20261012/`, ~1 min)
-- Lint: `uv run ruff check src tests`
+- Tests: `uv run pytest -m "not samples"` (~25 s) · `uv run pytest -m samples` (needs `20261012/`, ~1 min)
+- Lint: `uv run ruff check src tests eval/tools`
 - Accuracy harness: `uv run vole-eval run --suite smoke|single|all [--tracker naive|classical] [--no-record]`
-- Nose feasibility on real labelled frames: `uv run python eval/spikes/nose_feasibility/run.py` (needs `eval/data/dlc-openfield/`, Zenodo 4008504)
+- Real labelled frames (nose, heading): `uv run python eval/spikes/nose_feasibility/run.py` (needs `eval/data/dlc-openfield/`, Zenodo 4008504, CC-BY 4.0)
+- Owner's plus-maze videos: `uv run python eval/tools/epm_real.py`
+- Look at failures: `uv run python eval/tools/debug_sheet.py SCENARIO out.jpg`
 
 ## Conventions
 - Time comes from frame timestamps, never frame number ÷ fps. Frame numbers mean presentation order.
 - The tracker may say "not found"; it never invents a position. Raw pixel coordinates are never overwritten.
 - Everything about one video is a `vole.tracks.Tracks`; ground truth uses the same structure.
+- The user's arena is the floor exactly. Tolerance and watched bands are the tracker's business.
 - Core library has no interface imports; everything the app does is callable headless.
-- Every result stores its full run record (settings, version, code revision, video and model fingerprints).
+- Every result stores its full run record (settings, version, code revision, video fingerprint, arena, assay definition).
+- Assays are data (`AssayDefinition`); every measure carries a plain-language definition and citation. Where two conventions are common, export both under unambiguous names.
 - Licence boundaries: read `docs/notes/licence-boundaries.md` before adding a dependency or borrowing from another tool's code. Never call libx264/libx265.
-- Synthetic tests show intent and regressions; only real labelled data shows accuracy. Report the two separately. `m3s1, m3s2, m4s1` of the open-field set are an untouched check: do not inspect their failures while tuning.
-- An accuracy bar about flagging needs a cap on how much is flagged; every bar names the data that measures it.
+- **After any change to background, segmentation or shape code, run both the harness and the real-frame nose test.** Synthetic tests show intent and regressions; only real labelled data shows accuracy. Report the two separately. `m3s1, m3s2, m4s1` of the open-field set are an untouched check: do not look at their failure frames.
+- Bars on a measure compare like with like (the measure from tracking against the measure from truth). A perfect tracker must pass every bar. A bar about flagging needs a cap on how much is flagged.
 - Reports to the owner: outcome first, numbers with their basis (measured / published / unverified), plain words, no internal labels.
-- At each milestone: run the harness and record it, get an independent fresh-context review against the brief and `docs/DESIGN.md`, look at the interface through screenshots, commit.
-- Subagents: Opus/Sonnet at medium effort for self-contained, specified pieces with tests; keep timing, the track format, the measures and the tracker in the main session; verify everything that comes back by running it.
-- Shell: `cd` in a Bash call can move the session's working directory; use absolute paths or `cd` back to the repository root.
+- At each milestone: run the harness and record it, get an independent fresh-context review against the brief and `docs/DESIGN.md`, look at the interface through screenshots, commit, update `docs/STATUS.md`.
+- Subagents: the owner asked for Opus or Sonnet at medium effort where appropriate. Use them for self-contained, specified pieces with tests; keep timing, the track format, the measures and the tracker in the main session. Verify everything that comes back by running it, and check a delegated report for unfilled placeholders (usage limits interrupt agents mid-report).
+- Shell: `cd` in a Bash call can move the session's working directory; start commands with `cd` to the repository root. For multi-line code edits, write a patch script to a file and run it; long heredocs with triple-quoted strings break.
