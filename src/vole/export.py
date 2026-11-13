@@ -1,0 +1,105 @@
+"""Writing results as open files that Excel, Prism, R and Python read directly.
+
+* ``*_long.csv``: one row per video per measure, with unit, definition and citation.
+* ``*_wide.csv``: one row per video, one column per measure (what Prism and Excel users want).
+* ``<video>_frames.csv``: one row per frame: time, zone, positions in pixels and centimetres,
+  state and confidence.
+* ``<video>_run.json``: the run record, everything needed to reproduce the numbers.
+
+CSV files carry no comment lines, so they open cleanly everywhere. Missing values are empty
+cells, never zero.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from vole.arena import Arena
+from vole.measures import AssayResult
+from vole.tracks import FrameState, Tracks
+
+
+def _cell(v: Any) -> Any:
+    if v is None or (isinstance(v, float) and (math.isnan(v) or math.isinf(v))):
+        return ""
+    if isinstance(v, float):
+        return f"{v:.6g}"
+    return v
+
+
+def write_long_csv(path: str | Path, analyses: dict[str, AssayResult]) -> Path:
+    """One row per video per measure. ``analyses`` maps a video name to its result."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["video", "assay", "measure", "label", "value", "unit", "definition", "citation"])
+        for video, result in analyses.items():
+            for row in result.rows():
+                w.writerow([video, row["assay"], row["measure"], row["label"], _cell(row["value"]),
+                            row["unit"], row["definition"], row["citation"]])
+    return path
+
+
+def write_wide_csv(path: str | Path, analyses: dict[str, AssayResult]) -> Path:
+    """One row per video, one column per measure (header: ``label (unit)``)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        first = next(iter(analyses.values()), None)
+        measures = first.definition.measures if first else []
+        w.writerow(["video", "window start (s)", "window end (s)"] + [f"{m.label} ({m.unit})" for m in measures])
+        for video, result in analyses.items():
+            w.writerow([video, _cell(result.window_s[0]), _cell(result.window_s[1])]
+                       + [_cell(result.values[m.id]) for m in measures])
+    return path
+
+
+def write_frames_csv(path: str | Path, tracks: Tracks, arena: Arena, result: AssayResult | None = None,
+                     individual: int = 0) -> Path:
+    """One row per frame for one animal."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    scale = 1.0 / arena.px_per_cm if arena.px_per_cm else None
+    header = ["frame", "time_s", "state", "confidence", "zone", "in_analysis_window"]
+    for k in tracks.keypoints:
+        header += [f"{k}_x_px", f"{k}_y_px"]
+    if scale:
+        for k in tracks.keypoints:
+            header += [f"{k}_x_cm", f"{k}_y_cm"]
+    header += ["heading_deg", "body_area_px2"]
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        for t in range(tracks.n_frames):
+            zone = result.occupancy.zone_name(t) if result is not None else None
+            in_window = ""
+            if result is not None:
+                in_window = int(result.window_s[0] <= tracks.time_s[t] < result.window_s[1] + 1e-9)
+            row = [int(tracks.frame[t]), f"{tracks.time_s[t]:.4f}",
+                   FrameState(int(tracks.state[t, individual])).name.lower(),
+                   _cell(float(tracks.frame_confidence[t, individual])), zone or "", in_window]
+            pos = tracks.position[t, individual]
+            for k in range(len(tracks.keypoints)):
+                row += [_cell(float(pos[k, 0])), _cell(float(pos[k, 1]))]
+            if scale:
+                for k in range(len(tracks.keypoints)):
+                    row += [_cell(float(pos[k, 0] * scale)), _cell(float(pos[k, 1] * scale))]
+            row += [_cell(float(np.degrees(tracks.orientation[t, individual]))),
+                    _cell(float(tracks.area[t, individual]))]
+            w.writerow(row)
+    return path
+
+
+def write_run_record(path: str | Path, record: dict[str, Any]) -> Path:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, indent=1, sort_keys=True), encoding="utf-8")
+    return path

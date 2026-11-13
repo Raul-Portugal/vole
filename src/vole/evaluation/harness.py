@@ -25,12 +25,13 @@ import cv2
 import numpy as np
 
 from vole import __version__
+from vole.measures import motion
 from vole.synth import Scenario, SynthResult, render_scenario, standard_scenarios
 from vole.tracking.context import TrackerContext
 from vole.tracks import BODY_CENTRE, Tracks, load_tracks
 from vole.video import VideoReader
 
-from .metrics import compare_tracks
+from .metrics import STILL_SPEED_BODY_LENGTHS_PER_S, compare_tracks
 
 REPO = Path(__file__).resolve().parents[3]
 DEFAULT_WORK_DIR = REPO / "eval" / "out"
@@ -78,8 +79,8 @@ BARS: tuple[Bar, ...] = (
     Bar("centre error, 95th percentile (% body length)", "centre_error.percent_body_length.p95", "<=", 10.0),
     Bar("heading error, median (degrees)", "heading_error.deg.median", "<=", 15.0),
     Bar("head/tail the wrong way round (share of frames)", "heading_error.flip_rate", "<=", 0.005),
-    Bar("distance travelled, raw path (ratio to truth)", "distance.ratio", "between", (0.98, 1.02)),
-    Bar("extra distance credited while resting (cm per minute)", "distance.excess_while_resting_cm_per_min", "<=", 1.0),
+    Bar("distance travelled (ratio to truth)", "distance_measure.ratio", "between", (0.98, 1.02)),
+    Bar("extra distance credited while resting (cm per minute)", "distance_measure.excess_while_resting_cm_per_min", "<=", 1.0),
     Bar("large errors that were marked doubtful (share)", "doubtful.problems_marked", ">=", 0.90),
     Bar("frames marked doubtful (share)", "doubtful.share_of_frames_marked", "<=", 0.05),
 )
@@ -174,6 +175,7 @@ def run_case(name: str, scenario: Scenario, tracker: Tracker, work_dir: Path = D
     metrics = compare_tracks(
         pred, truth, visible_fraction=result.extras.get("visible_fraction"), px_per_cm=context.px_per_cm
     )
+    metrics["distance_measure"] = _distance_measure(pred, truth, context.px_per_cm)
     standard = name.startswith("standard_")
     bars = []
     for bar in BARS:
@@ -187,6 +189,38 @@ def run_case(name: str, scenario: Scenario, tracker: Tracker, work_dir: Path = D
         times_real_time=duration / elapsed if elapsed > 0 else float("inf"),
         bars=bars,
     )
+
+
+def _distance_measure(pred: Tracks, truth: Tracks, px_per_cm: float | None) -> dict[str, float]:
+    """Does tracking error change the distance-travelled measure?
+
+    The measure (smoothed, with a minimum distance moved) is computed on the tracker's output
+    and on the true track, and the two are compared. The raw true path length is reported too:
+    it is longer, because a resting animal's centre drifts a little as its head moves and the
+    measure, by design, does not count that as travel.
+    """
+    if not px_per_cm or pred.n_frames != truth.n_frames:
+        return {}
+    got, want = motion(pred, px_per_cm), motion(truth, px_per_cm)
+    t_xy = truth.point(BODY_CENTRE)
+    t_step = np.zeros(truth.n_frames)
+    t_step[1:] = np.hypot(*np.diff(t_xy, axis=0).T)
+    both = np.isfinite(t_step) & np.isfinite(got.xy[:, 0]) & np.isfinite(want.xy[:, 0])
+    dt = np.zeros(truth.n_frames)
+    dt[1:] = np.diff(truth.time_s)
+    body = float(np.nanmedian(truth.length))
+    resting = both & (t_step < STILL_SPEED_BODY_LENGTHS_PER_S * body * dt)
+    want_px = float(want.step_px[both].sum())
+    minutes = float(dt[resting].sum() / 60.0)
+    excess_cm = float((got.step_px[resting] - want.step_px[resting]).sum()) / px_per_cm
+    return {
+        "true_raw_path_cm": float(t_step[both].sum()) / px_per_cm,
+        "measure_on_truth_cm": want_px / px_per_cm,
+        "measure_on_tracker_cm": float(got.step_px[both].sum()) / px_per_cm,
+        "ratio": float(got.step_px[both].sum()) / want_px if want_px > 0 else float("nan"),
+        "resting_minutes": minutes,
+        "excess_while_resting_cm_per_min": excess_cm / minutes if minutes > 0 else float("nan"),
+    }
 
 
 # ---------------------------------------------------------------------------- suites
@@ -255,7 +289,8 @@ def format_report(report: dict[str, Any]) -> str:
         ("nose mm", "nose_error.mm.median", 1, "{:7.2f}"),
         ("head deg", "heading_error.deg.median", 1, "{:8.1f}"),
         ("flip %", "heading_error.flip_rate", 100, "{:6.2f}"),
-        ("dist", "distance.ratio", 1, "{:5.2f}"),
+        ("dist", "distance_measure.ratio", 1, "{:5.3f}"),
+        ("rest cm/m", "distance_measure.excess_while_resting_cm_per_min", 1, "{:8.2f}"),
         ("doubt %", "doubtful.share_of_frames_marked", 100, "{:7.2f}"),
     ]
     lines = [
