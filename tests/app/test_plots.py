@@ -59,3 +59,24 @@ def test_occupancy_ignores_not_found_frames_and_the_outside_of_the_window():
     t = np.array([0.0, 0.1, 0.2, 0.3])
     grid = plots.occupancy_grid((32, 32), xy, t, window_s=(0.0, 0.25), cell_px=4)
     assert grid.sum() == pytest.approx(0.2)  # frames 0 and 2; frame 3 is outside the window
+
+
+def test_a_y_maze_has_one_colour_per_arm_in_the_pictures_and_in_the_application():
+    from vole.app import theme
+    from vole.arena import y_maze
+
+    y = y_maze((100, 100), arm_length_px=60, arm_width_px=20, arm_length_cm=30.0)
+    colours = {z: plots.zone_colour(y, z) for z in y.zone_names}
+    assert len(set(colours.values())) == 4 and plots.OTHER_COLOUR_BGR not in colours.values()
+    assert colours["centre"] == plots.GROUP_COLOURS_BGR["centre"]
+    for zone in ("arm_a", "arm_b", "arm_c"):
+        b, g, r = colours[zone]
+        assert theme.ZONE_COLOURS[zone].lower() == f"#{r:02x}{g:02x}{b:02x}"
+    # the path is drawn in the colour of the arm the animal is in
+    frame = np.full((200, 200), 128, np.uint8)
+    xy = np.array([[100, 60], [100, 40], [100, 30]], float)  # up arm A
+    img = plots.path_picture(frame, y, xy, np.arange(3) / 30.0, ["arm_a"] * 3)
+    assert np.abs(img[50, 100].astype(int) - np.array(colours["arm_a"])).sum() < 60
+    # a plus maze is coloured by group as before
+    p = plus_maze((100, 80), arm_length_px=60, arm_width_px=16)
+    assert plots.zone_colour(p, "open_1") == plots.GROUP_COLOURS_BGR["open"]

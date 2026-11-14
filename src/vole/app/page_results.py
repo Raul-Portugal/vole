@@ -23,18 +23,34 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .assays import ASSAYS, PLUS_MAZE, arm_letters, first_upper, group_sequences, grouped
 from .page_arena import VideoChooser
 from .page_review import not_found_warning, window_quality
 from .session import Session
 from .threads import run_in_thread, to_qimage
 from .widgets import Page, card, label
 
-SCORE_NAMES = {"open": "open arms", "closed": "closed arms", "centre": "centre"}
+SCORE_NAMES = {"open": "open arms", "closed": "closed arms", "centre": "centre"}  # a plus maze
 DECIMALS = {"count": 0, "s": 1, "%": 1, "cm": 1, "cm/s": 2}
 AGREEMENT_FILE = "hand_scoring_agreement.json"
 PICTURE_FRAME = 30  # the frame the pictures are drawn on (as in eval/tools/epm_real.py)
 SHIFT_PX = 3.0  # how far the maze outline is moved to see how much the numbers rest on it
-SHIFT_MEASURES = ("open_time", "closed_time", "centre_time", "open_entries", "closed_entries")
+SHIFT_MEASURES = PLUS_MAZE.shift_measures  # a plus maze; a Y-maze has its own (vole.app.assays)
+NO_ENTRIES = "none"  # an order of arm entries with no entry in it
+
+# the effect of the entry rule: which measures are shown, under which headings, in which units
+RULE_MEASURES = {"plus_maze": ("open_entries", "closed_entries", "open_time"),
+                 "y_maze": ("arm_entries", "alternation_pct", "arm_sequence")}
+RULE_HEADERS = {"plus_maze": ["Entry rule", "Open-arm entries", "Closed-arm entries", "Open-arm time (s)"],
+                "y_maze": ["Entry rule", "Arm entries", "Alternation (%)", "Order of arm entries"]}
+RULE_UNITS = {"plus_maze": ("count", "count", "s"), "y_maze": ("count", "%", "")}
+PATH_WORDS = {
+    "plus_maze": "Left: the path of the body centre during the analysis window, coloured by zone (orange open, "
+                 "blue closed, purple centre). Right: where the animal spent its time; brighter means longer.",
+    "y_maze": "Left: the path of the body centre during the analysis window, coloured by zone (arm A orange, "
+              "arm B blue, arm C green, centre purple). Right: where the animal spent its time; brighter "
+              "means longer.",
+}
 
 
 def format_value(value: float | None, unit: str) -> str:
@@ -50,22 +66,37 @@ def format_value(value: float | None, unit: str) -> str:
     return f"{v:,.{DECIMALS.get(unit, 2)}f}"
 
 
-def rule_comparison(tracks, arena, definition, start_s: float | None) -> list[tuple[str, dict[str, float]]]:  # noqa: ANN001
-    """Open- and closed-arm entries and open-arm time under three entry rules, same tracks."""
+def rule_comparison(tracks, arena, definition, start_s: float | None,  # noqa: ANN001
+                    share: float | None = None) -> list[tuple[str, dict[str, float | str]]]:
+    """The main measures under three entry rules, same tracks: for a plus maze open- and
+    closed-arm entries and open-arm time; for a Y-maze arm entries, alternation and the order of
+    arm entries (text). ``share`` is the share of the body the third rule asks for (default 80%
+    for a plus maze, 85% for a Y-maze)."""
     from vole.measures import ZoneRule, compute_assay
 
+    kind = "y_maze" if arena.kind == "y_maze" else "plus_maze"
+    if share is None:
+        share = ASSAYS["y_maze_alternation" if kind == "y_maze" else "elevated_plus_maze"].share
     depth = definition.zone_rule.entry_depth_cm if definition.zone_rule.point != "body_share" else 2.0
     depth = depth or 2.0
     rules = [
         ("Body centre crosses the line", ZoneRule(entry_depth_cm=0.0)),
         (f"Body centre at least {depth:g} cm into the arm", ZoneRule(entry_depth_cm=depth)),
-        ("At least 80% of the body in the arm", ZoneRule(point="body_share", body_share=0.8)),
+        (f"At least {100 * share:.0f}% of the body in the arm", ZoneRule(point="body_share", body_share=share)),
     ]
     out = []
     for name, rule in rules:
         r = compute_assay(tracks, arena, replace(definition, zone_rule=rule), start_s=start_s)
-        out.append((name, {k: r.values[k] for k in ("open_entries", "closed_entries", "open_time")}))
+        out.append((name, {k: r.value(k) for k in RULE_MEASURES[kind]}))
     return out
+
+
+def measure_text(result, m) -> str:  # noqa: ANN001
+    """One measure of a result for display: a text measure (an order of arm entries) as its
+    text, a number rounded to suit its unit."""
+    if m.id in result.texts:
+        return grouped(result.texts[m.id]) or NO_ENTRIES
+    return format_value(result.values.get(m.id), m.unit)
 
 
 def make_pictures(video: Path, index, arena, tracks, result) -> tuple[np.ndarray, np.ndarray]:  # noqa: ANN001
@@ -123,7 +154,7 @@ def agreement_rows(agreement: dict, names: dict[str, str] | None = None) -> list
             icc = _finite(q.get("icc_a1"))
             lo, hi = _finite(q.get("lower")), _finite(q.get("upper"))
             rows.append([
-                f"{names.get(lab, lab).capitalize()}, {what}{unit}",
+                f"{first_upper(names.get(lab, lab))}, {what}{unit}",
                 str(int(agreement["n_videos"])),
                 f"{sum(hand) / len(hand):.1f}" if hand else DASH,
                 f"{sum(soft) / len(soft):.1f}" if soft else DASH,
@@ -302,6 +333,9 @@ class ResultsPage(Page):
         head.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         head.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         head.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        head.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)  # sized in _show: long text wraps
+        self.table.setWordWrap(True)
+        self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.table.itemSelectionChanged.connect(self._explain)
         ml.addWidget(self.table)
         self.explain = label("Select a measure to see its definition.", "muted")
@@ -320,9 +354,8 @@ class ResultsPage(Page):
             pic.setMinimumSize(260, 200)
             pr.addWidget(pic, 1)
         pl.addLayout(pr)
-        pl.addWidget(label("Left: the path of the body centre during the analysis window, coloured by zone "
-                           "(orange open, blue closed, purple centre). Right: where the animal spent its "
-                           "time; brighter means longer.", "muted"))
+        self.path_words = label(PATH_WORDS["plus_maze"], "muted")
+        pl.addWidget(self.path_words)
         pl.addSpacing(8)
         pl.addWidget(label("Settings behind these numbers", "sectionTitle"))
         self.notes = label("", "muted")
@@ -356,8 +389,8 @@ class ResultsPage(Page):
         rl.addWidget(label("How the entry rule changes these numbers", "sectionTitle"))
         rl.addWidget(label("The same tracking, scored three ways. The rule you chose is marked.", "muted"))
         self.rules_table = QTableWidget(3, 4)
-        self.rules_table.setHorizontalHeaderLabels(["Entry rule", "Open-arm entries", "Closed-arm entries",
-                                                    "Open-arm time (s)"])
+        self.rules_table.setHorizontalHeaderLabels(RULE_HEADERS["plus_maze"])
+        self.rules_table.setWordWrap(True)
         self.rules_table.verticalHeader().setVisible(False)
         self.rules_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.rules_table.setShowGrid(False)
@@ -412,9 +445,10 @@ class ResultsPage(Page):
         self.agreement_card.setVisible(agreement is not None)
         if agreement is None:
             return
-        self.agreement_words.setText(agreement_across_words(agreement, SCORE_NAMES))
+        names = self.session.zone_words()
+        self.agreement_words.setText(arm_letters(agreement_across_words(agreement, names)))
         enough = int(agreement["n_videos"]) >= MIN_VIDEOS_FOR_AGREEMENT
-        rows = agreement_rows(agreement, SCORE_NAMES) if enough else []
+        rows = agreement_rows(agreement, names) if enough else []
         self.agreement_table.setRowCount(len(rows))
         for i, row in enumerate(rows):
             for c, text in enumerate(row):
@@ -501,12 +535,14 @@ class ResultsPage(Page):
         self.table.setRowCount(len(measures))
         for i, m in enumerate(measures):
             tip = m.definition + (f"\n\nSource: {m.citation}" if m.citation else "")
-            for c, text in enumerate((m.label, format_value(result.values.get(m.id), m.unit), m.unit)):
+            for c, text in enumerate((m.label, measure_text(result, m), m.unit)):
                 item = QTableWidgetItem(text)
                 item.setToolTip(tip)
                 if c == 1:
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 self.table.setItem(i, c, item)
+        # the value column fits its numbers; a long order of arm entries wraps inside it
+        self.table.setColumnWidth(1, min(max(self.table.sizeHintForColumn(1), 60), 170))
         self.table.resizeRowsToContents()
         height = self.table.horizontalHeader().height() + sum(
             self.table.rowHeight(i) for i in range(self.table.rowCount())) + 4
@@ -526,6 +562,7 @@ class ResultsPage(Page):
             f"of the test).\nAn entry counts when {s.entry_rule_words()}.\n"
             f"Scale: {s.fit.px_per_cm:.2f} pixels per cm, from {s.fit.arm_length_cm:g} cm arms.\n"
             f"{result.definition.notes}")
+        self.path_words.setText(PATH_WORDS[s.arena_kind])
         self._show_pictures(key, entry, r)
         self._show_rules(key, r)
         self._show_check(r)
@@ -572,7 +609,21 @@ class ResultsPage(Page):
             pic.setPixmap(QPixmap.fromImage(img).scaled(
                 270, 320, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
 
+    def _rules_kind(self) -> str:
+        kind = self.session.arena_kind
+        headers = RULE_HEADERS[kind]
+        if [self.rules_table.horizontalHeaderItem(c).text() for c in range(4)] != headers:
+            self.rules_table.setHorizontalHeaderLabels(headers)
+            rh = self.rules_table.horizontalHeader()
+            # a Y-maze's last column holds the order of arm entries, which can be long
+            rh.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents if kind == "y_maze"
+                                    else QHeaderView.ResizeMode.Stretch)
+            rh.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch if kind == "y_maze"
+                                    else QHeaderView.ResizeMode.ResizeToContents)
+        return kind
+
     def _show_rules(self, key: str, r) -> None:  # noqa: ANN001
+        self._rules_kind()
         if r.comparison is not None:
             self._fill_rules(r.comparison)
             return
@@ -583,6 +634,7 @@ class ResultsPage(Page):
             return
         self._comparisons_running.add(key)
         arena, definition, start = self.session.arena(), self.session.definition(), r.analysis.result.window_s[0]
+        share = self.session.assay.share
         analysis = r.analysis
         tracks = analysis.tracks
 
@@ -599,18 +651,19 @@ class ResultsPage(Page):
         def failed(e: BaseException, _tb: str) -> None:
             self._comparisons_running.discard(key)
 
-        run_in_thread(lambda: rule_comparison(tracks, arena, definition, start), done, failed)
+        run_in_thread(lambda: rule_comparison(tracks, arena, definition, start, share), done, failed)
 
     def _fill_rules(self, rows) -> None:  # noqa: ANN001
         chosen = 2 if self.session.entry_rule == "share" else 1
+        kind = self._rules_kind()
         for i, (name, values) in enumerate(rows):
-            cells = [name + ("  (your choice)" if i == chosen else ""),
-                     format_value(values["open_entries"], "count"),
-                     format_value(values["closed_entries"], "count"),
-                     format_value(values["open_time"], "s")]
+            cells = [name + ("  (your choice)" if i == chosen else "")]
+            for mid, unit in zip(RULE_MEASURES[kind], RULE_UNITS[kind], strict=True):
+                v = values.get(mid)
+                cells.append((grouped(v) or NO_ENTRIES) if isinstance(v, str) else format_value(v, unit))
             for c, text in enumerate(cells):
                 item = QTableWidgetItem(text)
-                if c:
+                if c and not (kind == "y_maze" and c == 3):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 if i == chosen:
                     f = item.font()
@@ -642,18 +695,31 @@ class ResultsPage(Page):
         self.score_line.setVisible(r.score_comparison is not None)
         self.score_lag.setVisible(r.score_comparison is not None)
         if r.score_comparison is not None:
-            self.score_line.setText("Your own scoring. " + comparison_words(r.score_comparison, SCORE_NAMES))
+            from vole.scoring import sequence_words
+
+            text = "Your own scoring. " + arm_letters(comparison_words(r.score_comparison,
+                                                                       self.session.zone_words()))
+            if r.sequence_comparison is not None:
+                text += " " + group_sequences(sequence_words(r.sequence_comparison))
+            self.score_line.setText(text)
             self.score_lag.setText(entry_lag_sentence(self.session.entry_rule_words()))
         tc = r.track_comparison
         self.track_line.setVisible(tc is not None)
         if tc is not None:
             self.track_line.setText("Your own marks of the animal. " + track_comparison_words(tc))
 
+    def _shift_measures(self) -> tuple[str, ...]:
+        ids = self.session.assay.shift_measures
+        if self.shift_table.rowCount() != len(ids):
+            self.shift_table.setRowCount(len(ids))
+        return ids
+
     def _show_shift(self, key: str, r) -> None:  # noqa: ANN001
+        ids = self._shift_measures()
         if key in self._sensitivity:
             self._fill_shift(r, self._sensitivity[key])
             return
-        for row in range(len(SHIFT_MEASURES)):
+        for row in range(len(ids)):
             for c in range(3):
                 self.shift_table.setItem(row, c, QTableWidgetItem("…" if c else "Working it out…"))
         self._fit_table(self.shift_table)
@@ -668,7 +734,7 @@ class ResultsPage(Page):
 
         def work():
             return shift_sensitivity(analysis.tracks, arena, definition, start_s=start, shift_px=SHIFT_PX,
-                                     measures=SHIFT_MEASURES)
+                                     measures=ids)
 
         def done(values) -> None:  # noqa: ANN001
             self._sensitivity_running.discard(key)
@@ -689,7 +755,7 @@ class ResultsPage(Page):
 
     def _fill_shift(self, r, values: dict) -> None:  # noqa: ANN001
         measures = {m.id: m for m in r.analysis.result.definition.measures}
-        for i, mid in enumerate(SHIFT_MEASURES):
+        for i, mid in enumerate(self._shift_measures()):
             m = measures.get(mid)
             v = values.get(mid, {})
             unit = m.unit if m is not None else ""

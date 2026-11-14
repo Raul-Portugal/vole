@@ -37,8 +37,8 @@ def open_error_message(exc: BaseException, name: str) -> str:
 class VideosPage(Page):
     def __init__(self, session: Session) -> None:
         super().__init__("What do you want to analyse?",
-                         "Add the videos of your elevated plus maze tests. You can also drop video files "
-                         "onto this window.")
+                         "Add the videos of your maze tests (elevated plus maze or Y-maze; you choose "
+                         "the test in the next step). You can also drop video files onto this window.")
         self.session = session
         self.setAcceptDrops(True)
 

@@ -1,13 +1,15 @@
-"""Drive the real application offscreen through the whole plus-maze flow and save a picture of
-every step, in the light and the dark theme. Also shows the trust tools: a corrected stretch on
-the Review page, the two-minute check (mid-check and its result), and the Results cards on the
-check, on how much the numbers rest on the maze outline, and the methods text.
+"""Drive the real application offscreen through the whole flow and save a picture of every step,
+in the light and the dark theme: first on a Y-maze video (pictures prefixed ``y_``), then on a
+plus-maze video. Also shows the trust tools: a corrected stretch on the Review page, the
+two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
+on how much the numbers rest on the maze outline, and the methods text.
 
-    uv run python eval/tools/app_screens.py [--video PATH] [--out eval/out/app_screens]
+    uv run python eval/tools/app_screens.py [--maze both|y|plus] [--video PATH] [--y-video PATH]
+                                            [--out eval/out/app_screens]
 
-Really tracks the video (about a minute and a half). The arena is the hand fit used by
-eval/tools/epm_real.py, so the numbers on the Results screen can be compared with
-eval/results/epm_real/summary.json.
+Really tracks the videos (about two minutes each). The arenas are the hand fits used by
+eval/tools/epm_real.py and eval/tools/ymaze_real.py, so the numbers on the Results screens can be
+compared with eval/results/epm_real/summary.json and the Y-maze results.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ if sys.platform == "win32" and Path("C:/Windows/Fonts").exists():
     os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")  # offscreen Qt finds no fonts otherwise
 
 SIZE = (1280, 800)
+Y_VIDEO = "20261012/ymaze/YMaze_MIR369_2025-11-21_15-09-27.mp4"
 
 
 def wait_until(cond: Callable[[], bool], timeout: float, what: str) -> None:
@@ -44,25 +47,211 @@ def wait_until(cond: Callable[[], bool], timeout: float, what: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--video", default=None)
+    ap.add_argument("--maze", choices=("both", "y", "plus"), default="both")
+    ap.add_argument("--video", default=None, help="the plus-maze video")
+    ap.add_argument("--y-video", default=Y_VIDEO)
     ap.add_argument("--out", default="eval/out/app_screens")
     args = ap.parse_args()
-    video = Path(args.video) if args.video else sorted(Path("20261012/epm").glob("*.mp4"))[0]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
     from PySide6.QtGui import QFont
-    from PySide6.QtWidgets import QApplication, QScrollArea
+    from PySide6.QtWidgets import QApplication
+
+    from vole.app import theme
+
+    app = QApplication.instance() or QApplication([])
+    if sys.platform == "win32":
+        app.setFont(QFont("Segoe UI"))  # what the window uses on screen
+    code = 0
+    if args.maze in ("both", "y"):
+        theme.apply(app, "light")
+        code |= y_pass(Path(args.y_video), out)
+    if args.maze in ("both", "plus"):
+        theme.apply(app, "light")
+        video = Path(args.video) if args.video else sorted(Path("20261012/epm").glob("*.mp4"))[0]
+        code |= plus_pass(video, out)
+    return code
+
+
+def y_pass(video: Path, out: Path) -> int:
+    """The Y-maze: every step, scoring by hand, and the Results in both themes (``y_*.png``)."""
+    from PySide6.QtWidgets import QScrollArea
+
+    from vole.app import theme
+    from vole.app.arena_fit import YMazeFit
+    from vole.app.score_by_hand import ScoreByHandDialog
+    from vole.app.threads import busy_tasks
+    from vole.app.window import MainWindow
+    from vole.scoring import zone_group_layer
+
+    win = MainWindow(appearance="light")
+    win.resize(*SIZE)
+    win.show()
+    s = win.session
+    videos, assay, arena_page, check, run, review, validate, results = win.pages
+
+    def grab(name: str) -> None:
+        wait_until(lambda: busy_tasks() == 0, 300, "background tasks")
+        path = out / f"y_{name}_{theme.current().name}.png"
+        win.grab().save(str(path))
+        print("saved", path, flush=True)
+
+    t_start = time.monotonic()
+    videos.add_files([video])
+    wait_until(lambda: s.is_complete(0), 60, "the video to be read")
+    grab("1_videos")
+    win.advance(0)
+    assay.assay_buttons["y_maze_alternation"].click()  # as the user would
+    grab("2_assay")
+    win.advance(1)
+    # the hand fit of eval/tools/ymaze_real.py: arm A down, B up right, C up left; 50 cm assumed
+    fit = YMazeFit(centre=(632, 302), arm_width_px=116, arm_lengths_px={k: 400 for k in "abc"},
+                   rotation_deg=180, clockwise=False, arm_length_cm=50.0)
+    s.set_fit(fit)
+    arena_page.refresh()
+    wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+    grab("3_arena")
+    win.resize(1100, 700)
+    grab("3_arena_smallest")
+    win.resize(*SIZE)
+    win.advance(2)
+    check.start_check()
+    wait_until(lambda: s.check_done, 300, "the tracking check")
+    grab("4_check")
+    win.advance(3)
+    s.out_dir = out / "y_results"
+    run.refresh()
+    run.start()
+    key = s.good_videos[0].key
+    wait_until(lambda: s.result(key).progress > 0.3, 600, "progress")
+    grab("5_run_in_progress")
+    wait_until(lambda: s.run_finished(), 900, "the analysis")
+    grab("5_run")
+    failed = [r.message for r in s.results.values() if r.status != "done"]
+    if failed:
+        print("FAILED:", failed)
+        return 1
+    win.advance(4)
+    wait_until(lambda: review.view.image() is not None and review.start_view.image() is not None, 30,
+               "the review frames")
+    grab("6_review")
+    r = s.results[key]
+    index = s.video(key).index
+    w0, w1 = r.analysis.result.window_s
+    win.advance(5)
+
+    # Score by hand: the window after a few keys
+    d = ScoreByHandDialog(s.video(key).path, index, (w0, w1), scheme=s.scoring_scheme(), parent=win)
+    d.resize(1100, 720)
+    d.show()
+    for t, k in ((w0, "B"), (w0 + 4.0, "X"), (w0 + 7.0, "C")):
+        d.seek_time(t)
+        d.press_key(k)
+    d.seek_time(w0 + 9.0)
+    wait_until(lambda: d._shown == index.frame_at_time(w0 + 9.0), 30, "the scoring frame")
+    d.grab().save(str(out / f"y_7_score_by_hand_{theme.current().name}.png"))
+    print("saved score-by-hand window", flush=True)
+    d.reject()
+    # A stand-in for a person's scoring: the software's own zones, each change 0.4 s earlier
+    # (people press as the animal crosses), so the Results show the comparison lines.
+    auto = zone_group_layer(r.analysis.result, s.arena())
+    starts = auto.start_s.copy()
+    starts[1:] -= 0.4
+    stops = auto.stop_s.copy()
+    stops[:-1] -= 0.4
+    manual = type(auto)(name="manual", source="manual:screens", start_s=starts, stop_s=stops,
+                        label=list(auto.label), individual=list(auto.individual))
+    s.set_manual_score(key, manual)
+
+    wait_until(lambda: validate.current_frame() is not None and
+               validate.shown_frame == validate.current_frame().frame, 30, "the first check picture")
+    grab("7_validate_start")
+
+    def tracked(frame: int) -> tuple[float, float] | None:
+        row = int(r.tracks.frame.searchsorted(frame))
+        xy = r.tracks.point("body_centre")[row]
+        return (float(xy[0]), float(xy[1])) if bool((xy == xy).all()) else None
+
+    while validate.mode == "check":
+        f = validate.current_frame()
+        wait_until(lambda f=f: validate.shown_frame == f.frame, 30, "a check picture")
+        if validate.pos == 7:
+            grab("7_validate_mid")
+        xy = tracked(f.frame)
+        if xy is None:
+            validate.cannot_tell()
+        else:
+            validate.click(xy[0] + 3.0, xy[1] - 2.0)
+    wait_until(lambda: validate.shown_frame is not None, 30, "the result picture")
+    grab("7_validate_result")
+    win.advance(6)
+
+    def results_ready() -> bool:
+        return (key in results._pictures and s.results[key].comparison is not None
+                and key in results._sensitivity)
+
+    wait_until(results_ready, 300, "pictures, the entry-rule comparison and the outline check")
+    area = results.findChild(QScrollArea)
+
+    def results_trust(name: str) -> None:
+        area.verticalScrollBar().setValue(0)
+        area.ensureWidgetVisible(results.check_words, 0, 220)
+        grab(f"{name}_a")
+        area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+        grab(f"{name}_b")
+        area.verticalScrollBar().setValue(0)
+
+    grab("8_results")
+    results_trust("8_results_trust")
+    results.body.grab().save(str(out / "y_8_results_full_light.png"))
+    results.export()
+    wait_until(lambda: results.status.text().startswith(("Saved", "Export failed")), 120, "the export")
+    print(results.status.text())
+
+    win.appearance.setCurrentIndex(win.appearance.findData("dark"))
+    for step, name in enumerate(("1_videos", "2_assay", "3_arena", "4_check", "5_run", "6_review",
+                                 "7_validate_result", "8_results")):
+        assert win.go(step), f"step {step} could not be shown"
+        if step == 2:
+            wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+        if step == 7:
+            wait_until(results_ready, 120, "results")
+        grab(name)
+        if step == 7:
+            results_trust("8_results_trust")
+    results.body.grab().save(str(out / "y_8_results_full_dark.png"))
+    win.appearance.setCurrentIndex(win.appearance.findData("light"))
+
+    res = r.analysis.result
+    summary = {
+        "video": Path(key).name,
+        "trial_start_s": round(w0, 2), "window_end_s": round(w1, 2),
+        "start_source": r.analysis.record["analysis"]["start_source"],
+        "texts": dict(res.texts),
+        "measures": {k: (round(x, 2) if x == x else None) for k, x in res.values.items()},
+        "warnings": list(res.warnings),
+        "entry_rules": [(name, {k: (round(x, 2) if isinstance(x, float) else x) for k, x in vals.items()})
+                        for name, vals in r.comparison],
+        "hand_scoring_stand_in": r.sequence_comparison,
+        "check": r.validation["random"] if r.validation else None,
+        "seconds": round(time.monotonic() - t_start, 1),
+    }
+    (out / "y_summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
+    print(json.dumps(summary, indent=1, default=str))
+    win.close()
+    return 0
+
+
+def plus_pass(video: Path, out: Path) -> int:
+    """The elevated plus maze: every step and the trust tools, in both themes."""
+    from PySide6.QtWidgets import QScrollArea
 
     from vole.app import theme
     from vole.app.arena_fit import PlusMazeFit
     from vole.app.threads import busy_tasks
     from vole.app.window import MainWindow
 
-    app = QApplication.instance() or QApplication([])
-    if sys.platform == "win32":
-        app.setFont(QFont("Segoe UI"))  # what the window uses on screen
-    theme.apply(app, "light")
     win = MainWindow(appearance="light")
     win.resize(*SIZE)
     win.show()

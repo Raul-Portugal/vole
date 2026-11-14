@@ -21,12 +21,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .assays import arm_letters, group_sequences
 from .page_arena import VideoChooser
 from .session import Session, VideoResult, format_duration
 from .threads import FrameDecoder
 from .widgets import FrameView, Page, card, draw_animal, draw_arena, draw_cross, label, zone_group
 
-ZONE_WORDS = {"open": "open arm", "closed": "closed arm", "centre": "centre"}
+ZONE_WORDS = {"open": "open arm", "closed": "closed arm", "centre": "centre"}  # a plus maze
+Y_ZONE_WORDS = {"arm_a": "arm A", "arm_b": "arm B", "arm_c": "arm C", "centre": "centre"}
 STATE_WORDS = {"good": "found", "doubtful": "worth a look", "not_found": "not found", "not_analysed": "not found",
                "corrected": "found", "interpolated": "found"}
 VIEW_MARGIN_PX = 24  # picture pixels around the maze in the check view
@@ -35,6 +37,8 @@ VIEW_MARGIN_PX = 24  # picture pixels around the maze in the check view
 def zone_words(arena, zone: str | None) -> str:  # noqa: ANN001
     if zone is None:
         return "outside the maze"
+    if getattr(arena, "kind", "") == "y_maze":  # the arms are told apart
+        return Y_ZONE_WORDS.get(zone, zone.replace("_", " "))
     return ZONE_WORDS.get(zone_group(arena, zone), zone.replace("_", " "))
 
 
@@ -166,7 +170,8 @@ class ValidatePage(Page):
         entry = self.session.video(self.key) if self.key else None
         if r is None or entry is None or r.analysis is None:
             return
-        dialog = ScoreByHandDialog(entry.path, entry.index, tuple(r.analysis.result.window_s), parent=self)
+        dialog = ScoreByHandDialog(entry.path, entry.index, tuple(r.analysis.result.window_s),
+                                   scheme=self.session.scoring_scheme(), parent=self)
         if dialog.exec() == QDialog.DialogCode.Accepted and dialog.layer is not None:
             self.set_score(dialog.layer)
         self.setFocus()
@@ -176,7 +181,7 @@ class ValidatePage(Page):
             self.session.set_manual_score(self.key, layer)
 
     def _show_score(self) -> None:
-        from vole.scoring import comparison_words
+        from vole.scoring import comparison_words, sequence_words
 
         r = self._result()
         c = r.score_comparison if r is not None else None
@@ -185,8 +190,10 @@ class ValidatePage(Page):
         self.score_button.setText("Score this video again" if r is not None and r.manual_score is not None
                                   else "Score this video by hand")
         if c is not None:
-            self.score_words.setText(comparison_words(
-                c, {"open": "open arms", "closed": "closed arms", "centre": "centre"}))
+            text = arm_letters(comparison_words(c, self.session.zone_words()))
+            if r.sequence_comparison is not None:
+                text += " " + group_sequences(sequence_words(r.sequence_comparison))
+            self.score_words.setText(text)
 
     def _result_panel(self) -> QWidget:
         w = QWidget()

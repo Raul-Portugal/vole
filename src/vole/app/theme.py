@@ -11,6 +11,19 @@ from PySide6.QtWidgets import QApplication
 # Data colours (not part of the interface accent): zone groups and frame states.
 GROUP_COLOURS = {"open": "#E69F00", "closed": "#0072B2", "centre": "#CC79A7"}
 GROUP_WORDS = {"open": "Open arms", "closed": "Closed arms", "centre": "Centre"}
+# A Y-maze's arms are told apart, so each has its own colour (Okabe & Ito, as above); its centre
+# keeps the centre colour. The same colours are used by vole.plots for the pictures.
+ZONE_COLOURS = {"arm_a": "#E69F00", "arm_b": "#0072B2", "arm_c": "#009E73"}
+ZONE_WORDS = {"arm_a": "Arm A", "arm_b": "Arm B", "arm_c": "Arm C"}
+LEGENDS = {"plus_maze": [(GROUP_COLOURS[g], GROUP_WORDS[g]) for g in ("open", "closed", "centre")],
+           "y_maze": [*((ZONE_COLOURS[z], ZONE_WORDS[z]) for z in ("arm_a", "arm_b", "arm_c")),
+                      (GROUP_COLOURS["centre"], "Centre")]}
+DARK_TEXT_ON = {"#E69F00"}  # fills light enough to need dark text on them
+
+
+def label_colour(lab: str, default: str = "#9E9E9E") -> str:
+    """The colour of a zone group (``open``), a Y-maze zone (``arm_a``) or a scoring label."""
+    return ZONE_COLOURS.get(lab) or GROUP_COLOURS.get(lab) or default
 STATE_COLOURS = {"good": "#3A9E7A", "doubtful": "#E2B33C", "not_found": "#D55E00", "none": "#8A9099",
                  "corrected": "#56B4E9"}  # corrected by the user, or filled in between corrections
 

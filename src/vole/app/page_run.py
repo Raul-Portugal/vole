@@ -88,7 +88,7 @@ class RunPage(Page):
         self.folder.setText(str(self.session.out_dir or ""))
         s = self.session
         self.settings_words.setText(
-            f"Elevated plus maze, {s.duration_min:g} min from the start of the test. An entry counts "
+            f"{s.assay.title}, {s.duration_min:g} min from the start of the test. An entry counts "
             f"when {s.entry_rule_words()}. The animal is {'darker' if s.polarity == 'dark' else 'lighter'} "
             f"than the floor. Tracks, measures and a record of every setting are saved here.")
         self._build_rows()

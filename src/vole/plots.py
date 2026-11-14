@@ -22,7 +22,15 @@ GROUP_COLOURS_BGR: dict[str, tuple[int, int, int]] = {
     "closed": (178, 114, 0),  # blue
     "centre": (167, 121, 204),  # reddish purple
 }
+# A Y-maze's arms are told apart, so each has its own colour (Okabe & Ito: orange, blue, bluish
+# green); its centre keeps the centre colour. The application uses the same colours.
+Y_ZONE_COLOURS_BGR: dict[str, tuple[int, int, int]] = {
+    "arm_a": (0, 159, 230),  # orange
+    "arm_b": (178, 114, 0),  # blue
+    "arm_c": (115, 158, 0),  # bluish green
+}
 OTHER_COLOUR_BGR = (160, 160, 160)
+PATH_COLOUR_BGR = (235, 235, 235)  # a path outside every zone, or not coloured by zone
 
 
 def group_of_zone(arena: Arena, zone: str | None) -> str | None:
@@ -35,8 +43,11 @@ def group_of_zone(arena: Arena, zone: str | None) -> str | None:
     return None
 
 
-def zone_colour(arena: Arena, zone: str) -> tuple[int, int, int]:
-    return GROUP_COLOURS_BGR.get(group_of_zone(arena, zone) or "", OTHER_COLOUR_BGR)
+def zone_colour(arena: Arena, zone: str, other: tuple[int, int, int] = OTHER_COLOUR_BGR) -> tuple[int, int, int]:
+    """A zone's colour: by its own name in a Y-maze (each arm its own), else by its group."""
+    if arena.kind == "y_maze" and zone in Y_ZONE_COLOURS_BGR:
+        return Y_ZONE_COLOURS_BGR[zone]
+    return GROUP_COLOURS_BGR.get(group_of_zone(arena, zone) or "", other)
 
 
 def _as_bgr(frame: np.ndarray) -> np.ndarray:
@@ -77,8 +88,8 @@ def path_picture(
     """The path of ``xy`` (``(T, 2)`` pixels, NaN where not found) drawn over a video frame.
 
     Consecutive found frames are joined; nothing is drawn across a frame where the animal was
-    not found. With ``zones`` (the zone of each frame), each step is coloured by the group of
-    the zone the animal was in; otherwise the path is white.
+    not found. With ``zones`` (the zone of each frame), each step is coloured like the zone the
+    animal was in (:func:`zone_colour`); otherwise the path is white.
     """
     img = (_as_bgr(frame).astype(np.float32) * dim).astype(np.uint8)
     draw_zones(img, arena, fill_alpha=0.12, thickness=2)
@@ -90,8 +101,8 @@ def path_picture(
     for t in range(1, len(xy)):
         if not (keep[t] and keep[t - 1]):
             continue
-        group = group_of_zone(arena, zones[t]) if zones is not None else None
-        colour = GROUP_COLOURS_BGR.get(group or "", (235, 235, 235))
+        zone = zones[t] if zones is not None else None
+        colour = zone_colour(arena, zone, PATH_COLOUR_BGR) if zone is not None else PATH_COLOUR_BGR
         cv2.line(img, tuple(int(v) for v in pts[t - 1]), tuple(int(v) for v in pts[t]), colour, thickness,
                  cv2.LINE_AA)
     return img

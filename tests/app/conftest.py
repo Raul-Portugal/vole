@@ -74,3 +74,41 @@ def synth_tracks(synth_maze, tmp_path_factory):
     out = tmp_path_factory.mktemp("app_saved")
     paths = save_analysis(analysis, arena, out)
     return analysis, paths
+
+
+Y_SYNTH_SECONDS = 10.0
+
+
+@pytest.fixture(scope="session")
+def synth_y_maze(tmp_path_factory):
+    """A short synthetic Y-maze video (arm A up, B lower right, C lower left), its arena as a fit."""
+    from vole.app.arena_fit import YMazeFit
+    from vole.synth import render_scenario, standard_scenarios
+
+    out = tmp_path_factory.mktemp("app_synth_y")
+    scenario = replace(standard_scenarios()["standard_y_maze"], name="app_y_maze", duration_s=Y_SYNTH_SECONDS,
+                       seed=42)
+    synth = render_scenario(scenario, out)
+    zones = synth.zones
+    centre = zones["centre"].mean(axis=0)  # the middle of the centre triangle
+    arm_a = zones["arm_a"]
+    width = float(arm_a[:, 0].max() - arm_a[:, 0].min())
+    length = float(arm_a[:, 1].max() - arm_a[:, 1].min())
+    fit = YMazeFit(centre=tuple(centre), arm_width_px=width, arm_lengths_px={k: length for k in "abc"},
+                   rotation_deg=0.0, clockwise=True, arm_length_cm=length / synth.px_per_cm)
+    return synth, fit, 9.0
+
+
+@pytest.fixture(scope="session")
+def synth_y_tracks(synth_y_maze, tmp_path_factory):
+    """The synthetic Y-maze video tracked once in this process, saved like a worker would."""
+    from vole.measures import y_maze_alternation
+    from vole.pipeline import analyse_video, save_analysis
+
+    synth, fit, animal_cm = synth_y_maze
+    arena = fit.to_arena()
+    definition = replace(y_maze_alternation(), duration_s=None)
+    analysis = analyse_video(synth.video_path, arena, definition, animal_length_cm=animal_cm)
+    out = tmp_path_factory.mktemp("app_saved_y")
+    paths = save_analysis(analysis, arena, out)
+    return analysis, paths

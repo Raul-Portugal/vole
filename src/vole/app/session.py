@@ -10,7 +10,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from PySide6.QtCore import QObject, Signal
 
-from .arena_fit import PlusMazeFit
+from .arena_fit import MazeFit, default_fit
+from .assays import ASSAYS, DEFAULT_ASSAY, Y_ARM_LABELS, AssayChoice
 
 if TYPE_CHECKING:
     from vole.arena import Arena
@@ -28,7 +29,7 @@ CHECK_RANDOM_FRAMES = 20  # frames of the two-minute check picked at random from
 CHECK_DOUBTFUL_FRAMES = 10  # and up to this many the tracker itself was unsure about
 
 ENTRY_DEPTH = "depth"  # body centre at least N cm into the arm
-ENTRY_SHARE = "share"  # at least 80% of the body in the arm
+ENTRY_SHARE = "share"  # at least 80% (plus maze) or 85% (Y-maze) of the body in the arm
 
 
 def format_duration(seconds: float) -> str:
@@ -110,6 +111,12 @@ class VideoResult:
     track_comparison: dict[str, Any] | None = None  # those marks against the tracking
 
     @property
+    def sequence_comparison(self) -> dict[str, Any] | None:
+        """For a Y-maze scored by hand: the order of arm entries by hand against the software's
+        (``vole.scoring.compare_sequences``), kept inside ``score_comparison``."""
+        return (self.score_comparison or {}).get("sequence")
+
+    @property
     def finished(self) -> bool:
         return self.status in ("error", "cancelled") or (self.status == "done" and self.analysis is not None)
 
@@ -127,10 +134,11 @@ class Session(QObject):
     def __init__(self) -> None:
         super().__init__()
         self.videos: list[VideoEntry] = []
-        self.duration_min: float = 5.0
+        self.assay_id: str = DEFAULT_ASSAY
+        self.duration_min: float = self._default_duration()
         self.entry_rule: str = ENTRY_DEPTH
         self.entry_depth_cm: float = 2.0
-        self.fit: PlusMazeFit | None = None
+        self.fit: MazeFit | None = None
         self.polarity: str = "dark"
         self.animal_length_cm: float = 9.0
         self.check_done: bool = False
@@ -162,7 +170,7 @@ class Session(QObject):
             return
         entry.index, entry.error = index, error
         if index is not None and self.fit is None:
-            self.fit = PlusMazeFit.default_for(index.width, index.height)
+            self.fit = default_fit(self.arena_kind, index.width, index.height)
         self.changed.emit("videos")
 
     def remove_video(self, key: str) -> None:
@@ -172,20 +180,60 @@ class Session(QObject):
         self.changed.emit("videos")
 
     # ------------------------------------------------------------------ assay
-    def definition(self) -> AssayDefinition:
-        from vole.measures import elevated_plus_maze
+    @property
+    def assay(self) -> AssayChoice:
+        return ASSAYS[self.assay_id]
 
-        base = elevated_plus_maze()
+    @property
+    def arena_kind(self) -> str:
+        """The maze the chosen test needs: ``"plus_maze"`` or ``"y_maze"``."""
+        return self.assay.kind
+
+    def _default_duration(self) -> float:
+        from vole.measures import BUILT_IN
+
+        return float(BUILT_IN[self.assay_id]().duration_s) / 60.0
+
+    def set_assay_choice(self, assay_id: str) -> None:
+        """Choose the test. The maze fit starts again from that maze's default, the length of the
+        test goes back to the test's default, and everything from the Arena step on is reset."""
+        if assay_id not in ASSAYS:
+            raise ValueError(f"unknown assay {assay_id!r}")
+        if assay_id == self.assay_id:
+            return
+        self.assay_id = assay_id
+        self.duration_min = self._default_duration()
+        first = next((v.index for v in self.good_videos), None)
+        self.fit = default_fit(self.arena_kind, first.width, first.height) if first is not None else None
+        self._reset_from(ARENA, results=True)
+        self.changed.emit("assay")
+        self.changed.emit("fit")
+
+    def definition(self) -> AssayDefinition:
+        from vole.measures import BUILT_IN
+
+        base = BUILT_IN[self.assay_id]()
         if self.entry_rule == ENTRY_SHARE:
-            rule = replace(base.zone_rule, point="body_share", body_share=0.8)
+            rule = replace(base.zone_rule, point="body_share", body_share=self.assay.share)
         else:
             rule = replace(base.zone_rule, point="body_centre", entry_depth_cm=float(self.entry_depth_cm))
         return replace(base, duration_s=float(self.duration_min) * 60.0, zone_rule=rule)
 
     def entry_rule_words(self) -> str:
         if self.entry_rule == ENTRY_SHARE:
-            return "at least 80% of the body is in the arm"
+            return f"at least {100 * self.assay.share:.0f}% of the body is in the arm"
         return f"the body centre is at least {self.entry_depth_cm:g} cm into the arm"
+
+    def zone_words(self) -> dict[str, str]:
+        """Words for the places scored by hand and shown in the results, e.g. ``"open"`` ->
+        ``"open arms"`` or ``"arm_a"`` -> ``"arm A"``."""
+        return dict(self.assay.zone_words)
+
+    def scoring_scheme(self):  # noqa: ANN201
+        """The keys for scoring by hand where the animal is, for the chosen maze."""
+        from vole.scoring import scheme_for
+
+        return scheme_for(self.arena_kind)
 
     def set_assay(self, duration_min: float, entry_rule: str, depth_cm: float) -> None:
         if (duration_min, entry_rule, depth_cm) == (self.duration_min, self.entry_rule, self.entry_depth_cm):
@@ -198,7 +246,9 @@ class Session(QObject):
     def arena(self) -> Arena | None:
         return self.fit.to_arena() if self.fit is not None else None
 
-    def set_fit(self, fit: PlusMazeFit) -> None:
+    def set_fit(self, fit: MazeFit) -> None:
+        if fit.kind != self.arena_kind:
+            raise ValueError(f"a {fit.kind} fit does not suit the chosen test ({self.assay.title})")
         self.fit = fit
         self._reset_from(CHECK, results=True)
         self.changed.emit("fit")
@@ -449,6 +499,10 @@ class Session(QObject):
             return
         automatic = zone_group_layer(r.analysis.result, arena)
         r.score_comparison = compare_layers(r.manual_score, automatic, t0, t1)
+        if arena.kind == "y_maze":
+            from vole.scoring import compare_sequences
+
+            r.score_comparison["sequence"] = compare_sequences(r.manual_score, automatic, Y_ARM_LABELS, t0, t1)
 
     def score_agreement(self) -> dict[str, Any] | None:
         """Agreement between hand scoring and the software across all videos scored by hand

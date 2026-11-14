@@ -2,8 +2,8 @@
 
     Vole.exe --self-check VIDEO ARENA_FIT.json OUT_DIR
 
-It runs the same worker-process path the Run step uses (elevated plus maze, default settings)
-and writes ``self_check.json`` into ``OUT_DIR``. Used to test a packaged build; no Qt here.
+It runs the same worker-process path the Run step uses (the test that suits the saved fit: an
+elevated plus maze for a plus-maze fit, a Y-maze for a Y-maze fit; default settings) and writes ``self_check.json`` into ``OUT_DIR``. Used to test a packaged build; no Qt here.
 """
 
 from __future__ import annotations
@@ -18,16 +18,19 @@ from pathlib import Path
 
 def self_check(video: str, fit_json: str, out_dir: str) -> int:
     from vole import __version__
-    from vole.measures import elevated_plus_maze
+    from vole.measures import BUILT_IN
     from vole.pipeline import code_revision
 
-    from .arena_fit import PlusMazeFit
+    from .arena_fit import load_fit
+    from .assays import ASSAYS
     from .jobs import Job, run_job
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    job = Job(key="check", video=str(video), arena=PlusMazeFit.load(fit_json).to_arena().to_dict(),
-              definition=elevated_plus_maze().to_dict(), polarity="dark", animal_length_cm=9.0,
+    fit = load_fit(fit_json)
+    assay = next(a for a in ASSAYS.values() if a.kind == fit.kind)
+    job = Job(key="check", video=str(video), arena=fit.to_arena().to_dict(),
+              definition=BUILT_IN[assay.id]().to_dict(), polarity="dark", animal_length_cm=9.0,
               out_dir=str(out))
     ctx = multiprocessing.get_context("spawn")
     messages, cancel = ctx.Queue(), ctx.Event()

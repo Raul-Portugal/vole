@@ -10,6 +10,7 @@ from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
+    QFontMetricsF,
     QImage,
     QMouseEvent,
     QPainter,
@@ -29,7 +30,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import theme
-from .arena_fit import HANDLES, PlusMazeFit
+from .arena_fit import MazeFit
 
 Overlay = Callable[[QPainter, float], None]  # painter in picture pixels, screen px per picture px
 
@@ -114,9 +115,16 @@ def zone_group(arena, zone: str) -> str:
     return ""
 
 
+def zone_colour(arena, zone: str) -> str:
+    """A zone's colour: by its own name in a Y-maze (each arm its own), else by its group."""
+    if getattr(arena, "kind", "") == "y_maze" and zone in theme.ZONE_COLOURS:
+        return theme.ZONE_COLOURS[zone]
+    return theme.GROUP_COLOURS.get(zone_group(arena, zone), "#9E9E9E")
+
+
 def draw_arena(p: QPainter, arena, scale: float, fill_alpha: int = 50) -> None:
     for name, poly in arena.zones.items():
-        colour = theme.GROUP_COLOURS.get(zone_group(arena, name), "#9E9E9E")
+        colour = zone_colour(arena, name)
         p.setBrush(QBrush(qcolor(colour, fill_alpha)))
         pen = QPen(qcolor(colour, 235), 2.0 / scale)
         pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
@@ -195,8 +203,9 @@ class Legend(QWidget):
         lay.addStretch(1)
 
 
-def zone_legend() -> Legend:
-    return Legend([(theme.GROUP_COLOURS[g], theme.GROUP_WORDS[g]) for g in ("open", "closed", "centre")])
+def zone_legend(kind: str = "plus_maze") -> Legend:
+    """What the zone colours mean, for a ``"plus_maze"`` or a ``"y_maze"``."""
+    return Legend(theme.LEGENDS[kind])
 
 
 # ---------------------------------------------------------------------------- video display
@@ -313,20 +322,21 @@ class FrameView(QWidget):
 
 
 class ArenaEditor(FrameView):
-    """A video frame with the plus maze drawn over it and handles to drag it into place."""
+    """A video frame with the maze (plus maze or Y-maze) drawn over it and handles to drag it into
+    place. A Y-maze has its arm letters written on the arms."""
 
     fit_changed = Signal()
     HIT_PX = 13
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.fit: PlusMazeFit | None = None
+        self.fit: MazeFit | None = None
         self._drag: str | None = None
         self._offset = (0.0, 0.0)
         self.setMouseTracking(True)
         self.overlays.append(self._draw_fit)
 
-    def set_fit(self, fit: PlusMazeFit | None) -> None:
+    def set_fit(self, fit: MazeFit | None) -> None:
         self.fit = fit
         self.update()
 
@@ -398,7 +408,8 @@ class ArenaEditor(FrameView):
         rx, ry = handles["rotation"]
         p.setPen(QPen(QColor(255, 255, 255, 160), 1.2 / s, Qt.PenStyle.DashLine))
         p.drawLine(QPointF(cx, cy), QPointF(rx, ry))
-        for name in HANDLES:
+        self._draw_letters(p, s)
+        for name in self.fit.handle_names:
             x, y = handles[name]
             r = 7.0 / s
             p.setPen(QPen(QColor("#FFFFFF"), 2.0 / s))
@@ -421,6 +432,24 @@ class ArenaEditor(FrameView):
                 p.drawLine(QPointF(x, y - r * 0.7), QPointF(x, y + r * 0.7))
             else:
                 p.drawEllipse(QPointF(x, y), r, r)
+
+    def _draw_letters(self, p: QPainter, s: float) -> None:
+        """A Y-maze's arm letters, white with a dark edge so they read on any floor."""
+        letters = getattr(self.fit, "letter_points", None)
+        if letters is None:
+            return
+        f = QFont(self.font())
+        f.setBold(True)
+        f.setPixelSize(max(int(round(22 / s)), 4))  # about 22 screen pixels high whatever the zoom
+        for arm, (x, y) in letters().items():
+            path = QPainterPath()
+            text = arm.upper()
+            m = QFontMetricsF(f)
+            path.addText(QPointF(x - m.horizontalAdvance(text) / 2, y + m.capHeight() / 2), f, text)
+            pen = QPen(QColor(0, 0, 0, 220), 4.0 / s)
+            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+            p.strokePath(path, pen)
+            p.fillPath(path, QColor("#FFFFFF"))
 
 
 # ---------------------------------------------------------------------------- timeline

@@ -1,4 +1,4 @@
-"""Step 3: fit the plus maze to the video and set the scale."""
+"""Step 3: fit the maze (plus maze or Y-maze) to the video and set the scale."""
 
 from __future__ import annotations
 
@@ -20,20 +20,37 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .arena_fit import PlusMazeFit
+from .arena_fit import load_fit
 from .session import Session, format_duration
 from .threads import FrameDecoder
 from .widgets import ArenaEditor, Page, card, label, zone_legend
 
-HOW_TO = (
+HOW_TO_START = (
     "Drag the shape so it covers the floor of the maze:<br>"
     "• <b>drag inside the maze</b> (or the cross) to move it<br>"
     "• <b>round handles</b> set where each arm ends<br>"
     "• the <b>square handle</b> sets the arm width<br>"
     "• the <b>ring</b> turns the maze<br>"
-    "Place the edges of the centre square with care: they decide when an entry counts. "
-    "If the end of a walled arm is hard to see, make the arm a little too long, not too short."
 )
+HOW_TO = {
+    "plus_maze": HOW_TO_START + (
+        "Place the edges of the centre square with care: they decide when an entry counts. "
+        "If the end of a walled arm is hard to see, make the arm a little too long, not too short."),
+    "y_maze": HOW_TO_START + (
+        "Place the edges of the centre triangle with care: they decide when an entry counts. "
+        "If the end of an arm is hard to see, make the arm a little too long, not too short."),
+}
+INTRO = {
+    "plus_maze": "Fit the plus maze to your video, say which arms are open, and enter the real arm length "
+                 "so distances are in centimetres.",
+    "y_maze": "Fit the Y-maze to your video, put the letters A, B and C on the right arms, and enter the "
+              "real arm length so distances are in centimetres.",
+}
+LENGTH_HINT = {
+    "plus_maze": "Measure one open arm from the edge of the centre square to its end.",
+    "y_maze": "Measure one arm from the edge of the centre triangle to its end.",
+}
+FIT_FILE = {"plus_maze": "plus_maze_fit.json", "y_maze": "y_maze_fit.json"}
 
 
 class VideoChooser(QWidget):
@@ -81,8 +98,7 @@ class VideoChooser(QWidget):
 
 class ArenaPage(Page):
     def __init__(self, session: Session) -> None:
-        super().__init__("Arena", "Fit the plus maze to your video, say which arms are open, and enter the "
-                                  "real arm length so distances are in centimetres.", scroll=False)
+        super().__init__("Arena", INTRO[session.arena_kind], scroll=False)
         self.session = session
         self.decoder: FrameDecoder | None = None
         self._key: str | None = None
@@ -102,7 +118,10 @@ class ArenaPage(Page):
         self.time_label.setMinimumWidth(110)
         controls.addWidget(self.time_label)
         left.addLayout(controls)
-        left.addWidget(zone_legend())
+        self.legend_box = QVBoxLayout()
+        self.legend_box.setContentsMargins(0, 0, 0, 0)
+        self._legend_kind: str | None = None
+        left.addLayout(self.legend_box)
         row.addLayout(left, 1)
 
         side_inner = QWidget()
@@ -120,21 +139,45 @@ class ArenaPage(Page):
         side.addWidget(vids)
 
         how, hl = card(margins=14)
-        how_text = label(HOW_TO, "")
+        self.how_text = how_text = label("", "")
         how_text.setTextFormat(Qt.TextFormat.RichText)
         hl.addWidget(how_text)
         side.addWidget(how)
 
         arms, al = card(margins=14)
-        al.addWidget(label("Which arms are open?", "sectionTitle"))
+        self.open_box = QWidget()
+        ol = QVBoxLayout(self.open_box)
+        ol.setContentsMargins(0, 0, 0, 0)
+        ol.setSpacing(10)
+        ol.addWidget(label("Which arms are open?", "sectionTitle"))
         self.open_group = QButtonGroup(self)
         self.open_h = QRadioButton("The arms running left–right")
         self.open_v = QRadioButton("The arms running up–down")
         for b in (self.open_h, self.open_v):
             self.open_group.addButton(b)
-            al.addWidget(b)
+            ol.addWidget(b)
         self.open_h.setChecked(True)
-        al.addWidget(label("Open arms are drawn orange, closed arms blue.", "muted"))
+        ol.addWidget(label("Open arms are drawn orange, closed arms blue.", "muted"))
+        al.addWidget(self.open_box)
+
+        self.letters_box = QWidget()
+        yl = QVBoxLayout(self.letters_box)
+        yl.setContentsMargins(0, 0, 0, 0)
+        yl.setSpacing(8)
+        yl.addWidget(label("Which arm is which?", "sectionTitle"))
+        yl.addWidget(label("The letters A, B and C are written on the arms. Make them match the letters "
+                           "your lab uses for this maze, so that the order of arm entries reads the same "
+                           "as your own notes.", "muted"))
+        self.move_letters_button = QPushButton("Move the letters round")
+        self.move_letters_button.setToolTip("A goes to the arm B was on, B to C's arm, C to A's arm")
+        self.move_letters_button.clicked.connect(self.move_letters)
+        self.reverse_letters_button = QPushButton("Letters run the other way")
+        self.reverse_letters_button.setToolTip("A stays where it is; B and C swap arms")
+        self.reverse_letters_button.clicked.connect(self.reverse_letters)
+        yl.addWidget(self.move_letters_button)
+        yl.addWidget(self.reverse_letters_button)
+        al.addWidget(self.letters_box)
+
         al.addWidget(label("Real arm length", "sectionTitle"))
         lr = QHBoxLayout()
         self.arm_cm = QDoubleSpinBox()
@@ -146,7 +189,8 @@ class ArenaPage(Page):
         lr.addWidget(self.arm_cm)
         lr.addStretch(1)
         al.addLayout(lr)
-        al.addWidget(label("Measure one open arm from the edge of the centre square to its end.", "muted"))
+        self.length_hint = label("", "muted")
+        al.addWidget(self.length_hint)
         self.scale_label = label("", "")
         al.addWidget(self.scale_label)
         side.addWidget(arms)
@@ -181,6 +225,7 @@ class ArenaPage(Page):
 
     # ------------------------------------------------------------------ video
     def refresh(self) -> None:
+        self._show_kind()
         self.chooser.set_items([(v.key, v.name) for v in self.session.good_videos])
         self.chooser_hint.setVisible(len(self.session.good_videos) > 1)
         if self.chooser.key() != self._key:
@@ -222,6 +267,22 @@ class ArenaPage(Page):
             self._key = None
 
     # ------------------------------------------------------------------ fit
+    def _show_kind(self) -> None:
+        """The words, controls and colour key of the maze the chosen test needs."""
+        kind = self.session.arena_kind
+        self.intro.setText(INTRO[kind])
+        self.how_text.setText(HOW_TO[kind])
+        self.length_hint.setText(LENGTH_HINT[kind])
+        self.open_box.setVisible(kind == "plus_maze")
+        self.letters_box.setVisible(kind == "y_maze")
+        if self._legend_kind != kind:
+            while self.legend_box.count():
+                w = self.legend_box.takeAt(0).widget()
+                if w is not None:
+                    w.deleteLater()
+            self.legend_box.addWidget(zone_legend(kind))
+            self._legend_kind = kind
+
     def _show_fit(self) -> None:
         fit = self.session.fit
         self.editor.set_fit(fit)
@@ -229,7 +290,8 @@ class ArenaPage(Page):
             return
         for w in (self.open_h, self.open_v, self.arm_cm):
             w.blockSignals(True)
-        (self.open_h if fit.open_axis == "horizontal" else self.open_v).setChecked(True)
+        if fit.kind == "plus_maze":
+            (self.open_h if fit.open_axis == "horizontal" else self.open_v).setChecked(True)
         self.arm_cm.setValue(fit.arm_length_cm or 0.0)
         for w in (self.open_h, self.open_v, self.arm_cm):
             w.blockSignals(False)
@@ -244,7 +306,8 @@ class ArenaPage(Page):
         fit = self.session.fit
         if fit is None:
             return
-        fit.open_axis = "horizontal" if self.open_h.isChecked() else "vertical"
+        if fit.kind == "plus_maze":
+            fit.open_axis = "horizontal" if self.open_h.isChecked() else "vertical"
         fit.arm_length_cm = self.arm_cm.value() or None
         self.session.set_fit(fit)
         self.editor.update()
@@ -254,18 +317,37 @@ class ArenaPage(Page):
         fit = self.session.fit
         ppc = fit.px_per_cm if fit else None
         if ppc:
+            arms = "open arms" if fit.kind == "plus_maze" else "arms on average"
             self.scale_label.setText(f"Scale: <b>{ppc:.2f} pixels per cm</b> "
-                                     f"(open arms {fit.scale_arm_px:.0f} pixels long on screen)")
+                                     f"({arms} {fit.scale_arm_px:.0f} pixels long on screen)")
             self.status.setText("When the shape sits on the maze floor in every video, continue.")
         else:
             self.scale_label.setText("Enter the real arm length to set the scale.")
             self.status.setText("Enter the real arm length to continue.")
         self.next_button.setEnabled(bool(ppc))
 
+    def move_letters(self) -> None:
+        """A goes to B's arm, B to C's, C to A's; the outline stays where it is."""
+        fit = self.session.fit
+        if fit is not None and fit.kind == "y_maze":
+            fit.move_letters()
+            self.session.set_fit(fit)
+            self.editor.update()
+            self._update_status()
+
+    def reverse_letters(self) -> None:
+        """A stays; B and C swap arms; the outline stays where it is."""
+        fit = self.session.fit
+        if fit is not None and fit.kind == "y_maze":
+            fit.reverse_letters()
+            self.session.set_fit(fit)
+            self.editor.update()
+            self._update_status()
+
     def save_fit(self) -> None:
         if self.session.fit is None:
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Save the maze fit", "plus_maze_fit.json",
+        path, _ = QFileDialog.getSaveFileName(self, "Save the maze fit", FIT_FILE[self.session.fit.kind],
                                               "Maze fit (*.json)")
         if path:
             try:
@@ -281,8 +363,8 @@ class ArenaPage(Page):
 
     def load_fit_file(self, path: Path) -> None:
         try:
-            fit = PlusMazeFit.load(path)
-        except (ValueError, KeyError) as e:
+            fit = load_fit(path, self.session.arena_kind)
+        except ValueError as e:
             QMessageBox.warning(self, "Not loaded", f"{e} Choose a file saved with 'Save fit…'.")
             return
         self.session.set_fit(fit)

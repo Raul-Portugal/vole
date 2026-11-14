@@ -1,8 +1,9 @@
-"""The plus-maze fit the user drags on screen: a few numbers that turn into an ``Arena``.
+"""The maze fit the user drags on screen: a few numbers that turn into an ``Arena``.
 
-Plain data with no Qt, so it can be tested, saved as JSON and reused for other videos.
-Directions ``left``, ``right``, ``up`` and ``down`` are before rotation; picture coordinates have
-``y`` pointing down, so a positive rotation turns the maze clockwise on screen.
+Two templates: :class:`PlusMazeFit` (elevated plus maze) and :class:`YMazeFit` (Y-maze). Both are
+plain data with no Qt, so they can be tested, saved as JSON and reused for other videos.
+Picture coordinates have ``y`` pointing down, so a positive rotation turns the maze clockwise on
+screen. For the plus maze, directions ``left``, ``right``, ``up`` and ``down`` are before rotation.
 """
 
 from __future__ import annotations
@@ -11,9 +12,9 @@ import json
 import math
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
-from vole.arena import Arena, plus_maze
+from vole.arena import Arena, plus_maze, y_maze
 
 ARMS = ("left", "right", "up", "down")
 _DIRECTION = {"left": (-1.0, 0.0), "right": (1.0, 0.0), "up": (0.0, -1.0), "down": (0.0, 1.0)}
@@ -27,6 +28,9 @@ HANDLES = ("centre", "left", "right", "up", "down", "width", "rotation")
 @dataclass
 class PlusMazeFit:
     """A plus maze laid over the picture: centre, four arm lengths, arm width, rotation."""
+
+    kind: ClassVar[str] = "plus_maze"
+    handle_names: ClassVar[tuple[str, ...]] = HANDLES
 
     centre: tuple[float, float]
     arm_width_px: float
@@ -84,10 +88,12 @@ class PlusMazeFit:
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d["centre"] = list(self.centre)
-        return {"format": FIT_FORMAT, "format_version": 1, **d}
+        return {"format": FIT_FORMAT, "format_version": 1, "kind": self.kind, **d}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PlusMazeFit:
+        if data.get("format") == Y_FIT_FORMAT:
+            raise ValueError("this file is a saved Y-maze fit, not a saved plus-maze fit")
         if data.get("format") != FIT_FORMAT:
             raise ValueError("this file is not a saved plus-maze fit")
         return cls(
@@ -103,11 +109,7 @@ class PlusMazeFit:
 
     @classmethod
     def load(cls, path: str | Path) -> PlusMazeFit:
-        try:
-            data = json.loads(Path(path).read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as e:
-            raise ValueError(f"The file could not be read as a saved maze fit ({e}).") from e
-        return cls.from_dict(data)
+        return cls.from_dict(_read_json(path))
 
     # ------------------------------------------------------------------ handles
     def _rot(self, x: float, y: float) -> tuple[float, float]:
@@ -157,3 +159,212 @@ class PlusMazeFit:
             self.rotation_deg = (angle + 180.0) % 360.0 - 180.0
         else:
             raise ValueError(f"unknown handle {handle!r}")
+
+
+def _read_json(path: str | Path) -> dict[str, Any]:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise ValueError(f"The file could not be read as a saved maze fit ({e}).") from e
+    if not isinstance(data, dict):
+        raise ValueError("this file is not a saved maze fit")
+    return data
+
+
+# ---------------------------------------------------------------------------- Y-maze
+Y_ARMS = ("a", "b", "c")
+Y_FIT_FORMAT = "vole-y-maze-fit"
+Y_HANDLES = ("centre", "a", "b", "c", "width", "rotation")
+
+
+@dataclass
+class YMazeFit:
+    """A Y-maze laid over the picture: the middle of the centre triangle, three arm lengths, the
+    arm width, the rotation, and which way round the letters run.
+
+    With rotation 0 arm A points straight up; B and C follow 120 degrees apart, clockwise on
+    screen or anticlockwise. Arm lengths are measured from the edge of the centre triangle to the
+    end of the arm, as in :func:`vole.arena.y_maze`.
+    """
+
+    kind: ClassVar[str] = "y_maze"
+    handle_names: ClassVar[tuple[str, ...]] = Y_HANDLES
+
+    centre: tuple[float, float]
+    arm_width_px: float
+    arm_lengths_px: dict[str, float] = field(default_factory=dict)  # keys: Y_ARMS
+    rotation_deg: float = 0.0
+    clockwise: bool = True
+    arm_length_cm: float | None = None  # the real length of an arm; sets the scale
+
+    def __post_init__(self) -> None:
+        self.centre = (float(self.centre[0]), float(self.centre[1]))
+        lengths = {k: float(v) for k, v in self.arm_lengths_px.items()}
+        unknown = [k for k in lengths if k not in Y_ARMS]
+        if unknown:
+            raise ValueError("arm_lengths_px keys must be 'a', 'b' or 'c'")
+        fallback = sum(lengths.values()) / len(lengths) if lengths else 100.0
+        self.arm_lengths_px = {a: lengths.get(a, fallback) for a in Y_ARMS}
+        self.clockwise = bool(self.clockwise)
+
+    # ------------------------------------------------------------------ construction
+    @classmethod
+    def default_for(cls, width: int, height: int) -> YMazeFit:
+        """A starting guess that sits in the middle of a picture of this size (arm A up)."""
+        side = min(width, height)
+        # arm A reaches up by about the arm length, B and C down by half of it: shift the middle
+        # down a little so the whole Y is in the picture
+        return cls(centre=(width / 2.0, height / 2.0 + side * 0.08), arm_width_px=round(side * 0.09),
+                   arm_lengths_px={a: round(side * 0.34) for a in Y_ARMS}, arm_length_cm=None)
+
+    # ------------------------------------------------------------------ conversion
+    @property
+    def scale_arm_px(self) -> float:
+        """The arm length in pixels the scale is taken from: the mean of the three arms."""
+        return sum(self.arm_lengths_px.values()) / 3.0
+
+    @property
+    def px_per_cm(self) -> float | None:
+        if not self.arm_length_cm or self.arm_length_cm <= 0:
+            return None
+        return self.scale_arm_px / self.arm_length_cm
+
+    def to_arena(self, name: str = "Y-maze") -> Arena:
+        return y_maze(
+            self.centre, arm_length_px=self.scale_arm_px, arm_width_px=self.arm_width_px,
+            rotation_deg=self.rotation_deg, clockwise=self.clockwise,
+            arm_length_cm=self.arm_length_cm or None, name=name, arm_lengths_px=dict(self.arm_lengths_px),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["centre"] = list(self.centre)
+        return {"format": Y_FIT_FORMAT, "format_version": 1, "kind": self.kind, **d}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> YMazeFit:
+        if data.get("format") == FIT_FORMAT:
+            raise ValueError("this file is a saved plus-maze fit, not a saved Y-maze fit")
+        if data.get("format") != Y_FIT_FORMAT:
+            raise ValueError("this file is not a saved Y-maze fit")
+        return cls(
+            centre=tuple(data["centre"]), arm_width_px=float(data["arm_width_px"]),
+            arm_lengths_px=dict(data["arm_lengths_px"]), rotation_deg=float(data.get("rotation_deg", 0.0)),
+            clockwise=bool(data.get("clockwise", True)), arm_length_cm=data.get("arm_length_cm"),
+        )
+
+    def save(self, path: str | Path) -> Path:
+        path = Path(path)
+        path.write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")
+        return path
+
+    @classmethod
+    def load(cls, path: str | Path) -> YMazeFit:
+        return cls.from_dict(_read_json(path))
+
+    # ------------------------------------------------------------------ the letters
+    @property
+    def _step(self) -> float:
+        return 120.0 if self.clockwise else -120.0
+
+    def move_letters(self) -> None:
+        """Move each letter on to the next arm (A goes where B was, B where C was, C where A
+        was). The outline does not move."""
+        old = dict(self.arm_lengths_px)
+        self.rotation_deg = _wrap(self.rotation_deg + self._step)
+        self.arm_lengths_px = {"a": old["b"], "b": old["c"], "c": old["a"]}
+
+    def reverse_letters(self) -> None:
+        """Let the letters run the other way round: A stays, B and C swap arms. The outline does
+        not move."""
+        old = dict(self.arm_lengths_px)
+        self.clockwise = not self.clockwise
+        self.arm_lengths_px = {"a": old["a"], "b": old["c"], "c": old["b"]}
+
+    # ------------------------------------------------------------------ geometry
+    @property
+    def _inner(self) -> float:
+        """From the middle of the centre triangle to the middle of each of its sides."""
+        return self.arm_width_px / 2.0 / math.sqrt(3.0)
+
+    def direction(self, arm: str) -> tuple[float, float]:
+        """Unit vector along an arm, outwards, in picture coordinates."""
+        a = math.radians(self.rotation_deg + Y_ARMS.index(arm) * self._step)
+        return math.sin(a), -math.cos(a)
+
+    def arm_point(self, arm: str, along: float, across: float = 0.0) -> tuple[float, float]:
+        """A point ``along`` pixels from the middle along an arm's axis and ``across`` to its side."""
+        dx, dy = self.direction(arm)
+        nx, ny = -dy, dx
+        return (self.centre[0] + along * dx + across * nx, self.centre[1] + along * dy + across * ny)
+
+    def letter_points(self) -> dict[str, tuple[float, float]]:
+        """Where to write each arm's letter: on the arm's axis, a little beyond its middle."""
+        return {k: self.arm_point(k, self._inner + 0.6 * self.arm_lengths_px[k]) for k in Y_ARMS}
+
+    @property
+    def _rotation_radius(self) -> float:
+        return self.arm_width_px / 2.0 + 0.45 * min(self.arm_lengths_px.values())
+
+    def handles(self) -> dict[str, tuple[float, float]]:
+        """Where each drag handle sits, in picture pixels."""
+        h = self.arm_width_px / 2.0
+        out = {"centre": self.centre}
+        for k in Y_ARMS:
+            out[k] = self.arm_point(k, self._inner + self.arm_lengths_px[k])
+        out["width"] = self.arm_point("a", self._inner + 0.5 * self.arm_lengths_px["a"], h)
+        a = math.radians(self.rotation_deg + self._step / 2.0)  # between arms A and B
+        r = self._rotation_radius
+        out["rotation"] = (self.centre[0] + r * math.sin(a), self.centre[1] - r * math.cos(a))
+        return out
+
+    def drag(self, handle: str, x: float, y: float) -> None:
+        """Move ``handle`` to picture point ``(x, y)``, changing only the parameter it controls."""
+        if handle == "centre":
+            self.centre = (float(x), float(y))
+            return
+        vx, vy = x - self.centre[0], y - self.centre[1]
+        if handle in Y_ARMS:
+            dx, dy = self.direction(handle)
+            self.arm_lengths_px[handle] = max(vx * dx + vy * dy - self._inner, MIN_ARM_PX)
+        elif handle == "width":
+            dx, dy = self.direction("a")
+            self.arm_width_px = max(2.0 * abs(vx * -dy + vy * dx), MIN_WIDTH_PX)
+        elif handle == "rotation":
+            angle = math.degrees(math.atan2(vx, -vy))  # clockwise on screen from straight up
+            self.rotation_deg = _wrap(angle - self._step / 2.0)
+        else:
+            raise ValueError(f"unknown handle {handle!r}")
+
+
+def _wrap(angle: float) -> float:
+    return (angle + 180.0) % 360.0 - 180.0
+
+
+MazeFit = PlusMazeFit | YMazeFit
+FIT_CLASSES: dict[str, type] = {"plus_maze": PlusMazeFit, "y_maze": YMazeFit}
+MAZE_WORDS = {"plus_maze": "plus-maze", "y_maze": "Y-maze"}
+TEST_WORDS = {"plus_maze": "elevated plus maze", "y_maze": "Y-maze"}
+
+
+def default_fit(kind: str, width: int, height: int) -> MazeFit:
+    """The starting fit of a maze of this kind for a picture of this size."""
+    return FIT_CLASSES[kind].default_for(width, height)
+
+
+def load_fit(path: str | Path, expected_kind: str | None = None) -> MazeFit:
+    """A saved fit of either maze. With ``expected_kind``, a fit for the other maze is refused
+    with words that say so. Raises ``ValueError``."""
+    data = _read_json(path)
+    kinds = {FIT_FORMAT: "plus_maze", Y_FIT_FORMAT: "y_maze"}
+    kind = kinds.get(data.get("format"))
+    if kind is None:
+        raise ValueError("This file is not a saved maze fit.")
+    if expected_kind is not None and kind != expected_kind:
+        raise ValueError(f"This file is a saved {MAZE_WORDS[kind]} fit, but the test chosen in the Assay step "
+                         f"is the {TEST_WORDS[expected_kind]}. Choose a {MAZE_WORDS[expected_kind]} "
+                         "fit, or change the test in the Assay step first.")
+    try:
+        return FIT_CLASSES[kind].from_dict(data)
+    except (KeyError, TypeError) as e:
+        raise ValueError(f"This maze fit file is incomplete (missing {e}).") from e

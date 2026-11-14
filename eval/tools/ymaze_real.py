@@ -36,9 +36,16 @@ VALUE_KEYS = ("arm_entries", "alternations", "alternation_pct", "same_arm_return
 
 
 def owner_y_arena(arm_cm: float = 50.0, shift: tuple[float, float] = (0.0, 0.0)) -> Arena:
-    return y_maze((632 + shift[0], 302 + shift[1]), arm_length_px=400, arm_width_px=116, rotation_deg=180,
-                  clockwise=False, arm_length_cm=arm_cm,
-                  name=f"Owner's Y-maze ({arm_cm:g} cm arms assumed)")
+    """Arms B and C are drawn 32 pixels past the end of the floor, out to the top of the end
+    walls, because the walls lean outward in the picture and a mouse sniffing at the end wall has
+    its head over that wall. This did NOT cure the loss of the animal at the ends of those arms
+    (found in 96.0%, 98.3%, 98.4% of the test with either outline); the cause is still open. The
+    scale is taken from the floor length of an arm, 400 pixels."""
+    arena = y_maze((632 + shift[0], 302 + shift[1]), arm_length_px=400, arm_width_px=116, rotation_deg=180,
+                   clockwise=False, arm_lengths_px={"b": 432, "c": 432},
+                   name=f"Owner's Y-maze ({arm_cm:g} cm arms assumed)")
+    arena.calibrate(400.0, arm_cm)
+    return arena
 
 
 def path_picture(video: Path, analysis, arena: Arena) -> np.ndarray:

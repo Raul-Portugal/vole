@@ -350,7 +350,7 @@ def agreement_across_words(agreement: dict[str, Any], names: dict[str, str] | No
     text = f"Across the {n} videos scored by hand (differences are software minus hand):"
     for lab, v in agreement["labels"].items():
         s, e = v["seconds"], v["entries"]
-        text += f" {names.get(lab, lab).capitalize()}, time: "
+        text += f" {_first_upper(names.get(lab, lab))}, time: "
         text += (f"intraclass correlation {s['icc_a1']:.2f}" if not math.isnan(s["icc_a1"])
                  else "intraclass correlation not defined (the values do not vary)")
         text += (f", mean difference {s['bias']:+.1f} s, 95% limits of agreement {s['lower']:+.1f} to "
@@ -373,6 +373,11 @@ def comparison_words(comparison: dict[str, Any], names: dict[str, str] | None = 
             f"{100 * share:.1f}% of the time")
     text += f" (Cohen's kappa {kappa:.2f})." if not math.isnan(kappa) else "."
     for lab, v in comparison["labels"].items():
-        text += (f" {names.get(lab, lab).capitalize()}: you {v['manual_s']:.1f} s, software "
+        text += (f" {_first_upper(names.get(lab, lab))}: you {v['manual_s']:.1f} s, software "
                  f"{v['automatic_s']:.1f} s; entries {v['manual_events']} and {v['automatic_events']}.")
     return text
+
+
+def _first_upper(text: str) -> str:
+    """The text with its first letter in upper case and the rest untouched ("arm B" stays so)."""
+    return text[:1].upper() + text[1:]

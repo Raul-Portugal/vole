@@ -28,6 +28,8 @@ from .widgets import FrameView, card, label
 SPEEDS = (0.5, 1.0, 2.0, 4.0)
 DONE_TEXT = "Done"
 CONFIRM_TEXT = "Stop here and keep what is scored?"
+TALLY_NAMES = {"open": "open arms", "closed": "closed arms", "centre": "centre", "arm_a": "arm A",
+               "arm_b": "arm B", "arm_c": "arm C"}
 
 
 class ScoreByHandDialog(QDialog):
@@ -108,6 +110,9 @@ class ScoreByHandDialog(QDialog):
             lab.setTextFormat(Qt.TextFormat.RichText)
             self.legend_labels[b.label] = lab
             sl.addWidget(lab)
+        if any(b.label == "arm_a" for b in self.scheme.behaviours):  # a Y-maze
+            sl.addWidget(label("Press X each time the animal is back in the middle: only then does going "
+                               "back into the same arm count as a new entry.", "muted"))
         self.state_label = label("", "")
         self.state_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.state_label.setMinimumHeight(80)
@@ -303,7 +308,7 @@ class ScoreByHandDialog(QDialog):
         self.done_button.setText(CONFIRM_TEXT if self._confirming and not self.reached_end else DONE_TEXT)
         cur = self.score.current()
         for b in self.scheme.behaviours:
-            colour = theme.GROUP_COLOURS.get(b.label, th.accent)
+            colour = theme.label_colour(b.label, th.accent)
             weight = "700" if b.label == cur else "400"
             self.legend_labels[b.label].setText(
                 f'<span style="color:{colour}; font-size:16pt;">&#9632;</span> '
@@ -314,14 +319,16 @@ class ScoreByHandDialog(QDialog):
                                            " padding: 8px; font-size: 11pt;")
         else:
             words = next(b.words for b in self.scheme.behaviours if b.label == cur)
-            colour = theme.GROUP_COLOURS.get(cur, th.accent)
+            colour = theme.label_colour(cur, th.accent)
+            text = "#1C2026" if colour in theme.DARK_TEXT_ON else "#FFFFFF"
             self.state_label.setText(words)
-            self.state_label.setStyleSheet(f"color: {'#1C2026' if cur == 'open' else '#FFFFFF'}; background: {colour}; border-radius: 8px;"
+            self.state_label.setStyleSheet(f"color: {text}; background: {colour}; border-radius: 8px;"
                                            " padding: 8px; font-size: 16pt; font-weight: 700;")
         secs = layer_seconds(self.score.to_layer(self._t), t0, self._t)
         lines = []
         for b in self.scheme.behaviours:
-            colour = theme.GROUP_COLOURS.get(b.label, th.accent)
-            lines.append(f'<span style="color:{colour};">&#9632;</span> {b.label}: '
+            colour = theme.label_colour(b.label, th.accent)
+            name = TALLY_NAMES.get(b.label, b.label.replace("_", " "))
+            lines.append(f'<span style="color:{colour};">&#9632;</span> {name}: '
                          f'<b>{secs.get(b.label, 0.0):.1f} s</b>')
         self.tally_label.setText("<br>".join(lines))

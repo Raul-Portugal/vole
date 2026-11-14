@@ -51,7 +51,8 @@ class MainWindow(QMainWindow):
         sl.setContentsMargins(14, 22, 14, 16)
         sl.setSpacing(4)
         sl.addWidget(label("Vole", "appTitle"))
-        sl.addWidget(label("Elevated plus maze", "appSubtitle"))
+        self.subtitle = label(self.session.assay.title, "appSubtitle")
+        sl.addWidget(self.subtitle)
         sl.addSpacing(18)
         self.step_buttons: list[QPushButton] = []
         self.step_marks: list[QLabel] = []
@@ -101,6 +102,8 @@ class MainWindow(QMainWindow):
                 nxt.clicked.connect(lambda _=False, step=i: self.advance(step))
         self.current = 0
         self.session.changed.connect(lambda _: self.update_steps())
+        self.session.changed.connect(
+            lambda what: self.subtitle.setText(self.session.assay.title) if what == "assay" else None)
         self.go(0)
 
     # ------------------------------------------------------------------ navigation
