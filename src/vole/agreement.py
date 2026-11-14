@@ -212,3 +212,15 @@ def event_agreement(reference_s: Any, detected_s: Any, tolerance_s: float = 1.0)
         "recall": matched / len(ref) if len(ref) else math.nan,
         "precision": matched / len(det) if len(det) else math.nan,
     }
+
+
+# ---------------------------------------------------------------------------- orders of events
+def edit_distance(first: list[str], second: list[str]) -> int:
+    """Fewest single items to add, drop or change to turn one order of events (for example arm
+    entries) into the other. Zero means the two orders are identical."""
+    row = list(range(len(second) + 1))
+    for i, x in enumerate(first, 1):
+        previous, row[0] = row[0], i
+        for j, y in enumerate(second, 1):
+            previous, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, previous + (x != y))
+    return row[-1]

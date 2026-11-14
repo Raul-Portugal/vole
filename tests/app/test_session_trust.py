@@ -225,3 +225,39 @@ def test_the_validate_page_shows_a_hand_scoring_against_the_software(session):
         assert r.manual_score is None and page.score_words.isHidden()
     finally:
         page.shutdown()
+
+
+def test_one_correction_can_be_taken_back_from_the_middle_of_the_list(session):
+    s, key = session
+    r = s.results[key]
+    before = dict(r.analysis.result.values)
+    f0, f1, f2 = (int(r.tracks.frame[i]) for i in (30, 60, 70))
+    s.add_correction(key, not_visible(f0))
+    s.add_correction(key, set_point(f0, 5.0, 5.0))
+    s.add_correction(key, set_point(f2, 300.0, 5.0))
+    s.add_correction(key, interpolate(f0, f1))
+    lines = s.correction_lines(key)
+    assert len(lines) == 4 and lines[1].startswith(f"Frame {f0} (") and "placed by hand" in lines[1]
+    with_all = dict(r.analysis.result.values)
+    with pytest.raises(CorrectionError, match="later correction depends"):
+        s.remove_correction(key, 1)  # the straight line needs the point placed on its first frame
+    assert len(r.corrections) == 4 and r.analysis.result.values == pytest.approx(with_all, nan_ok=True)
+    s.remove_correction(key, 2)  # nothing depends on this one
+    assert [c.frame for c in r.corrections] == [f0, f0, f0] and len(r.undone) == 1
+    assert s.redo_correction(key) and r.corrections[-1].frame == f2
+    assert r.analysis.result.values == pytest.approx(with_all, nan_ok=True)
+    s.remove_correction(key, 99)  # no such correction: nothing happens
+    s.clear_corrections(key)
+    assert r.analysis.result.values == pytest.approx(before, nan_ok=True)
+
+
+def test_agreement_across_videos_is_none_until_a_video_is_scored(session):
+    s, key = session
+    assert s.score_agreement() is None
+    r = s.results[key]
+    t0, t1 = r.analysis.result.window_s
+    score = ManualScore(plus_maze_scheme())
+    score.press("closed", t0)
+    s.set_manual_score(key, score.to_layer(t1))
+    a = s.score_agreement()
+    assert a is not None and a["n_videos"] == 1

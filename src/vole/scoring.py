@@ -23,9 +23,17 @@ from typing import Any
 
 import numpy as np
 
-from vole.agreement import NONE, cohen_kappa, event_agreement, time_confusion
+from vole.agreement import (
+    NONE,
+    cohen_kappa,
+    compare_totals,
+    edit_distance,
+    event_agreement,
+    time_confusion,
+)
 from vole.arena import Arena
 from vole.measures import AssayResult
+from vole.measures.engine import count_alternations, sequence_text
 from vole.tracks import IntervalLayer
 
 
@@ -60,6 +68,23 @@ def plus_maze_scheme() -> ScoringScheme:
         Behaviour("C", "closed", "In a closed arm"),
         Behaviour("X", "centre", "In the centre square"),
     ), exclusive=True)
+
+
+def y_maze_scheme() -> ScoringScheme:
+    """Where the animal is in a Y-maze. The labels are the zone names of the arena. Pressing X
+    when the animal is in the middle is what makes leaving an arm and going back into it count
+    as a new entry; a person who only presses the arm keys scores no same-arm returns."""
+    return ScoringScheme("Y-maze: where the animal is", (
+        Behaviour("A", "arm_a", "In arm A"),
+        Behaviour("B", "arm_b", "In arm B"),
+        Behaviour("C", "arm_c", "In arm C"),
+        Behaviour("X", "centre", "In the middle, between the arms"),
+    ), exclusive=True)
+
+
+def scheme_for(arena_kind: str) -> ScoringScheme:
+    """The scheme for scoring by hand where the animal is, for an arena made from a template."""
+    return y_maze_scheme() if arena_kind == "y_maze" else plus_maze_scheme()
 
 
 @dataclass
@@ -152,11 +177,16 @@ class ManualScore:
 
 
 # ---------------------------------------------------------------------------- automatic layer
-def zone_group_layer(result: AssayResult, arena: Arena, name: str = "zones", individual: str = "") -> IntervalLayer:
+def zone_group_layer(result: AssayResult, arena: Arena, name: str = "zones", individual: str = "",
+                     by_zone: bool | None = None) -> IntervalLayer:
     """Where the software says the animal was, as a behaviour layer labelled by zone group
     (``open``, ``closed``, ``centre``; a zone in no group keeps its own name). Neighbouring
-    visits to zones of one group are joined."""
-    group_of = {z: g for g, members in arena.groups.items() for z in members}
+    visits to zones of one group are joined. With ``by_zone`` the labels are the zone names
+    themselves; by default that is done for a Y-maze, whose arms are told apart, and not for a
+    plus maze, whose two open arms count as one place."""
+    if by_zone is None:
+        by_zone = arena.kind == "y_maze"
+    group_of = {} if by_zone else {z: g for g, members in arena.groups.items() for z in members}
     starts: list[float] = []
     stops: list[float] = []
     labels: list[str] = []
@@ -225,6 +255,110 @@ def compare_layers(manual: IntervalLayer, automatic: IntervalLayer, t0: float, t
         "unscored_manual_s": float(table[names.index(NONE), :].sum()),
         "unscored_automatic_s": float(table[:, names.index(NONE)].sum()),
     }
+
+
+def layer_sequence(layer: IntervalLayer, labels: list[str], t0: float, t1: float) -> list[str]:
+    """The order in which the given labels began between ``t0`` and ``t1``, by the rule the
+    measures use for arm entries: what the scoring opens with is where the animal was put, not
+    an entry; a label that follows a different one is an entry; the same label again after an
+    unscored gap is not."""
+    order = np.argsort(layer.start_s, kind="stable")
+    out: list[str] = []
+    previous: str | None = None
+    for i in order:
+        a, b, lab = float(layer.start_s[i]), float(layer.stop_s[i]), layer.label[i]
+        if b <= t0:
+            previous = lab
+            continue
+        if a >= t1:
+            break
+        if previous is not None and lab != previous and lab in labels and a > t0:
+            out.append(lab)
+        previous = lab
+    return out
+
+
+def compare_sequences(manual: IntervalLayer, automatic: IntervalLayer, labels: list[str], t0: float,
+                      t1: float) -> dict[str, Any]:
+    """The order of arm entries scored by hand against the software's, over the same window:
+    both orders, how many entries would have to be added, dropped or changed to make them equal,
+    and the alternation percentage each gives (alternations / (entries - (arms - 1)))."""
+    out: dict[str, Any] = {"window_s": [float(t0), float(t1)]}
+    seqs = []
+    k = len(labels)
+    for key, layer in (("manual", manual), ("automatic", automatic)):
+        seq = layer_sequence(layer, labels, t0, t1)
+        seqs.append(seq)
+        possible = len(seq) - (k - 1)
+        out[key] = sequence_text(seq)
+        out[f"{key}_entries"] = len(seq)
+        out[f"{key}_alternation_pct"] = (100.0 * count_alternations(seq, k) / possible if possible > 0
+                                         else math.nan)
+    out["differences"] = edit_distance(*seqs)
+    return out
+
+
+def sequence_words(comparison: dict[str, Any]) -> str:
+    """:func:`compare_sequences` in plain sentences."""
+    def pct(v: float) -> str:
+        return "not defined (fewer than three entries)" if math.isnan(v) else f"{v:.1f}%"
+
+    m, a, d = comparison["manual"], comparison["automatic"], int(comparison["differences"])
+    if d == 0:
+        text = f"You and the software found the same order of arm entries: {m or 'none'}."
+    else:
+        text = (f"Order of arm entries: you {m or 'none'}; software {a or 'none'}. "
+                f"{d} entr{'y' if d == 1 else 'ies'} would have to be added, dropped or changed to make "
+                "them the same.")
+    return (text + f" Alternation: you {pct(comparison['manual_alternation_pct'])}, software "
+            f"{pct(comparison['automatic_alternation_pct'])}.")
+
+
+MIN_VIDEOS_FOR_AGREEMENT = 3  # fewer than this and a correlation across videos means nothing
+
+
+def agreement_across(comparisons: list[dict[str, Any]]) -> dict[str, Any]:
+    """Several videos scored by hand, each already compared with the software
+    (:func:`compare_layers`): per label, the per-video seconds and entries by hand against the
+    software's, as Pearson r, intraclass correlation (absolute agreement and consistency) and
+    Bland-Altman bias and limits. Differences are software minus hand. A label one video's
+    comparison does not mention counts as zero seconds and zero entries there by both."""
+    labels: list[str] = []
+    for c in comparisons:
+        labels.extend(lab for lab in c["labels"] if lab not in labels)
+    out: dict[str, Any] = {"n_videos": len(comparisons), "labels": {}}
+    for lab in labels:
+        rows = [c["labels"].get(lab, {}) for c in comparisons]
+        man_s = [float(r.get("manual_s", 0.0)) for r in rows]
+        auto_s = [float(r.get("automatic_s", 0.0)) for r in rows]
+        man_n = [float(r.get("manual_events", 0)) for r in rows]
+        auto_n = [float(r.get("automatic_events", 0)) for r in rows]
+        out["labels"][lab] = {
+            "seconds": {**compare_totals(auto_s, man_s), "manual": man_s, "automatic": auto_s},
+            "entries": {**compare_totals(auto_n, man_n), "manual": man_n, "automatic": auto_n},
+        }
+    return out
+
+
+def agreement_across_words(agreement: dict[str, Any], names: dict[str, str] | None = None) -> str:
+    """:func:`agreement_across` in plain sentences."""
+    names = names or {}
+    n = int(agreement["n_videos"])
+    if n < MIN_VIDEOS_FOR_AGREEMENT:
+        return (f"{n} video{'s' if n != 1 else ''} scored by hand. Agreement across videos "
+                f"(intraclass correlation, Bland-Altman limits) needs at least {MIN_VIDEOS_FOR_AGREEMENT}.")
+    text = f"Across the {n} videos scored by hand (differences are software minus hand):"
+    for lab, v in agreement["labels"].items():
+        s, e = v["seconds"], v["entries"]
+        text += f" {names.get(lab, lab).capitalize()}, time: "
+        text += (f"intraclass correlation {s['icc_a1']:.2f}" if not math.isnan(s["icc_a1"])
+                 else "intraclass correlation not defined (the values do not vary)")
+        text += (f", mean difference {s['bias']:+.1f} s, 95% limits of agreement {s['lower']:+.1f} to "
+                 f"{s['upper']:+.1f} s; entries: mean difference {e['bias']:+.1f}, limits {e['lower']:+.1f} "
+                 f"to {e['upper']:+.1f}.")
+    if n < 10:
+        text += f" With only {n} videos these figures are rough."
+    return text
 
 
 def comparison_words(comparison: dict[str, Any], names: dict[str, str] | None = None) -> str:

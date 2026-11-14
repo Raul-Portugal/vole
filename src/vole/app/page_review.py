@@ -5,12 +5,14 @@ from __future__ import annotations
 import time
 
 import numpy as np
-from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import QImage, QKeyEvent, QKeySequence, QPainter
+from PySide6.QtCore import QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QImage, QKeyEvent, QKeySequence, QPainter, QPalette
 from PySide6.QtWidgets import (
     QDoubleSpinBox,
+    QFrame,
     QGridLayout,
     QHBoxLayout,
+    QLabel,
     QPushButton,
     QScrollArea,
     QSlider,
@@ -34,6 +36,8 @@ from .widgets import (
 )
 
 READY_TEXT = "Every fix you make on the right can be undone."
+
+CORRECTION_LIST_HEIGHT = 84  # a few lines; the list scrolls inside itself
 
 NOT_FOUND_LIMIT = 0.05  # warn when the animal is missing from more than this share of the window
 
@@ -65,6 +69,53 @@ def not_found_warning(missing: float) -> str:
     return (f"The animal was not found in {missing * 100:.1f}% of the analysis window. Do not use the "
             "results for this video until the tracking has been checked: look at the red stretches "
             "of the timeline.")
+
+
+def track_comparison_words(c: dict | None) -> str:
+    """The tracking against the user's hand marks, in plain words (centimetres where the scale
+    is known, pixels otherwise). Empty when there is no comparison."""
+    if not c:
+        return ""
+    n = int(c.get("n_marks", 0))
+    marked = f"You marked the animal on {n} frame{'s' if n != 1 else ''}."
+    missing = int(c.get("n_tracker_missing", 0))
+    compared = int(c.get("n_compared", 0))
+    if compared == 0 or c.get("median_px") is None:
+        return (marked + " The tracking had no position on any of them, so there is nothing to compare."
+                if n else "You marked no frame where the animal could be seen.")
+    scale = c.get("px_per_cm")
+    if scale and np.isfinite(scale) and scale > 0:
+        def dist(px: float) -> str:
+            return f"{px / scale:.1f} cm"
+    else:
+        def dist(px: float) -> str:
+            return f"{px:.0f} px"
+    text = (f"{marked} The tracking was {dist(c['median_px'])} from your marks at the median, "
+            f"{dist(c['p95_px'])} at the 95th percentile and {dist(c['max_px'])} at most.")
+    if missing:
+        text += (f" On {missing} of those frames the tracking had no position." if missing != 1 else
+                 " On 1 of those frames the tracking had no position.")
+    return text
+
+
+class ClickableLabel(QLabel):
+    """A line of text that goes somewhere when clicked."""
+
+    clicked = Signal()
+
+    def __init__(self, text: str) -> None:
+        super().__init__(text)
+        self.setWordWrap(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setContentsMargins(2, 2, 2, 2)
+
+    def click(self) -> None:
+        self.clicked.emit()
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: ANN001
+        if event.button() == Qt.MouseButton.LeftButton and self.rect().contains(event.position().toPoint()):
+            self.clicked.emit()
+        super().mouseReleaseEvent(event)
 
 
 class ReviewPage(Page):
@@ -99,6 +150,7 @@ class ReviewPage(Page):
         self.view.picked.connect(self.move_centre_to)
         self.stretch_start: int | None = None  # video frames of a marked stretch
         self.stretch_end: int | None = None
+        self._kept_marks: dict[str, dict] = {}  # hand marks made so far, per video, while the app runs
         left.addWidget(self.view, 1)
         controls = QHBoxLayout()
         self.play_button = QPushButton("Play")
@@ -196,6 +248,8 @@ class ReviewPage(Page):
         sl.addWidget(self.window_words)
         side.addWidget(start)
         side.addWidget(self._fix_card())
+        side.addWidget(self._hand_card())
+        self._update_fix_controls()
         side.addStretch(1)
         self.side_scroll = scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -268,11 +322,47 @@ class ReviewPage(Page):
         fl.addLayout(undo)
         self.corrections_words = label("No corrections", "muted")
         fl.addWidget(self.corrections_words)
+        # the fixes one by one, oldest first, in a small box that scrolls inside itself
+        self.corrections_scroll = QScrollArea()
+        self.corrections_scroll.setWidgetResizable(True)
+        self.corrections_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.corrections_scroll.setFixedHeight(CORRECTION_LIST_HEIGHT)
+        self.corrections_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        holder = QWidget()
+        holder.setBackgroundRole(QPalette.ColorRole.Base)  # the card's own colour, in either theme
+        holder.setAutoFillBackground(True)
+        self.corrections_scroll.viewport().setBackgroundRole(QPalette.ColorRole.Base)
+        self.corrections_list = QVBoxLayout(holder)
+        self.corrections_list.setContentsMargins(0, 0, 0, 0)
+        self.corrections_list.setSpacing(2)
+        self.corrections_scroll.setWidget(holder)
+        self.correction_rows: list[tuple[QPushButton, QPushButton]] = []
+        self.no_corrections_line = label("Nothing fixed yet.", "muted")
+        fl.addWidget(self.corrections_scroll)
         self.clear_button = QPushButton("Take back all")
         self.clear_button.setToolTip("Take back every fix on this video (Redo brings them back one by one)")
         self.clear_button.clicked.connect(self.clear_all)
         fl.addWidget(self.clear_button)
-        self._update_fix_controls()
+        return box
+
+    def _hand_card(self) -> QWidget:
+        box, hl = card(margins=14)
+        hl.addWidget(label("Track by hand", "sectionTitle"))
+        hl.addWidget(label("Click the animal on every few seconds of video, to see how far the tracking "
+                           "is from where you put it.", "muted"))
+        self.hand_button = QPushButton("Track by hand")
+        self.hand_button.setToolTip("Mark the animal's body centre on every 0.5, 1, 2 or 5 seconds of the "
+                                    "analysis window")
+        self.hand_button.clicked.connect(self.track_by_hand)
+        hl.addWidget(self.hand_button)
+        self.hand_words = label("", "")
+        self.hand_words.setVisible(False)
+        hl.addWidget(self.hand_words)
+        self.hand_forget_button = QPushButton("Discard the hand tracking")
+        self.hand_forget_button.setToolTip("Forget the marks you made by hand on this video")
+        self.hand_forget_button.clicked.connect(self.discard_hand_tracking)
+        self.hand_forget_button.setVisible(False)
+        hl.addWidget(self.hand_forget_button)
         return box
 
     # ------------------------------------------------------------------ opening
@@ -290,6 +380,8 @@ class ReviewPage(Page):
             return
         if what == "corrections":
             self._refresh_tracks()
+        elif what == "manual":
+            self._update_fix_controls()
         elif what == "measures":
             self._show_result()
 
@@ -547,11 +639,105 @@ class ReviewPage(Page):
         try:
             self.session.add_correction(self.key, correction)
         except CorrectionError as exc:
-            text = str(exc)
-            self.status.setText(text[:1].upper() + text[1:] + ("" if text.endswith(".") else "."))
+            self._say_error(exc)
             return False
         self.status.setText(done)
         return True
+
+    def _say_error(self, exc: Exception) -> None:
+        text = str(exc)
+        self.status.setText(text[:1].upper() + text[1:] + ("" if text.endswith(".") else "."))
+
+    def take_back_correction(self, index: int) -> bool:
+        """Take back one correction of the list. A later correction that depends on it blocks this:
+        the reason is shown in the status line and nothing changes."""
+        from vole.corrections import CorrectionError
+
+        if self.key is None:
+            return False
+        try:
+            self.session.remove_correction(self.key, index)
+        except CorrectionError as exc:
+            self._say_error(exc)
+            return False
+        self.status.setText("Took back that fix. Redo brings it back at the end of the list.")
+        return True
+
+    def go_to_correction(self, index: int) -> None:
+        r = self._result()
+        if r is None or not 0 <= index < len(r.corrections):
+            return
+        self.pause()
+        self.seek_frame(r.corrections[index].frame)
+
+    def _rebuild_corrections(self) -> None:
+        for line, take in self.correction_rows:
+            line.deleteLater()
+            take.deleteLater()
+        self.correction_rows = []
+        while self.corrections_list.count():
+            item = self.corrections_list.takeAt(0)
+            if item.layout() is not None:
+                while item.layout().count():
+                    w = item.layout().takeAt(0).widget()
+                    if w is not None:
+                        w.deleteLater()
+                item.layout().deleteLater()
+            elif item.widget() is not None and item.widget() is not self.no_corrections_line:
+                item.widget().deleteLater()
+        self.no_corrections_line.setParent(None)
+        r = self._result()
+        lines = self.session.correction_lines(self.key) if self.key and r is not None else []
+        if not lines:
+            self.corrections_list.addWidget(self.no_corrections_line)
+            self.no_corrections_line.show()
+            self.corrections_list.addStretch(1)
+            return
+        for i, text in enumerate(lines):
+            row = QHBoxLayout()
+            row.setSpacing(4)
+            line = ClickableLabel(text)
+            line.setProperty("fullText", text)
+            line.setToolTip("Click to go to this frame.")
+            line.clicked.connect(lambda i=i: self.go_to_correction(i))
+            take = QPushButton("Take back")
+            take.setToolTip("Take back only this fix")
+            take.setStyleSheet("padding: 3px 6px;")
+            take.clicked.connect(lambda _=False, i=i: self.take_back_correction(i))
+            row.addWidget(line, 1)
+            row.addWidget(take)
+            self.corrections_list.addLayout(row)
+            self.correction_rows.append((line, take))
+        self.corrections_list.addStretch(1)
+
+    # ------------------------------------------------------------------ tracking by hand
+    def track_by_hand(self) -> None:
+        """Open the window where the user clicks the animal on every Nth frame."""
+        from PySide6.QtWidgets import QDialog
+
+        from .mark_by_hand import MarkByHandDialog
+
+        r = self._result()
+        entry = self.session.video(self.key) if self.key else None
+        if r is None or entry is None or r.analysis is None or r.tracks is None:
+            return
+        self.pause()
+        self.move_button.setChecked(False)
+        kept = self._kept_marks.get(self.key, {})
+        dialog = MarkByHandDialog(entry.path, entry.index, r.tracks, tuple(r.analysis.result.window_s),
+                                  marks=kept.get("marks"), every_s=kept.get("every_s", 1.0), parent=self)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        self._kept_marks[self.key] = {"marks": dict(dialog.marks), "every_s": dialog.every_s}
+        if accepted and dialog.result is not None:
+            self.session.set_manual_tracks(self.key, dialog.result)
+        self.setFocus()
+
+    def discard_hand_tracking(self) -> None:
+        if self.key is None:
+            return
+        self.session.set_manual_tracks(self.key, None)
+        self._kept_marks.pop(self.key, None)
+        self.status.setText("Discarded the tracking by hand.")
 
     def set_move_mode(self, on: bool) -> None:
         if self.move_button.isChecked() != on:
@@ -669,6 +855,13 @@ class ReviewPage(Page):
         for b in (self.stretch_hide_button, self.stretch_line_button):
             b.setEnabled(has)
         self.stretch_forget_button.setEnabled(self.stretch_start is not None or self.stretch_end is not None)
+        self._rebuild_corrections()
+        words = track_comparison_words(r.track_comparison) if r is not None else ""
+        self.hand_words.setText(words)
+        self.hand_words.setVisible(bool(words))
+        self.hand_forget_button.setVisible(r is not None and r.manual_tracks is not None)
+        self.hand_button.setText("Track by hand again" if r is not None and r.manual_tracks is not None
+                                 else "Track by hand")
 
     # ------------------------------------------------------------------ drawing
     def _animal_at(self, frame: int):  # noqa: ANN202

@@ -2,8 +2,11 @@
 
 An assay is data, not code: an :class:`AssayDefinition` names the rule for being in a zone, the
 analysis window, and a list of measures. Each measure is one of a small set of kinds
-(``time_in``, ``entries``, ``latency``, ``distance``, ``speed``, ``time_unknown``, ``formula``)
-with its own plain-language definition and citation, which travel with every result.
+(``time_in``, ``entries``, ``latency``, ``distance``, ``speed``, ``time_unknown``, ``formula``,
+and the kinds that work on the order in which zones were entered: ``sequence``,
+``sequence_length``, ``alternations``, ``alternation_pct``, ``same_returns``,
+``alternate_returns``, ``start_zone``) with its own plain-language definition and citation,
+which travel with every result.
 
 The built-in assays are written in exactly this form, so an assay made in the editor gets the
 same treatment as a built-in one.
@@ -26,7 +29,15 @@ from .kinematics import Motion, MotionRule, motion
 from .zones import UNKNOWN, ZoneOccupancy, ZoneRule, assign_zones
 
 DEFINITION_FORMAT_VERSION = 1
-KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula")
+SEQUENCE_KINDS = ("sequence", "sequence_length", "alternations", "alternation_pct", "same_returns",
+                  "alternate_returns", "start_zone")
+TEXT_KINDS = ("sequence", "start_zone")  # their value is text, kept in ``AssayResult.texts``
+KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", *SEQUENCE_KINDS)
+# options of the sequence kinds
+WITH_START = "with_start"  # the zone the animal was in when the window opened counts as the first entry
+NO_REPEATS = "no_repeats"  # leaving a zone and coming back into it is not a new entry
+PER_ENTRY = "per_entry"  # alternation %: divide by all entries, not by the number of possible alternations
+OPTIONS = (WITH_START, NO_REPEATS, PER_ENTRY)
 
 
 @dataclass(frozen=True)
@@ -39,10 +50,18 @@ class MeasureSpec:
     zones: tuple[str, ...] = ()  # zone or group names (for time_in, entries, latency, distance)
     expression: str = ""  # for kind="formula": arithmetic over other measure ids
     citation: str = ""
+    options: tuple[str, ...] = ()  # for the sequence kinds: see OPTIONS
+    warn_below: float | None = None  # a value under this adds a warning to the result
+    warn_text: str = ""  # what the warning says after the value
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
             raise ValueError(f"measure {self.id!r}: unknown kind {self.kind!r}")
+        unknown = [o for o in self.options if o not in OPTIONS]
+        if unknown:
+            raise ValueError(f"measure {self.id!r}: unknown options {unknown}")
+        if self.kind in SEQUENCE_KINDS and not self.zones:
+            raise ValueError(f"measure {self.id!r}: name the zones whose order of entry is meant")
         if self.kind == "formula" and not self.expression:
             raise ValueError(f"measure {self.id!r}: a formula needs an expression")
 
@@ -65,7 +84,8 @@ class AssayDefinition:
             "id": self.id, "name": self.name, "version": self.version, "arena_kind": self.arena_kind,
             "duration_s": self.duration_s, "zone_rule": self.zone_rule.to_dict(),
             "motion_rule": self.motion_rule.to_dict(),
-            "measures": [{**asdict(m), "zones": list(m.zones)} for m in self.measures],
+            "measures": [{**asdict(m), "zones": list(m.zones), "options": list(m.options)}
+                         for m in self.measures],
             "notes": self.notes,
         }
 
@@ -79,7 +99,8 @@ class AssayDefinition:
             id=data["id"], name=data["name"], version=int(data["version"]), arena_kind=data["arena_kind"],
             duration_s=data.get("duration_s"), zone_rule=ZoneRule(**data["zone_rule"]),
             motion_rule=MotionRule(**data["motion_rule"]),
-            measures=[MeasureSpec(**{**m, "zones": tuple(m.get("zones", ()))}) for m in data["measures"]],
+            measures=[MeasureSpec(**{**m, "zones": tuple(m.get("zones", ())),
+                                     "options": tuple(m.get("options", ()))}) for m in data["measures"]],
             notes=data.get("notes", ""),
         )
 
@@ -93,12 +114,17 @@ class AssayResult:
     motion: Motion
     settings: dict[str, Any] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    texts: dict[str, str] = field(default_factory=dict)  # measures whose value is text (an arm sequence)
+
+    def value(self, measure_id: str) -> float | str:
+        """A measure's value: its text if it is a text measure, else its number."""
+        return self.texts[measure_id] if measure_id in self.texts else self.values[measure_id]
 
     def rows(self, individual: str = "") -> list[dict[str, Any]]:
         """One row per measure, ready for a table or a CSV file."""
         return [
             {"assay": self.definition.id, "measure": m.id, "label": m.label, "individual": individual,
-             "value": self.values[m.id], "unit": m.unit, "definition": m.definition, "citation": m.citation}
+             "value": self.value(m.id), "unit": m.unit, "definition": m.definition, "citation": m.citation}
             for m in self.definition.measures
         ]
 
@@ -197,10 +223,17 @@ def compute_assay(
         return px * scale if scale is not None else px
 
     values: dict[str, float] = {}
+    texts: dict[str, str] = {}
     for m in definition.measures:
         if m.kind == "formula":
             continue
         zones = _members(arena, m.zones) if m.zones else set()
+        if m.kind in SEQUENCE_KINDS:
+            number, text = _sequence_measure(m, occ, zones, start_s, end_s)
+            values[m.id] = number
+            if text is not None:
+                texts[m.id] = text
+            continue
         in_zone = np.isin(occ.zone, list(zones)) if zones else np.ones(len(time_s), bool)
         if m.kind == "time_in":
             values[m.id] = float(inside[in_zone].sum())
@@ -220,10 +253,14 @@ def compute_assay(
     for m in definition.measures:
         if m.kind == "formula":
             values[m.id] = evaluate_formula(m.expression, values)
+    for m in definition.measures:
+        v = values[m.id]
+        if m.warn_below is not None and math.isfinite(v) and v < m.warn_below:
+            warnings.append(f"{m.label}: {v:g}, fewer than {m.warn_below:g}. {m.warn_text}".strip())
 
     return AssayResult(
         definition=definition, values=values, window_s=(float(start_s), float(min(end_s, video_end))),
-        occupancy=occ, motion=mot, warnings=warnings,
+        occupancy=occ, motion=mot, warnings=warnings, texts=texts,
         settings={"start_s": float(start_s), "duration_s": duration, "px_per_cm": arena.px_per_cm,
                   "zone_rule": definition.zone_rule.to_dict(), "motion_rule": definition.motion_rule.to_dict(),
                   "assay": definition.id, "assay_version": definition.version},
@@ -256,3 +293,84 @@ def _first_entry(occ: ZoneOccupancy, zones: set[int], start_s: float, end_s: flo
         if start_s <= t < end_s:
             return t
     return None
+
+
+# ---------------------------------------------------------------------------- order of entries
+def entry_sequence(occ: ZoneOccupancy, zones: set[int], start_s: float, end_s: float,
+                   ) -> tuple[str | None, list[tuple[str, float]]]:
+    """The order in which the animal entered the given zones during the window.
+
+    Returns the zone it was in when the window opened (``None`` if that was not one of
+    ``zones``, for example the centre) and the entries after that as ``(zone, time)``. An entry
+    is a visit to one of the zones that follows a visit to any other zone, so leaving an arm for
+    the centre and coming back is an entry into the same arm again, while being lost from view
+    and reappearing in the same zone is not.
+    """
+    names = occ.zone_names
+    wanted = {names[z] for z in zones}
+    start_zone: str | None = None
+    start_seen = False
+    entries: list[tuple[str, float]] = []
+    previous: str | None = None
+    for v in occ.visits:
+        if v.start_s >= end_s:
+            break
+        is_start = False
+        if not start_seen and v.stop_s > start_s:
+            start_seen = True
+            if v.start_s <= start_s or previous is None:
+                is_start = True  # where it was when the window opened, or where it was first seen
+                start_zone = v.zone if v.zone in wanted else None
+        if (not is_start and previous is not None and v.zone != previous and v.zone in wanted
+                and start_s <= v.start_s < end_s):
+            entries.append((v.zone, v.start_s))
+        previous = v.zone
+    return start_zone, entries
+
+
+def zone_letter(name: str) -> str:
+    """``arm_a`` is written ``A`` in a sequence; other zones keep their name."""
+    return name[4:].upper() if name.startswith("arm_") and len(name) > 4 else name
+
+
+def sequence_text(zones: list[str]) -> str:
+    letters = [zone_letter(z) for z in zones]
+    return ("" if all(len(x) == 1 for x in letters) else " ").join(letters)
+
+
+def count_alternations(sequence: list[str], n_zones: int) -> int:
+    """Runs of ``n_zones`` consecutive entries that are all into different zones, counted over
+    overlapping runs (for a Y-maze: triplets such as A B C within A B C A C)."""
+    if n_zones < 2:
+        return 0
+    return sum(1 for i in range(len(sequence) - n_zones + 1)
+               if len(set(sequence[i:i + n_zones])) == n_zones)
+
+
+def _sequence_measure(m: MeasureSpec, occ: ZoneOccupancy, zones: set[int], start_s: float,
+                      end_s: float) -> tuple[float, str | None]:
+    """The number (NaN for a text measure) and the text (None for a number) of a sequence measure."""
+    start_zone, entries = entry_sequence(occ, zones, start_s, end_s)
+    seq = [z for z, _ in entries]
+    if WITH_START in m.options and start_zone is not None:
+        seq = [start_zone, *seq]
+    if NO_REPEATS in m.options:
+        seq = [z for i, z in enumerate(seq) if i == 0 or z != seq[i - 1]]
+    k = len(zones)
+    if m.kind == "sequence":
+        return math.nan, sequence_text(seq)
+    if m.kind == "start_zone":
+        return math.nan, zone_letter(start_zone) if start_zone is not None else ""
+    if m.kind == "sequence_length":
+        return float(len(seq)), None
+    if m.kind == "alternations":
+        return float(count_alternations(seq, k)), None
+    if m.kind == "same_returns":
+        return float(sum(1 for i in range(1, len(seq)) if seq[i] == seq[i - 1])), None
+    if m.kind == "alternate_returns":
+        return float(sum(1 for i in range(2, len(seq)) if seq[i] == seq[i - 2] != seq[i - 1])), None
+    # alternation_pct
+    possible = len(seq) if PER_ENTRY in m.options else len(seq) - (k - 1)
+    if possible <= 0:
+        return math.nan, None
+    return 100.0 * count_alternations(seq, k) / possible, None

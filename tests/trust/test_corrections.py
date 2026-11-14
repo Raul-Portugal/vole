@@ -169,3 +169,18 @@ def test_manual_tracking_fills_in_between_clicks_and_nowhere_else():
     assert np.isnan(centre[11:20]).all() and np.isnan(centre[21:30]).all()
     assert (t.state[11:20, 0] == FrameState.NOT_ANALYSED).all()
     assert "corrections" not in t.attrs
+
+
+def test_corrections_are_described_in_plain_words():
+    from vole.corrections import describe
+
+    t = make_tracks()
+    f = [int(v) for v in t.frame]
+    assert describe(set_point(f[3], 1.0, 2.0)) == f"Frame {f[3]}: body centre placed by hand"
+    with_time = describe(set_point(f[3], 1.0, 2.0), t)
+    assert with_time == f"Frame {f[3]} ({float(t.time_s[3]):.1f} s): body centre placed by hand"
+    assert describe(not_visible(f[3]), t).endswith("animal marked as not visible")
+    line = describe(interpolate(f[3], f[9]), t)
+    assert line == (f"Frames {f[3]} to {f[9]} ({float(t.time_s[3]):.1f} s to {float(t.time_s[9]):.1f} s): "
+                    "body centre on a straight line between the two ends")
+    assert describe(not_visible(f[3], f[9])) == f"Frames {f[3]} to {f[9]}: animal marked as not visible"

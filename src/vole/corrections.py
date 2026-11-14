@@ -213,6 +213,34 @@ def apply_corrections(tracks: Tracks, corrections: list[Correction]) -> Tracks:
     return out
 
 
+_POINT_WORDS = {BODY_CENTRE: "body centre", NOSE: "nose", TAIL_BASE: "tail base"}
+
+
+def describe(correction: Correction, tracks: Tracks | None = None) -> str:
+    """One correction in plain words, for a list the user reads. With ``tracks`` the time of the
+    frame is added (from its timestamp)."""
+    def when(frame: int) -> str:
+        if tracks is None:
+            return ""
+        row = int(np.searchsorted(tracks.frame, frame))
+        if row >= tracks.n_frames or int(tracks.frame[row]) != int(frame):
+            return ""
+        return f" ({float(tracks.time_s[row]):.1f} s)"
+
+    c = correction
+    who = f" of {c.individual}" if c.individual else ""
+    part = _POINT_WORDS.get(c.point, c.point.replace("_", " "))
+    if c.kind == SET_POINT:
+        return f"Frame {c.frame}{when(c.frame)}: {part}{who} placed by hand"
+    stretch = (f"Frames {c.frame} to {c.end_frame}{when(c.frame)[:-1]} to {when(c.end_frame)[2:]}"
+               if when(c.frame) and when(c.end_frame) else f"Frames {c.frame} to {c.end_frame}")
+    if c.kind == NOT_VISIBLE:
+        if c.end_frame == c.frame:
+            return f"Frame {c.frame}{when(c.frame)}: animal{who} marked as not visible"
+        return f"{stretch}: animal{who} marked as not visible"
+    return f"{stretch}: {part}{who} on a straight line between the two ends"
+
+
 def corrections_from_attrs(tracks: Tracks) -> list[Correction]:
     """The corrections recorded in corrected tracks (empty for a tracker's own output)."""
     return [Correction.from_dict(d) for d in tracks.attrs.get("corrections", [])]

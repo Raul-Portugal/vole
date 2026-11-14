@@ -151,6 +151,7 @@ def main() -> int:
 
     def review_fix(name: str) -> None:
         bar = review.side_scroll.verticalScrollBar()
+        wait_until(lambda: True, 5, "layout")  # let the layout settle before scrolling to the end
         bar.setValue(bar.maximum())
         grab(name)
         bar.setValue(0)
@@ -158,6 +159,38 @@ def main() -> int:
     review_fix("6_review_fix")
     win.resize(1100, 700)  # the smallest window: the side panel must still fit
     review_fix("6_review_fix_smallest")
+    win.resize(*SIZE)
+
+    # Track by hand: the window (every 5 s, clicking near where the tracker put the animal, one
+    # frame "not visible") and the sentence on the Review step. The window grab is the second
+    # frame, with the first frame's mark made and the third waiting.
+    from vole.app.mark_by_hand import MarkByHandDialog
+
+    d = MarkByHandDialog(s.video(key).path, index, r.tracks, tuple(r.analysis.result.window_s),
+                         scorer="screens", every_s=5.0, parent=win)
+    d.resize(1000, 720)
+    d.show()
+    for n in range(len(d.frames)):
+        wait_until(lambda: d.shown_frame == d.current_frame(), 30, "a frame to mark")
+        if n == 3:
+            d.go(-1)  # look at a frame again: the earlier mark is drawn as a yellow cross
+            wait_until(lambda: d.shown_frame == d.current_frame(), 30, "the earlier frame")
+            d.grab().save(str(out / f"6_hand_window_{theme.current().name}.png"))
+            print("saved hand window", flush=True)
+            d.go(1)
+            wait_until(lambda: d.shown_frame == d.current_frame(), 30, "the frame after")
+        xy = tracked(d.current_frame())
+        if n == 7 or xy is None:
+            d.not_visible()
+        else:
+            d.click(xy[0] + 6.0, xy[1] - 4.0)
+    d.finish()
+    s.set_manual_tracks(key, d.result)
+    d.close()
+    print(review.hand_words.text())
+    review_fix("6_review_hand")
+    win.resize(1100, 700)
+    review_fix("6_review_hand_smallest")
     win.resize(*SIZE)
     win.advance(5)
 

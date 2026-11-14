@@ -14,9 +14,10 @@ from typing import Any
 
 import numpy as np
 
+from vole.agreement import edit_distance
 from vole.arena import Arena
 from vole.measures import AssayDefinition, MeasureSpec, compute_assay
-from vole.measures.engine import _entry_times
+from vole.measures.engine import _entry_times, count_alternations, entry_sequence, sequence_text
 from vole.measures.kinematics import MotionRule
 from vole.measures.zones import ZoneRule
 from vole.tracks import Tracks
@@ -82,7 +83,7 @@ def assay_measures(
                                 ENTRY_MATCH_TOLERANCE_S)
     unknown_diff = abs(got.values["unknown_time"] - want.values["unknown_time"])
     same_zone = float(np.sum(want.occupancy.dt[got.occupancy.zone == want.occupancy.zone]) / window)
-    return {
+    return _arm_sequences(got.occupancy, want.occupancy, arena.zone_names, start) | {
         "window_s": window,
         "zones": per_zone,
         "time_worst_zone_error_s": worst_time,
@@ -92,3 +93,23 @@ def assay_measures(
         "entries_unmatched_within_1s": unmatched,  # stricter: also catches a miss cancelled by an extra
         "share_of_time_in_same_zone": same_zone,
     }
+
+
+def _arm_sequences(got: Any, want: Any, zone_names: list[str], start_s: float) -> dict[str, Any]:
+    """For a maze whose zones are called ``arm_...``: the order of arm entries from the tracker
+    against the order from the truth, and the alternation percentage each gives. Empty for
+    other arenas (the plus maze names its arms ``open_...`` and ``closed_...``)."""
+    arms = {i for i, z in enumerate(zone_names) if z.startswith("arm_")}
+    if len(arms) < 3:
+        return {}
+    out: dict[str, Any] = {}
+    seqs = []
+    for key, occ in (("tracker", got), ("truth", want)):
+        seq = [z for z, _ in entry_sequence(occ, arms, start_s, float("inf"))[1]]
+        seqs.append(seq)
+        possible = len(seq) - (len(arms) - 1)
+        out[f"arm_sequence_{key}"] = sequence_text(seq)
+        out[f"alternation_pct_{key}"] = (100.0 * count_alternations(seq, len(arms)) / possible
+                                         if possible > 0 else float("nan"))
+    out["arm_sequence_differences"] = edit_distance(*seqs)
+    return out

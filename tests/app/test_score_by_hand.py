@@ -41,7 +41,10 @@ def test_keys_make_the_layer_after_finish(dialog):
     layer = dialog.layer
     assert layer is not None and dialog.scored_until == pytest.approx(3.5)
     assert list(layer.label) == ["closed", "open"]
-    assert np.allclose(layer.start_s, [0.5, 2.0]) and np.allclose(layer.stop_s, [2.0, 3.5])
+    times = dialog.index.time_s  # presses carry the time of the frame on screen
+    f = dialog.index.frame_at_time
+    assert np.allclose(layer.start_s, [times[f(0.5)], times[f(2.0)]])
+    assert np.allclose(layer.stop_s, [times[f(2.0)], 3.5])
 
 
 def test_real_key_events_score_and_space_plays(dialog):
@@ -132,7 +135,7 @@ def test_finish_early_keeps_only_what_is_scored_so_far(dialog):
     dialog.finish()
     assert dialog.scored_until == pytest.approx(2.5)
     assert dialog.layer.stop_s[-1] == pytest.approx(2.5)
-    assert float(dialog.layer.start_s[0]) == pytest.approx(1.0)
+    assert float(dialog.layer.start_s[0]) == pytest.approx(1.0, abs=0.04)
 
 
 def test_closing_while_playing_stops_decoder(qapp, synth_maze):
@@ -147,3 +150,37 @@ def test_closing_while_playing_stops_decoder(qapp, synth_maze):
     assert not d.decoder.isRunning()
     assert not d._timer.isActive()
     assert d.layer is None
+
+
+def test_a_key_press_is_stamped_with_the_timestamp_of_the_frame_on_screen(dialog):
+    times = dialog.index.time_s
+    for speed_index in range(4):  # 0.5x, 1x, 2x, 4x
+        dialog.speed_combo.setCurrentIndex(speed_index)
+        # paused, between two frames: the frame's own time, not the time asked for
+        frame = 40 + speed_index
+        between = float(times[frame]) + 0.4 * float(times[frame + 1] - times[frame])
+        dialog.seek_time(between)
+        dialog.press_key("C")
+        assert dialog.score.events[-1][0] == float(times[frame])
+        assert dialog.score.events[-1][0] != between
+        # stepping to the next frame gives that frame's time exactly
+        dialog.seek_time(float(times[frame + 1]))
+        dialog.press_key("O")
+        assert dialog.score.events[-1][0] == float(times[frame + 1])
+
+
+def test_while_playing_the_press_takes_the_picture_that_is_shown_not_the_clock(dialog):
+    process_until(lambda: dialog.view.image() is not None)
+    times = dialog.index.time_s
+    dialog.speed_combo.setCurrentIndex(3)  # 4x
+    dialog.seek_time(1.0)
+    dialog.play()
+    process_until(lambda: dialog.current_time() > 1.5 and dialog._shown >= 0)
+    # freeze the picture on screen on an earlier frame while the clock is further on
+    dialog._shown = dialog.index.frame_at_time(1.2)
+    assert dialog.index.frame_at_time(dialog.current_time()) > dialog._shown
+    dialog.press_key("X")
+    assert dialog.score.events[-1][0] == float(times[dialog._shown])
+    dialog.pause()
+    dialog.press_key("O")  # paused: the frame of the paused time
+    assert dialog.score.events[-1][0] == float(times[dialog.index.frame_at_time(dialog.current_time())])

@@ -66,7 +66,7 @@ def write_wide_csv(path: str | Path, analyses: dict[str, AssayResult]) -> Path:
         w.writerow(["video", "window start (s)", "window end (s)"] + [_column_title(m.label, m.unit) for m in measures])
         for video, result in analyses.items():
             w.writerow([video, _cell(result.window_s[0]), _cell(result.window_s[1])]
-                       + [_cell(result.values[m.id]) for m in measures])
+                       + [_cell(result.value(m.id)) for m in measures])
     return path
 
 

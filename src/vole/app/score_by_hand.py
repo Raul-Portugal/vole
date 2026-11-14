@@ -49,6 +49,7 @@ class ScoreByHandDialog(QDialog):
         self._play_t0 = self._t
         self._play_wall0 = 0.0
         self._requested = -1
+        self._shown = -1  # the frame whose picture is on screen (-1: none yet)
         self._closed = False
 
         self._timer = QTimer(self)
@@ -171,8 +172,23 @@ class ScoreByHandDialog(QDialog):
             self._requested = frame
             self.decoder.request(frame)
 
-    def _show_frame(self, _frame: int, image: QImage) -> None:
+    def _show_frame(self, frame: int, image: QImage) -> None:
+        self._shown = int(frame)
         self.view.set_image(image)
+
+    def frame_on_screen(self) -> int:
+        """The frame the person is looking at. While playing, the picture on screen can trail the
+        playing clock by the time one frame takes to decode, so it is the picture that counts.
+        Paused (or before any picture has arrived) the screen is settling on the requested frame,
+        which is the frame of the paused time."""
+        if self.playing and self._shown >= 0:
+            return self._shown
+        return int(self.index.frame_at_time(self._t))
+
+    def press_time(self) -> float:
+        """Video time to stamp a key press with: the timestamp of the frame on screen, from the
+        video's own frame times (never frame number divided by frame rate)."""
+        return float(self.index.time_s[self.frame_on_screen()])
 
     # ------------------------------------------------------------------ playback
     def toggle_play(self) -> None:
@@ -210,7 +226,7 @@ class ScoreByHandDialog(QDialog):
         lab = self.scheme.label_for_key(key) if len(key) == 1 else None
         if lab is None or self._closed:
             return
-        self.score.press(lab, self._t)
+        self.score.press(lab, self.press_time())
         self._confirming = False
         self._refresh()
 

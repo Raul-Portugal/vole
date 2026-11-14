@@ -31,6 +31,7 @@ from .widgets import Page, card, label
 
 SCORE_NAMES = {"open": "open arms", "closed": "closed arms", "centre": "centre"}
 DECIMALS = {"count": 0, "s": 1, "%": 1, "cm": 1, "cm/s": 2}
+AGREEMENT_FILE = "hand_scoring_agreement.json"
 PICTURE_FRAME = 30  # the frame the pictures are drawn on (as in eval/tools/epm_real.py)
 SHIFT_PX = 3.0  # how far the maze outline is moved to see how much the numbers rest on it
 SHIFT_MEASURES = ("open_time", "closed_time", "centre_time", "open_entries", "closed_entries")
@@ -78,6 +79,98 @@ def make_pictures(video: Path, index, arena, tracks, result) -> tuple[np.ndarray
             result_heatmap_picture(frame, arena, tracks, result))
 
 
+def entry_lag_sentence(rule_words: str) -> str:
+    """Why the software's zone changes come after the moment a person sees the animal cross."""
+    return ("The software counts the animal as in a new part of the maze only once "
+            f"{rule_words}, while a person presses the key as soon as the animal visibly crosses; "
+            "its changes therefore come a little later than yours, and agreement close to crossings "
+            "is lower by design.")
+
+
+AGREEMENT_EXPLAINED = (
+    "Intraclass correlation: 1 means the software and the person give the same value for every video; "
+    "values near 0 mean they do not agree. Limits of agreement: the range within which 95% of the "
+    "differences between the software and the person (software minus person) are expected to fall.")
+AGREEMENT_HEADERS = ["Zone and quantity", "Videos", "Mean by hand", "Mean by software",
+                     "Intraclass correlation\n(absolute agreement)", "Mean difference",
+                     "95% limits of agreement"]
+DASH = "–"
+
+
+def _finite(v) -> float | None:  # noqa: ANN001
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def _signed(v, digits: int = 1) -> str:  # noqa: ANN001
+    f = _finite(v)
+    return DASH if f is None else f"{f:+.{digits}f}"
+
+
+def agreement_rows(agreement: dict, names: dict[str, str] | None = None) -> list[list[str]]:
+    """The agreement across videos as table rows (text), one per zone and quantity. A value that
+    is not defined (for example an intraclass correlation when nothing varies) is a dash."""
+    names = names or SCORE_NAMES
+    rows = []
+    for lab, v in agreement["labels"].items():
+        for what, key, unit in (("time", "seconds", " (s)"), ("entries", "entries", "")):
+            q = v[key]
+            hand = [x for x in map(_finite, q.get("manual", [])) if x is not None]
+            soft = [x for x in map(_finite, q.get("automatic", [])) if x is not None]
+            icc = _finite(q.get("icc_a1"))
+            lo, hi = _finite(q.get("lower")), _finite(q.get("upper"))
+            rows.append([
+                f"{names.get(lab, lab).capitalize()}, {what}{unit}",
+                str(int(agreement["n_videos"])),
+                f"{sum(hand) / len(hand):.1f}" if hand else DASH,
+                f"{sum(soft) / len(soft):.1f}" if soft else DASH,
+                f"{icc:.2f}" if icc is not None else DASH,
+                _signed(q.get("bias")),
+                f"{lo:+.1f} to {hi:+.1f}" if lo is not None and hi is not None else DASH])
+    return rows
+
+
+def json_safe(value):  # noqa: ANN001, ANN201
+    """The same structure with NaN and infinity as None (JSON has no NaN) and numpy numbers as plain ones."""
+    if isinstance(value, dict):
+        return {str(k): json_safe(x) for k, x in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(x) for x in value]
+    if isinstance(value, (bool, str)) or value is None:
+        return value
+    if hasattr(value, "tolist"):
+        return json_safe(value.tolist())
+    if isinstance(value, (int, float)):
+        return value if math.isfinite(value) else None
+    return value
+
+
+def track_comparison_words(tc: dict) -> str:
+    """One line on how far the user's own marks are from the tracker's body centre."""
+    n, m = int(tc.get("n_marks", 0)), int(tc.get("n_compared", 0))
+    miss = int(tc.get("n_tracker_missing", 0))
+    if m == 0:
+        return (f"You marked the animal on {n} frame{'s' if n != 1 else ''}, but the tracker found no animal "
+                "on any of them, so there is nothing to compare.")
+    scale = _finite(tc.get("px_per_cm"))
+
+    def dist(px) -> str:  # noqa: ANN001
+        f = _finite(px)
+        if f is None:
+            return DASH
+        return f"{f / scale:.2f} cm" if scale and scale > 0 else f"{f:.1f} pixels"
+
+    text = (f"On the {m} frame{'s' if m != 1 else ''} you marked by hand where the tracker also found the "
+            f"animal, the tracker's body centre was typically {dist(tc.get('median_px'))} from your mark "
+            f"(95% of frames within {dist(tc.get('p95_px'))}, the largest {dist(tc.get('max_px'))}).")
+    if miss:
+        text += f" On {miss} of your marked frame{'s' if miss != 1 else ''} the tracker found no animal."
+    return text
+
+
 def crop_to_arena(img: np.ndarray, arena, margin: int = 16) -> np.ndarray:  # noqa: ANN001
     pts = np.concatenate(list(arena.zones.values()))
     h, w = img.shape[:2]
@@ -103,7 +196,8 @@ def corrections_words(r) -> str:  # noqa: ANN001
 def export_all(session: Session, out_dir: Path) -> list[Path]:
     """Write the measure tables and the methods text for all videos, and per video the frame
     table, run record, the two pictures and, where they exist, the corrections, the corrected
-    tracks, the check of the tracking and the scoring by hand. Runs off the window's thread."""
+    tracks, the check of the tracking and the scoring by hand, and, when any video was scored by
+    hand, the agreement across videos (hand_scoring_agreement.json). Runs off the window's thread."""
     import json
 
     from vole.export import write_frames_csv, write_long_csv, write_run_record, write_wide_csv
@@ -117,6 +211,11 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     results = {v.name: r.analysis.result for v, r in done}
     written = [write_long_csv(out_dir / "measures_long.csv", results),
                write_wide_csv(out_dir / "measures_wide.csv", results)]
+    agreement = session.score_agreement()
+    if agreement is not None:
+        target = out_dir / AGREEMENT_FILE
+        target.write_text(json.dumps(json_safe(agreement), indent=1), encoding="utf-8")
+        written.append(target)
     methods = out_dir / "methods.txt"
     methods.write_text(methods_text([r.analysis.record for _, r in done]) + "\n", encoding="utf-8")
     written.append(methods)
@@ -136,11 +235,11 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
         if r.score_comparison is not None and r.manual_score is not None:
             layer = r.manual_score
             target = out_dir / f"{stem}_scored_by_hand.json"
-            target.write_text(json.dumps({
+            target.write_text(json.dumps(json_safe({
                 "source": layer.source,
                 "intervals": [{"start_s": float(s0), "stop_s": float(s1), "label": lab}
                               for s0, s1, lab in zip(layer.start_s, layer.stop_s, layer.label, strict=True)],
-                "compared_with_software": r.score_comparison}, indent=1), encoding="utf-8")
+                "compared_with_software": r.score_comparison}), indent=1), encoding="utf-8")
             written.append(target)
         if r.manual_tracks is not None:
             written.append(save_tracks(r.manual_tracks, out_dir / f"{stem}_tracked_by_hand.h5"))
@@ -245,7 +344,12 @@ class ResultsPage(Page):
         cl.addWidget(self.corrections_line)
         self.score_line = label("", "")
         cl.addWidget(self.score_line)
+        self.score_lag = label("", "muted")
+        cl.addWidget(self.score_lag)
+        self.track_line = label("", "")
+        cl.addWidget(self.track_line)
         self.body_layout.addWidget(checked)
+        self.body_layout.addWidget(self._agreement_card())
 
 
         rules, rl = card()
@@ -273,6 +377,56 @@ class ResultsPage(Page):
         self.status = label("", "muted")
         self.bar.addWidget(self.status, 1)
         session.changed.connect(self._session_changed)
+
+    def _agreement_card(self) -> QWidget:
+        box, al = card()
+        al.addWidget(label("Agreement with scoring by hand", "sectionTitle"))
+        self.agreement_words = label("", "")
+        al.addWidget(self.agreement_words)
+        self.agreement_table = QTableWidget(0, len(AGREEMENT_HEADERS))
+        self.agreement_table.setHorizontalHeaderLabels(AGREEMENT_HEADERS)
+        self.agreement_table.verticalHeader().setVisible(False)
+        self.agreement_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.agreement_table.setShowGrid(False)
+        self.agreement_table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.agreement_table.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.agreement_table.setWordWrap(True)
+        ah = self.agreement_table.horizontalHeader()
+        ah.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for c in range(1, len(AGREEMENT_HEADERS)):
+            ah.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
+        ah.setMaximumSectionSize(200)
+        al.addWidget(self.agreement_table)
+        self.agreement_explained = label(AGREEMENT_EXPLAINED, "muted")
+        al.addWidget(self.agreement_explained)
+        self.agreement_lag = label("", "muted")
+        al.addWidget(self.agreement_lag)
+        self.agreement_card = box
+        box.setVisible(False)
+        return box
+
+    def _show_agreement(self) -> None:
+        from vole.scoring import MIN_VIDEOS_FOR_AGREEMENT, agreement_across_words
+
+        agreement = self.session.score_agreement()
+        self.agreement_card.setVisible(agreement is not None)
+        if agreement is None:
+            return
+        self.agreement_words.setText(agreement_across_words(agreement, SCORE_NAMES))
+        enough = int(agreement["n_videos"]) >= MIN_VIDEOS_FOR_AGREEMENT
+        rows = agreement_rows(agreement, SCORE_NAMES) if enough else []
+        self.agreement_table.setRowCount(len(rows))
+        for i, row in enumerate(rows):
+            for c, text in enumerate(row):
+                item = QTableWidgetItem(text)
+                if c:
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                self.agreement_table.setItem(i, c, item)
+        self.agreement_table.setVisible(enough)
+        self.agreement_explained.setVisible(enough)
+        if enough:
+            self._fit_table(self.agreement_table)
+        self.agreement_lag.setText(entry_lag_sentence(self.session.entry_rule_words()))
 
     def _shift_card(self) -> QWidget:
         box, sl = card()
@@ -337,6 +491,7 @@ class ResultsPage(Page):
         self.key = key
         r = self.session.results.get(key) if key else None
         entry = self.session.video(key) if key else None
+        self._show_agreement()
         if r is None or r.analysis is None or entry is None:
             self.table.setRowCount(0)
             self.methods.setPlainText("")
@@ -485,8 +640,14 @@ class ResultsPage(Page):
         from vole.scoring import comparison_words
 
         self.score_line.setVisible(r.score_comparison is not None)
+        self.score_lag.setVisible(r.score_comparison is not None)
         if r.score_comparison is not None:
             self.score_line.setText("Your own scoring. " + comparison_words(r.score_comparison, SCORE_NAMES))
+            self.score_lag.setText(entry_lag_sentence(self.session.entry_rule_words()))
+        tc = r.track_comparison
+        self.track_line.setVisible(tc is not None)
+        if tc is not None:
+            self.track_line.setText("Your own marks of the animal. " + track_comparison_words(tc))
 
     def _show_shift(self, key: str, r) -> None:  # noqa: ANN001
         if key in self._sensitivity:
@@ -567,7 +728,8 @@ class ResultsPage(Page):
 
         def done(paths: list[Path]) -> None:
             self.export_button.setEnabled(True)
-            self.status.setText(f"Saved {len(paths)} files to {out}")
+            extra = f", including {AGREEMENT_FILE}" if any(p.name == AGREEMENT_FILE for p in paths) else ""
+            self.status.setText(f"Saved {len(paths)} files to {out}{extra}")
             self.exported = paths
 
         def failed(e: BaseException, _tb: str) -> None:

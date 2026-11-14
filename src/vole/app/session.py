@@ -314,6 +314,37 @@ class Session(QObject):
         self.changed.emit("measures")
         return True
 
+    def remove_correction(self, key: str, index: int) -> None:
+        """Take back one correction anywhere in the list (``index`` counts from the oldest). It
+        can be made again with redo, which puts it at the end of the list. Raises
+        ``vole.corrections.CorrectionError`` if a later correction needs it (a straight line
+        between two points placed by hand needs both); nothing changes in that case."""
+        from vole.corrections import CorrectionError, apply_corrections
+
+        r = self.results.get(key)
+        if r is None or r.tracks is None or not 0 <= index < len(r.corrections):
+            return
+        rest = r.corrections[:index] + r.corrections[index + 1:]
+        try:
+            apply_corrections(r.tracks, rest)
+        except CorrectionError as e:
+            raise CorrectionError("A later correction depends on this one, so it cannot be taken back "
+                                  f"on its own. Take the later one back first. ({e})") from None
+        r.undone.append(r.corrections[index])
+        r.corrections = rest
+        self.remeasure(key, emit=False)
+        self.changed.emit("corrections")
+        self.changed.emit("measures")
+
+    def correction_lines(self, key: str) -> list[str]:
+        """The corrections of a video in plain words, oldest first."""
+        from vole.corrections import describe
+
+        r = self.results.get(key)
+        if r is None:
+            return []
+        return [describe(c, r.tracks) for c in r.corrections]
+
     def clear_corrections(self, key: str) -> None:
         """Take back every correction of a video (they can be made again one by one with redo)."""
         r = self.results.get(key)
@@ -418,6 +449,14 @@ class Session(QObject):
             return
         automatic = zone_group_layer(r.analysis.result, arena)
         r.score_comparison = compare_layers(r.manual_score, automatic, t0, t1)
+
+    def score_agreement(self) -> dict[str, Any] | None:
+        """Agreement between hand scoring and the software across all videos scored by hand
+        (``vole.scoring.agreement_across``); None if no video has been scored."""
+        from vole.scoring import agreement_across
+
+        comparisons = [r.score_comparison for _, r in self.done_results() if r.score_comparison]
+        return agreement_across(comparisons) if comparisons else None
 
     def set_manual_tracks(self, key: str, tracks: Tracks | None) -> None:
         """Keep the positions the user marked by hand, and compare them with the tracking."""

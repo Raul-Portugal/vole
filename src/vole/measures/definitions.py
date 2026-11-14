@@ -74,4 +74,95 @@ def elevated_plus_maze() -> AssayDefinition:
     )
 
 
-BUILT_IN = {"elevated_plus_maze": elevated_plus_maze}
+_ANYMAZE_Y = ("ANY-maze guide 'Automatically scoring spontaneous alternations in the Y-maze test' "
+              "(any-maze.com); the same formula is used by SimBA's spontaneous alternation calculator")
+_PJ = "Prieur & Jadavji 2019, Bio-protocol 9:e3162, doi:10.21769/BioProtoc.3162"
+
+_Y_ENTRY_NOTE = (
+    "An arm entry is counted when the body centre (tail excluded) has moved at least the entry "
+    "depth past the edge of the zone it is leaving, so an animal that only leans into an arm, or "
+    "sits on the line, makes no entry. Leaving an arm for the centre and going back into the same "
+    "arm is an entry (a same-arm return). The arm the animal is in when the test starts is not an "
+    "entry unless the measure says so."
+)
+_FEW_ENTRIES = ("The alternation percentage then rests on very few triplets. Published protocols give "
+                "no agreed minimum; decide in advance how such animals are treated.")
+
+
+def y_maze_alternation() -> AssayDefinition:
+    """Y-maze spontaneous alternation, 8 minutes from the trial start."""
+    arms = ("arms",)
+    measures = [
+        MeasureSpec("arm_entries", "Arm entries", "sequence_length", "count",
+                    "Number of entries into any arm during the analysis window. " + _Y_ENTRY_NOTE, arms,
+                    warn_below=8, warn_text=_FEW_ENTRIES),
+        MeasureSpec("alternations", "Alternations", "alternations", "count",
+                    "Number of times three consecutive arm entries were into three different arms, "
+                    "counted over overlapping sets of three (A B C A has two).", arms, citation=_ANYMAZE_Y),
+        MeasureSpec("alternation_pct", "Spontaneous alternation (%)", "alternation_pct", "%",
+                    "100 x alternations / (arm entries - 2). The denominator is the number of sets of "
+                    "three consecutive entries, the most alternations there could have been. Not "
+                    "defined with fewer than three entries.", arms, citation=_ANYMAZE_Y),
+        MeasureSpec("same_arm_returns", "Same-arm returns", "same_returns", "count",
+                    "Entries into the arm the animal had just left (A A).", arms),
+        MeasureSpec("alternate_arm_returns", "Alternate-arm returns", "alternate_returns", "count",
+                    "Entries into the arm visited before the last one (A B A).", arms),
+        MeasureSpec("arm_sequence", "Order of arm entries", "sequence", "",
+                    "The arms in the order they were entered during the analysis window.", arms),
+        MeasureSpec("start_arm", "Arm at the start", "start_zone", "",
+                    "The arm the animal was in when the analysis window opened; empty if it was in "
+                    "the centre.", arms),
+        MeasureSpec("alternation_pct_per_entry", "Alternation (% of all entries)", "alternation_pct", "%",
+                    "100 x alternations / arm entries, the formula as written by Prieur & Jadavji. It "
+                    "is always lower than the usual percentage, by more the fewer entries there are.",
+                    arms, citation=_PJ, options=("per_entry",)),
+        MeasureSpec("arm_entries_without_returns", "Arm entries, same-arm returns not counted",
+                    "sequence_length", "count",
+                    "Arm entries when going back into the arm just left is not counted as an entry.",
+                    arms, options=("no_repeats",)),
+        MeasureSpec("alternation_pct_without_returns", "Alternation, same-arm returns not counted (%)",
+                    "alternation_pct", "%",
+                    "100 x alternations / (arm entries - 2), with same-arm returns left out of the "
+                    "order of entries, as some laboratories score it.", arms, options=("no_repeats",)),
+        MeasureSpec("arm_entries_with_start", "Arm entries, start arm counted", "sequence_length", "count",
+                    "Arm entries when the arm the animal starts in is counted as its first entry.",
+                    arms, options=("with_start",)),
+        MeasureSpec("alternation_pct_with_start", "Alternation, start arm counted (%)", "alternation_pct", "%",
+                    "100 x alternations / (arm entries - 2), with the arm the animal starts in counted "
+                    "as its first entry.", arms, options=("with_start",)),
+    ]
+    for k in ("a", "b", "c"):
+        measures.append(MeasureSpec(f"arm_{k}_entries", f"Entries into arm {k.upper()}", "entries", "count",
+                                    f"Number of entries into arm {k.upper()}. " + _Y_ENTRY_NOTE, (f"arm_{k}",)))
+    for k in ("a", "b", "c"):
+        measures.append(MeasureSpec(f"arm_{k}_time", f"Time in arm {k.upper()}", "time_in", "s",
+                                    f"Seconds spent in arm {k.upper()} during the analysis window.",
+                                    (f"arm_{k}",)))
+    measures += [
+        MeasureSpec("centre_time", "Time in the centre", "time_in", "s",
+                    "Seconds spent in the triangle where the three arms meet.", ("centre",)),
+        MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s",
+                    "Seconds in the window when the animal was not found for longer than the "
+                    "allowed gap. This time is not assigned to any zone."),
+        MeasureSpec("distance_total", "Distance travelled", "distance", "cm",
+                    "Path length of the body centre over the window, after smoothing over 0.2 s "
+                    "and ignoring movements smaller than 0.5 cm, so that tracking jitter is not "
+                    "counted as walking."),
+        MeasureSpec("mean_speed", "Mean speed", "speed", "cm/s",
+                    "Distance travelled divided by the time the animal's position was known."),
+    ]
+    return AssayDefinition(
+        id="y_maze_alternation",
+        name="Y-maze, spontaneous alternation",
+        version=1,
+        arena_kind="y_maze",
+        duration_s=480.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        measures=measures,
+        notes="Alternation is reported under four conventions because published protocols differ: "
+              "the usual one, per entry, without same-arm returns, and with the start arm counted.",
+    )
+
+
+BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_maze_alternation}

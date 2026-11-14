@@ -111,3 +111,98 @@ def test_comparison_of_a_hand_scoring_with_the_automatic_one_by_hand():
     # with a tolerance tighter than the person's delay nothing matches
     tight = compare_layers(s.to_layer(20.0), auto, 0.0, 20.0, tolerance_s=0.2)
     assert tight["labels"]["open"]["matched_events"] == 0 and tight["labels"]["open"]["recall"] == 0.0
+
+
+def _comparison(open_m, open_a, n_m, n_a):
+    return {"labels": {"open": {"manual_s": open_m, "automatic_s": open_a, "manual_events": n_m,
+                                "automatic_events": n_a}}}
+
+
+def test_agreement_across_videos_matches_hand_calculation():
+    from vole.agreement import compare_totals
+    from vole.scoring import agreement_across, agreement_across_words
+
+    comps = [_comparison(10.0, 11.0, 2, 2), _comparison(20.0, 22.0, 4, 3), _comparison(30.0, 30.0, 5, 5),
+             _comparison(5.0, 7.0, 1, 1)]
+    a = agreement_across(comps)
+    s = a["labels"]["open"]["seconds"]
+    assert a["n_videos"] == 4 and s["manual"] == [10.0, 20.0, 30.0, 5.0]
+    d = np.array([1.0, 2.0, 0.0, 2.0])  # software minus hand
+    assert s["bias"] == pytest.approx(d.mean())
+    assert s["sd"] == pytest.approx(d.std(ddof=1))
+    assert s["lower"] == pytest.approx(d.mean() - 1.96 * d.std(ddof=1))
+    assert s["icc_a1"] == pytest.approx(compare_totals([11.0, 22.0, 30.0, 7.0], [10.0, 20.0, 30.0, 5.0])["icc_a1"])
+    assert 0.95 < s["icc_a1"] < 1.0
+    assert a["labels"]["open"]["entries"]["bias"] == pytest.approx(-0.25)
+    words = agreement_across_words(a, {"open": "open arms"})
+    assert "Open arms, time" in words and "+1.2 s" in words and "rough" in words
+    # a label one video never mentions counts as zero there by both
+    comps.append({"labels": {"closed": {"manual_s": 3.0, "automatic_s": 3.0, "manual_events": 1,
+                                        "automatic_events": 1}}})
+    b = agreement_across(comps)
+    assert b["labels"]["open"]["seconds"]["manual"][-1] == 0.0
+    assert b["labels"]["closed"]["seconds"]["automatic"] == [0.0, 0.0, 0.0, 0.0, 3.0]
+    assert "needs at least 3" in agreement_across_words(agreement_across(comps[:2]))
+
+
+def _layer(spans):
+    from vole.tracks import IntervalLayer
+
+    return IntervalLayer(name="x", source="test", start_s=np.array([a for a, _, _ in spans], float),
+                         stop_s=np.array([b for _, b, _ in spans], float), label=[lab for _, _, lab in spans],
+                         individual=[""] * len(spans))
+
+
+def test_orders_of_arm_entries_are_compared_by_hand():
+    from vole.agreement import edit_distance
+    from vole.scoring import (
+        compare_sequences,
+        layer_sequence,
+        scheme_for,
+        sequence_words,
+        y_maze_scheme,
+    )
+
+    arms = ["arm_a", "arm_b", "arm_c"]
+    # by hand: starts in A, then B, C, the middle, C again (a same-arm return), A
+    manual = _layer([(0, 10, "arm_a"), (10, 20, "arm_b"), (20, 30, "arm_c"), (30, 32, "centre"),
+                     (32, 40, "arm_c"), (40, 50, "arm_a")])
+    # the software: the same without the return, and with every visit to the middle
+    auto = _layer([(0, 9, "arm_a"), (9, 11, "centre"), (11, 19, "arm_b"), (19, 21, "centre"),
+                   (21, 39, "arm_c"), (39, 41, "centre"), (41, 50, "arm_a")])
+    assert layer_sequence(manual, arms, 0, 50) == ["arm_b", "arm_c", "arm_c", "arm_a"]
+    assert layer_sequence(auto, arms, 0, 50) == ["arm_b", "arm_c", "arm_a"]
+    assert layer_sequence(manual, arms, 15, 50) == ["arm_c", "arm_c", "arm_a"]  # B is where it was at 15 s
+    assert layer_sequence(manual, arms, 0, 35) == ["arm_b", "arm_c", "arm_c"]
+    c = compare_sequences(manual, auto, arms, 0, 50)
+    assert (c["manual"], c["automatic"], c["differences"]) == ("BCCA", "BCA", 1)
+    assert c["manual_alternation_pct"] == pytest.approx(0.0)  # BCC and CCA: neither alternates
+    assert c["automatic_alternation_pct"] == pytest.approx(100.0)
+    assert "you BCCA; software BCA" in sequence_words(c) and "1 entry" in sequence_words(c)
+    same = compare_sequences(auto, auto, arms, 0, 50)
+    assert same["differences"] == 0 and "same order of arm entries: BCA" in sequence_words(same)
+    # the same label again after an unscored gap is not an entry
+    gap = _layer([(0, 10, "arm_a"), (12, 20, "arm_a"), (20, 30, "arm_b")])
+    assert layer_sequence(gap, arms, 0, 30) == ["arm_b"]
+    assert "not defined" in sequence_words(compare_sequences(gap, gap, arms, 0, 30))
+    assert edit_distance(list("ABCA"), list("ABA")) == 1 and edit_distance([], list("AB")) == 2
+    assert edit_distance(list("ABC"), list("ACB")) == 2
+    assert scheme_for("y_maze") == y_maze_scheme() and scheme_for("plus_maze").label_for_key("o") == "open"
+    assert y_maze_scheme().label_for_key("b") == "arm_b"
+
+
+def test_the_software_layer_of_a_y_maze_is_labelled_by_arm():
+    from vole.arena import y_maze
+    from vole.measures import compute_assay, y_maze_alternation
+    from vole.scoring import zone_group_layer
+    from vole.tracks import FrameState, Tracks
+
+    arena = y_maze((300, 300), arm_length_px=100, arm_width_px=60, arm_length_cm=10.0)
+    xy = np.array([(300.0, 300 - r) for r in range(80, -1, -10)] + [(300 + 0.866 * r, 300 + 0.5 * r)
+                                                                 for r in range(10, 81, 10)])
+    tr = Tracks.empty(np.arange(len(xy)) / 10.0)
+    tr.position[:, 0, 0] = xy
+    tr.state[:, 0] = FrameState.GOOD
+    layer = zone_group_layer(compute_assay(tr, arena, y_maze_alternation()), arena)
+    assert layer.label == ["arm_a", "centre", "arm_b"]
+    assert zone_group_layer(compute_assay(tr, arena, y_maze_alternation()), arena, by_zone=False).label[0] == "arms"

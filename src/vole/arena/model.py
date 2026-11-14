@@ -162,3 +162,73 @@ def plus_maze(
     if arm_length_cm:
         arena.calibrate((lengths[open_pair[0]] + lengths[open_pair[1]]) / 2.0, arm_length_cm)
     return arena
+
+
+Y_ARMS = ("a", "b", "c")
+
+
+def y_maze(
+    centre: tuple[float, float],
+    arm_length_px: float,
+    arm_width_px: float,
+    rotation_deg: float = 0.0,
+    clockwise: bool = True,
+    arm_length_cm: float | None = None,
+    name: str = "Y-maze",
+    arm_lengths_px: dict[str, float] | None = None,
+    arm_angles_deg: dict[str, float] | None = None,
+) -> Arena:
+    """A Y-maze: three arms and the triangle where they meet.
+
+    ``centre`` is the middle of that triangle. With ``rotation_deg`` 0, arm A points straight up
+    in the picture; a positive rotation turns the whole maze clockwise as seen on screen. Arms B
+    and C follow A clockwise (``clockwise=True``) or anticlockwise, 120 degrees apart, so the
+    template can be made to match the letters written beside a real maze. ``arm_length_px`` is
+    measured from the edge of the centre triangle to the end of an arm; ``arm_lengths_px`` gives
+    individual arms (keys ``"a"``, ``"b"``, ``"c"``) their own length, and ``arm_angles_deg``
+    turns individual arms a few degrees away from the ideal 120, because a camera that is not
+    exactly overhead shows neither equal lengths nor equal angles. Give ``arm_length_cm`` to set
+    the scale from the mean arm length. Zones: ``arm_a``, ``arm_b``, ``arm_c``, ``centre``;
+    group ``arms``.
+    """
+    c = np.asarray(centre, float)
+    h = arm_width_px / 2.0
+    lengths = {k: float(arm_length_px) for k in Y_ARMS}
+    for k, v in (arm_lengths_px or {}).items():
+        if k not in lengths:
+            raise ValueError("arm_lengths_px keys must be 'a', 'b' or 'c'")
+        lengths[k] = float(v)
+    extra = {k: 0.0 for k in Y_ARMS}
+    for k, v in (arm_angles_deg or {}).items():
+        if k not in extra:
+            raise ValueError("arm_angles_deg keys must be 'a', 'b' or 'c'")
+        extra[k] = float(v)
+    if min(lengths.values()) <= 0 or arm_width_px <= 0:
+        raise ValueError("arm lengths and width must be positive")
+    if max(abs(v) for v in extra.values()) >= 30:
+        raise ValueError("an arm can be turned by less than 30 degrees from its ideal direction")
+    step = 120.0 if clockwise else -120.0
+    inner = h / np.sqrt(3.0)  # from the middle of the triangle to the middle of each of its sides
+    zones: dict[str, np.ndarray] = {}
+    corners: list[tuple[float, np.ndarray]] = []
+    for i, k in enumerate(Y_ARMS):
+        angle = np.radians(rotation_deg + i * step + extra[k])  # clockwise on screen from straight up
+        d = np.array([np.sin(angle), -np.cos(angle)])
+        n = np.array([-d[1], d[0]])
+        near, far = c + inner * d, c + (inner + lengths[k]) * d
+        zones[f"arm_{k}"] = np.array([near + h * n, far + h * n, far - h * n, near - h * n])
+        for p in (near + h * n, near - h * n):
+            corners.append((float(np.arctan2(p[1] - c[1], p[0] - c[0])), p))
+    corners.sort(key=lambda t: t[0])
+    ring: list[np.ndarray] = []
+    for _, p in corners:  # the arms' inner corners, in order round the middle; coincident ones once
+        if not ring or np.hypot(*(p - ring[-1])) > 1e-6:
+            ring.append(p)
+    if len(ring) > 3 and np.hypot(*(ring[0] - ring[-1])) <= 1e-6:
+        ring.pop()
+    zones["centre"] = np.array(ring)
+    arena = Arena(name=name, zones=zones, kind="y_maze",
+                  groups={"arms": ["arm_a", "arm_b", "arm_c"], "centre": ["centre"]})
+    if arm_length_cm:
+        arena.calibrate(sum(lengths.values()) / 3.0, arm_length_cm)
+    return arena

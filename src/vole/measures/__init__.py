@@ -1,6 +1,6 @@
 """From tracks to assay measures: zones, visits, distance, and assay definitions."""
 
-from .definitions import BUILT_IN, elevated_plus_maze
+from .definitions import BUILT_IN, elevated_plus_maze, y_maze_alternation
 from .engine import AssayDefinition, AssayResult, MeasureSpec, compute_assay, evaluate_formula
 from .kinematics import Motion, MotionRule, motion
 from .zones import UNKNOWN, Visit, ZoneOccupancy, ZoneRule, assign_zones, frame_durations
@@ -22,4 +22,5 @@ __all__ = [
     "evaluate_formula",
     "frame_durations",
     "motion",
+    "y_maze_alternation",
 ]

@@ -94,6 +94,9 @@ BARS: tuple[Bar, ...] = (
     Bar("frames marked doubtful (share)", "doubtful.share_of_frames_marked", "<=", 0.05),
     Bar("time in each zone (worst zone, % of the test)", "assay.time_worst_zone_error_percent_of_test", "<=", 1.0),
     Bar("zone entries that differ from the truth (count)", "assay.entries_wrong", "==", 0),
+    # applies only to mazes whose zones are arms entered in an order that matters (the Y-maze)
+    Bar("order of arm entries: differences from the truth (count)", "assay.arm_sequence_differences", "==", 0,
+        required=False),
 )
 
 SMOKE = ("standard_open_field", "standard_plus_maze", "standard_y_maze")
@@ -242,8 +245,8 @@ def _distance_measure(pred: Tracks, truth: Tracks, px_per_cm: float | None) -> d
 # ---------------------------------------------------------------------------- suites
 def suite(name: str) -> dict[str, Scenario]:
     """Named groups of scenarios: ``smoke`` (three short standard arenas), ``single`` (every
-    short single-animal scenario), ``assay`` (full five-minute plus-maze tests, for the zone
-    measures), ``all``."""
+    short single-animal scenario), ``assay`` (full-length plus-maze and Y-maze tests, for the zone
+    measures and the order of arm entries), ``all``."""
     scenarios = standard_scenarios()
     if name == "smoke":
         return {k: scenarios[k] for k in SMOKE}

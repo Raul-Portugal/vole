@@ -71,13 +71,19 @@ def standard_scenarios() -> dict[str, Scenario]:
 
 
 def assay_scenarios() -> dict[str, Scenario]:
-    """Full-length plus-maze tests (five minutes), for checking zone times and entry counts.
+    """Full-length tests (five-minute plus mazes, an eight-minute Y-maze), for checking zone
+    times, entry counts and the order of arm entries.
 
     * ``standard_plus_maze_5min``: the animal visits open and closed arms.
     * ``standard_plus_maze_5min_resting``: the animal settles in one closed arm after 20 s and
       stays there for 93% of the test (the case that first showed a resting animal being
       absorbed into the background).
     * ``dark_on_dark_plus_maze_5min``: a dark animal, little contrast in the closed arms.
+    * ``standard_y_maze_8min`` and ``..._returns``: Y-maze tests of the usual length; the order of
+      arm entries from tracking must equal the order from the true positions. The seeds were
+      picked because the simulated animal changes arms often with them (about 8 arm visits; with
+      most seeds it stays in one or two arms, and a real mouse makes 20 to 40 entries), and the
+      second includes a return into the arm just left.
     """
     out = {
         "standard_plus_maze_5min": Scenario(name="standard_plus_maze_5min", duration_s=300.0, seed=33,
@@ -88,5 +94,9 @@ def assay_scenarios() -> dict[str, Scenario]:
         "dark_on_dark_plus_maze_5min": Scenario(name="dark_on_dark_plus_maze_5min", duration_s=300.0,
                                                  seed=34, arena=ArenaSpec.plus_maze(),
                                                  animals=(MouseSpec(grey=120.0),)),
+        "standard_y_maze_8min": Scenario(name="standard_y_maze_8min", duration_s=480.0, seed=42,
+                                          arena=ArenaSpec.y_maze()),
+        "standard_y_maze_8min_returns": Scenario(name="standard_y_maze_8min_returns", duration_s=480.0,
+                                                  seed=55, arena=ArenaSpec.y_maze()),
     }
     return out
