@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-13, end of third session):** design approved. Milestones 0 and 1 done and reviewed. Milestone 2 (trust and review) is built and independently reviewed (pass with fixes): corrections on Review, the Validate step (the two-minute check), scoring by hand, agreement statistics, methods text, re-running from a run record. Not on screen yet: marking the animal on every Nth frame, agreement across several videos, re-tracking a stretch. No person has done the check on a real video yet. Open accuracy gaps unchanged: body centre across two floor colours (`docs/notes/two-coloured-floors-shift-the-body-centre.md`), arena fit (`docs/notes/arena-fit-moves-plus-maze-numbers.md`, now shown on Results). Next: the owner's own check, finish milestone 2, then milestone 3.
+**Status (2026-11-14, end of fourth session):** design approved. Milestones 0 and 1 done and reviewed. Milestone 2 (trust and review) reviewed and complete on screen except re-tracking a stretch. Milestone 3 started: the Y-maze (spontaneous alternation) works in the library and through all eight steps of the application; batch runs and tail suspension are not started. **Session 4 has had no independent review; do that first.** The Y-maze numbers on the owner's videos are not validated: alternation moves by tens of points with the entry rule (`docs/notes/y-maze-alternation-depends-on-the-entry-rule.md`), the blind check agrees on zones (98.3%) but not on the exact order of arm entries, and the animal is lost at the ends of two arms (`docs/notes/y-maze-animal-lost-at-arm-ends.md`). No person has done the check or scored by hand on a real video yet. Open accuracy gaps from before unchanged (two floor colours, arena fit).
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
@@ -15,13 +15,13 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
   - `tracks` — the one data model (`Tracks`) and its file format.
   - `project` — SQLite study store and job queue (not yet used by other code).
   - `tracking/classical` — `background`, `segment`, `shape`, `tracker` (the fast tracker).
-  - `arena` — zones and scale; plus-maze template. `measures` — zone rules, distance, assay definitions (`definitions.py`), engine.
+  - `arena` — zones and scale; plus-maze and Y-maze templates. `measures` — zone rules, distance, assay definitions (`definitions.py`: plus maze, Y-maze alternation), engine (incl. the kinds that work on the order of entries; text measures live in `AssayResult.texts`).
   - `corrections` — the user's fixes as a list applied to a copy of the tracks; manual tracking. `validation` — the two-minute check (which frames, the summary). `agreement` — position error, intraclass correlation, Bland-Altman, kappa, event matching. `scoring` — key scoring into behaviour layers and their comparison with the automatic zones. `methods` — methods paragraph from run records. `measures/sensitivity` — measures with the arena moved a few pixels.
   - `pipeline` — video → tracks → measures → run record; `preview` (detection on a few frames), `save_analysis`, `quality`, `reproduce` (run a record again). `export` — CSV and run-record files. `plots` — path picture and heat map as arrays (no Qt).
-  - `app` — the PySide6 application (the only place Qt may be imported): one `page_*.py` per step of the guided flow (eight steps; `page_validate` is the check), `score_by_hand` (the key-scoring window), `session` (state and step gating), `jobs`/`runner` (worker processes), `arena_fit` (the draggable plus-maze fit), `selfcheck`.
+  - `app` — the PySide6 application (the only place Qt may be imported): one `page_*.py` per step of the guided flow (eight steps; `page_validate` is the check), `score_by_hand` (the key-scoring window), `mark_by_hand` (tracking by hand), `assays` (what differs between the two tests: words, colours, rules), `session` (state and step gating), `jobs`/`runner` (worker processes), `arena_fit` (the draggable plus-maze and Y-maze fits), `selfcheck`.
   - `synth` — synthetic videos with ground truth. `evaluation` — accuracy measures, bars, harness, naive baseline.
-- `eval/results/` — recorded harness runs (`history.jsonl`), real-frame nose results, and results and blind labels for the owner's plus-maze videos (`epm_real/`).
-- `eval/tools/` — `debug_sheet.py` (worst frames of a synthetic scenario), `track_real.py` (run the tracker on any video), `epm_real.py` (the owner's three plus-maze videos end to end), `blind_zone_check.py` (make sheets for blind labelling, score them), `reproduce_real.py` (run a stored run record again on a real video and compare).
+- `eval/results/` — recorded harness runs (`history.jsonl`), real-frame nose results, and results and blind labels for the owner's plus-maze videos (`epm_real/`) and Y-maze videos (`ymaze_real/`).
+- `eval/tools/` — `debug_sheet.py` (worst frames of a synthetic scenario), `track_real.py` (run the tracker on any video), `epm_real.py` (the owner's three plus-maze videos end to end), `blind_zone_check.py` (make sheets for blind labelling, score them), `reproduce_real.py` (run a stored run record again on a real video and compare), `ymaze_real.py` (the owner's three Y-maze videos end to end), `blind_arm_sequence.py` (one picture per second for blind labelling of the Y-maze, and its scoring).
 - `packaging/` — `build_windows.py` makes `dist/Vole/` and a zip with PyInstaller.
 - `eval/spikes/` — feasibility experiments (not product code). `eval/data/`, `eval/out/` — downloaded data and generated output (not in git).
 - `20261012/` — the owner's sample videos (epm, ymaze, tst). Never commit; never modify.
@@ -30,12 +30,13 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Set up: `uv sync`
 - Tests: `uv run pytest -m "not samples"` (~25 s) · `uv run pytest -m samples` (needs `20261012/`, ~1 min)
 - Lint: `uv run ruff check src tests eval/tools`
-- Accuracy harness: `uv run vole-eval run --suite smoke|single|assay|all [--tracker naive|classical] [--no-record]` (`single` ~3 min, `assay` ~4 min; `all` includes a two-animal scenario the fast tracker cannot run yet, so use `single` and `assay`)
+- Accuracy harness: `uv run vole-eval run --suite smoke|single|assay|all [--tracker naive|classical] [--no-record]` (`single` ~3 min, `assay` ~8 min with the two 8-minute Y-mazes; `all` includes a two-animal scenario the fast tracker cannot run yet, so use `single` and `assay`)
 - Real labelled frames (nose, heading): `uv run python eval/spikes/nose_feasibility/run.py` (needs `eval/data/dlc-openfield/`, Zenodo 4008504, CC-BY 4.0)
 - Owner's plus-maze videos: `uv run python eval/tools/epm_real.py`; then `uv run python eval/tools/reproduce_real.py --dir eval/out/epm` checks that the run record reproduces the run
+- Owner's Y-maze videos: `uv run python eval/tools/ymaze_real.py` (~6 min; `--reuse` measures again from the stored track files); blind check: `uv run python eval/tools/blind_arm_sequence.py make|score`
 - Look at failures: `uv run python eval/tools/debug_sheet.py SCENARIO out.jpg`
 - Run the application: `uv run vole` (or `uv run python -m vole.app`)
-- Screens of every step on a real video (~1.5 min, needs `20261012/`): `uv run python eval/tools/app_screens.py` → `eval/out/app_screens/`; then look at the PNGs
+- Screens of every step on a real video (~5 min for both mazes, needs `20261012/`): `uv run python eval/tools/app_screens.py [--maze both|y|plus]` (Y-maze screens are prefixed `y_`) → `eval/out/app_screens/`; then look at the PNGs
 - One-core speed: `uv run python eval/tools/speed_one_core.py [--free]` (idle machine)
 - Packaged build: `uv run python packaging/build_windows.py`; test it with `dist/Vole/Vole.exe --self-check VIDEO FIT.json OUT_DIR` (writes `self_check.json`)
 
@@ -48,6 +49,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - The tracker's output is never edited: corrections are a list applied to a copy (`vole.corrections`), `VideoResult.tracks` is the tracker's, `shown_tracks` is what to draw and export, and the check of the tracking is always computed against the tracker's own output.
 - The check shows frames without marks or zone lines, and its wording never claims more than a sample of twenty frames supports.
 - Every result stores its full run record (settings, version, code revision, video fingerprint, arena, assay definition).
+- An arm entry in the Y-maze follows the same rule as everywhere: the body centre must be the entry depth past the edge of the zone it is leaving; the zone the animal is in when the window opens is not an entry. Alternation is exported under four named conventions; never report one as validated until a person's scoring exists.
 - Assays are data (`AssayDefinition`); every measure carries a plain-language definition and citation. Where two conventions are common, export both under unambiguous names.
 - Licence boundaries: read `docs/notes/licence-boundaries.md` before adding a dependency or borrowing from another tool's code. Never call libx264/libx265.
 - **After any change to background, segmentation or shape code, run both the harness (`single` and `assay`) and the real-frame nose test, and for anything that can move the body centre also `eval/tools/epm_real.py --out eval/out/NEW` compared with `eval/results/epm_real/summary.json`.** Synthetic tests show intent and regressions; only real labelled data shows accuracy. Report the two separately. `m3s1, m3s2, m4s1` of the open-field set are an untouched check: do not look at their failure frames.
@@ -58,4 +60,5 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Reports to the owner: outcome first, numbers with their basis (measured / published / unverified), plain words, no internal labels.
 - At each milestone: run the harness and record it, get an independent fresh-context review against the brief and `docs/DESIGN.md`, look at the interface through screenshots, commit, update `docs/STATUS.md`.
 - Subagents: the owner asked for Opus or Sonnet at medium effort where appropriate. For screens, write and test the session interface first and hand the builder that plus a test file. Use them for self-contained, specified pieces with tests; keep timing, the track format, the measures and the tracker in the main session. Verify everything that comes back by running it, and check a delegated report for unfilled placeholders (usage limits interrupt agents mid-report).
+- Check the usage allowance before launching several subagents at once; start the independent review before the allowance is half gone, not at the end.
 - Shell: `cd` in a Bash call can move the session's working directory; start commands with `cd` to the repository root. For multi-line code edits, write a patch script to a file and run it; long heredocs with triple-quoted strings break.

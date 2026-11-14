@@ -1,26 +1,26 @@
 # Where the project stands
 
-Last updated: 2026-11-13, end of the third working session. Read this first when resuming.
+Last updated: 2026-11-14, end of the fourth working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
 
 The design is approved. Milestone 0 (foundations) is **closed**. Milestone 1 (elevated plus
 maze end to end) is **built and reviewed (pass with fixes)**. Milestone 2 (trust and review) is
-**built and independently reviewed (pass with fixes; see "What the milestone 2 review found")**,
-with three parts of it not on screen yet. The guided flow is now *Videos → Assay → Arena →
-Check tracking → Run → Review → Validate → Results*. New in this session: the user can correct
-the tracking on Review (every fix can be undone and is listed in the run record; the tracker's
-own output is never changed); the Validate step shows about 30 frames without the tracker's
-marks, the user clicks the animal, and the program reports how far the tracking was from those
-clicks; the user can score a video by hand with keys and see how closely the software agrees;
-Results shows the outcome of the check, how much each number moves if the maze outline is
-3 pixels off, and a methods paragraph written from the run records; an analysis can be run
-again from its run record and gives identical numbers. **Nobody has yet done the check or the
-scoring by hand on a real video**: every number below about them comes from scripted answers or
-synthetic videos. Still open from before: the body centre across two floor colours (gap 1) and
-the sensitivity to the arena fit (gap 2, now shown to the user). Nothing has been published; the
-repository is local only.
+**built, reviewed (pass with fixes) and now complete on screen except for re-tracking a
+stretch**: in session 4 the Review step gained a list of the corrections (any one can be taken
+back) and tracking by hand, scoring by hand stamps key presses with the frame on screen, and
+Results shows agreement across hand-scored videos. Milestone 3 has **started with the Y-maze**:
+the application now offers two tests (plus maze, Y-maze spontaneous alternation) through the
+same eight steps, and the owner's three Y-maze videos were analysed and checked blind. **The
+Y-maze numbers are not validated yet**: the alternation percentage moves by tens of points
+with the entry rule, the blind check agrees on where the animal is (98.3% of pictures) but not
+on the exact order of arm entries (about 5 entries per video differ), and the animal is lost
+for 1.6-4% of the test at the ends of two arms. Batch runs and tail suspension are not
+started. **Session 4's work has had no independent review** (the usage allowance ran out
+first). Nobody has yet done the check or the scoring by hand on a real video. Still open from
+before: the body centre across two floor colours (gap 1) and the sensitivity to the arena fit
+(gap 2). Nothing has been published; the repository is local only.
 
 ## What exists and how well it works
 
@@ -50,6 +50,12 @@ works on animals. "Real" means recordings of real mice.
 | Reproducibility *(session 3)* | An analysis run again from its stored run record (read back from the JSON file) gives identical positions, frame states and measures: on an 8-second synthetic video in the tests, and on the owner's first plus-maze video (9,943 frames, 16 measures, none different; 62 s). Corrections in the record are reproduced too. A record made from uncommitted code says so in its revision and cannot be tied to exact code. | Test; real, one video |
 | Methods text *(session 3)* | A paragraph written from the run records: version, how the animal was found, scale, window, zone rule, distance rule, share of the window with a position, corrections, the check. Every statement is read from the record; the reviewer read it as a journal reviewer would and two overstatements were corrected. | Test; read |
 | Doubtful frames on real video *(session 3)* | The tracker marks 0.7%, 1.2% and 0.04% of the analysis window of the owner's three videos as worth a look (cap: 5%). Whether those frames are where the errors are can only be shown by a person doing the check. On synthetic standard videos 0-1.9% is marked. | Real; synthetic |
+| Corrections list and tracking by hand *(session 4)* | Review lists every correction in plain words; any one can be taken back unless a later one needs it (then the screen says so and nothing changes). A separate window shows frames every 0.5-5 s without marks, the user clicks the animal, and the distance between those marks and the tracking is reported. 17 tests incl. exact click-to-pixel mapping in a letterboxed window. Driven by script on the real plus-maze video; not tried by a person. | Test; scripted on real video |
+| Agreement across hand-scored videos *(session 4)* | Results shows, per zone, time and entries by hand and by the software over all scored videos: intraclass correlation, mean difference, 95% limits of agreement; needs three videos; undefined values shown as a dash. Numbers equal the library's (9 tests). Key presses in the scoring window are stamped with the timestamp of the frame on screen (tested at all four speeds and paused). | Test |
+| Y-maze measures *(session 4)* | Arm entries, alternations, alternation % under four conventions (usual, per entry, same-arm returns not counted, start arm counted), same-arm and alternate-arm returns, the order of arm entries as text, time per arm, distance. All match hand-worked answers on scripted paths (10 tests): leaning into an arm is not an entry, leaving an arm by 2 cm and returning is, the window decides the start arm, fewer than three entries gives "not defined", not zero. | Test |
+| Y-maze after tracking, 8-minute synthetic *(session 4)* | Two videos: the order of arm entries from tracking equals the order from the true positions in both (8 and 5 entries), animal found in 100% of frames, worst zone time off by 0.10% and 0.01% of the test. **Not met** on the first: median centre error 2.9 mm (bar 2 mm) and 2 of 12 zone entries differ (the order of arm entries is still right). The simulated animal changes arms far less than a real mouse (1-9 arm visits in 8 minutes over 25 seeds; the two seeds were picked for having most), so this is a weak test. | Synthetic |
+| The owner's three Y-maze videos *(session 4)* | Trial start found automatically (4.9, 6.9, 7.4 s). Animal found in **96.0%, 98.3% and 98.4%** of the 8-minute window (plus maze: 99.6-100%); 0.1-0.2% marked doubtful. Blind check, an AI model labelling one picture per second (480 per video) without seeing any tracking: the zone of the tracked body centre agreed on **1,331 of 1,354** pictures the labeller could judge (98.3%; per video 99.1%, 98.2%, 97.6%; bar 98%); every disagreement is within 24 pixels (3 cm) of a zone edge. **The order of arm entries does not agree exactly**: labels and software differ by 5 entries in each video (of 36, 26 and 45 by the labels), and the alternation % that follows differs by 5 to 17 points in both directions. One picture per second cannot see a visit shorter than a second, so this does not yet say which is right. Results in `eval/results/ymaze_real/`. | Real |
+| The application, Y-maze *(session 4)* | Driven by script through all eight steps on the owner's first Y-maze video, really tracking it; numbers on its Results screen equal the command-line run (41 entries, 64.1%). I looked at the Assay, Arena and Results screens; the builder looked at 14 screens in both themes. The plus-maze pass gave the same numbers as before the change. Nobody has used it by hand. | Real video, scripted |
 | Pose mode feasibility | A 4.5 M-parameter network on a 256×256 crop: 52 frames/s on one CPU thread (194 with default threads); usable model from 100 labels in 2.7 min (pretrained start) or 5.7 min (from scratch) without a GPU; error 3.0–3.7 px on two held-out mice against DeepLabCut's published 3.09 px. Pretrained weights were not needed. The general-model question is untouched. | Real |
 
 Results for the owner's plus-maze videos (5 minutes from trial start, default entry rule;
@@ -64,6 +70,20 @@ distances assume 30 cm arms, which the owner has not confirmed):
 The entry rule changes the entry counts roughly fourfold on these videos: body centre with no
 entry depth gives 17, 14 and 11 open-arm entries; the default (2 cm depth) gives 4, 4 and 1;
 "80% of the body in the arm" gives 3, 3 and 1.
+
+Results for the owner's Y-maze videos (8 minutes from trial start, default entry rule; the
+scale assumes 50 cm arms, which the owner has not confirmed; **not validated, see gaps 10-11**):
+
+| Animal | Start arm | Arm entries | Alternations | Alternation | Same-arm returns | Per entry / without returns / start arm counted | Distance |
+|---|---|---|---|---|---|---|---|
+| MIR369 | C | 41 | 25 | 64.1% | 0 | 61.0% / 64.1% / 62.5% | 3,596 cm |
+| MIR370 | B | 23 | 15 | 71.4% | 1 | 65.2% / 80.0% / 68.2% | 2,157 cm |
+| MIR372 | A | 47 | 24 | 53.3% | 4 | 51.1% / 61.0% / 54.4% | 3,323 cm |
+
+The same tracks under other entry rules (arm entries, alternation): body centre crossing the
+line 52 / 36.0%, 36 / 38.2%, 63 / 32.8%; 1 cm depth 60.0%, 54.2%, 52.2%; 3 cm depth 63.2%,
+75.0%, 54.8%; 85% of the body 57.1%, 71.4%, 57.5%. With the outline moved 6 pixels each way
+the alternation ranges over 56.4-67.6%, 66.7-75.0% and 51.1-56.8%.
 
 ## Known gaps (each is recorded in the harness, so progress will show)
 
@@ -97,18 +117,30 @@ entry depth gives 17, 14 and 11 open-arm entries; the default (2 cm depth) gives
 9. **An animal in one spot for more than about 98% of the video** is still lost (reported as
    not found). See `docs/notes/resting-animal-and-the-learned-background.md`.
 
+10. **Y-maze: the animal is lost at the ends of arms B and C** on the owner's videos, in runs
+   of up to 1.5 s while it sniffs at the end wall (565, 244 and 226 frames of about 14,400).
+   Drawing the outline out to the top of the end wall changed nothing, so the first
+   explanation was wrong and the cause is open. The order of arm entries is not affected (the
+   animal reappears in the same arm); 2.4-7.3 s of arm time are reported as "not accounted
+   for". See `docs/notes/y-maze-animal-lost-at-arm-ends.md`.
+11. **Y-maze: alternation depends heavily on the entry rule and is not validated.** See the
+   table above and `docs/notes/y-maze-alternation-depends-on-the-entry-rule.md`. Line crossing
+   gives 33-38%, the default 53-71%. The blind labels neither confirm nor refute the default.
+12. **The synthetic animal rarely changes arms in a maze**, so synthetic Y-maze tests exercise
+   few entries. The generator should send the animal through the junction more often.
+
 In the application:
-- **Milestone 2 parts with no screen yet:** marking the animal by hand on every Nth frame
-  (the library does it: `corrections.manual_tracks`, `Session.set_manual_tracks`); intraclass
-  correlation and Bland-Altman limits across several hand-scored videos (the library computes
-  them; the screen shows per-video agreement and kappa only); re-tracking a stretch with other
-  settings. Swapping two animals belongs to milestone 6.
+- **Milestone 2 part with no screen yet:** re-tracking a stretch with other settings.
+  Swapping two animals belongs to milestone 6.
+- Y-maze: the end of arm A lies below the picture on the owner's videos, so its handle cannot
+  be grabbed there; loading a saved fit through the dialog was not tried by clicking; the
+  methods text does not say which alternation convention was used; the agreement card mixes
+  scorings made over different stretches without saying so.
 - The comparison of a hand scoring with the software is not strictly like with like: the
   software counts a change of zone once the body centre is 2 cm into the next zone, a person
-  presses when the animal visibly crosses, so agreement near crossings is lowered by design.
-  Key presses are stamped with the playback clock, not with the frame on screen.
-- There is no list of the corrections made, only their number, Undo, Redo and "Take back all".
-  The "Fix the tracking" card sits below the trial-start card and needs scrolling at the
+  presses when the animal visibly crosses, so agreement near crossings is lowered by design
+  (the Results step now says so).
+- The "Fix the tracking" card sits below the trial-start card and needs scrolling at the
   smallest window size; the marked stretch on the timeline is faint.
 - A second check ("Check again") draws new frames, but the user may still remember the video.
 - Check tracking cannot be cancelled while it runs (several seconds).
@@ -132,24 +164,27 @@ In the application:
 
 ## Next steps, in order
 
-1. **The owner (or anyone in the lab) does the two-minute check on the three plus-maze videos**
-   and, if possible, scores one by hand with the keys. That gives the first human-measured
-   error on real video, and the clicks (`<video>_check.json`) are the marked frames that gap 1
-   has been waiting for. Until then "validated" is untested by a person.
-2. **Finish milestone 2:** a screen for marking the animal on every Nth frame; agreement across
-   several hand-scored videos (intraclass correlation, Bland-Altman) on screen; a list of
-   corrections; stamp key presses with the frame on screen; say on the scoring comparison that
-   the software's entries lag a visible crossing by the entry depth.
-3. **Milestone 3** (`docs/DESIGN.md` section 13): batch runs on the project database (which
-   also makes corrections and checks survive closing the application), Y-maze, tail suspension.
-4. Left over from milestone 1, in this order: a time limit for a hung worker; cancel for Check
-   tracking; keep results when only the trial start or the entry rule changes (corrections
-   already survive that); speed to 5× on one core; measure memory on a one-hour video; a real
-   setup program once the owner agrees to a tool for it; try the packaged build on a second
-   computer.
-5. Milestone 1 proofs still missing: agreement with a person's scoring of the plus-maze videos
-   (needs the owner's manual scores, or step 1 above); the "on a line" frames of the blind
-   check remain unjudged.
+1. **Independent review of session 4** (fresh context, against the brief and the design): the
+   Y-maze measures recomputed by hand from a raw track file, the new screens read from
+   screenshots, the claims in this file checked. It was not done; do it before building more.
+2. **The owner (or anyone in the lab) does the two-minute check on the plus-maze videos and
+   scores one plus-maze and one Y-maze video by hand** in the application (Y-maze keys: A, B,
+   C, X for the middle). The Y-maze scoring is what can settle the order of arm entries.
+3. **Settle the Y-maze entries without waiting for a person:** for every place where the blind
+   labels and the software disagree on the order of entries (`eval/results/ymaze_real/
+   blind_report.json`), make sheets at 5-10 pictures per second and have a fresh labeller
+   judge them. Then choose the default entry depth on that evidence.
+4. **Find why the animal is lost at the arm ends** (gap 10): look at the tracker's preview on
+   those frames (`vole.pipeline.preview`), read the notes first, and after any tracker change
+   run the harness, the real-frame nose test and both real-video tools.
+5. **Rest of milestone 3:** batch runs on the project database (which also makes corrections
+   and checks survive closing the application), results gallery, tail suspension.
+6. Left over: re-tracking a stretch; a time limit for a hung worker; cancel for Check
+   tracking; keep results when only the trial start or the entry rule changes; speed to 5x on
+   one core; memory on a one-hour video; a setup program; the packaged build on a second
+   computer (and rebuild it: the build in `dist/` predates the Y-maze).
+7. Milestone 1 proofs still missing: agreement with a person's scoring of the plus-maze videos;
+   the "on a line" frames of the blind check remain unjudged.
 
 ## What the milestone 0 review found (2026-11-13)
 
@@ -235,6 +270,24 @@ measured accuracy or the known body-centre bias (it should once a person's check
 The reviewer did not use the application by hand and did not make a separate pass for what the
 brief promises beyond the list the authors gave it.
 
+## Session 4 (2026-11-14): what was checked and what was not
+
+Checked by me: all fast tests and the lint after every delegated piece (all passing at the
+end); the new screens from screenshots (hand-tracking window, Review with the list, the
+agreement card, Y-maze Assay, Arena and Results); the harness, recorded (`single`: 2 bars not
+met; `assay`: 4 not met, of which 2 are the new 8-minute Y-maze, the others as before); the
+real Y-maze numbers on the application's Results screen against the command-line run (equal).
+The tracker was not changed in this session, so the real-frame nose test was not rerun.
+
+Not checked: no independent review; the `samples` tests were run by the builder (10 passed),
+not again by me after the last small change; the packaged build was not rebuilt; speed was
+not measured on an idle machine (the Y-maze videos ran at 3.0-3.7x real time with other work
+running).
+
+One thing I got wrong and corrected: I took the loss of the animal at the arm ends for an
+outline that stopped short of the leaning end wall, lengthened the outline, and the loss did
+not change (96.0% found before and after).
+
 ## Waiting on the owner (from `docs/DESIGN.md` section 16)
 
 0. **New, and the most useful thing now:** ten minutes with the application on the three
@@ -243,13 +296,28 @@ brief promises beyond the list the authors gave it.
 1. Manual scores or EthoVision/ANY-maze output for the sample videos. Without them, agreement
    with human scoring cannot be reported.
 2. Real dimensions of the plus maze, Y-maze and tail-suspension box. Distances for the
-   plus-maze videos currently assume 30 cm arms.
+   plus-maze videos currently assume 30 cm arms, for the Y-maze 50 cm arms (which also sets
+   how many pixels the 2 cm entry depth is).
+2b. **How the lab scores Y-maze alternation by hand:** what counts as an arm entry (all four
+   paws? how far in?), whether the arm the mouse starts in counts as the first entry, and
+   whether going back into the arm just left counts. All variants are exported; this decides
+   which one is the headline number.
 3. A hosted repository (private is fine). Until then only Windows is tested.
 4. Licence: proceeding with BSD-3-Clause unless told otherwise; own FFmpeg build before any
    public release is recommended but not decided.
 5. Scope: assuming mice and rats, recorded video only.
 
 ## How this session worked, for whoever continues
+
+- Session 4 cost: the whole five-hour allowance in about an hour and a half of wall time, and
+  18 points of the weekly allowance of the main model. Three Sonnet builders/labellers at a
+  time plus one Opus builder (313k tokens for the Y-maze screens) use the five-hour allowance
+  fast; the main session costs about 0.2 points of the weekly allowance per tool call once
+  its context is large. Next time: start the independent review early instead of leaving it
+  for the end, and keep the main session's context small.
+- Blind labelling from contact sheets works for "where is the animal" (three Sonnet labellers,
+  480 pictures each, about 2 minutes and 120k tokens each) but one picture per second is too
+  coarse for the order of arm entries.
 
 - Session 3 cost: the main session is the expensive part, not the subagents. Reading the
   status, design, notes and core code and writing the core modules took a third of the
