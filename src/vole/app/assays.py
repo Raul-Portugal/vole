@@ -34,7 +34,23 @@ Y_MAZE = AssayChoice(
     shift_measures=("arm_entries", "alternation_pct", "same_arm_returns", "arm_a_time", "arm_b_time",
                     "arm_c_time", "centre_time"),
 )
-ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE)}
+TAIL_SUSPENSION = AssayChoice(
+    id="tail_suspension", kind="compartments", title="Tail suspension",
+    summary="Mice hung by the tail, filmed from the side, one per compartment (several in one video). "
+            "Time immobile, latency to the first immobility and the longest immobile stretch, per mouse.",
+    share=0.0,  # not used: no zone entries
+    zone_words={},
+    shift_measures=(),
+)
+ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION)}
+
+TST_CHECKED = (
+    "Immobility is the time each mouse's outline changes by less than the threshold (3.5 of its "
+    "own area per second, averaged over 1 s, stretches of at least 1 s). On the three videos it was "
+    "set on, it agreed with a blind labelling of 4-second moments on 85-90% of them; that labelling "
+    "was made by an AI model, not a person, and another set-up (camera, lighting, frame rate) may "
+    "need another threshold. A mouse swinging after a struggle can count as moving."
+)
 DEFAULT_ASSAY = PLUS_MAZE.id
 
 Y_ARM_LABELS = ["arm_a", "arm_b", "arm_c"]  # the zone names of a Y-maze's arms (vole.arena.y_maze)

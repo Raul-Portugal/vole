@@ -100,6 +100,7 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
         "entry_rule": session.entry_rule, "entry_depth_cm": session.entry_depth_cm,
         "fit": session.fit.to_dict() if session.fit is not None else None,
         "polarity": session.polarity, "animal_length_cm": session.animal_length_cm,
+        "immobility_rule": session.immobility_rule.to_dict(),
         "check_done": session.check_done, "out_dir": str(session.out_dir) if session.out_dir else None,
         "confirmed": sorted(session.confirmed),
         "results": results,
@@ -142,7 +143,7 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
     from vole.validation import Answer, CheckFrame
     from vole.video import build_index
 
-    from .arena_fit import Y_FIT_FORMAT, PlusMazeFit, YMazeFit
+    from .arena_fit import C_FIT_FORMAT, Y_FIT_FORMAT, CompartmentsFit, PlusMazeFit, YMazeFit
 
     folder = Path(folder)
     problems: list[str] = []
@@ -174,7 +175,12 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
         session.camera_reference = state["camera_reference"]
     fit = state.get("fit")
     if fit is not None:
-        session.fit = YMazeFit.from_dict(fit) if fit.get("format") == Y_FIT_FORMAT else PlusMazeFit.from_dict(fit)
+        cls = {Y_FIT_FORMAT: YMazeFit, C_FIT_FORMAT: CompartmentsFit}.get(fit.get("format"), PlusMazeFit)
+        session.fit = cls.from_dict(fit)
+    if state.get("immobility_rule"):
+        from vole.measures import ImmobilityRule
+
+        session.immobility_rule = ImmobilityRule(**state["immobility_rule"])
     session.check_done = bool(state.get("check_done"))
     for key, saved in state.get("results", {}).items():
         entry = session.video(key)

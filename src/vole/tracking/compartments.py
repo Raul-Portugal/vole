@@ -3,10 +3,10 @@ hung side by side, one per compartment) and how much of it moves from frame to f
 
 What this does, per compartment and frame:
 
-* **The empty compartment** is learned from frames spread over the whole video: for a dark
-  animal on a light background, each pixel's brightness is a high percentile of its values over
-  those frames (the animal moves, swings and is absent at the start, so most pixels show the
-  background most of the time). "Brightness" is the largest of the red, green and blue values,
+* **The empty compartment** is learned from 120 frames spread over the whole video: for a dark
+  animal on a light background, each pixel's brightness is the brightest of its values over
+  those frames, so a pixel needs to show the background in only one of them (a mouse that hangs
+  in one place for most of the test is still told from it). "Brightness" is the largest of the red, green and blue values,
   so red tape counts as background and a black mouse does not.
 * **The animal** is the set of pixels much darker than the empty compartment (less than
   ``dark_fraction`` of its brightness), cleaned of specks. Its area and centre are recorded.
@@ -50,8 +50,8 @@ SHAPE_SIGNAL = "shape_change"
 @dataclass(frozen=True)
 class CompartmentParams:
     polarity: str = "dark"  # the animal is darker ("dark") or lighter ("light") than the background
-    background_frames: int = 60  # frames spread over the video to learn the empty compartments
-    background_percentile: float = 90.0  # for a dark animal; 100 - this for a light one
+    background_frames: int = 120  # frames spread over the video to learn the empty compartments
+    background_percentile: float = 100.0  # for a dark animal (brightest seen); 100 - this for a light one
     dark_fraction: float = 0.5  # animal: brightness under this share of the background's (dark animal)
     min_area_share: float = 0.004  # of the compartment's area: less than this is "no animal"
     speck_px: int = 40  # dark blobs smaller than this many pixels are ignored
@@ -169,9 +169,13 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
         raise ValueError("the arena has no compartments (zones named compartment_1, compartment_2, ...)")
     with VideoReader(video) as reader:
         index = reader.index
+        from vole import __version__
+
         tracks = Tracks.empty(index.time_s, individuals=names, keypoints=("body_centre",),
-                              attrs={"tracker": "compartments", "video": Path(video).name,
-                                     "params": params.to_dict()})
+                              attrs={"tracker": "compartments", "version": __version__,
+                                     "params": params.to_dict(), "polarity": params.polarity,
+                                     "video": {"fingerprint": index.fingerprint, "width": index.width,
+                                               "height": index.height, "n_frames": index.n_frames}})
         tracks.state[:] = FrameState.NOT_ANALYSED
         limit = animal_limit(learn_background(reader, params), params)
         boxes = _boxes(arena, index.width, index.height)
@@ -214,11 +218,51 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
             if progress is not None and i % 100 == 0 and progress(i / max(n, 1)) is False:
                 tracks.attrs["cancelled"] = True
                 break
+        else:
+            tracks.attrs["cancelled"] = False
     tracks.signals[SIGNAL] = changed
     tracks.signals[SHAPE_SIGNAL] = shape
     found = tracks.state == FrameState.GOOD
     tracks.attrs["trial_starts_s"] = trial_starts(found, tracks.time_s, params.start_hold_s)
     return tracks
+
+
+@dataclass
+class CompartmentPreview:
+    """What the compartment tracker finds on one frame: per compartment, the animal's outline
+    (largest piece, picture pixels) and area, or None where there is no animal."""
+
+    frame: int
+    time_s: float
+    outlines: list[np.ndarray | None]
+    areas: list[int]
+
+
+def preview(video: str | Path, arena: Arena, frame_numbers: list[int], params: CompartmentParams | None = None,
+            ) -> list[CompartmentPreview]:
+    """The animals found on a few frames, for the Check step (learns the empty compartments
+    first, so it takes a few seconds)."""
+    params = params or CompartmentParams()
+    out = []
+    with VideoReader(video) as reader:
+        limit = animal_limit(learn_background(reader, params), params)
+        boxes = _boxes(arena, reader.index.width, reader.index.height)
+        for f in frame_numbers:
+            frame = reader.read(int(f), fmt="bgr")
+            outlines, areas = [], []
+            for x0, y0, x1, y1, region in boxes:
+                mask = animal_mask(_brightness_u8(frame[y0:y1, x0:x1], params.polarity), limit[y0:y1, x0:x1],
+                                   region, params)
+                area = int(mask.sum())
+                areas.append(area)
+                if area < params.min_area_share * float(region.sum()):
+                    outlines.append(None)
+                    continue
+                contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                biggest = max(contours, key=cv2.contourArea)
+                outlines.append(biggest.reshape(-1, 2).astype(float) + [x0, y0])
+            out.append(CompartmentPreview(int(f), float(reader.index.time_s[int(f)]), outlines, areas))
+    return out
 
 
 def even_compartments(x0: float, y0: float, x1: float, y1: float, n: int, gap: float = 0.0,

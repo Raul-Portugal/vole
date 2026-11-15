@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from vole.arena import Arena
     from vole.batch import CameraCheck
     from vole.corrections import Correction
-    from vole.measures import AssayDefinition
+    from vole.measures import AssayDefinition, Immobility, ImmobilityRule
     from vole.pipeline import Analysis
     from vole.tracks import IntervalLayer, Tracks
     from vole.validation import Answer, CheckFrame
@@ -165,6 +165,9 @@ class Session(QObject):
         self.out_dir: Path | None = None
         self.results: dict[str, VideoResult] = {}
         self.confirmed: set[int] = set()  # steps the user has said they are done with
+        from vole.measures import ImmobilityRule
+
+        self.immobility_rule: ImmobilityRule = ImmobilityRule()  # tail suspension: when a mouse is immobile
         self.camera_reference: str | None = None  # the video the maze was fitted on
         self.camera_checks: dict[str, CameraCheck] = {}  # other videos compared with it
 
@@ -298,6 +301,8 @@ class Session(QObject):
         from vole.measures import BUILT_IN
 
         base = BUILT_IN[self.assay_id]()
+        if base.immobility_rule is not None:  # tail suspension: no zone entries
+            return replace(base, duration_s=float(self.duration_min) * 60.0, immobility_rule=self.immobility_rule)
         if self.entry_rule == ENTRY_SHARE:
             rule = replace(base.zone_rule, point="body_share", body_share=self.assay.share)
         else:
@@ -319,6 +324,72 @@ class Session(QObject):
         from vole.scoring import scheme_for
 
         return scheme_for(self.arena_kind)
+
+    @property
+    def has_compartments(self) -> bool:
+        """Several animals per video, one per compartment (tail suspension)."""
+        return self.arena_kind == "compartments"
+
+    def set_immobility(self, threshold: float, smooth_s: float | None = None, min_bout_s: float | None = None,
+                       ) -> None:
+        """When a mouse counts as immobile (tail suspension). The measures are computed again;
+        the videos are not analysed again."""
+        rule = replace(self.immobility_rule, threshold=float(threshold),
+                       smooth_s=float(self.immobility_rule.smooth_s if smooth_s is None else smooth_s),
+                       min_bout_s=float(self.immobility_rule.min_bout_s if min_bout_s is None else min_bout_s))
+        if rule == self.immobility_rule:
+            return
+        self.immobility_rule = rule
+        self.remeasure_all()
+        self.changed.emit("assay")
+
+    def compartment_count(self) -> int:
+        return int(getattr(self.fit, "n", 1)) if self.has_compartments else 1
+
+    def animal_names(self, key: str) -> list[str]:
+        """The names of the animals in a video, left to right. For one animal: what the user
+        typed, else the file name. For several (one per compartment): what the user typed, as
+        names separated by commas, if there are as many as compartments; else a range in the file
+        name ("TST_MIR357-360_..." gives MIR357 ... MIR360) if it has the right length; else
+        "Mouse 1", "Mouse 2", ..."""
+        entry = self.video(key)
+        if entry is None:
+            return []
+        n = self.compartment_count()
+        if not self.has_compartments:
+            return [entry.animal or entry.path.stem]
+        typed = [a.strip() for a in entry.animal.split(",")] if entry.animal else []
+        if len(typed) == n and all(typed) and len(set(typed)) == n:
+            return typed
+        found = _name_range(entry.path.stem, n)
+        return found if found is not None else [f"Mouse {k + 1}" for k in range(n)]
+
+    def animal_groups(self, key: str) -> list[str]:
+        """The group of each animal in a video: groups separated by commas, one per compartment,
+        or one group for all of them."""
+        entry = self.video(key)
+        if entry is None:
+            return []
+        n = self.compartment_count()
+        parts = [g.strip() for g in entry.group.split(",")] if entry.group else []
+        return parts if len(parts) == n else [entry.group.strip()] * n
+
+    def animal_treatments(self, key: str) -> list[str]:
+        entry = self.video(key)
+        if entry is None:
+            return []
+        n = self.compartment_count()
+        parts = [g.strip() for g in entry.treatment.split(",")] if entry.treatment else []
+        return parts if len(parts) == n else [entry.treatment.strip()] * n
+
+    def immobility_of(self, key: str, animal: int) -> Immobility | None:
+        """When one animal of a finished tail-suspension video was immobile (for drawing)."""
+        from vole.measures import immobility
+
+        r = self.results.get(key)
+        if r is None or r.analysis is None or not self.has_compartments:
+            return None
+        return immobility(r.analysis.tracks, self.immobility_rule, animal)
 
     def set_assay(self, duration_min: float, entry_rule: str, depth_cm: float) -> None:
         if (duration_min, entry_rule, depth_cm) == (self.duration_min, self.entry_rule, self.entry_depth_cm):
@@ -388,7 +459,12 @@ class Session(QObject):
         arena = self.arena()
         if r is None or r.tracks is None or arena is None:
             return
-        r.analysis = measure(Path(key), r.tracks, arena, self.definition(), start_s=r.start_s,
+        tracks = r.tracks
+        if tracks.n_individuals > 1:  # one per compartment: name them as the user did
+            names = self.animal_names(key)
+            if len(names) == tracks.n_individuals and len(set(names)) == len(names):
+                tracks = replace(tracks, individuals=list(names))
+        r.analysis = measure(Path(key), tracks, arena, self.definition(), start_s=r.start_s,
                              corrections=r.corrections, validation=r.validation)
         r.comparison = None
         if r.manual_score is not None:
@@ -661,17 +737,24 @@ class Session(QObject):
         for v in self.good_videos:
             r = self.results.get(v.key)
             status = r.status if r is not None else "not analysed"
-            row: dict[str, Any] = {"video": v.name, "animal": v.animal or v.path.stem, "group": v.group,
-                                   "treatment": v.treatment,
-                                   "status": status if status != "error" else "could not be analysed"}
-            if r is not None and r.status == "done" and r.analysis is not None:
-                result = r.analysis.result
-                texts |= set(result.texts)
-                row.update(result.values)
-                row["found_share"] = (r.analysis.record.get("quality") or {}).get("found_share")
-            elif r is not None and r.status == "done":
-                row["status"] = "measures not ready"
-            rows.append(row)
+            names, groups, treatments = self.animal_names(v.key), self.animal_groups(v.key), self.animal_treatments(v.key)
+            if not self.has_compartments:
+                names, groups, treatments = [v.animal or v.path.stem], [v.group], [v.treatment]
+            done = r is not None and r.status == "done" and r.analysis is not None
+            per_animal = r.analysis.results_by_animal if done else [None] * len(names)
+            animals = (r.analysis.record.get("animals") or []) if done else []
+            for k, name in enumerate(names):
+                row: dict[str, Any] = {"video": v.name, "animal": name, "group": groups[k], "treatment": treatments[k],
+                                       "status": status if status != "error" else "could not be analysed"}
+                if done and k < len(per_animal):
+                    result = per_animal[k][1]
+                    texts |= set(result.texts)
+                    row.update(result.values)
+                    quality = animals[k]["quality"] if k < len(animals) else (r.analysis.record.get("quality") or {})
+                    row["found_share"] = quality.get("found_share")
+                elif r is not None and r.status == "done":
+                    row["status"] = "measures not ready"
+                rows.append(row)
         measures = [m.id for m in definition.measures if m.id not in texts] + ["found_share"]
         titles = {m.id: f"{m.label} ({m.unit})" if m.unit else m.label for m in definition.measures}
         titles["found_share"] = "Share of the test with a position"
@@ -704,7 +787,8 @@ class Session(QObject):
         if step == ASSAY:
             return ASSAY in self.confirmed
         if step == ARENA:
-            return ARENA in self.confirmed and self.fit is not None and bool(self.fit.px_per_cm)
+            return ARENA in self.confirmed and self.fit is not None and (
+                bool(self.fit.px_per_cm) or self.has_compartments)
         if step == CHECK:
             return self.check_done
         if step == RUN:
@@ -720,3 +804,20 @@ class Session(QObject):
 
     def summary(self) -> dict[str, Any]:
         return {"videos": [v.name for v in self.videos], "steps": [self.is_complete(s) for s in range(len(STEPS))]}
+
+
+def _name_range(stem: str, n: int) -> list[str] | None:
+    """``n`` animal names from a range in a file name: "TST_MIR357-360_2025" -> MIR357 ... MIR360
+    (also "MIR357-MIR360"); None if there is no such range of length ``n``."""
+    import re
+
+    for m in re.finditer(r"([A-Za-z]*)(\d+)-(?:([A-Za-z]*))?(\d+)", stem):
+        prefix, a, prefix2, b = m.group(1), m.group(2), m.group(3) or "", m.group(4)
+        if prefix2 and prefix2 != prefix:
+            continue
+        first, last = int(a), int(b)
+        if len(b) < len(a):  # "357-60": the end shares the start's leading digits
+            last = int(a[: len(a) - len(b)] + b)
+        if last - first + 1 == n:
+            return [f"{prefix}{str(first + k).zfill(len(a))}" for k in range(n)]
+    return None

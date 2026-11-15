@@ -16,7 +16,13 @@ import numpy as np
 from vole import __version__
 from vole.arena import Arena
 from vole.corrections import Correction, apply_corrections
-from vole.export import write_frames_csv, write_long_csv, write_run_record, write_wide_csv
+from vole.export import (
+    write_frames_csv,
+    write_immobility_frames_csv,
+    write_long_csv,
+    write_run_record,
+    write_wide_csv,
+)
 from vole.measures import AssayDefinition, AssayResult, compute_assay, frame_durations
 from vole.tracking.classical.segment import SegmentParams
 from vole.tracking.classical.tracker import (
@@ -38,6 +44,16 @@ class Analysis:
     record: dict[str, Any]  # the run record: everything needed to reproduce the numbers
     raw_tracks: Tracks | None = None  # the tracker's own output; None means ``tracks`` is it
     corrections: list[Correction] = field(default_factory=list)
+    # several animals in one video (one per compartment): one result each, in the tracks' order;
+    # ``result`` is the first. Empty for the usual one animal.
+    animal_results: list[AssayResult] = field(default_factory=list)
+
+    @property
+    def results_by_animal(self) -> list[tuple[str, AssayResult]]:
+        """``(animal, result)`` for every animal: one pair for a single-animal video."""
+        if not self.animal_results:
+            return [(self.tracks.individuals[0], self.result)]
+        return list(zip(self.tracks.individuals, self.animal_results, strict=True))
 
     @property
     def tracker_tracks(self) -> Tracks:
@@ -121,10 +137,16 @@ def save_analysis(analysis: Analysis, arena: Arena, out_dir: str | Path) -> dict
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     stem = analysis.video.stem
-    results = {analysis.video.name: analysis.result}
+    if analysis.animal_results:  # one row per animal, named "video animal"
+        results = {f"{analysis.video.name} {name}": r for name, r in analysis.results_by_animal}
+        frames = write_immobility_frames_csv(out / f"{stem}_frames.csv", analysis.tracks,
+                                             analysis.results_by_animal)
+    else:
+        results = {analysis.video.name: analysis.result}
+        frames = write_frames_csv(out / f"{stem}_frames.csv", analysis.tracks, arena, analysis.result)
     paths = {
         "tracks": save_tracks(analysis.tracker_tracks, out / f"{stem}_tracks.h5"),
-        "frames": write_frames_csv(out / f"{stem}_frames.csv", analysis.tracks, arena, analysis.result),
+        "frames": frames,
         "measures_long": write_long_csv(out / f"{stem}_measures_long.csv", results),
         "measures_wide": write_wide_csv(out / f"{stem}_measures_wide.csv", results),
         "run_record": write_run_record(out / f"{stem}_run.json", analysis.record),
@@ -184,6 +206,9 @@ def measure(
     tracking (``vole.validation.summarise``), stored in the record as it is."""
     corrections = list(corrections or [])
     used = apply_corrections(tracks, corrections) if corrections else tracks
+    if used.n_individuals > 1:
+        return _measure_animals(video, tracks, used, arena, definition, start_s, duration_s, corrections,
+                                validation)
     result = compute_assay(used, arena, definition, start_s=start_s, duration_s=duration_s)
     found_start = tracks.attrs.get("trial_start_s")
     start = result.settings["start_s"]
@@ -220,13 +245,81 @@ def measure(
                     raw_tracks=tracks if corrections else None, corrections=corrections)
 
 
+def _base_record(video: str | Path, tracks: Tracks, arena: Arena, definition: AssayDefinition,
+                 found_start: Any) -> dict[str, Any]:
+    about = tracks.attrs.get("video")
+    return {
+        "software": "vole",
+        "version": __version__,
+        "code_revision": code_revision(),
+        "computed_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "video": {"name": Path(video).name, **(about if isinstance(about, dict) else {})},
+        "tracker": {
+            "name": tracks.attrs.get("tracker"),
+            "version": tracks.attrs.get("version"),
+            "params": tracks.attrs.get("params"),
+            "polarity": tracks.attrs.get("polarity"),
+            "animal_length_cm": tracks.attrs.get("animal_length_cm"),
+            "working_scale": tracks.attrs.get("working_scale"),
+            "trial_start_found_s": found_start,
+        },
+        "arena": arena.to_dict(),
+        "assay": definition.to_dict(),
+    }
+
+
+def _measure_animals(video: str | Path, tracks: Tracks, used: Tracks, arena: Arena, definition: AssayDefinition,
+                     start_s: Any, duration_s: float | None, corrections: list[Correction],
+                     validation: dict[str, Any] | None) -> Analysis:
+    """Several animals in one video, one per compartment: the measures of each over its own
+    window (from its own start unless ``start_s`` says otherwise: one number for all, or a
+    list with one start or None per animal). The record's ``quality`` is the worst animal's."""
+    found = tracks.attrs.get("trial_starts_s") or [None] * used.n_individuals
+    starts = list(start_s) if isinstance(start_s, (list, tuple)) else [start_s] * used.n_individuals
+    results, animals = [], []
+    for i, name in enumerate(used.individuals):
+        r = compute_assay(used, arena, definition, start_s=starts[i], duration_s=duration_s, individual=i)
+        results.append(r)
+        source = ("found by the software" if starts[i] is None and found[i] is not None
+                  else "start of the video" if starts[i] is None else "set by the user")
+        animals.append({"name": name, "window_s": list(r.window_s), "start_source": source,
+                        "trial_start_found_s": found[i], "quality": quality(used, r.window_s, i),
+                        "warnings": list(r.warnings)})
+    qs = [a["quality"] for a in animals]
+    worst = {
+        "found_share": min((q["found_share"] for q in qs if q["found_share"] is not None), default=None),
+        "doubtful_share": max((q["doubtful_share"] for q in qs if q["doubtful_share"] is not None), default=None),
+        "window_frames": min(q["window_frames"] for q in qs),
+        "corrected_frames": sum(q["corrected_frames"] for q in qs),
+        "interpolated_frames": sum(q["interpolated_frames"] for q in qs),
+        "of_animals": "worst of the animals in this video (each animal's own is under animals)",
+    }
+    record = _base_record(video, tracks, arena, definition, None) | {
+        "analysis": results[0].settings | {"window_s": list(results[0].window_s), "per_animal_windows": True},
+        "animals": animals,
+        "quality": worst,
+        "corrections": [c.to_dict() for c in corrections],
+        "validation": validation,
+        "warnings": sorted({w for r in results for w in r.warnings}),
+    }
+    return Analysis(video=Path(video), tracks=used, result=results[0], record=record,
+                    raw_tracks=tracks if corrections else None, corrections=corrections,
+                    animal_results=results)
+
+
 def analyse_video(
     video: str | Path, arena: Arena, definition: AssayDefinition, polarity: str = "dark",
     animal_length_cm: float = 9.0, params: ClassicalParams | None = None,
     start_s: float | None = None, duration_s: float | None = None,
     progress: Callable[[float], bool | None] | None = None,
 ) -> Analysis:
-    """Track one video and compute an assay's measures."""
+    """Track one video and compute an assay's measures. An assay on compartments (tail
+    suspension) uses the compartment tracker: one animal per compartment."""
+    if definition.arena_kind == "compartments":
+        from vole.tracking.compartments import CompartmentParams, track_compartments
+
+        tracks = track_compartments(video, arena, CompartmentParams(polarity=polarity), progress=progress)
+        return measure(video, tracks, arena, definition, start_s, duration_s)
     tracks = track(video, arena, polarity, animal_length_cm, params, progress)
     return measure(video, tracks, arena, definition, start_s, duration_s)
 

@@ -1,7 +1,7 @@
 """The maze fit the user drags on screen: a few numbers that turn into an ``Arena``.
 
-Two templates: :class:`PlusMazeFit` (elevated plus maze) and :class:`YMazeFit` (Y-maze). Both are
-plain data with no Qt, so they can be tested, saved as JSON and reused for other videos.
+Three templates: :class:`PlusMazeFit` (elevated plus maze), :class:`YMazeFit` (Y-maze) and
+:class:`CompartmentsFit` (equal compartments side by side, for tail suspension). All are plain data with no Qt, so they can be tested, saved as JSON and reused for other videos.
 Picture coordinates have ``y`` pointing down, so a positive rotation turns the maze clockwise on
 screen. For the plus maze, directions ``left``, ``right``, ``up`` and ``down`` are before rotation.
 """
@@ -341,10 +341,117 @@ def _wrap(angle: float) -> float:
     return (angle + 180.0) % 360.0 - 180.0
 
 
-MazeFit = PlusMazeFit | YMazeFit
-FIT_CLASSES: dict[str, type] = {"plus_maze": PlusMazeFit, "y_maze": YMazeFit}
-MAZE_WORDS = {"plus_maze": "plus-maze", "y_maze": "Y-maze"}
-TEST_WORDS = {"plus_maze": "elevated plus maze", "y_maze": "Y-maze"}
+# ---------------------------------------------------------------------------- compartments
+C_FIT_FORMAT = "vole-compartments-fit"
+C_HANDLES = ("centre", "top_left", "bottom_right", "gap")
+MIN_COMPARTMENT_PX = 10.0
+MAX_COMPARTMENTS = 8
+
+
+@dataclass
+class CompartmentsFit:
+    """Equal compartments side by side (tail suspension: one mouse in each): the outer box,
+    how many compartments, and the gap between neighbours (the walls). Each compartment should
+    hold its mouse and nothing of the next one; its top and bottom do not matter much, but leave
+    out the labels below the compartments."""
+
+    kind: ClassVar[str] = "compartments"
+    handle_names: ClassVar[tuple[str, ...]] = C_HANDLES
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+    n: int = 4
+    gap_px: float = 10.0
+
+    def __post_init__(self) -> None:
+        self.left, self.right = sorted((float(self.left), float(self.right)))
+        self.top, self.bottom = sorted((float(self.top), float(self.bottom)))
+        self.n = int(min(max(int(self.n), 1), MAX_COMPARTMENTS))
+        self.gap_px = float(max(self.gap_px, 0.0))
+        self._limit_gap()
+
+    def _limit_gap(self) -> None:
+        if self.n > 1:
+            most = (self.right - self.left - self.n * MIN_COMPARTMENT_PX) / (self.n - 1)
+            self.gap_px = float(min(self.gap_px, max(most, 0.0)))
+
+    @classmethod
+    def default_for(cls, width: int, height: int) -> CompartmentsFit:
+        return cls(left=0.15 * width, top=0.03 * height, right=0.85 * width, bottom=0.85 * height,
+                   n=4, gap_px=round(0.015 * width))
+
+    @property
+    def px_per_cm(self) -> float | None:
+        return None  # no scale is needed: immobility is measured in shares of the animal
+
+    @property
+    def width_px(self) -> float:
+        return (self.right - self.left - self.gap_px * (self.n - 1)) / self.n
+
+    def set_count(self, n: int) -> None:
+        self.n = int(min(max(int(n), 1), MAX_COMPARTMENTS))
+        self._limit_gap()
+
+    def to_arena(self, name: str = "Compartments") -> Arena:
+        from vole.tracking.compartments import even_compartments
+
+        arena = even_compartments(self.left, self.top, self.right, self.bottom, self.n, gap=self.gap_px)
+        arena.name = name
+        return arena
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"format": C_FIT_FORMAT, "format_version": 1, "kind": self.kind, **asdict(self)}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> CompartmentsFit:
+        if data.get("format") != C_FIT_FORMAT:
+            raise ValueError("this file is not a saved compartments fit")
+        return cls(left=float(data["left"]), top=float(data["top"]), right=float(data["right"]),
+                   bottom=float(data["bottom"]), n=int(data["n"]), gap_px=float(data.get("gap_px", 0.0)))
+
+    def save(self, path: str | Path) -> Path:
+        path = Path(path)
+        path.write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")
+        return path
+
+    @classmethod
+    def load(cls, path: str | Path) -> CompartmentsFit:
+        return cls.from_dict(_read_json(path))
+
+    def handles(self) -> dict[str, tuple[float, float]]:
+        mid_y = (self.top + self.bottom) / 2.0
+        first_wall = self.left + self.width_px + self.gap_px  # right edge of the first gap
+        return {"centre": ((self.left + self.right) / 2.0, mid_y), "top_left": (self.left, self.top),
+                "bottom_right": (self.right, self.bottom), "gap": (first_wall, mid_y)}
+
+    def drag(self, handle: str, x: float, y: float) -> None:
+        if handle == "centre":
+            cx, cy = (self.left + self.right) / 2.0, (self.top + self.bottom) / 2.0
+            dx, dy = float(x) - cx, float(y) - cy
+            self.left, self.right, self.top, self.bottom = (self.left + dx, self.right + dx,
+                                                            self.top + dy, self.bottom + dy)
+        elif handle == "top_left":
+            self.left = min(float(x), self.right - self.n * MIN_COMPARTMENT_PX)
+            self.top = min(float(y), self.bottom - MIN_COMPARTMENT_PX)
+        elif handle == "bottom_right":
+            self.right = max(float(x), self.left + self.n * MIN_COMPARTMENT_PX)
+            self.bottom = max(float(y), self.top + MIN_COMPARTMENT_PX)
+        elif handle == "gap":
+            if self.n > 1:  # the handle sits at the right edge of the first gap
+                # x = left + w + gap with n * w + (n - 1) * gap = right - left, so
+                # gap = n * (x - left) - (right - left)
+                self.gap_px = max(self.n * (float(x) - self.left) - (self.right - self.left), 0.0)
+        else:
+            raise ValueError(f"unknown handle {handle!r}")
+        self._limit_gap()
+
+
+MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit
+FIT_CLASSES: dict[str, type] = {"plus_maze": PlusMazeFit, "y_maze": YMazeFit, "compartments": CompartmentsFit}
+MAZE_WORDS = {"plus_maze": "plus-maze", "y_maze": "Y-maze", "compartments": "compartments"}
+TEST_WORDS = {"plus_maze": "elevated plus maze", "y_maze": "Y-maze", "compartments": "tail suspension"}
 
 
 def default_fit(kind: str, width: int, height: int) -> MazeFit:
@@ -356,7 +463,7 @@ def load_fit(path: str | Path, expected_kind: str | None = None) -> MazeFit:
     """A saved fit of either maze. With ``expected_kind``, a fit for the other maze is refused
     with words that say so. Raises ``ValueError``."""
     data = _read_json(path)
-    kinds = {FIT_FORMAT: "plus_maze", Y_FIT_FORMAT: "y_maze"}
+    kinds = {FIT_FORMAT: "plus_maze", Y_FIT_FORMAT: "y_maze", C_FIT_FORMAT: "compartments"}
     kind = kinds.get(data.get("format"))
     if kind is None:
         raise ValueError("This file is not a saved maze fit.")

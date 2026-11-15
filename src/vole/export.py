@@ -165,3 +165,34 @@ def _number(v: Any) -> str:
     except (TypeError, ValueError):
         return str(v)
     return f"{f:.6g}" if math.isfinite(f) else ""
+
+
+def write_immobility_frames_csv(path: str | Path, tracks: Tracks, results: list[tuple[str, AssayResult]]) -> Path:
+    """Several animals in one video (tail suspension): one row per frame per animal with its
+    state, area, how much of it changed since the previous frame and whether it counts as
+    immobile (under the result's immobility rule)."""
+    from vole.measures import immobility
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    signals = sorted(tracks.signals)
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["animal", "frame", "time_s", "state", "in_analysis_window", "body_x_px", "body_y_px",
+                    "body_area_px2", *signals, "movement_per_s", "immobile"])
+        for i, (name, result) in enumerate(results):
+            rule = result.definition.immobility_rule
+            imm = immobility(tracks, rule, i) if rule is not None else None
+            for t in range(tracks.n_frames):
+                in_window = int(result.window_s[0] <= tracks.time_s[t] < result.window_s[1] + 1e-9)
+                pos = tracks.position[t, i, 0]
+                row = [name, int(tracks.frame[t]), f"{tracks.time_s[t]:.4f}",
+                       FrameState(int(tracks.state[t, i])).name.lower(), in_window,
+                       _cell(float(pos[0])), _cell(float(pos[1])), _cell(float(tracks.area[t, i]))]
+                row += [_cell(float(tracks.signals[s][t, i])) for s in signals]
+                if imm is not None:
+                    row += [_cell(float(imm.rate[t])), int(imm.immobile[t]) if imm.known[t] else ""]
+                else:
+                    row += ["", ""]
+                w.writerow(row)
+    return path
