@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-15, fifth session):** see `docs/STATUS.md`. Session 4 reviewed (pass with fixes, acted on). Y-maze: animal now found in 100% (the size limit follows the animal's own size); alternation still not validated, a close-up AI check rules out line crossing but cannot choose among the other entry rules; a person's scoring is needed. Batch runs and tail suspension not started. Open accuracy gaps from before unchanged (two floor colours, arena fit).
+**Status (2026-11-15, fifth session):** see `docs/STATUS.md`. Session 4 reviewed (pass with fixes, acted on). Y-maze: animal now found in 100% (the size limit follows the animal's own size); alternation still not validated, a close-up AI check rules out line crossing but cannot choose among the other entry rules; a person's scoring is needed. Batch runs exist headless (`vole.batch`, reviewed) but not in the application; the application now saves its work as it goes. Tail suspension not started. Session 5 reviewed (pass with fixes, acted on). Open accuracy gaps from before unchanged (two floor colours, arena fit).
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
