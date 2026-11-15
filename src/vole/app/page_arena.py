@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 
 from .arena_fit import load_fit
 from .session import Session, format_duration
-from .threads import FrameDecoder
+from .threads import FrameDecoder, run_in_thread
 from .widgets import ArenaEditor, Page, card, label, zone_legend
 
 HOW_TO_START = (
@@ -50,6 +50,15 @@ LENGTH_HINT = {
     "plus_maze": "Measure one open arm from the edge of the centre square to its end.",
     "y_maze": "Measure one arm from the edge of the centre triangle to its end.",
 }
+COMPARING = "Comparing the other videos with this one…"
+MOVED_ADVICE = ("The outline is used as drawn on every video. Look at these videos with the selector above; "
+                "if the outline no longer fits them, analyse them separately with their own fit.")
+
+
+def same_place_words(n: int) -> str:
+    return f"The camera and maze are in the same place in all {n} videos (within 3 pixels)."
+
+
 FIT_FILE = {"plus_maze": "plus_maze_fit.json", "y_maze": "y_maze_fit.json"}
 
 
@@ -102,6 +111,8 @@ class ArenaPage(Page):
         self.session = session
         self.decoder: FrameDecoder | None = None
         self._key: str | None = None
+        self._camera_running: str | None = None  # the reference video a comparison is running for
+        self._camera_failed: set[str] = set()  # videos that could not be compared (not tried again)
 
         row = QHBoxLayout()
         row.setSpacing(16)
@@ -137,6 +148,15 @@ class ArenaPage(Page):
                                   "it fits each one.", "muted")
         vl.addWidget(self.chooser_hint)
         side.addWidget(vids)
+
+        self.camera_box, cl = card(margins=14)
+        cl.addWidget(label("Is the camera in the same place?", "sectionTitle"))
+        self.camera_words = label("", "")
+        cl.addWidget(self.camera_words)
+        self.camera_warning = label("", "warning")
+        cl.addWidget(self.camera_warning)
+        self.camera_box.setVisible(False)
+        side.addWidget(self.camera_box)
 
         how, hl = card(margins=14)
         self.how_text = how_text = label("", "")
@@ -231,6 +251,7 @@ class ArenaPage(Page):
         if self.chooser.key() != self._key:
             self._open_video()
         self._show_fit()
+        self._check_camera()
 
     def _open_video(self) -> None:
         key = self.chooser.key()
@@ -243,12 +264,95 @@ class ArenaPage(Page):
         self.decoder = FrameDecoder(entry.path, entry.index, self)
         self.decoder.frame_ready.connect(self._show_frame)
         self.decoder.start()
+        self._check_camera()
         n = entry.index.n_frames
         self.slider.blockSignals(True)
         self.slider.setRange(0, n - 1)
         self.slider.setValue(min(int(n * 0.1), n - 1))
         self.slider.blockSignals(False)
         self._frame_changed(self.slider.value())
+
+    # ------------------------------------------------------------------ camera check
+    def _check_camera(self) -> None:
+        """The maze is drawn on the video on show: compare the other videos with it (off the
+        window's thread) and say whether the camera or maze moved."""
+        session = self.session
+        key = self.chooser.key()
+        if key is None or session.video(key) is None:
+            self._show_camera()
+            return
+        if key != session.camera_reference:
+            self._camera_failed.clear()
+        session.set_camera_reference(key)
+        todo = [v for v in session.videos_to_compare() if v.key not in self._camera_failed]
+        if todo and self._camera_running != key:
+            self._camera_running = key
+            paths = [(v.key, v.path) for v in todo]
+            reference = session.video(key).path
+
+            def work():
+                from vole.batch import camera_check, empty_picture
+
+                picture = empty_picture(reference)
+                done, failed = [], []
+                for k, path in paths:
+                    try:
+                        done.append((k, camera_check(picture, path)))
+                    except Exception:  # noqa: BLE001 - one unreadable video must not stop the others
+                        failed.append(k)
+                return done, failed
+
+            def finished(result) -> None:  # noqa: ANN001
+                done, failed = result
+                if self._camera_running == key:
+                    self._camera_running = None
+                if session.camera_reference == key:  # not a stale answer for an earlier video
+                    for k, check in done:
+                        session.set_camera_check(k, check)
+                    self._camera_failed.update(failed)
+                    if any(v.key not in self._camera_failed for v in session.videos_to_compare()):
+                        self._check_camera()  # videos were added meanwhile
+                        return
+                    self._show_camera()
+                else:
+                    self._check_camera()  # the reference changed meanwhile: compare with the new one
+
+            def failed(exc: BaseException, _tb: str) -> None:
+                if self._camera_running == key:
+                    self._camera_running = None
+                if session.camera_reference == key:
+                    self._camera_failed.update(k for k, _ in paths)
+                self._show_camera()
+
+            run_in_thread(work, finished, failed)
+        self._show_camera()
+
+    def _show_camera(self) -> None:
+        session = self.session
+        videos = session.good_videos
+        self.camera_box.setVisible(len(videos) > 1)
+        if len(videos) < 2:
+            return
+        self.camera_warning.setVisible(False)
+        if self._camera_running is not None and self._camera_running == session.camera_reference:
+            self.camera_words.setText(COMPARING)
+            return
+        moved = session.moved_videos()
+        unchecked = [v for v in session.videos_to_compare() if v.key in self._camera_failed]
+        if moved:
+            self.camera_words.setText("")
+            lines = [f"{v.name}: {c.words}" for v, c in moved]
+            self.camera_warning.setText("\n".join(lines) + "\n" + MOVED_ADVICE)
+            self.camera_warning.setVisible(True)
+            self.camera_words.setVisible(False)
+            return
+        self.camera_words.setVisible(True)
+        text = same_place_words(len(videos))
+        if unchecked:
+            names = ", ".join(v.name for v in unchecked)
+            text = (f"No video was found to have moved, but these could not be compared: {names}. "
+                    "Look at them with the selector above.")
+        self.camera_words.setText(text)
 
     def _frame_changed(self, frame: int) -> None:
         entry = self.session.video(self._key) if self._key else None

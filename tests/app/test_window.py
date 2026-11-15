@@ -210,6 +210,6 @@ def test_a_file_that_is_not_a_video_gets_a_clear_message(qapp, tmp_path):
     page = VideosPage(s)
     page.add_files([bad])
     process_until(lambda: not s.videos[0].loading, timeout=30)
-    message = page.table.item(0, 3).text()
+    message = page.table.item(0, 6).text()
     assert "could not be opened" in message and "video player" in message
     assert not s.is_complete(0) and not page.next_button.isEnabled()

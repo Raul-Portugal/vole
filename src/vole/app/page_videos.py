@@ -4,13 +4,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QColor, QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCompleter,
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
+    QLineEdit,
     QPushButton,
+    QStyledItemDelegate,
     QTableWidget,
     QTableWidgetItem,
 )
@@ -34,6 +38,28 @@ def open_error_message(exc: BaseException, name: str) -> str:
     return f"{name} could not be opened ({exc}). Check that it is a video file and that it is not damaged."
 
 
+COLUMNS = ["Video", "Length", "Picture size", "Animal", "Group", "Treatment", "Notes"]
+ANIMAL, GROUP, TREATMENT, NOTES = 3, 4, 5, 6
+SUBJECT_FIELDS = {ANIMAL: "animal", GROUP: "group", TREATMENT: "treatment"}
+SUBJECT_HINT = ("Name the animal and its group to get a table with one row per animal and the mean of "
+                "each group (Results step). Optional.")
+
+
+class GroupDelegate(QStyledItemDelegate):
+    """Typing a group suggests the groups already used."""
+
+    def __init__(self, groups, parent=None) -> None:  # noqa: ANN001
+        super().__init__(parent)
+        self._groups = groups
+
+    def createEditor(self, parent, option, index):  # noqa: ANN001, ANN201
+        editor = QLineEdit(parent)
+        completer = QCompleter(self._groups(), editor)
+        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        editor.setCompleter(completer)
+        return editor
+
+
 class VideosPage(Page):
     def __init__(self, session: Session) -> None:
         super().__init__("What do you want to analyse?",
@@ -52,6 +78,10 @@ class VideosPage(Page):
         self.add_button.setObjectName("primary")
         self.add_button.clicked.connect(self.choose_files)
         row.addWidget(self.add_button)
+        self.folder_button = QPushButton("Add a folder…")
+        self.folder_button.setToolTip("Add every video in a folder (not its subfolders)")
+        self.folder_button.clicked.connect(self.choose_folder)
+        row.addWidget(self.folder_button)
         row.addWidget(label("or drop files here", "muted", wrap=False))
         row.addStretch(1)
         self.open_button = QPushButton("Open saved work…")
@@ -64,21 +94,30 @@ class VideosPage(Page):
 
         listing, ll = card()
         ll.addWidget(label("Your videos", "sectionTitle"))
-        self.table = QTableWidget(0, 4)
-        self.table.setHorizontalHeaderLabels(["Video", "Length", "Picture size", "Notes"])
+        self.table = QTableWidget(0, len(COLUMNS))
+        self.table.setHorizontalHeaderLabels(COLUMNS)
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.DoubleClicked
+                                   | QAbstractItemView.EditTrigger.EditKeyPressed
+                                   | QAbstractItemView.EditTrigger.AnyKeyPressed)
         self.table.setWordWrap(True)
         self.table.setShowGrid(False)
         head = self.table.horizontalHeader()
         head.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
         head.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         head.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
-        head.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
-        self.table.setColumnWidth(0, 340)
+        for c in (ANIMAL, GROUP, TREATMENT):
+            head.setSectionResizeMode(c, QHeaderView.ResizeMode.Interactive)
+            self.table.setColumnWidth(c, 110)
+        head.setSectionResizeMode(NOTES, QHeaderView.ResizeMode.Stretch)
+        self.table.setColumnWidth(0, 250)
+        self.table.setItemDelegateForColumn(GROUP, GroupDelegate(self.session.groups, self.table))
+        self.table.itemChanged.connect(self._subject_edited)
         self.table.setMinimumHeight(220)
         ll.addWidget(self.table)
+        self.subject_hint = label(SUBJECT_HINT, "muted")
+        ll.addWidget(self.subject_hint)
         self.empty_hint = label("No videos yet.", "muted")
         ll.addWidget(self.empty_hint)
         rr = QHBoxLayout()
@@ -95,7 +134,7 @@ class VideosPage(Page):
         self.next_button = QPushButton("Continue")
         self.next_button.setObjectName("primary")
         self.bar.addWidget(self.next_button)
-        session.changed.connect(lambda _: self.refresh())
+        session.changed.connect(self._session_changed)
         self.refresh()
 
     # ------------------------------------------------------------------ saved work
@@ -127,11 +166,36 @@ class VideosPage(Page):
         files, _ = QFileDialog.getOpenFileNames(self, "Choose videos", "", VIDEO_FILTER)
         self.add_files([Path(f) for f in files])
 
+    def choose_folder(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Choose a folder of videos")
+        if folder:
+            self.add_folder(Path(folder))
+
+    def add_folder(self, folder: Path) -> None:
+        """Add every video in the folder (not its subfolders) and read each one."""
+        added = self.session.add_folder(Path(folder))
+        for entry in added:
+            self._index(entry.key, entry.path)
+        if not added:
+            self.status.setText(f"No new videos in {Path(folder).name or folder}.")
+
     def add_files(self, paths: list[Path]) -> None:
         for path in paths:
             entry = self.session.add_video(Path(path))
             if entry is not None:
                 self._index(entry.key, entry.path)
+
+    def _subject_edited(self, item: QTableWidgetItem) -> None:
+        field = SUBJECT_FIELDS.get(item.column())
+        first = self.table.item(item.row(), 0)
+        key = first.data(Qt.ItemDataRole.UserRole) if first is not None else None
+        if field is not None and key is not None:
+            self.session.set_subject(key, **{field: item.text()})
+
+    def _session_changed(self, what: str) -> None:
+        if what == "subjects":  # typed in this table: it already shows it
+            return
+        self.refresh()
 
     def _index(self, key: str, path: Path) -> None:
         def work():
@@ -161,22 +225,36 @@ class VideosPage(Page):
     def refresh(self) -> None:
         videos = self.session.videos
         self.open_button.setEnabled(not videos)  # saved work opens into an empty session
+        self.table.blockSignals(True)  # filling the table is not the user typing
         self.table.setRowCount(len(videos))
         t = theme.current()
         for r, v in enumerate(videos):
             if v.loading:
-                cells = [v.name, "Reading…", "", ""]
+                cells = [v.name, "Reading…", "", "", "", "", ""]
             elif v.error:
-                cells = [v.name, "", "", v.error]
+                cells = [v.name, "", "", "", "", "", v.error]
             else:
                 cells = [v.name, format_duration(v.duration_s), f"{v.index.width} × {v.index.height}",
-                         v.note or "Frame timing is regular."]
+                         "", "", "", v.note or "Frame timing is regular."]
+            subject = {ANIMAL: v.animal, GROUP: v.group, TREATMENT: v.treatment}
             for c, text in enumerate(cells):
-                item = QTableWidgetItem(text)
-                item.setToolTip(text if c in (0, 3) else "")
-                if c == 3 and v.error:
-                    item.setForeground(_brush(t.error_text))
-                self.table.setItem(r, c, item)
+                text = subject.get(c, text)
+                item = self.table.item(r, c)
+                if item is None:
+                    item = QTableWidgetItem(text)
+                    self.table.setItem(r, c, item)
+                elif item.text() != text:
+                    item.setText(text)  # an unchanged cell is left alone, so typing is not interrupted
+                flags = Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled
+                if c in SUBJECT_FIELDS and not v.error:
+                    flags |= Qt.ItemFlag.ItemIsEditable
+                item.setFlags(flags)
+                item.setToolTip(text if c in (0, NOTES) else "")
+                if c == 0:
+                    item.setData(Qt.ItemDataRole.UserRole, v.key)
+                if c == NOTES:
+                    item.setForeground(_brush(t.error_text) if v.error else QBrush())
+        self.table.blockSignals(False)
         self.table.resizeRowsToContents()
         self.empty_hint.setVisible(not videos)
         self.remove_button.setEnabled(bool(videos))

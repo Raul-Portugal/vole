@@ -70,8 +70,51 @@ def main() -> int:
     if args.maze in ("both", "plus"):
         theme.apply(app, "light")
         video = Path(args.video) if args.video else sorted(Path("20261012/epm").glob("*.mp4"))[0]
+        code |= batch_pass(sorted(Path("20261012/epm").glob("*.mp4"))[:2], out)
         code |= plus_pass(video, out)
     return code
+
+
+def batch_pass(videos: list[Path], out: Path) -> int:
+    """Several videos: the list with animals and groups typed in, and the Arena step's camera card
+    (``b_*.png``). Nothing is analysed."""
+    from vole.app import theme
+    from vole.app.arena_fit import PlusMazeFit
+    from vole.app.page_videos import ANIMAL, GROUP
+    from vole.app.threads import busy_tasks
+    from vole.app.window import MainWindow
+
+    if len(videos) < 2:
+        print("batch screens skipped: two videos are needed")
+        return 0
+    win = MainWindow(appearance="light")
+    win.resize(*SIZE)
+    win.show()
+    s = win.session
+    page, arena_page = win.pages[0], win.pages[2]
+
+    def grab(name: str) -> None:
+        wait_until(lambda: busy_tasks() == 0, 300, "background tasks")
+        path = out / f"b_{name}_{theme.current().name}.png"
+        win.grab().save(str(path))
+        print("saved", path, flush=True)
+
+    page.add_files(videos)
+    wait_until(lambda: len(s.good_videos) == len(videos), 60, "the videos to be read")
+    for row, (animal, group) in enumerate((("M1", "control"), ("M2", "treated"), ("M3", "treated"))[:len(videos)]):
+        page.table.item(row, ANIMAL).setText(animal)  # as typed: the table reports it to the session
+        page.table.item(row, GROUP).setText(group)
+    grab("1_videos_named")
+    win.advance(0)
+    win.advance(1)
+    s.set_fit(PlusMazeFit(centre=(585, 360), arm_width_px=52, open_axis="horizontal", arm_length_cm=30.0,
+                          arm_lengths_px={"left": 268, "right": 268, "up": 320, "down": 316}))
+    arena_page.refresh()
+    wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+    wait_until(lambda: not s.videos_to_compare() and arena_page._camera_running is None, 300, "the camera check")
+    grab("3_arena_camera")
+    win.close()
+    return 0
 
 
 def y_pass(video: Path, out: Path) -> int:

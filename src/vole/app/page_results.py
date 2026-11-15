@@ -8,10 +8,13 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QFileDialog,
+    QFrame,
+    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -59,6 +62,66 @@ PATH_WORDS = {
               "arm B blue, arm C green, centre purple). Right: where the animal spent its time; brighter "
               "means longer.",
 }
+
+
+TILE_WIDTH = 160  # the path picture on a gallery tile
+TILE_HEIGHT = 110
+TILE_SPACING = 12
+GROUP_TABLE_FILE = "group_table.csv"
+STATUS_WORDS = {"waiting": "Not analysed yet.", "running": "Being analysed…", "cancelled": "Stopped before it finished."}
+
+
+def tile_lines(card) -> list[str]:  # noqa: ANN001
+    """The words on one gallery tile (a ``GalleryCard``): what happened to the video, in plain words."""
+    if card.status == "done":
+        lines = []
+        if card.found_share is not None:
+            lines.append(f"Position found in {100 * card.found_share:.0f}% of the test")
+        if card.doubtful_share is not None:
+            lines.append(f"{100 * card.doubtful_share:.0f}% marked for a look")
+        return lines or ["Analysed."]
+    if card.status == "error":
+        return [card.message or "It could not be analysed."]
+    return [STATUS_WORDS.get(card.status, card.status)]
+
+
+class GalleryTile(QFrame):
+    """One video in the gallery; a click selects it."""
+
+    clicked = Signal(str)
+
+    def __init__(self, card, picture: QPixmap | None) -> None:  # noqa: ANN001
+        super().__init__()
+        self.key = card.key
+        self.setObjectName("card")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFixedWidth(TILE_WIDTH + 24)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(12, 12, 12, 12)
+        lay.setSpacing(4)
+        self.picture = QLabel()
+        self.picture.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.picture.setFixedSize(TILE_WIDTH, TILE_HEIGHT)
+        if picture is not None:
+            self.picture.setPixmap(picture)
+        elif card.status == "done":
+            self.picture.setText("Drawing…")
+        lay.addWidget(self.picture)
+        name = label("", "sectionTitle", wrap=False)
+        name.setText(name.fontMetrics().elidedText(card.name, Qt.TextElideMode.ElideMiddle, TILE_WIDTH))
+        name.setToolTip(card.name)
+        lay.addWidget(name)
+        who = " · ".join(x for x in (card.animal, card.group) if x)
+        if who:
+            lay.addWidget(label(who, "muted"))
+        for line in tile_lines(card):
+            lay.addWidget(label(line, "warning" if card.status == "error" else ""))
+        lay.addStretch(1)
+
+    def mousePressEvent(self, event) -> None:  # noqa: ANN001
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit(self.key)
+        super().mousePressEvent(event)
 
 
 def format_value(value: float | None, unit: str) -> str:
@@ -255,6 +318,7 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
         target = out_dir / AGREEMENT_FILE
         target.write_text(json.dumps(json_safe(agreement), indent=1), encoding="utf-8")
         written.append(target)
+    written.append(session.write_group_table(out_dir / GROUP_TABLE_FILE))
     methods = out_dir / "methods.txt"
     methods.write_text(methods_text([r.analysis.record for _, r in done]) + "\n", encoding="utf-8")
     written.append(methods)
@@ -320,6 +384,27 @@ class ResultsPage(Page):
         top.addWidget(self.open_button)
         top.addWidget(self.export_button)
         self.body_layout.addLayout(top)
+
+        gallery, gl = card()
+        head = QHBoxLayout()
+        head.addWidget(label("All videos, the ones to look at first on the left", "sectionTitle"), 1)
+        self.group_button = QPushButton("Save the group table…")
+        self.group_button.setToolTip("One table with a row per animal, and the mean of each group")
+        self.group_button.clicked.connect(self.save_group_table)
+        head.addWidget(self.group_button)
+        gl.addLayout(head)
+        self.tiles = QWidget()
+        self.tiles_layout = QGridLayout(self.tiles)
+        self.tiles_layout.setContentsMargins(0, 0, 0, 0)
+        self.tiles_layout.setSpacing(TILE_SPACING)
+        self.tiles_layout.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        gl.addWidget(self.tiles)
+        gl.addWidget(label("Click a video to see its numbers below.", "muted"))
+        self.gallery_card = gallery
+        self.tile_widgets: list[GalleryTile] = []
+        self._tile_pictures: dict[str, QPixmap] = {}
+        self._tile_running: set[str] = set()
+        self.body_layout.addWidget(gallery)
 
         self.warning = label("", "warning")
         self.warning.setVisible(False)
@@ -515,15 +600,20 @@ class ResultsPage(Page):
     # ------------------------------------------------------------------ showing
     def refresh(self) -> None:
         self.chooser.set_items([(v.key, v.name) for v, _ in self.session.done_results()])
+        self._show_gallery()
         self._show()
         folder = self.session.out_dir
         self.status.setText(f"Results folder: {folder}" if folder else "")
 
     def _session_changed(self, what: str) -> None:
-        if what in ("measures", "results", "assay", "fit"):
+        if what == "subjects" and self.isVisible():
+            self._show_gallery()
+        elif what in ("measures", "results", "assay", "fit"):
             self._pictures.clear()
+            self._tile_pictures.clear()
             self._sensitivity.clear()
             if self.isVisible():
+                self._show_gallery()
                 self._show()
         elif what in ("validation", "manual") and self.isVisible():
             self._show()  # the tracks are the same: only the words about the check change
@@ -578,6 +668,105 @@ class ResultsPage(Page):
         self._show_check(r)
         self._show_shift(key, r)
         self._show_methods()
+
+    # ------------------------------------------------------------------ gallery
+    def _show_gallery(self) -> None:
+        """One tile per video, worst first; pictures of the finished ones are drawn in the background."""
+        cards = self.session.gallery()
+        self.gallery_card.setVisible(bool(cards))
+        for w in self.tile_widgets:
+            self.tiles_layout.removeWidget(w)
+            w.hide()
+            w.deleteLater()
+        self.tile_widgets = []
+        for c in cards:
+            tile = GalleryTile(c, self._tile_pictures.get(c.key))
+            tile.clicked.connect(self.select_video)
+            self.tile_widgets.append(tile)
+        self._place_tiles()
+        self._draw_tile_pictures([c.key for c in cards if c.status == "done" and c.key not in self._tile_pictures])
+
+    def _place_tiles(self) -> None:
+        width = max(self.tiles.width(), self.body.width() - 100, TILE_WIDTH)
+        columns = max(1, (width + TILE_SPACING) // (TILE_WIDTH + 24 + TILE_SPACING))
+        for i, tile in enumerate(self.tile_widgets):
+            self.tiles_layout.addWidget(tile, i // columns, i % columns)
+            tile.show()
+        self._tile_columns = columns
+
+    def resizeEvent(self, event) -> None:  # noqa: ANN001
+        super().resizeEvent(event)
+        if self.tile_widgets:
+            width = max(self.body.width() - 100, TILE_WIDTH)
+            if max(1, (width + TILE_SPACING) // (TILE_WIDTH + 24 + TILE_SPACING)) != getattr(self, "_tile_columns", 0):
+                self._place_tiles()
+
+    def select_video(self, key: str) -> None:
+        """Show this video in the rest of the page (a video that did not finish has no numbers to show)."""
+        i = self.chooser.combo.findData(key)
+        if i >= 0:
+            self.chooser.combo.setCurrentIndex(i)
+
+    def _draw_tile_pictures(self, keys: list[str]) -> None:
+        keys = [k for k in keys if k not in self._tile_running]
+        if not keys:
+            return
+        self._tile_running.update(keys)
+        arena = self.session.arena()
+        jobs = []
+        for k in keys:
+            entry, r = self.session.video(k), self.session.results.get(k)
+            if entry is not None and r is not None and r.analysis is not None:
+                jobs.append((k, entry.path, entry.index, r.analysis))
+
+        def work():
+            out = {}
+            for k, path, index, analysis in jobs:
+                try:
+                    if k in self._pictures:  # drawn already for the page: reuse
+                        image = self._pictures[k][0]
+                        out[k] = (analysis, image.copy())
+                        continue
+                    path_img, _ = make_pictures(path, index, arena, analysis.tracks, analysis.result)
+                    out[k] = (analysis, to_qimage(cv2.cvtColor(crop_to_arena(path_img, arena), cv2.COLOR_BGR2RGB)))
+                except Exception:  # noqa: BLE001 - a tile without a picture is still a tile
+                    continue
+            return out
+
+        def done(images) -> None:  # noqa: ANN001
+            self._tile_running.difference_update(keys)
+            for k, (analysis, image) in images.items():
+                r = self.session.results.get(k)
+                if r is None or r.analysis is not analysis:
+                    continue  # the measures changed while drawing
+                self._tile_pictures[k] = QPixmap.fromImage(image).scaled(
+                    TILE_WIDTH, TILE_HEIGHT, Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation)
+            for tile in self.tile_widgets:
+                pix = self._tile_pictures.get(tile.key)
+                if pix is not None:
+                    tile.picture.setPixmap(pix)
+
+        def failed(e: BaseException, _tb: str) -> None:
+            self._tile_running.difference_update(keys)
+
+        run_in_thread(work, done, failed)
+
+    def save_group_table(self) -> None:
+        out = self.session.out_dir or self.session.default_out_dir()
+        start = str(Path(out) / GROUP_TABLE_FILE) if out is not None else GROUP_TABLE_FILE
+        path, _ = QFileDialog.getSaveFileName(self, "Save the group table", start, "Table (*.csv)")
+        if path:
+            self.write_group_table(Path(path))
+
+    def write_group_table(self, path: Path) -> None:
+        try:
+            written = self.session.write_group_table(path)
+        except OSError as e:
+            self.status.setText(f"The group table could not be saved: {e}. Choose another folder, and check "
+                                "that the file is not open in another program.")
+            return
+        self.status.setText(f"Group table saved as {written}")
 
     def _explain(self) -> None:
         rows = {i.row() for i in self.table.selectedIndexes()}
