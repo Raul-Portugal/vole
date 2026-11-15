@@ -5,11 +5,14 @@ from __future__ import annotations
 import multiprocessing as mp
 import os
 import queue as queue_module
+import time
 from typing import Any
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from .jobs import Job, run_job
+
+STALL_S = 300.0  # a worker that reports nothing for this long is taken to hang and is stopped
 
 
 def default_workers() -> int:
@@ -21,7 +24,9 @@ class JobRunner(QObject):
     """Starts one worker process per video (a few at a time) and relays their messages.
 
     Signals carry the job key. A worker that dies without saying why (a crash) is reported as
-    an error for its video; the other videos carry on.
+    an error for its video; the other videos carry on. So is a worker that sends nothing for
+    ``stall_s`` seconds (it hangs, for example on a damaged file): it is stopped. A working
+    worker reports progress every 200 frames, a few seconds at most.
     """
 
     progress = Signal(str, float)
@@ -30,8 +35,12 @@ class JobRunner(QObject):
     cancelled = Signal(str)
     all_finished = Signal()
 
-    def __init__(self, max_workers: int | None = None, parent: QObject | None = None) -> None:
+    def __init__(self, max_workers: int | None = None, parent: QObject | None = None,
+                 stall_s: float = STALL_S, target: Any = run_job) -> None:
         super().__init__(parent)
+        self.stall_s = stall_s
+        self._target = target  # the worker function; replaceable for tests
+        self._heard: dict[str, float] = {}  # key -> when the worker last sent anything
         self.max_workers = max_workers or default_workers()
         self._ctx = mp.get_context("spawn")
         self._queue: Any = None
@@ -70,8 +79,9 @@ class JobRunner(QObject):
     def _launch(self) -> None:
         while self._waiting and len(self._running) < self.max_workers:
             job = self._waiting.pop(0)
-            proc = self._ctx.Process(target=run_job, args=(job, self._queue, self._cancel), daemon=True)
+            proc = self._ctx.Process(target=self._target, args=(job, self._queue, self._cancel), daemon=True)
             proc.start()
+            self._heard[job.key] = time.monotonic()
             self._running[job.key] = proc
 
     def poll(self) -> None:
@@ -81,6 +91,7 @@ class JobRunner(QObject):
                 kind, key, payload = self._queue.get_nowait()
             except (queue_module.Empty, OSError, EOFError, ValueError):
                 break
+            self._heard[key] = time.monotonic()
             if kind == "progress":
                 self.progress.emit(key, float(payload))
             elif key not in self._reported:
@@ -91,7 +102,18 @@ class JobRunner(QObject):
                     self.failed.emit(key, str(payload))
                 else:
                     self.cancelled.emit(key)
+        now = time.monotonic()
         for key, proc in list(self._running.items()):
+            if proc.is_alive() and key not in self._reported and now - self._heard.get(key, now) > self.stall_s:
+                proc.terminate()
+                proc.join(2.0)
+                self._reported.add(key)
+                self.failed.emit(key, (
+                    f"The analysis of this video made no progress for {self.stall_s / 60:.0f} minutes "
+                    "and was stopped. The other videos are not affected. The file may be damaged; "
+                    "try converting it or analysing it again."))
+                del self._running[key]
+                continue
             if proc.is_alive():
                 continue
             proc.join(0.1)

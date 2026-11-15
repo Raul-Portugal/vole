@@ -65,3 +65,17 @@ def test_cancel_stops_the_worker(qapp, synth_maze, tmp_path):
 ])
 def test_errors_are_explained_in_plain_words(exc, words):
     assert words in plain_error(exc, "x.mp4")
+
+
+def test_a_worker_that_hangs_is_stopped_and_reported(qapp, tmp_path):
+    from vole.app.runner import JobRunner
+
+    from .hang_worker import hang
+
+    runner = JobRunner(max_workers=1, stall_s=3.0, target=hang)
+    failed = {}
+    runner.failed.connect(lambda k, m: failed.__setitem__(k, m))
+    runner.start([Job(key="stuck", video="x.mp4", arena={}, definition={}, polarity="dark",
+                      animal_length_cm=9.0, out_dir=str(tmp_path))])
+    process_until(lambda: not runner.busy, timeout=60)
+    assert set(failed) == {"stuck"} and "no progress" in failed["stuck"]

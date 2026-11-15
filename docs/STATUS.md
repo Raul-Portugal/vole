@@ -153,8 +153,8 @@ In the application:
   smallest window size; the marked stretch on the timeline is faint.
 - A second check ("Check again") draws new frames, but the user may still remember the video.
 - Check tracking cannot be cancelled while it runs (several seconds).
-- A worker that crashes is reported and the other videos continue, but a worker that hangs
-  (for example on a damaged file) is only stopped by Cancel; there is no time limit.
+- A worker that crashes is reported and the other videos continue; one that sends nothing for
+  5 minutes (for example hanging on a damaged file) is stopped and reported (session 5).
 - Changing the videos, the arena or the tracking settings clears all results, corrections and
   checks, and every video has to be run again.
 - The arena can only be fitted by dragging (plus save and load); no number fields.
@@ -181,7 +181,7 @@ In the application:
 2. **Rest of milestone 3:** batch runs on the project database (which also makes corrections
    and checks survive closing the application), results gallery, tail suspension. Write the
    session interface and its tests first, then hand screens to a builder.
-3. Left over: re-tracking a stretch; a time limit for a hung worker; cancel for Check
+3. Left over: re-tracking a stretch; cancel for Check
    tracking; keep results when only the trial start or the entry rule changes; speed to 5x on
    one core; memory on a one-hour video; a setup program; the packaged build on a second
    computer.
@@ -226,9 +226,12 @@ nose test (unchanged), the plus-maze videos (all 84 stored numbers identical), t
 (found 100%, order of entries identical under all rules), 12 recovered frames by eye; all fast
 tests and the lint. The close-up sheets by eye (a sample) before labelling.
 
-Not checked: the application screens were not regenerated after the caveat was added (the
-caveat is covered by the existing tests passing, not seen); the packaged build was not rebuilt;
-the `samples` tests were not run.
+Also checked: the Y-maze screens regenerated and the Results caveat seen on screen; the
+`samples` tests (10 passed); the packaged build rebuilt (127 MB zip) and its self-check on the
+first plus-maze video (all 15 measures equal to the earlier build's, 53.6 s). A worker that
+sends nothing for 5 minutes is now stopped and reported (tested with a worker that hangs).
+
+Not checked: the packaged build on a second computer; speed on an idle machine.
 
 ## What the milestone 0 review found (2026-11-13)
 
