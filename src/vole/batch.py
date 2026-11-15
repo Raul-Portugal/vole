@@ -24,7 +24,6 @@ What a batch does:
 
 from __future__ import annotations
 
-import csv
 import math
 import threading
 import time
@@ -59,9 +58,37 @@ MIN_MATCH = 0.5  # below this the two pictures are not the same set-up
 
 def _record(arena: Arena, definition: AssayDefinition, polarity: str, animal_length_cm: float,
             arena_id: int) -> dict[str, Any]:
+    from . import __version__
+
+    # the version is part of the request: a newer program analyses the video again rather than
+    # reusing what an older one found
     return {"format": "vole-batch-request", "format_version": 1, "arena_id": arena_id,
             "arena": arena.to_dict(), "definition": definition.to_dict(), "polarity": polarity,
-            "animal_length_cm": float(animal_length_cm)}
+            "animal_length_cm": float(animal_length_cm), "version": __version__}
+
+
+def open_project(project_dir: str | Path, name: str = "Study") -> Project:
+    """The project in ``project_dir``, created if there is none."""
+    folder = Path(project_dir)
+    return Project.open(folder) if (folder / "project.sqlite").exists() else Project.create(folder, name)
+
+
+def request(project: Project, video: str | Path, arena: Arena, definition: AssayDefinition,
+            polarity: str = "dark", animal_length_cm: float = 9.0, index: Any = None) -> int:
+    """Ask for one analysis of one video and return its run id. If an analysis with exactly these
+    settings is already waiting, running or done, that one is returned instead (the newest) and
+    nothing is queued. ``index`` is the video's ``VideoIndex`` if it was already built."""
+    from .video import build_index
+
+    path = Path(video)
+    index = index if index is not None else build_index(path)
+    video_id = project.add_video(
+        path, index.fingerprint, n_frames=index.n_frames, duration_s=float(index.time_s[-1]),
+        width=index.width, height=index.height, nominal_fps=index.nominal_fps,
+        size_bytes=path.stat().st_size)
+    record = _record(arena, definition, polarity, animal_length_cm, _arena_id(project, arena))
+    asked = _already_asked(project, video_id, record)
+    return asked.id if asked is not None else project.enqueue_run(video_id, KIND, record)
 
 
 def create_batch(project_dir: str | Path, videos: Iterable[str | Path], arena: Arena,
@@ -70,21 +97,9 @@ def create_batch(project_dir: str | Path, videos: Iterable[str | Path], arena: A
     """Open (or create) the project in ``project_dir``, add the videos, save the arena and queue
     one analysis per video. A video that already has an analysis waiting, running or done with
     exactly these settings is not queued again. Returns the open project."""
-    from .video import build_index
-
-    folder = Path(project_dir)
-    project = Project.open(folder) if (folder / "project.sqlite").exists() else Project.create(folder, name)
-    arena_id = _arena_id(project, arena)
+    project = open_project(project_dir, name)
     for video in videos:
-        path = Path(video)
-        index = build_index(path)
-        video_id = project.add_video(
-            path, index.fingerprint, n_frames=index.n_frames, duration_s=float(index.time_s[-1]),
-            width=index.width, height=index.height, nominal_fps=index.nominal_fps,
-            size_bytes=path.stat().st_size)
-        record = _record(arena, definition, polarity, animal_length_cm, arena_id)
-        if not _already_asked(project, video_id, record):
-            project.enqueue_run(video_id, KIND, record)
+        request(project, video, arena, definition, polarity, animal_length_cm)
     return project
 
 
@@ -97,9 +112,11 @@ def _arena_id(project: Project, arena: Arena) -> int:
     return project.save_arena(arena.name or "arena", definition)
 
 
-def _already_asked(project: Project, video_id: int, record: dict[str, Any]) -> bool:
-    return any(r.record == record and r.status in ("queued", "running", "done")
-               for r in project.list_runs(video_id))
+def _already_asked(project: Project, video_id: int, record: dict[str, Any]) -> Any:
+    """The newest run of this video with exactly this request that is waiting, running or done."""
+    same = [r for r in project.list_runs(video_id)
+            if r.record == record and r.status in ("queued", "running", "done")]
+    return same[-1] if same else None
 
 
 # ----------------------------------------------------------------------------- camera check
@@ -272,6 +289,15 @@ def run_one(project: Project, run: Any, worker_id: str, stop: Callable[[], bool]
         alive.stop()
 
 
+def run_files(project: Project, run: Any) -> dict[str, Path]:
+    """The files a finished analysis wrote (the names ``vole.pipeline.save_analysis`` uses)."""
+    folder = output_folder(project, run.video_id, run.id)
+    stem = Path(project.get_video(run.video_id).abs_path).stem
+    return {"tracks": folder / f"{stem}_tracks.h5", "frames": folder / f"{stem}_frames.csv",
+            "measures_long": folder / f"{stem}_measures_long.csv",
+            "measures_wide": folder / f"{stem}_measures_wide.csv", "run_record": folder / f"{stem}_run.json"}
+
+
 def _run_one(project: Project, run: Any, worker_id: str, progress: Callable[[float], bool],
              lost: list[bool], alive: _KeepAlive, name: str) -> str:
     from .pipeline import analyse_video, plain_error, save_analysis
@@ -330,6 +356,19 @@ def run_worker(project_dir: str | Path, stop: Callable[[], bool] | None = None,
     finally:
         project.close()
     return counts
+
+
+def worker_process(project_dir: str, worker_id: str, stop_event: Any) -> None:
+    """Entry point of a worker process started by the application: :func:`run_worker` until the
+    queue is empty or ``stop_event`` is set (the analysis in progress then goes back to the queue)."""
+    import os
+    import sys
+
+    if sys.stdout is None:  # started from a windowed program: give prints somewhere to go
+        sys.stdout = open(os.devnull, "w")  # noqa: SIM115
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w")  # noqa: SIM115
+    run_worker(project_dir, stop=stop_event.is_set, worker_id=worker_id)
 
 
 def recover(project: Project, stale_s: float = STALE_S) -> int:
@@ -404,9 +443,11 @@ def progress_summary(project: Project) -> dict[str, int]:
 def write_group_summary(project: Project, path: str | Path) -> Path:
     """One table for the study: a row per video with its animal, group and treatment and every
     measure of its latest finished analysis, then one row per group with the mean, standard
-    deviation and number of videos of each measure. Missing values are empty cells."""
-    path = Path(path)
-    rows, measures, units = [], [], {}
+    deviation and number of videos of each measure (``vole.export.write_group_table``). Missing
+    values are empty cells."""
+    from .export import write_group_table
+
+    rows, measures, titles = [], [], {}
     for v in project.list_videos():
         latest = _latest_run(project, v.id)
         run = latest if latest is not None and latest.status == "done" else None  # the newest analysis only
@@ -418,46 +459,12 @@ def write_group_summary(project: Project, path: str | Path) -> Path:
                                "status": latest.status if latest else "not queued"}
         if run is not None:
             for r in project.get_results(run_id=run.id):
-                key = r.measure if r.assay != QUALITY_ASSAY else f"{r.measure}"
-                if key not in units:
-                    measures.append(key)
-                    units[key] = r.unit
-                row[key] = r.value
+                if r.measure not in titles:
+                    measures.append(r.measure)
+                    titles[r.measure] = f"{r.measure} ({r.unit})" if r.unit else r.measure
+                row[r.measure] = r.value
         rows.append(row)
-    head = ["video", "animal", "group", "treatment", "status"]
-    cols = [f"{m} ({units[m]})" if units[m] else m for m in measures]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8-sig") as f:
-        w = csv.writer(f)
-        w.writerow(head + cols)
-        for row in rows:
-            w.writerow([row[h] for h in head] + [_cell(row.get(m)) for m in measures])
-        groups = sorted({r["group"] for r in rows if r["status"] == "done"})
-        for g in groups:
-            members = [r for r in rows if r["group"] == g and r["status"] == "done"]
-            for stat in ("mean", "SD", "n"):
-                cells = []
-                for m in measures:
-                    vals = np.array([r[m] for r in members if r.get(m) is not None], float)
-                    if stat == "n":
-                        cells.append(str(len(vals)))
-                    elif stat == "mean":
-                        cells.append(_cell(float(vals.mean())) if len(vals) else "")
-                    else:
-                        cells.append(_cell(float(vals.std(ddof=1))) if len(vals) > 1 else "")
-                label = g or "(no group)"
-                w.writerow([f"{stat} of group", "", label, "", ""] + cells)
-    return path
-
-
-def _cell(v: Any) -> str:
-    if v is None:
-        return ""
-    try:
-        f = float(v)
-    except (TypeError, ValueError):
-        return str(v)
-    return "" if not math.isfinite(f) else f"{f:.6g}"
+    return write_group_table(path, rows, measures, titles)
 
 
 # ----------------------------------------------------------------------------- command line

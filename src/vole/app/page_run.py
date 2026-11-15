@@ -1,8 +1,10 @@
-"""Step 5: analyse every video, each in its own worker process."""
+"""Step 5: analyse every video, each in its own worker process, as a batch kept in the results
+folder (it can be paused, and carries on after the window is closed or the computer restarts)."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtWidgets import (
     QFileDialog,
@@ -14,22 +16,24 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .batch_runner import BatchRunner
 from .jobs import Job
-from .runner import JobRunner
 from .session import REVIEW, Session
 from .threads import run_in_thread
 from .widgets import Page, card, label
 
-STATUS_WORDS = {"waiting": "Waiting", "running": "Analysing", "done": "Done", "cancelled": "Cancelled",
-                "error": "Could not be analysed"}
+STATUS_WORDS = {"waiting": "Waiting", "running": "Analysing", "done": "Done",
+                "cancelled": "Paused (kept in the queue)", "error": "Could not be analysed"}
 
 
 class RunPage(Page):
-    def __init__(self, session: Session, runner: JobRunner | None = None) -> None:
+    def __init__(self, session: Session, runner: Any = None) -> None:
         super().__init__("Run", "Analyse every video. Each video is analysed separately, so a problem with "
-                                "one does not stop the others. You can keep using the window meanwhile.")
+                                "one does not stop the others. You can keep using the window meanwhile, "
+                                "pause, or close it: the videos not yet analysed are kept in the results "
+                                "folder and analysed when you continue.")
         self.session = session
-        self.runner = runner or JobRunner(parent=self)
+        self.runner = runner or BatchRunner(parent=self)
         self.runner.progress.connect(self._progress)
         self.runner.done.connect(self._done)
         self.runner.failed.connect(self._failed)
@@ -58,7 +62,7 @@ class RunPage(Page):
         self.start_button = QPushButton("Start")
         self.start_button.setObjectName("primary")
         self.start_button.clicked.connect(self.start)
-        self.cancel_button = QPushButton("Cancel")
+        self.cancel_button = QPushButton("Pause")
         self.cancel_button.clicked.connect(self.cancel)
         self.cancel_button.setEnabled(False)
         head.addWidget(self.cancel_button)
@@ -134,17 +138,33 @@ class RunPage(Page):
     def _update(self) -> None:
         busy = self.runner.busy or self._loading > 0
         self.start_button.setEnabled(not busy and bool(self.session.good_videos))
-        self.cancel_button.setEnabled(self.runner.busy)
+        self.cancel_button.setEnabled(self.runner.busy and not getattr(self.runner, "paused", False))
         self.choose.setEnabled(not busy)
         done = len(self.session.done_results())
         failed = sum(1 for r in self.session.results.values() if r.status == "error")
-        if busy:
-            self.status.setText("Analysing… The window stays usable; Cancel stops all videos.")
+        left = len(self.session.unfinished_videos())
+        reused = getattr(self.runner, "reused", 0)
+        reused_words = (f" {reused} video{'s were' if reused != 1 else ' was'} already analysed with these "
+                        "settings; the earlier results are used.") if reused and not busy else ""
+        if busy and getattr(self.runner, "paused", False):
+            self.status.setText("Pausing… the videos being analysed stop at their next frame.")
+        elif busy:
+            self.status.setText("Analysing… The window stays usable. Pause keeps the videos not yet "
+                                "analysed in the queue, also if you close the window.")
+        elif done and left:
+            paused = sum(1 for r in self.session.results.values() if r.status == "cancelled")
+            words = f"{done} of {done + left} videos analysed."
+            if paused:
+                words += f" {paused} paused."
+            if failed:
+                words += f" {failed} could not be analysed (see above)."
+            self.status.setText(words + reused_words)
+            self.start_button.setText(f"Continue ({left} left)")
         elif self.session.run_finished():
             text = f"{done} video{'s' if done != 1 else ''} analysed."
             if failed:
                 text += f" {failed} could not be analysed (see above)."
-            self.status.setText(text + " Continue to review the tracking.")
+            self.status.setText(text + reused_words + " Continue to review the tracking.")
             self.start_button.setText("Run again")
         else:
             self.status.setText("Press Start to analyse the videos.")
@@ -178,21 +198,32 @@ class RunPage(Page):
             return
         self.session.out_dir = Path(out)
         definition = self.session.definition().to_dict()
+        left = self.session.unfinished_videos()
+        if self.session.done_results() and left:
+            videos = left  # carry on: what is done (with its corrections and checks) is kept
+            for v in videos:
+                self.session.results.pop(v.key, None)
+        else:
+            videos = self.session.good_videos
+            self.session.results = {}
         jobs = []
-        self.session.results = {}
-        for v in self.session.good_videos:
+        for v in videos:
             self.session.result(v.key).status = "waiting"
             jobs.append(Job(key=v.key, video=str(v.path), arena=arena.to_dict(), definition=definition,
                             polarity=self.session.polarity, animal_length_cm=self.session.animal_length_cm,
                             out_dir=str(out)))
         self.session.confirmed.discard(REVIEW)
-        self.runner.start(jobs)
+        if isinstance(self.runner, BatchRunner):
+            self.runner.start(jobs, indexes={v.key: v.index for v in videos})
+        else:
+            self.runner.start(jobs)
         self._update_rows()
         self._update()
 
     def cancel(self) -> None:
         self.runner.cancel()
-        self.status.setText("Stopping…")
+        self.status.setText("Pausing…")
+        self.cancel_button.setEnabled(False)
 
     def _progress(self, key: str, fraction: float) -> None:
         r = self.session.result(key)

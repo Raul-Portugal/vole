@@ -155,13 +155,18 @@ def y_maze_alternation() -> AssayDefinition:
     return AssayDefinition(
         id="y_maze_alternation",
         name="Y-maze, spontaneous alternation",
-        version=1,
+        version=2,
         arena_kind="y_maze",
         duration_s=480.0,
-        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
+        # An arm is entered once 85% of the body outline is in it (ANY-maze's Y-maze example; a
+        # stand-in for "all four paws in the arm"). Version 1 used the body centre 2 cm in.
+        zone_rule=ZoneRule(point="body_share", body_share=0.85, entry_depth_cm=2.0, min_visit_s=0.0,
+                           max_gap_s=0.5),
         motion_rule=MotionRule(),
         measures=measures,
-        notes="Alternation is reported under four conventions because published protocols differ: "
+        notes="An arm entry is counted when at least 85% of the body outline (tail excluded) is in "
+              "the arm, the convention of ANY-maze's Y-maze guide and a stand-in for all four paws. "
+              "Alternation is reported under four conventions because published protocols differ: "
               "the usual one, per entry, without same-arm returns, and with the start arm counted.",
     )
 

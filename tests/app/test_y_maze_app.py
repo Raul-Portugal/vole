@@ -10,7 +10,7 @@ import threading
 import pytest
 
 from vole.app.arena_fit import PlusMazeFit, YMazeFit, load_fit
-from vole.app.session import ARENA, ASSAY, ENTRY_SHARE, REVIEW, VIDEOS, Session
+from vole.app.session import ARENA, ASSAY, ENTRY_DEPTH, ENTRY_SHARE, REVIEW, VIDEOS, Session
 from vole.scoring import ManualScore, y_maze_scheme
 from vole.tracks import load_tracks
 
@@ -61,14 +61,19 @@ def test_choosing_the_y_maze_gives_a_y_fit_an_8_minute_test_and_its_own_entry_ru
     assert s.confirmed == {VIDEOS, ASSAY}  # the Arena step must be done again
     d = s.definition()
     assert d.id == Y and d.duration_s == pytest.approx(480.0) and s.duration_min == 8.0
-    assert d.zone_rule.point == "body_centre" and d.zone_rule.entry_depth_cm == 2.0
-    s.entry_rule = ENTRY_SHARE
-    assert s.definition().zone_rule.body_share == pytest.approx(0.85)
+    # the Y-maze's own default: 85% of the body in the arm
+    assert s.entry_rule == ENTRY_SHARE and d.zone_rule.point == "body_share"
+    assert d.zone_rule.body_share == pytest.approx(0.85)
     assert s.entry_rule_words() == "at least 85% of the body is in the arm"
+    s.entry_rule = ENTRY_DEPTH
+    assert s.definition().zone_rule.point == "body_centre" and s.definition().zone_rule.entry_depth_cm == 2.0
+    s.entry_rule = ENTRY_SHARE
     with pytest.raises(ValueError):
         s.set_fit(PlusMazeFit.default_for(640, 480))  # a plus-maze fit does not suit a Y-maze test
     s.set_assay_choice(PLUS)
     assert isinstance(s.fit, PlusMazeFit) and s.duration_min == 5.0
+    assert s.entry_rule == ENTRY_DEPTH  # back to the plus maze's default
+    s.entry_rule = ENTRY_SHARE
     assert s.definition().zone_rule.body_share == pytest.approx(0.8)
     assert s.entry_rule_words() == "at least 80% of the body is in the arm"
     assert s.zone_words()["open"] == "open arms"
@@ -176,7 +181,7 @@ def test_the_pages_follow_the_y_maze(y_session, synth_y_maze, synth_y_tracks):
         process_until(lambda: r2.comparison is not None, timeout=60)
         results._show()
         assert "85%" in results.rules_table.item(2, 0).text()
-        assert results.rules_table.item(1, 0).text().endswith("(your choice)")
+        assert results.rules_table.item(2, 0).text().endswith("(your choice)")  # 85% of the body, the Y-maze default
         assert set(results.rules_table.item(1, 3).text()) <= set("ABC") or \
             results.rules_table.item(1, 3).text() == "none"
         assert results.shift_table.rowCount() == len(s2.assay.shift_measures)

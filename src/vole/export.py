@@ -5,6 +5,8 @@
 * ``<video>_frames.csv``: one row per frame: time, zone, positions in pixels and centimetres,
   state and confidence.
 * ``<video>_run.json``: the run record, everything needed to reproduce the numbers.
+* the group table: one row per video with its animal, group and treatment, then the mean,
+  standard deviation and number of videos of every measure for each group.
 
 CSV files carry no comment lines, so they open cleanly everywhere. Missing values are empty
 cells, never zero.
@@ -111,3 +113,55 @@ def write_run_record(path: str | Path, record: dict[str, Any]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(record, indent=1, sort_keys=True), encoding="utf-8")
     return path
+
+
+GROUP_HEAD = ["video", "animal", "group", "treatment", "status"]
+
+
+def write_group_table(path: str | Path, rows: list[dict[str, Any]], measures: list[str],
+                      titles: dict[str, str] | None = None) -> Path:
+    """One table for a study. ``rows`` hold ``video``, ``animal``, ``group``, ``treatment`` and
+    ``status`` ("done" or why not), and a value for each id in ``measures`` (None when missing).
+    Below the videos, for every group with at least one finished video: its mean, standard
+    deviation (n - 1) and number of videos with a value, per measure. Videos without a group are
+    summarised together as "(no group)". ``titles`` gives each measure's column title."""
+    path = Path(path)
+    titles = titles or {}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(GROUP_HEAD + [titles.get(m, m) for m in measures])
+        for row in rows:
+            w.writerow([row.get(h, "") for h in GROUP_HEAD] + [_number(row.get(m)) for m in measures])
+        done = [r for r in rows if r.get("status") == "done"]
+        for g in sorted({r.get("group") or "" for r in done}):
+            members = [r for r in done if (r.get("group") or "") == g]
+            for stat in ("mean", "SD", "n"):
+                cells = []
+                for m in measures:
+                    vals = np.array([float(r[m]) for r in members if _finite(r.get(m))], float)
+                    if stat == "n":
+                        cells.append(str(len(vals)))
+                    elif stat == "mean":
+                        cells.append(_number(float(vals.mean())) if len(vals) else "")
+                    else:
+                        cells.append(_number(float(vals.std(ddof=1))) if len(vals) > 1 else "")
+                w.writerow([f"{stat} of group", "", g or "(no group)", "", ""] + cells)
+    return path
+
+
+def _finite(v: Any) -> bool:
+    try:
+        return v is not None and math.isfinite(float(v))
+    except (TypeError, ValueError):
+        return False
+
+
+def _number(v: Any) -> str:
+    if v is None:
+        return ""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    return f"{f:.6g}" if math.isfinite(f) else ""

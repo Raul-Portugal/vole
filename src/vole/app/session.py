@@ -15,6 +15,7 @@ from .assays import ASSAYS, DEFAULT_ASSAY, Y_ARM_LABELS, AssayChoice
 
 if TYPE_CHECKING:
     from vole.arena import Arena
+    from vole.batch import CameraCheck
     from vole.corrections import Correction
     from vole.measures import AssayDefinition
     from vole.pipeline import Analysis
@@ -30,6 +31,8 @@ CHECK_DOUBTFUL_FRAMES = 10  # and up to this many the tracker itself was unsure 
 
 ENTRY_DEPTH = "depth"  # body centre at least N cm into the arm
 ENTRY_SHARE = "share"  # at least 80% (plus maze) or 85% (Y-maze) of the body in the arm
+
+VIDEO_SUFFIXES = (".mp4", ".avi", ".mov", ".mkv", ".wmv", ".mpg", ".mpeg", ".m4v")
 
 
 def format_duration(seconds: float) -> str:
@@ -56,6 +59,9 @@ class VideoEntry:
     path: Path
     index: VideoIndex | None = None
     error: str | None = None
+    animal: str = ""  # the user's name for the animal (empty: the video's file name is used)
+    group: str = ""  # e.g. "control", "knock-out"
+    treatment: str = ""
 
     @property
     def key(self) -> str:
@@ -83,6 +89,20 @@ class VideoEntry:
             return ""
         t = self.index.timing()
         return timing_note(t.missing_fraction, t.n_gaps)
+
+
+@dataclass(frozen=True)
+class GalleryCard:
+    """One video in the results gallery."""
+
+    key: str
+    name: str
+    animal: str
+    group: str
+    status: str  # done, error, cancelled, running, waiting
+    found_share: float | None  # share of the test with a position
+    doubtful_share: float | None  # share of the test the tracker marked for a look
+    message: str  # why it failed, if it did
 
 
 @dataclass
@@ -136,7 +156,7 @@ class Session(QObject):
         self.videos: list[VideoEntry] = []
         self.assay_id: str = DEFAULT_ASSAY
         self.duration_min: float = self._default_duration()
-        self.entry_rule: str = ENTRY_DEPTH
+        self.entry_rule: str = self._default_entry_rule()
         self.entry_depth_cm: float = 2.0
         self.fit: MazeFit | None = None
         self.polarity: str = "dark"
@@ -145,6 +165,8 @@ class Session(QObject):
         self.out_dir: Path | None = None
         self.results: dict[str, VideoResult] = {}
         self.confirmed: set[int] = set()  # steps the user has said they are done with
+        self.camera_reference: str | None = None  # the video the maze was fitted on
+        self.camera_checks: dict[str, CameraCheck] = {}  # other videos compared with it
 
     # ------------------------------------------------------------------ videos
     @property
@@ -164,6 +186,60 @@ class Session(QObject):
         self.changed.emit("videos")
         return entry
 
+    def add_folder(self, folder: Path) -> list[VideoEntry]:
+        """Add every video in ``folder`` (not its subfolders), in name order. Returns the videos
+        added (those already in the list are skipped)."""
+        files = sorted((p for p in Path(folder).iterdir() if p.is_file() and p.suffix.lower() in VIDEO_SUFFIXES),
+                       key=lambda p: p.name.lower())
+        return [e for e in (self.add_video(p) for p in files) if e is not None]
+
+    def set_subject(self, key: str, animal: str | None = None, group: str | None = None,
+                    treatment: str | None = None) -> None:
+        """Name the animal in a video and its group and treatment. Results are kept."""
+        entry = self.video(key)
+        if entry is None:
+            return
+        if animal is not None:
+            entry.animal = animal.strip()
+        if group is not None:
+            entry.group = group.strip()
+        if treatment is not None:
+            entry.treatment = treatment.strip()
+        self.changed.emit("subjects")
+
+    def groups(self) -> list[str]:
+        """The groups named so far, in order of first use."""
+        return list(dict.fromkeys(v.group for v in self.videos if v.group))
+
+    # ------------------------------------------------------------------ camera check
+    def set_camera_reference(self, key: str | None) -> None:
+        """The video the maze is fitted on; the others are compared with it. Changing it clears
+        the comparisons."""
+        if key == self.camera_reference:
+            return
+        self.camera_reference = key
+        self.camera_checks = {}
+        self.changed.emit("camera")
+
+    def videos_to_compare(self) -> list[VideoEntry]:
+        """Good videos other than the reference that have not been compared with it yet."""
+        if self.camera_reference is None:
+            return []
+        return [v for v in self.good_videos if v.key != self.camera_reference and v.key not in self.camera_checks]
+
+    def set_camera_check(self, key: str, check: CameraCheck) -> None:
+        if self.video(key) is None or key == self.camera_reference:
+            return
+        self.camera_checks[key] = check
+        self.changed.emit("camera")
+
+    def moved_videos(self) -> list[tuple[VideoEntry, CameraCheck]]:
+        """Videos whose camera or maze moved compared with the one the maze was fitted on
+        (``CameraCheck.moved``: shifted more than 3 pixels, or not recognisably the same set-up).
+        The fit is used as drawn on every video, so these need a look."""
+        return [(v, self.camera_checks[v.key]) for v in self.good_videos
+                if v.key in self.camera_checks and self.camera_checks[v.key].moved]
+
     def set_index(self, key: str, index: VideoIndex | None, error: str | None = None) -> None:
         entry = self.video(key)
         if entry is None:
@@ -176,6 +252,9 @@ class Session(QObject):
     def remove_video(self, key: str) -> None:
         self.videos = [v for v in self.videos if v.key != key]
         self.results.pop(key, None)
+        self.camera_checks.pop(key, None)
+        if key == self.camera_reference:
+            self.set_camera_reference(None)
         self._reset_from(ARENA, results=True)
         self.changed.emit("videos")
 
@@ -194,6 +273,11 @@ class Session(QObject):
 
         return float(BUILT_IN[self.assay_id]().duration_s) / 60.0
 
+    def _default_entry_rule(self) -> str:
+        from vole.measures import BUILT_IN
+
+        return ENTRY_SHARE if BUILT_IN[self.assay_id]().zone_rule.point == "body_share" else ENTRY_DEPTH
+
     def set_assay_choice(self, assay_id: str) -> None:
         """Choose the test. The maze fit starts again from that maze's default, the length of the
         test goes back to the test's default, and everything from the Arena step on is reset."""
@@ -203,6 +287,7 @@ class Session(QObject):
             return
         self.assay_id = assay_id
         self.duration_min = self._default_duration()
+        self.entry_rule = self._default_entry_rule()
         first = next((v.index for v in self.good_videos), None)
         self.fit = default_fit(self.arena_kind, first.width, first.height) if first is not None else None
         self._reset_from(ARENA, results=True)
@@ -544,6 +629,61 @@ class Session(QObject):
             "max_px": float(d.max()) if len(d) else None,
             "px_per_cm": self.fit.px_per_cm if self.fit is not None else None,
         }
+
+    def unfinished_videos(self) -> list[VideoEntry]:
+        """Good videos without a finished analysis (never run, paused, or failed)."""
+        return [v for v in self.good_videos
+                if (r := self.results.get(v.key)) is None or r.status != "done"]
+
+    def gallery(self) -> list[GalleryCard]:
+        """One card per video, worst first: could not be analysed, then not finished, then the
+        least of the test with a position, then the most marked for a look."""
+        cards = []
+        for v in self.good_videos:
+            r = self.results.get(v.key)
+            quality = (r.analysis.record.get("quality") or {}) if r is not None and r.analysis is not None else {}
+            cards.append(GalleryCard(
+                key=v.key, name=v.name, animal=v.animal, group=v.group,
+                status=r.status if r is not None else "waiting",
+                found_share=quality.get("found_share"), doubtful_share=quality.get("doubtful_share"),
+                message=r.message if r is not None and r.status == "error" else ""))
+        order = {"error": 0, "cancelled": 1, "waiting": 1, "running": 1, "done": 2}
+        return sorted(cards, key=lambda c: (
+            order.get(c.status, 1), c.found_share if c.found_share is not None else 2.0,
+            -(c.doubtful_share or 0.0), c.name.lower()))
+
+    def group_rows(self) -> tuple[list[dict[str, Any]], list[str], dict[str, str]]:
+        """The group table's rows (one per good video), its measure ids and column titles. Values
+        are the measures on screen: corrections and trial starts included."""
+        definition = self.definition()
+        rows = []
+        texts: set[str] = set()
+        for v in self.good_videos:
+            r = self.results.get(v.key)
+            status = r.status if r is not None else "not analysed"
+            row: dict[str, Any] = {"video": v.name, "animal": v.animal or v.path.stem, "group": v.group,
+                                   "treatment": v.treatment,
+                                   "status": status if status != "error" else "could not be analysed"}
+            if r is not None and r.status == "done" and r.analysis is not None:
+                result = r.analysis.result
+                texts |= set(result.texts)
+                row.update(result.values)
+                row["found_share"] = (r.analysis.record.get("quality") or {}).get("found_share")
+            elif r is not None and r.status == "done":
+                row["status"] = "measures not ready"
+            rows.append(row)
+        measures = [m.id for m in definition.measures if m.id not in texts] + ["found_share"]
+        titles = {m.id: f"{m.label} ({m.unit})" if m.unit else m.label for m in definition.measures}
+        titles["found_share"] = "Share of the test with a position"
+        return rows, measures, titles
+
+    def write_group_table(self, path: str | Path) -> Path:
+        """One table for the study (``vole.export.write_group_table``): a row per video with its
+        animal, group and treatment, then mean, SD and n per group."""
+        from vole.export import write_group_table
+
+        rows, measures, titles = self.group_rows()
+        return write_group_table(path, rows, measures, titles)
 
     def run_finished(self) -> bool:
         good = self.good_videos

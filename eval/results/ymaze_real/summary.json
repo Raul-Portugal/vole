@@ -1,29 +1,29 @@
 {
  "YMaze_MIR369_2025-11-21_15-09-27.mp4": {
-  "seconds_to_track": 203.6,
-  "times_real_time": 2.4,
+  "seconds_to_track": 131.7,
+  "times_real_time": 3.8,
   "trial_start_s": 4.93,
   "window_end_s": 484.93,
   "found_in_window": 1.0,
   "doubtful_in_window": 0.0295,
-  "default rule (centre, 2 cm depth)": {
-   "arm_sequence": "ACBACABACACBABCBACABCABACBACABACABACBABAC",
+  "default rule (85% of body in arm)": {
+   "arm_sequence": "ACBAABACCBABCBACABABACBACBACABACBABAC",
    "start_arm": "C",
-   "arm_entries": 41.0,
-   "alternations": 25.0,
-   "alternation_pct": 64.1,
-   "same_arm_returns": 0.0,
-   "alternate_arm_returns": 14.0,
-   "alternation_pct_per_entry": 60.98,
-   "alternation_pct_without_returns": 64.1,
-   "alternation_pct_with_start": 62.5,
-   "arm_a_entries": 17.0,
+   "arm_entries": 37.0,
+   "alternations": 20.0,
+   "alternation_pct": 57.14,
+   "same_arm_returns": 2.0,
+   "alternate_arm_returns": 11.0,
+   "alternation_pct_per_entry": 54.05,
+   "alternation_pct_without_returns": 63.64,
+   "alternation_pct_with_start": 55.56,
+   "arm_a_entries": 15.0,
    "arm_b_entries": 12.0,
-   "arm_c_entries": 12.0,
-   "arm_a_time": 129.33,
-   "arm_b_time": 199.7,
-   "arm_c_time": 101.2,
-   "centre_time": 49.77,
+   "arm_c_entries": 10.0,
+   "arm_a_time": 139.57,
+   "arm_b_time": 205.1,
+   "arm_c_time": 102.4,
+   "centre_time": 32.93,
    "unknown_time": 0.0,
    "distance_total": 3732.93,
    "mean_speed": 7.78
@@ -40,69 +40,69 @@
    "alternation_pct": 60.0,
    "same_arm_returns": 1.0
   },
+  "body centre, 2 cm depth": {
+   "arm_sequence": "ACBACABACACBABCBACABCABACBACABACABACBABAC",
+   "arm_entries": 41.0,
+   "alternation_pct": 64.1,
+   "same_arm_returns": 0.0
+  },
   "body centre, 3 cm depth": {
    "arm_sequence": "ACBACABACCBABCBACABCABACBACABACABACBABAC",
    "arm_entries": 40.0,
    "alternation_pct": 63.16,
    "same_arm_returns": 1.0
   },
-  "85% of body in zone": {
+  "35 cm arms assumed": {
    "arm_sequence": "ACBAABACCBABCBACABABACBACBACABACBABAC",
    "arm_entries": 37.0,
    "alternation_pct": 57.14,
-   "same_arm_returns": 2.0
-  },
-  "35 cm arms assumed": {
-   "arm_sequence": "ACBACABACCBABCBACABCABACBACABACABACBABAC",
-   "arm_entries": 40.0,
-   "alternation_pct": 63.16,
    "distance_total": 2551.53
   },
   "arena moved": {
    "+6,+0 px": {
-    "arm_sequence": "ACBACABACACBABCBACABCABACBACABACABACBABAC",
-    "alternation_pct": 64.1
+    "arm_sequence": "ACBAABACCBABCBACABCABACBACBACABACBABAC",
+    "alternation_pct": 63.89
    },
    "-6,+0 px": {
-    "arm_sequence": "ACBAABACACBBABCBACABCABACBACABACABACBABAC",
-    "alternation_pct": 56.41
+    "arm_sequence": "ACBAABACCBABCBACABABACBACBACABACBABAC",
+    "alternation_pct": 57.14
    },
    "+0,+6 px": {
-    "arm_sequence": "ACBACABACCBABCBACABCABACBACBACABACBABAC",
-    "alternation_pct": 67.57
+    "arm_sequence": "ACBAABACCBABCBACABABACBACBACABACBABAC",
+    "alternation_pct": 57.14
    },
    "+0,-6 px": {
-    "arm_sequence": "ACBACABACACBABCBACABCABACBACABACABACBABAC",
-    "alternation_pct": 64.1
+    "arm_sequence": "ACBAABACCBABCBACABABACBACABACABACBABAC",
+    "alternation_pct": 52.78
    }
   },
   "warnings": []
  },
  "YMaze_MIR370_2025-11-21_14-58-12.mp4": {
-  "seconds_to_track": 180.9,
-  "times_real_time": 2.7,
+  "seconds_to_track": 142.7,
+  "times_real_time": 3.5,
   "trial_start_s": 6.87,
   "window_end_s": 486.87,
   "found_in_window": 1.0,
   "doubtful_in_window": 0.0141,
-  "default rule (centre, 2 cm depth)": {
-   "arm_sequence": "BCBACBABCBACABCABCAABCA",
+  "default rule (85% of body in arm)": {
+   "arm_sequence": "CBACBABCBACCABCABCAABCA",
    "start_arm": "B",
    "arm_entries": 23.0,
    "alternations": 15.0,
    "alternation_pct": 71.43,
-   "same_arm_returns": 1.0,
-   "alternate_arm_returns": 4.0,
+   "same_arm_returns": 2.0,
+   "alternate_arm_returns": 2.0,
    "alternation_pct_per_entry": 65.22,
-   "alternation_pct_without_returns": 80.0,
+   "alternation_pct_without_returns": 84.21,
    "alternation_pct_with_start": 68.18,
    "arm_a_entries": 8.0,
-   "arm_b_entries": 8.0,
-   "arm_c_entries": 7.0,
-   "arm_a_time": 92.67,
-   "arm_b_time": 255.93,
-   "arm_c_time": 100.43,
-   "centre_time": 30.97,
+   "arm_b_entries": 7.0,
+   "arm_c_entries": 8.0,
+   "arm_a_time": 96.27,
+   "arm_b_time": 261.8,
+   "arm_c_time": 102.03,
+   "centre_time": 19.9,
    "unknown_time": 0.0,
    "distance_total": 2206.63,
    "mean_speed": 4.6
@@ -119,22 +119,22 @@
    "alternation_pct": 54.17,
    "same_arm_returns": 4.0
   },
+  "body centre, 2 cm depth": {
+   "arm_sequence": "BCBACBABCBACABCABCAABCA",
+   "arm_entries": 23.0,
+   "alternation_pct": 71.43,
+   "same_arm_returns": 1.0
+  },
   "body centre, 3 cm depth": {
    "arm_sequence": "CBACBABCBACABCABCAABCA",
    "arm_entries": 22.0,
    "alternation_pct": 75.0,
    "same_arm_returns": 1.0
   },
-  "85% of body in zone": {
+  "35 cm arms assumed": {
    "arm_sequence": "CBACBABCBACCABCABCAABCA",
    "arm_entries": 23.0,
    "alternation_pct": 71.43,
-   "same_arm_returns": 2.0
-  },
-  "35 cm arms assumed": {
-   "arm_sequence": "CBACBABCBACABCABCABABCA",
-   "arm_entries": 23.0,
-   "alternation_pct": 76.19,
    "distance_total": 1501.92
   },
   "arena moved": {
@@ -151,40 +151,40 @@
     "alternation_pct": 66.67
    },
    "+0,-6 px": {
-    "arm_sequence": "BCBACBABCBACABCABCAABCA",
+    "arm_sequence": "CBACBABCBACCABCABCAABCA",
     "alternation_pct": 71.43
    }
   },
   "warnings": []
  },
  "YMaze_MIR372_2025-11-21_15-20-27.mp4": {
-  "seconds_to_track": 152.9,
-  "times_real_time": 3.2,
+  "seconds_to_track": 133.3,
+  "times_real_time": 3.7,
   "trial_start_s": 7.43,
   "window_end_s": 487.43,
   "found_in_window": 1.0,
   "doubtful_in_window": 0.0161,
-  "default rule (centre, 2 cm depth)": {
-   "arm_sequence": "BCBABACABCBCACABCACBAABCBACBBCABCABBCBABCABCBBC",
-   "start_arm": "A",
-   "arm_entries": 47.0,
-   "alternations": 24.0,
-   "alternation_pct": 53.33,
+  "default rule (85% of body in arm)": {
+   "arm_sequence": "CBABACABCCABCACBAABCBACBCABCABBCBABCABCBBC",
+   "start_arm": "B",
+   "arm_entries": 42.0,
+   "alternations": 23.0,
+   "alternation_pct": 57.5,
    "same_arm_returns": 4.0,
-   "alternate_arm_returns": 13.0,
-   "alternation_pct_per_entry": 51.06,
-   "alternation_pct_without_returns": 60.98,
-   "alternation_pct_with_start": 54.35,
-   "arm_a_entries": 13.0,
-   "arm_b_entries": 19.0,
-   "arm_c_entries": 15.0,
-   "arm_a_time": 145.8,
-   "arm_b_time": 158.0,
-   "arm_c_time": 117.17,
-   "centre_time": 59.03,
-   "unknown_time": 0.0,
+   "alternate_arm_returns": 9.0,
+   "alternation_pct_per_entry": 54.76,
+   "alternation_pct_without_returns": 69.44,
+   "alternation_pct_with_start": 56.1,
+   "arm_a_entries": 12.0,
+   "arm_b_entries": 16.0,
+   "arm_c_entries": 14.0,
+   "arm_a_time": 150.47,
+   "arm_b_time": 167.27,
+   "arm_c_time": 133.8,
+   "centre_time": 27.43,
+   "unknown_time": 1.03,
    "distance_total": 3364.08,
-   "mean_speed": 7.01
+   "mean_speed": 7.02
   },
   "body centre, no depth": {
    "arm_sequence": "BCCBBABACABCBBCACABCCCACBBACAABCBBACBCBACABBCABBBCBBAABCABCBBBC",
@@ -198,40 +198,40 @@
    "alternation_pct": 52.17,
    "same_arm_returns": 4.0
   },
+  "body centre, 2 cm depth": {
+   "arm_sequence": "BCBABACABCBCACABCACBAABCBACBBCABCABBCBABCABCBBC",
+   "arm_entries": 47.0,
+   "alternation_pct": 53.33,
+   "same_arm_returns": 4.0
+  },
   "body centre, 3 cm depth": {
    "arm_sequence": "BCBABACABCCAABCACBAABCBACBBCABCABCBABCABCBBC",
    "arm_entries": 44.0,
    "alternation_pct": 54.76,
    "same_arm_returns": 5.0
   },
-  "85% of body in zone": {
+  "35 cm arms assumed": {
    "arm_sequence": "CBABACABCCABCACBAABCBACBCABCABBCBABCABCBBC",
    "arm_entries": 42.0,
    "alternation_pct": 57.5,
-   "same_arm_returns": 4.0
-  },
-  "35 cm arms assumed": {
-   "arm_sequence": "BCBABACABCCAABCACBAABCBACBBCABCABCBABCABCBBC",
-   "arm_entries": 44.0,
-   "alternation_pct": 54.76,
    "distance_total": 2292.49
   },
   "arena moved": {
    "+6,+0 px": {
-    "arm_sequence": "BCBABACABCCACABCACBAABCBACBBCABCABBCBABCABCBBC",
-    "alternation_pct": 52.27
+    "arm_sequence": "CBABACABCCABCACBABCBACBCABCABBCBABCABCBBC",
+    "alternation_pct": 58.97
    },
    "-6,+0 px": {
-    "arm_sequence": "BCBABACABCBCAABCACBAABCBACBBCABCABCBABCABCBBC",
-    "alternation_pct": 55.81
+    "arm_sequence": "CBABACABCCABCACBAABCBACBBCABCABCBABCABCBBC",
+    "alternation_pct": 60.0
    },
    "+0,+6 px": {
-    "arm_sequence": "BCBABACABCBCACABCACBAABCBACBBCABCABCBABCABCBBC",
-    "alternation_pct": 56.82
+    "arm_sequence": "CBABACABCCABCACBAABCBACBCABCABCBABCABCBBC",
+    "alternation_pct": 61.54
    },
    "+0,-6 px": {
-    "arm_sequence": "BCBABACABCCACABCACBAABCBACBBACABCABBCBABCABCBBC",
-    "alternation_pct": 51.11
+    "arm_sequence": "CBABACABCCABCACBAABCBACBBCABCABBCBABCABCBBC",
+    "alternation_pct": 56.1
    }
   },
   "warnings": []

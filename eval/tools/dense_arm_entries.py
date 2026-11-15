@@ -52,10 +52,10 @@ LETTER = {"arm_a": "A", "arm_b": "B", "arm_c": "C"}
 RULES = {
     "body centre crosses the line": ZoneRule(entry_depth_cm=0.0),
     "body centre 1 cm in": ZoneRule(entry_depth_cm=1.0),
-    "body centre 2 cm in (default)": ZoneRule(entry_depth_cm=2.0),
+    "body centre 2 cm in": ZoneRule(entry_depth_cm=2.0),
     "body centre 3 cm in": ZoneRule(entry_depth_cm=3.0),
     "body centre 4 cm in": ZoneRule(entry_depth_cm=4.0),
-    "85% of the body in the arm": ZoneRule(point="body_share", body_share=0.85),
+    "85% of the body in the arm (default)": ZoneRule(point="body_share", body_share=0.85),
 }
 
 

@@ -192,8 +192,10 @@ def test_orders_of_arm_entries_are_compared_by_hand():
 
 
 def test_the_software_layer_of_a_y_maze_is_labelled_by_arm():
+    from dataclasses import replace
+
     from vole.arena import y_maze
-    from vole.measures import compute_assay, y_maze_alternation
+    from vole.measures import ZoneRule, compute_assay, y_maze_alternation
     from vole.scoring import zone_group_layer
     from vole.tracks import FrameState, Tracks
 
@@ -203,6 +205,7 @@ def test_the_software_layer_of_a_y_maze_is_labelled_by_arm():
     tr = Tracks.empty(np.arange(len(xy)) / 10.0)
     tr.position[:, 0, 0] = xy
     tr.state[:, 0] = FrameState.GOOD
-    layer = zone_group_layer(compute_assay(tr, arena, y_maze_alternation()), arena)
+    centre_rule = replace(y_maze_alternation(), zone_rule=ZoneRule(entry_depth_cm=2.0))  # points, no outlines
+    layer = zone_group_layer(compute_assay(tr, arena, centre_rule), arena)
     assert layer.label == ["arm_a", "centre", "arm_b"]
-    assert zone_group_layer(compute_assay(tr, arena, y_maze_alternation()), arena, by_zone=False).label[0] == "arms"
+    assert zone_group_layer(compute_assay(tr, arena, centre_rule), arena, by_zone=False).label[0] == "arms"

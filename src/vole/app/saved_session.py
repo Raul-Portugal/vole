@@ -93,6 +93,9 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
     return _finite({
         "format": FORMAT, "format_version": FORMAT_VERSION,
         "videos": [str(v.path) for v in session.videos],
+        "subjects": {str(v.path): {"animal": v.animal, "group": v.group, "treatment": v.treatment}
+                     for v in session.videos if v.animal or v.group or v.treatment},
+        "camera_reference": session.camera_reference,
         "assay_id": session.assay_id, "duration_min": session.duration_min,
         "entry_rule": session.entry_rule, "entry_depth_cm": session.entry_depth_cm,
         "fit": session.fit.to_dict() if session.fit is not None else None,
@@ -157,6 +160,12 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
         except Exception as exc:  # noqa: BLE001 - reported to the user, the rest still opens
             session.set_index(entry.key, None, str(exc))
             problems.append(f"{entry.name} could not be opened ({exc}); its results were not restored.")
+    for key, s in state.get("subjects", {}).items():
+        entry = session.video(key)
+        if entry is not None:
+            entry.animal, entry.group, entry.treatment = s.get("animal", ""), s.get("group", ""), s.get("treatment", "")
+    if state.get("camera_reference") and session.video(state["camera_reference"]) is not None:
+        session.camera_reference = state["camera_reference"]
     fit = state.get("fit")
     if fit is not None:
         session.fit = YMazeFit.from_dict(fit) if fit.get("format") == Y_FIT_FORMAT else PlusMazeFit.from_dict(fit)

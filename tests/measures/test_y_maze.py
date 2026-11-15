@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from vole.arena import Arena, y_maze
-from vole.measures import AssayDefinition, MeasureSpec, compute_assay, y_maze_alternation
+from vole.measures import AssayDefinition, MeasureSpec, ZoneRule, compute_assay, y_maze_alternation
 from vole.measures.engine import count_alternations, entry_sequence
 from vole.tracks import FrameState, Tracks
 
@@ -55,7 +55,8 @@ def make_tracks(xy: np.ndarray, fps: float = 10.0) -> Tracks:
 
 
 def whole_video() -> AssayDefinition:
-    return replace(y_maze_alternation(), duration_s=None)
+    # these paths are body-centre points without outlines, so they exercise the body-centre rule
+    return replace(y_maze_alternation(), duration_s=None, zone_rule=ZoneRule(entry_depth_cm=2.0))
 
 
 # ---------------------------------------------------------------- the template

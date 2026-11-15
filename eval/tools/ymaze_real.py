@@ -104,8 +104,8 @@ def main() -> None:
         alt = {}
         for label, rule in (("body centre, no depth", ZoneRule(entry_depth_cm=0.0)),
                             ("body centre, 1 cm depth", ZoneRule(entry_depth_cm=1.0)),
-                            ("body centre, 3 cm depth", ZoneRule(entry_depth_cm=3.0)),
-                            ("85% of body in zone", ZoneRule(point="body_share", body_share=0.85))):
+                            ("body centre, 2 cm depth", ZoneRule(entry_depth_cm=2.0)),
+                            ("body centre, 3 cm depth", ZoneRule(entry_depth_cm=3.0))):
             r = compute_assay(a.tracks, arena, replace(definition, zone_rule=rule))
             alt[label] = {k: _numbers(r)[k] for k in ("arm_sequence", "arm_entries", "alternation_pct",
                                                       "same_arm_returns")}
@@ -122,7 +122,7 @@ def main() -> None:
             "trial_start_s": round(w0, 2), "window_end_s": round(w1, 2),
             "found_in_window": round(float(a.tracks.found(0)[in_window].mean()), 4),
             "doubtful_in_window": round(float((state[in_window] == FrameState.DOUBTFUL).mean()), 4),
-            "default rule (centre, 2 cm depth)": _numbers(a.result),
+            "default rule (85% of body in arm)": _numbers(a.result),
             **alt,
             "arena moved": moved,
             "warnings": a.result.warnings,

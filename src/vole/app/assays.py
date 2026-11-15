@@ -69,9 +69,12 @@ def first_upper(text: str) -> str:
 
 Y_NOT_VALIDATED = (
     "Arm entries and alternation depend strongly on the entry rule (see the table of entry rules "
-    "below), and the software's arm entries have not yet been checked against a person scoring "
-    "the same videos. Score at least one video yourself (Your own scoring, below) and compare the "
-    "order of arm entries before relying on these numbers."
+    "below). The default, 85% of the body in the arm, follows ANY-maze's published Y-maze "
+    "convention and was the closest of the rules tried to a close-up check of every arm entry on "
+    "three videos (13 differences in 100 entries), but that check was made by an AI model, not a "
+    "person, and counted returns into the same arm more often, which lowers the percentage. Score "
+    "at least one video yourself (Your own scoring, below) and compare the order of arm entries "
+    "before relying on these numbers."
 )
 
 Y_CONVENTIONS = (
