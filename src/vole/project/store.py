@@ -579,6 +579,13 @@ class Project:
             "status='failed', error=?, finished_at=?", [error_text, _now()], worker_id,
         )
 
+    def release_run(self, run_id: int, worker_id: str | None = None) -> None:
+        """Put a running analysis back in the queue (its worker was asked to stop: a pause)."""
+        self._transition(
+            run_id, ("running",), "put back in the queue",
+            "status='queued', worker_id=NULL, progress=0, started_at=NULL", [], worker_id,
+        )
+
     def cancel_run(self, run_id: int) -> None:
         """Cancel a queued or running analysis."""
         self._transition(

@@ -13,7 +13,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - `src/vole/`
   - `video` — exact frame timestamps, ordered reading, frame-exact seeking.
   - `tracks` — the one data model (`Tracks`) and its file format.
-  - `project` — SQLite study store and job queue (not yet used by other code).
+  - `project` — SQLite study store and job queue. `batch` — batch runs on it (headless): queue a folder, camera-moved check, workers with pause/resume and crash recovery, gallery worst first, group summary table; `python -m vole.batch status|run|summary PROJECT`. Not yet used by the application.
   - `tracking/classical` — `background`, `segment`, `shape`, `tracker` (the fast tracker).
   - `arena` — zones and scale; plus-maze and Y-maze templates. `measures` — zone rules, distance, assay definitions (`definitions.py`: plus maze, Y-maze alternation), engine (incl. the kinds that work on the order of entries; text measures live in `AssayResult.texts`).
   - `corrections` — the user's fixes as a list applied to a copy of the tracks; manual tracking. `validation` — the two-minute check (which frames, the summary). `agreement` — position error, intraclass correlation, Bland-Altman, kappa, event matching. `scoring` — key scoring into behaviour layers and their comparison with the automatic zones. `methods` — methods paragraph from run records. `measures/sensitivity` — measures with the arena moved a few pixels.

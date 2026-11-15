@@ -1,0 +1,454 @@
+"""Batch runs: many videos, one arena and one assay, kept in a project folder.
+
+Everything about a batch lives in the project database (``vole.project``), so a batch can be
+paused, the computer restarted, and the batch resumed where it stopped; only the video being
+analysed at that moment is analysed again. The application drives this module; it can also be
+run from the command line::
+
+    uv run python -m vole.batch status PROJECT_FOLDER
+    uv run python -m vole.batch run PROJECT_FOLDER [--workers 2]
+
+What a batch does:
+
+* :func:`create_batch` registers the videos, saves the arena and queues one analysis per video
+  with one complete set of settings (the run record of each says exactly what was asked for).
+* :func:`camera_check` compares each video's picture of the empty set-up with the video the
+  arena was drawn on, and says by how many pixels the camera or the maze moved. The arena is
+  used as drawn on every video, so a shift of a few pixels matters (on the owner's plus-maze
+  videos, 3 pixels moved open-arm entries by one of four).
+* :func:`run_worker` takes queued analyses one at a time until none is left or it is asked to
+  stop; a stopped analysis goes back into the queue.
+* :func:`gallery` lists the videos worst first (failed, then least of the test with a position,
+  then most marked doubtful), and :func:`write_group_summary` writes one table for the study.
+"""
+
+from __future__ import annotations
+
+import csv
+import math
+import time
+import traceback
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import cv2
+import numpy as np
+
+from .arena import Arena
+from .measures import AssayDefinition
+from .project import Project
+from .project.errors import RunStateError
+from .project.store import new_worker_id
+
+KIND = "classical"
+STALE_S = 120.0  # a running analysis silent this long (its worker died, the computer restarted) is queued again
+HEARTBEAT_S = 2.0  # how often a worker reports progress
+QUALITY_ASSAY = "quality"  # results rows with the share of the test with a position and marked doubtful
+MOVED_PX = 3.0  # a camera or maze shifted by more than this many pixels is reported as moved
+CHECK_FRAMES = 15
+CHECK_WIDTH = 640
+SEARCH_PX = 32  # in the shrunk picture: about 64 pixels of a 1280-wide video
+MIN_MATCH = 0.5  # below this the two pictures are not the same set-up
+
+
+# ----------------------------------------------------------------------------- creating a batch
+
+def _record(arena: Arena, definition: AssayDefinition, polarity: str, animal_length_cm: float,
+            arena_id: int) -> dict[str, Any]:
+    return {"format": "vole-batch-request", "format_version": 1, "arena_id": arena_id,
+            "arena": arena.to_dict(), "definition": definition.to_dict(), "polarity": polarity,
+            "animal_length_cm": float(animal_length_cm)}
+
+
+def create_batch(project_dir: str | Path, videos: Iterable[str | Path], arena: Arena,
+                 definition: AssayDefinition, polarity: str = "dark", animal_length_cm: float = 9.0,
+                 name: str = "Study") -> Project:
+    """Open (or create) the project in ``project_dir``, add the videos, save the arena and queue
+    one analysis per video. A video that already has an analysis waiting, running or done with
+    exactly these settings is not queued again. Returns the open project."""
+    from .video import build_index
+
+    folder = Path(project_dir)
+    project = Project.open(folder) if (folder / "project.sqlite").exists() else Project.create(folder, name)
+    arena_id = _arena_id(project, arena)
+    for video in videos:
+        path = Path(video)
+        index = build_index(path)
+        video_id = project.add_video(
+            path, index.fingerprint, n_frames=index.n_frames, duration_s=float(index.time_s[-1]),
+            width=index.width, height=index.height, nominal_fps=index.nominal_fps,
+            size_bytes=path.stat().st_size)
+        record = _record(arena, definition, polarity, animal_length_cm, arena_id)
+        if not _already_asked(project, video_id, record):
+            project.enqueue_run(video_id, KIND, record)
+    return project
+
+
+def _arena_id(project: Project, arena: Arena) -> int:
+    """The saved arena with this exact definition, saved now if there is none."""
+    definition = arena.to_dict()
+    for saved in reversed(project.list_arenas()):
+        if saved.definition == definition:
+            return saved.id
+    return project.save_arena(arena.name or "arena", definition)
+
+
+def _already_asked(project: Project, video_id: int, record: dict[str, Any]) -> bool:
+    return any(r.record == record and r.status in ("queued", "running", "done")
+               for r in project.list_runs(video_id))
+
+
+# ----------------------------------------------------------------------------- camera check
+
+@dataclass(frozen=True)
+class CameraCheck:
+    """How far a video's picture is shifted from the reference video's."""
+
+    video: str
+    shift_px: tuple[float, float]  # (x, y) in full-size pixels; positive = this video's picture moved right / down
+    distance_px: float
+    similarity: float  # 0-1: how well the two pictures match at that shift (low: lighting or set-up changed)
+    moved: bool
+    words: str
+
+
+def empty_picture(video: str | Path, n_frames: int = CHECK_FRAMES) -> tuple[np.ndarray, float]:
+    """The median of ``n_frames`` frames spread over the video (the animal moves, the set-up does
+    not), grey, shrunk to about ``CHECK_WIDTH`` pixels wide. Returns it and the shrink factor."""
+    from .video import VideoReader
+
+    with VideoReader(video) as reader:
+        n = reader.n_frames
+        picks = np.linspace(0, n - 1, n_frames + 2)[1:-1].round().astype(int)
+        frames = [reader.read(int(i)) for i in picks]
+    scale = min(1.0, CHECK_WIDTH / frames[0].shape[1])
+    small = [cv2.resize(f, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) for f in frames]
+    return np.median(np.stack(small), axis=0).astype(np.float32), scale
+
+
+def picture_shift(reference: np.ndarray, picture: np.ndarray, search_px: int = SEARCH_PX
+                  ) -> tuple[tuple[float, float], float]:
+    """Shift of ``picture`` relative to ``reference`` (pixels, sub-pixel) and how well the two
+    match at that shift (normalised correlation of their edges, 0-1).
+
+    Only shifts up to ``search_px`` are looked for: a camera knocked or a maze nudged moves the
+    picture a little, and a set-up with repeated parts (four identical compartments) would
+    otherwise match one compartment over. Anything further off shows as a poor match."""
+    def edges(img: np.ndarray) -> np.ndarray:
+        g = cv2.GaussianBlur(img.astype(np.float32), (0, 0), 1.5)
+        return cv2.magnitude(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1))
+    m = int(search_px)
+    ref, pic = edges(reference), edges(picture)
+    score = cv2.matchTemplate(pic, ref[m:-m, m:-m], cv2.TM_CCOEFF_NORMED)
+    _, best, _, (x, y) = cv2.minMaxLoc(score)
+
+    def refine(lo: float, mid: float, hi: float) -> float:
+        d = lo - 2 * mid + hi
+        return 0.0 if d >= 0 else 0.5 * (lo - hi) / d
+    fx = refine(score[y, x - 1], score[y, x], score[y, x + 1]) if 0 < x < score.shape[1] - 1 else 0.0
+    fy = refine(score[y - 1, x], score[y, x], score[y + 1, x]) if 0 < y < score.shape[0] - 1 else 0.0
+    return (float(x + fx - m), float(y + fy - m)), float(max(best, 0.0))
+
+
+def camera_check(reference: str | Path | tuple[np.ndarray, float], video: str | Path,
+                 px_per_cm: float | None = None) -> CameraCheck:
+    """Compare ``video`` with the reference video (the one the arena was drawn on); pass the
+    reference as ``empty_picture(path)`` to compare many videos with it without reading it again.
+
+    This relies on the animal moving about, so that the median picture shows the empty set-up.
+    Measured on the owner's videos: the three plus-maze and the three Y-maze videos each agree
+    within 0.3 pixels (match 0.97-0.98), a plus-maze video against a Y-maze one is rejected
+    (match 0.19). On tail-suspension videos, where the mice hang in place throughout and the
+    name cards differ, the answer is not reliable (different parts of the picture gave shifts
+    from -8 to +7 pixels)."""
+    ref, ref_scale = empty_picture(reference) if not isinstance(reference, tuple) else reference
+    pic, scale = empty_picture(video)
+    if pic.shape != ref.shape:
+        return CameraCheck(Path(video).name, (math.nan, math.nan), math.nan, 0.0, True,
+                           "This video's picture has a different size from the video the arena was drawn "
+                           "on, so the arena cannot simply be reused: draw it again on this video.")
+    (dx, dy), response = picture_shift(ref, pic)
+    dx, dy = dx / scale, dy / scale
+    dist = float(math.hypot(dx, dy))
+    unit = f" ({dist / px_per_cm:.1f} cm)" if px_per_cm else ""
+    if response < MIN_MATCH:
+        words = ("This video's picture does not match the video the arena was drawn on (different "
+                 "lighting, camera or set-up?). Check the arena on this video before trusting its results.")
+        moved = True
+    elif dist > MOVED_PX:
+        words = (f"The camera or the maze has moved by about {dist:.0f} pixels{unit} compared with the "
+                 "video the arena was drawn on. Move the arena on this video, or its zone times and "
+                 "entries may be off.")
+        moved = True
+    else:
+        words = f"Same position as the video the arena was drawn on (within {max(dist, 0.1):.1f} pixels)."
+        moved = False
+    return CameraCheck(Path(video).name, (dx, dy), dist, response, moved, words)
+
+
+# ----------------------------------------------------------------------------- the worker
+
+def _rows(analysis: Any) -> list[dict[str, Any]]:
+    """The numeric measures and the quality of one analysis, as project results rows."""
+    result = analysis.result
+    assay = result.definition.id
+    rows = []
+    for m in result.definition.measures:
+        if m.id in result.texts:
+            continue  # text measures (an order of arm entries) are in the files beside the tracks
+        v = result.values.get(m.id)
+        rows.append({"assay": assay, "measure": m.id, "individual": "1",
+                     "value": None if v is None or not math.isfinite(v) else float(v),
+                     "unit": m.unit, "definition": m.definition})
+    q = analysis.record.get("quality", {})
+    for k in ("found_share", "doubtful_share"):
+        if q.get(k) is not None:
+            rows.append({"assay": QUALITY_ASSAY, "measure": k, "individual": "1", "value": float(q[k]),
+                         "unit": "share", "definition": ""})
+    return rows
+
+
+def output_folder(project: Project, video_id: int) -> Path:
+    video = project.get_video(video_id)
+    return project.path / "tracks" / f"{video_id:04d}_{Path(video.abs_path).stem}"
+
+
+def run_one(project: Project, run: Any, worker_id: str, stop: Callable[[], bool]) -> str:
+    """Analyse one claimed run. Returns "done", "failed", "stopped" (back in the queue) or
+    "lost" (the run was taken back from this worker)."""
+    from .pipeline import analyse_video, plain_error, save_analysis
+
+    video = project.get_video(run.video_id)
+    name = Path(video.abs_path).name
+    rec = run.record
+    last = [0.0]
+    lost = [False]
+
+    def progress(fraction: float) -> bool:
+        now = time.monotonic()
+        if now - last[0] >= HEARTBEAT_S:
+            last[0] = now
+            try:
+                project.set_progress(run.id, min(max(fraction, 0.0), 1.0), worker_id)
+            except RunStateError:
+                lost[0] = True
+        return not (stop() or lost[0])
+
+    try:
+        path = project.resolve_video(run.video_id)
+        arena = Arena.from_dict(rec["arena"])
+        analysis = analyse_video(path, arena, AssayDefinition.from_dict(rec["definition"]),
+                                 polarity=rec["polarity"], animal_length_cm=rec["animal_length_cm"],
+                                 progress=progress)
+        if lost[0]:
+            return "lost"
+        if analysis.tracks.attrs.get("cancelled"):
+            project.release_run(run.id, worker_id)
+            return "stopped"
+        out = output_folder(project, run.video_id)
+        paths = save_analysis(analysis, arena, out)
+        project.finish_run(run.id, Path(paths["tracks"]).relative_to(project.path).as_posix(),
+                           worker_id, results=_rows(analysis))
+        return "done"
+    except RunStateError:
+        return "lost"
+    except Exception as exc:  # every failure is recorded against its video, never raised
+        try:
+            out = output_folder(project, run.video_id)
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "analysis_error.txt").write_text(f"{name}\n\n{traceback.format_exc()}", encoding="utf-8")
+        except OSError:
+            pass
+        try:
+            project.fail_run(run.id, plain_error(exc, name), worker_id)
+        except RunStateError:
+            return "lost"
+        return "failed"
+
+
+def run_worker(project_dir: str | Path, stop: Callable[[], bool] | None = None,
+               worker_id: str | None = None, max_runs: int | None = None) -> dict[str, int]:
+    """Take queued analyses from the project one at a time until none is left, ``stop()`` is
+    true, or ``max_runs`` were taken. Safe to run in several processes at once. Returns how
+    many analyses ended each way."""
+    stop = stop or (lambda: False)
+    worker_id = worker_id or new_worker_id()
+    counts = {"done": 0, "failed": 0, "stopped": 0, "lost": 0}
+    project = Project.open(project_dir)
+    try:
+        taken = 0
+        while not stop() and (max_runs is None or taken < max_runs):
+            run = project.claim_next_run(worker_id)
+            if run is None:
+                break
+            taken += 1
+            counts[run_one(project, run, worker_id, stop)] += 1
+    finally:
+        project.close()
+    return counts
+
+
+def recover(project: Project, stale_s: float = STALE_S) -> int:
+    """Put analyses whose worker died (or whose computer restarted) back in the queue. Call it
+    before starting workers on a project. Returns how many were put back."""
+    return project.requeue_stale(stale_s)
+
+
+# ----------------------------------------------------------------------------- what the batch shows
+
+@dataclass(frozen=True)
+class Card:
+    """One video in the results gallery."""
+
+    video_id: int
+    name: str
+    status: str  # queued, running, done, failed, cancelled, or "not queued"
+    progress: float
+    found_share: float | None
+    doubtful_share: float | None
+    error: str | None
+    folder: Path | None  # where its files are (tracks, frames, measures, run record)
+
+    @property
+    def summary(self) -> str:
+        if self.status == "failed":
+            return f"Failed: {self.error or 'no reason recorded'}"
+        if self.status != "done":
+            return {"queued": "Waiting", "running": f"Analysing ({100 * self.progress:.0f}%)",
+                    "cancelled": "Cancelled"}.get(self.status, self.status)
+        parts = []
+        if self.found_share is not None:
+            parts.append(f"position in {100 * self.found_share:.1f}% of the test")
+        if self.doubtful_share is not None:
+            parts.append(f"{100 * self.doubtful_share:.1f}% marked for a look")
+        return "Done: " + ", ".join(parts)
+
+
+def _latest_run(project: Project, video_id: int) -> Any:
+    runs = project.list_runs(video_id)
+    return runs[-1] if runs else None
+
+
+def gallery(project: Project) -> list[Card]:
+    """One card per video, worst first: failed, then still to do, then by the share of the test
+    without a position, then by the share marked doubtful."""
+    cards = []
+    for v in project.list_videos():
+        run = _latest_run(project, v.id)
+        found = doubt = None
+        folder = None
+        if run is not None and run.status == "done":
+            q = {r.measure: r.value for r in project.get_results(run_id=run.id) if r.assay == QUALITY_ASSAY}
+            found, doubt = q.get("found_share"), q.get("doubtful_share")
+            folder = output_folder(project, v.id)
+        cards.append(Card(v.id, Path(v.abs_path).name, run.status if run else "not queued",
+                          run.progress if run else 0.0, found, doubt, run.error if run else None, folder))
+    order = {"failed": 0, "cancelled": 1, "not queued": 1, "queued": 2, "running": 2, "done": 3}
+    return sorted(cards, key=lambda c: (order.get(c.status, 1),
+                                        c.found_share if c.found_share is not None else 2.0,
+                                        -(c.doubtful_share or 0.0), c.name))
+
+
+def progress_summary(project: Project) -> dict[str, int]:
+    """How many videos are in each state (by their latest analysis)."""
+    out: dict[str, int] = {}
+    for c in gallery(project):
+        out[c.status] = out.get(c.status, 0) + 1
+    return out
+
+
+def write_group_summary(project: Project, path: str | Path) -> Path:
+    """One table for the study: a row per video with its animal, group and treatment and every
+    measure of its latest finished analysis, then one row per group with the mean, standard
+    deviation and number of videos of each measure. Missing values are empty cells."""
+    path = Path(path)
+    rows, measures, units = [], [], {}
+    for v in project.list_videos():
+        run = project.latest_done_run(v.id, KIND)
+        subjects = project.subjects_in_video(v.id)
+        subject = subjects[0][1] if subjects else None
+        row: dict[str, Any] = {"video": Path(v.abs_path).name, "animal": subject.name if subject else "",
+                               "group": (subject.group or "") if subject else "",
+                               "treatment": (subject.treatment or "") if subject else "",
+                               "status": run.status if run else (_latest_run(project, v.id).status
+                                                                 if _latest_run(project, v.id) else "not queued")}
+        if run is not None:
+            for r in project.get_results(run_id=run.id):
+                key = r.measure if r.assay != QUALITY_ASSAY else f"{r.measure}"
+                if key not in units:
+                    measures.append(key)
+                    units[key] = r.unit
+                row[key] = r.value
+        rows.append(row)
+    head = ["video", "animal", "group", "treatment", "status"]
+    cols = [f"{m} ({units[m]})" if units[m] else m for m in measures]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(head + cols)
+        for row in rows:
+            w.writerow([row[h] for h in head] + [_cell(row.get(m)) for m in measures])
+        groups = sorted({r["group"] for r in rows if r["status"] == "done"})
+        for g in groups:
+            members = [r for r in rows if r["group"] == g and r["status"] == "done"]
+            for stat in ("mean", "SD", "n"):
+                cells = []
+                for m in measures:
+                    vals = np.array([r[m] for r in members if r.get(m) is not None], float)
+                    if stat == "n":
+                        cells.append(str(len(vals)))
+                    elif stat == "mean":
+                        cells.append(_cell(float(vals.mean())) if len(vals) else "")
+                    else:
+                        cells.append(_cell(float(vals.std(ddof=1))) if len(vals) > 1 else "")
+                label = g or "(no group)"
+                w.writerow([f"{stat} of group", "", label, "", ""] + cells)
+    return path
+
+
+def _cell(v: Any) -> str:
+    if v is None:
+        return ""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return str(v)
+    return "" if not math.isfinite(f) else f"{f:.6g}"
+
+
+# ----------------------------------------------------------------------------- command line
+
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+    import multiprocessing as mp
+
+    ap = argparse.ArgumentParser(prog="python -m vole.batch")
+    ap.add_argument("step", choices=["status", "run", "summary"])
+    ap.add_argument("project")
+    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--out", default=None, help="summary: where to write the table")
+    a = ap.parse_args(argv)
+    project = Project.open(a.project)
+    if a.step == "status":
+        for c in gallery(project):
+            print(f"{c.name}: {c.summary}")
+    elif a.step == "summary":
+        print(write_group_summary(project, a.out or Path(a.project) / "group_summary.csv"))
+    else:
+        print(f"{recover(project)} analyses put back in the queue")
+        project.close()
+        ctx = mp.get_context("spawn")
+        procs = [ctx.Process(target=run_worker, args=(a.project,)) for _ in range(max(1, a.workers))]
+        for p in procs:
+            p.start()
+        for p in procs:
+            p.join()
+        project = Project.open(a.project)
+        print(progress_summary(project))
+    project.close()
+
+
+if __name__ == "__main__":
+    main()

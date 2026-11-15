@@ -32,24 +32,13 @@ class Job:
     out_dir: str
 
 
-def plain_error(exc: BaseException, video_name: str) -> str:
-    """A message for the user about why a video could not be analysed."""
-    from vole.video import VideoError
 
-    if isinstance(exc, VideoError):
-        return f"{exc} Check that the file plays in a video player, then try again."
-    if isinstance(exc, MemoryError):
-        return (f"The computer ran out of memory while analysing {video_name}. Close other programs "
-                "and try this video again.")
-    if isinstance(exc, PermissionError):
-        return (f"The results for {video_name} could not be written: the output folder is not "
-                f"writable ({exc}). Choose another output folder and try again.")
-    if isinstance(exc, OSError):
-        return (f"A file problem stopped the analysis of {video_name}: {exc}. Check that the video "
-                "and the output folder are still available, then try again.")
-    return (f"Something went wrong while analysing {video_name} ({type(exc).__name__}: {exc}). "
-            "The other videos are not affected. Try this video again; if it fails again, please "
-            "report it with the file 'analysis_error.txt' from the output folder.")
+def plain_error(exc: BaseException, video_name: str) -> str:
+    """A message for the user about why a video could not be analysed (see
+    ``vole.pipeline.plain_error``; imported only when needed, so the window starts fast)."""
+    from vole.pipeline import plain_error as words
+
+    return words(exc, video_name)
 
 
 def run_job(job: Job, queue: Any, cancel: Any) -> None:

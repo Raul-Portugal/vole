@@ -58,6 +58,8 @@ works on animals. "Real" means recordings of real mice.
 | Y-maze after tracking, 8-minute synthetic *(session 4)* | Two videos: the order of arm entries from tracking equals the order from the true positions in both (8 and 5 entries), animal found in 100% of frames, worst zone time off by 0.10% and 0.01% of the test. **Not met** on the first: median centre error 2.9 mm (bar 2 mm) and 2 of 12 zone entries differ (the order of arm entries is still right). The simulated animal changes arms far less than a real mouse (1-9 arm visits in 8 minutes over 25 seeds; the two seeds were picked for having most), so this is a weak test. | Synthetic |
 | The owner's three Y-maze videos *(sessions 4-5)* | Trial start found automatically (4.9, 6.9, 7.4 s). Animal found in **100%** of the 8-minute window of all three since session 5 (was 96.0%, 98.3%, 98.4%); 2.9%, 1.4%, 1.6% marked doubtful, mostly frames at the end walls. Blind check, an AI model labelling one picture per second (480 per video) without seeing any tracking: the zone of the tracked body centre agreed on **1,368 of 1,391** pictures the labeller could judge (98.3% pooled, bar 98%; per video 99.1%, 98.2%, 97.7%, so the last video alone is under the bar); every disagreement is within 24 pixels (3 cm) of a zone edge. **The order of arm entries does not agree exactly**: labels and software differ by 5 entries in each video (of 36, 26 and 45 by the labels), and the alternation % that follows differs by 5 to 17 points in both directions. One picture per second cannot see a visit shorter than a second, so this does not yet say which is right. Results in `eval/results/ymaze_real/`. | Real |
 | The application, Y-maze *(session 4)* | Driven by script through all eight steps on the owner's first Y-maze video, really tracking it; numbers on its Results screen equal the command-line run (41 entries, 64.1%). I looked at the Assay, Arena and Results screens; the builder looked at 14 screens in both themes. The plus-maze pass gave the same numbers as before the change. Nobody has used it by hand. | Real video, scripted |
+| Batch runs, without screens *(session 5)* | `vole.batch` on the project database: a folder of videos queued with one arena and one assay (the same request is not queued twice), worker processes that take one video at a time, pause (the video in progress goes back to the queue), recovery after a crash or restart (a run silent for 2 minutes is queued again), plain-words failures that do not stop the others, a gallery worst first, and one group table (a row per video, then mean, SD and n per group). 7 tests on synthetic videos incl. two worker processes sharing a batch. On the owner's three Y-maze videos with two workers: 281 s, every number equal to the command-line tool's except one arm time 0.04 s apart (saving an arena rounds its corners by 0.004 px, which moved one frame across a line; the application's workers already use the rounded arena). **Not in the application yet.** | Test; real, one run |
+| Camera-moved check *(session 5)* | Compares each video's median picture with the one the arena was drawn on, searching shifts up to about 64 px. Owner's videos: the three plus-maze and the three Y-maze videos each agree within 0.3 px; a plus-maze video against a Y-maze one is rejected; a synthetic copy shifted by (6, -4) px is found within 0.7 px. **Not reliable for tail suspension** (the mice never leave the picture). See `docs/notes/camera-check-needs-a-bounded-search.md`. | Real; test |
 | Pose mode feasibility | A 4.5 M-parameter network on a 256×256 crop: 52 frames/s on one CPU thread (194 with default threads); usable model from 100 labels in 2.7 min (pretrained start) or 5.7 min (from scratch) without a GPU; error 3.0–3.7 px on two held-out mice against DeepLabCut's published 3.09 px. Pretrained weights were not needed. The general-model question is untouched. | Real |
 
 Results for the owner's plus-maze videos (5 minutes from trial start, default entry rule;
@@ -168,7 +170,7 @@ In the application:
 
 - A setup program (the build is a folder and a zip), code signing, macOS and Linux builds.
 - The four-corner fit for a camera that is not overhead; the arena editor for other assays.
-- Using the project database from the application (planned with batch runs, milestone 3).
+- Using the project database from the application: the batch layer exists (`vole.batch`), the screens do not.
 - Milestones 3–7, and the milestone 2 parts listed above.
 
 ## Next steps, in order
@@ -178,9 +180,11 @@ In the application:
    same arm. This is now the only thing that can choose the Y-maze entry rule: the close-up AI
    check narrowed it down but cannot decide (gap 11). Then do the two-minute check on the
    plus-maze videos.
-2. **Rest of milestone 3:** batch runs on the project database (which also makes corrections
-   and checks survive closing the application), results gallery, tail suspension. Write the
-   session interface and its tests first, then hand screens to a builder.
+2. **Rest of milestone 3:** put batch runs in the application on top of `vole.batch` (a
+   project folder instead of the in-memory session, so corrections and checks survive closing
+   it; the camera check on the Videos or Arena step; a gallery on Results; pause and resume on
+   Run; the group table in Export). Write the session interface and its tests first, then hand
+   the screens to a builder. Then tail suspension (four compartments).
 3. Left over: re-tracking a stretch; cancel for Check
    tracking; keep results when only the trial start or the entry rule changes; speed to 5x on
    one core; memory on a one-hour video; a setup program; the packaged build on a second
@@ -231,7 +235,12 @@ Also checked: the Y-maze screens regenerated and the Results caveat seen on scre
 first plus-maze video (all 15 measures equal to the earlier build's, 53.6 s). A worker that
 sends nothing for 5 minutes is now stopped and reported (tested with a worker that hangs).
 
-Not checked: the packaged build on a second computer; speed on an idle machine.
+Batch layer (`vole.batch`) added late in the session: 7 tests, one real two-worker run on the
+Y-maze videos, the camera check on all nine sample videos.
+
+Not checked: the packaged build on a second computer; speed on an idle machine; no review of
+session 5's work (the next session should start with one, smaller than last time: the tracker
+change, `vole.batch` and the close-up check).
 
 ## What the milestone 0 review found (2026-11-13)
 
