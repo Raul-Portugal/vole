@@ -1,0 +1,203 @@
+"""Saving the guided flow's work to the results folder and opening it again.
+
+Closing the application used to lose everything that was not exported: corrections, the answers
+of the check, scoring and tracking by hand. The whole session is now written to
+``vole_session.json`` in the results folder (beside the files each analysis already writes) and
+can be opened again later. What the tracker found is not stored again: the session points to
+the track files the analysis wrote, and the measures are computed afresh from them on opening,
+so an opened session shows exactly what was there when it was saved.
+
+Plain data only, no Qt: the session object is passed in.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+SESSION_FILE = "vole_session.json"
+FORMAT = "vole-session"
+FORMAT_VERSION = 1
+
+
+class SessionFileError(ValueError):
+    """The file is not a saved session this version can open (the message says why)."""
+
+
+def _layer_to_dict(layer: Any) -> dict[str, Any] | None:
+    if layer is None:
+        return None
+    return {"name": layer.name, "source": layer.source, "start_s": [float(x) for x in layer.start_s],
+            "stop_s": [float(x) for x in layer.stop_s], "label": list(layer.label),
+            "individual": list(layer.individual)}
+
+
+def _layer_from_dict(d: dict[str, Any] | None) -> Any:
+    from vole.tracks import IntervalLayer
+
+    if not d:
+        return None
+    return IntervalLayer(name=d["name"], source=d["source"], start_s=np.asarray(d["start_s"], float),
+                         stop_s=np.asarray(d["stop_s"], float), label=list(d["label"]),
+                         individual=list(d["individual"]))
+
+
+def _finite(v: Any) -> Any:
+    """JSON has no NaN: missing numbers are written as null."""
+    if isinstance(v, float) and not math.isfinite(v):
+        return None
+    if isinstance(v, dict):
+        return {k: _finite(x) for k, x in v.items()}
+    if isinstance(v, list | tuple):
+        return [_finite(x) for x in v]
+    if isinstance(v, np.generic):
+        return _finite(v.item())
+    return v
+
+
+def session_path(session: Any) -> Path | None:
+    """Where this session is saved: the results folder (None until there is one)."""
+    out = session.out_dir or session.default_out_dir()
+    return Path(out) / SESSION_FILE if out is not None else None
+
+
+def to_state(session: Any, folder: Path) -> dict[str, Any]:
+    """Everything needed to open the session again. Hand-marked positions are written as track
+    files into ``folder``; everything else is in the returned dictionary."""
+    from vole.tracks import save_tracks
+
+    results = {}
+    for key, r in session.results.items():
+        if r.status not in ("done",):
+            continue  # an unfinished analysis is run again, not saved
+        hand = None
+        if r.manual_tracks is not None:
+            hand = save_tracks(r.manual_tracks, folder / f"{Path(key).stem}_marked_by_hand.h5").name
+        results[key] = {
+            "paths": dict(r.paths), "start_s": r.start_s,
+            "corrections": [c.to_dict() for c in r.corrections],
+            "undone": [c.to_dict() for c in r.undone],
+            "check_attempt": r.check_attempt, "check_seed": r.check_seed,
+            "check_window": list(r.check_window) if r.check_window else None,
+            "check_frames": [{"frame": c.frame, "reason": c.reason} for c in r.check_frames]
+            if r.check_frames is not None else None,
+            "answers": [a.to_dict() for a in r.answers.values()],
+            "validation": r.validation,
+            "manual_score": _layer_to_dict(r.manual_score),
+            "manual_tracks": hand,
+        }
+    return _finite({
+        "format": FORMAT, "format_version": FORMAT_VERSION,
+        "videos": [str(v.path) for v in session.videos],
+        "assay_id": session.assay_id, "duration_min": session.duration_min,
+        "entry_rule": session.entry_rule, "entry_depth_cm": session.entry_depth_cm,
+        "fit": session.fit.to_dict() if session.fit is not None else None,
+        "polarity": session.polarity, "animal_length_cm": session.animal_length_cm,
+        "check_done": session.check_done, "out_dir": str(session.out_dir) if session.out_dir else None,
+        "confirmed": sorted(session.confirmed),
+        "results": results,
+    })
+
+
+def save_session(session: Any, path: str | Path | None = None) -> Path | None:
+    """Write the session (atomically: a crash while saving leaves the previous file). Returns
+    the file, or None if there is no results folder yet."""
+    path = Path(path) if path is not None else session_path(session)
+    if path is None:
+        return None
+    path.parent.mkdir(parents=True, exist_ok=True)
+    state = to_state(session, path.parent)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(state, indent=1, allow_nan=False), encoding="utf-8")
+    tmp.replace(path)
+    return path
+
+
+def read_state(path: str | Path) -> dict[str, Any]:
+    path = Path(path)
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SessionFileError(f"{path.name} could not be read as a saved session ({exc}).") from exc
+    if state.get("format") != FORMAT:
+        raise SessionFileError(f"{path.name} is not a saved Vole session.")
+    if int(state.get("format_version", 0)) > FORMAT_VERSION:
+        raise SessionFileError(f"{path.name} was saved by a newer version of Vole; update Vole to open it.")
+    return state
+
+
+def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list[str]:
+    """Put a saved session into ``session`` (which should be new). Videos are indexed here (a
+    second or two each); track files are read and the measures computed again. Returns plain
+    sentences about anything that could not be restored (a video or track file that moved)."""
+    from vole.corrections import Correction
+    from vole.tracks import load_tracks
+    from vole.validation import Answer, CheckFrame
+    from vole.video import build_index
+
+    from .arena_fit import Y_FIT_FORMAT, PlusMazeFit, YMazeFit
+
+    folder = Path(folder)
+    problems: list[str] = []
+    session.assay_id = state["assay_id"]
+    session.duration_min = float(state["duration_min"])
+    session.entry_rule, session.entry_depth_cm = state["entry_rule"], float(state["entry_depth_cm"])
+    session.polarity, session.animal_length_cm = state["polarity"], float(state["animal_length_cm"])
+    session.out_dir = Path(state["out_dir"]) if state.get("out_dir") else folder
+    for p in state["videos"]:
+        entry = session.add_video(Path(p))
+        if entry is None:
+            continue
+        try:
+            session.set_index(entry.key, build_index(entry.path))
+        except Exception as exc:  # noqa: BLE001 - reported to the user, the rest still opens
+            session.set_index(entry.key, None, str(exc))
+            problems.append(f"{entry.name} could not be opened ({exc}); its results were not restored.")
+    fit = state.get("fit")
+    if fit is not None:
+        session.fit = YMazeFit.from_dict(fit) if fit.get("format") == Y_FIT_FORMAT else PlusMazeFit.from_dict(fit)
+    session.check_done = bool(state.get("check_done"))
+    for key, saved in state.get("results", {}).items():
+        entry = session.video(key)
+        if entry is None or not entry.ok:
+            continue
+        tracks_file = Path(saved["paths"].get("tracks", ""))
+        if not tracks_file.is_absolute():
+            tracks_file = folder / tracks_file
+        if not tracks_file.exists():
+            problems.append(f"The track file of {entry.name} was not found ({tracks_file}); run this video again.")
+            continue
+        r = session.result(key)
+        r.paths = dict(saved["paths"])
+        r.tracks, r.status, r.progress = load_tracks(tracks_file), "done", 1.0
+        r.start_s = saved.get("start_s")
+        r.corrections = [Correction.from_dict(c) for c in saved.get("corrections", [])]
+        r.undone = [Correction.from_dict(c) for c in saved.get("undone", [])]
+        r.check_attempt = int(saved.get("check_attempt", 0))
+        r.check_seed = saved.get("check_seed")
+        r.check_window = tuple(saved["check_window"]) if saved.get("check_window") else None
+        frames = saved.get("check_frames")
+        r.check_frames = [CheckFrame(int(f["frame"]), f["reason"]) for f in frames] if frames is not None else None
+        r.answers = {a.frame: a for a in (Answer.from_dict(d) for d in saved.get("answers", []))}
+        r.validation = saved.get("validation")
+        r.manual_score = _layer_from_dict(saved.get("manual_score"))
+        if saved.get("manual_tracks"):
+            hand = folder / saved["manual_tracks"]
+            if hand.exists():
+                r.manual_tracks = load_tracks(hand)
+            else:
+                problems.append(f"The positions marked by hand on {entry.name} were not found ({hand.name}).")
+        session.remeasure(key, emit=False)  # also compares the hand scoring and marks again
+    session.confirmed = set(int(s) for s in state.get("confirmed", []))
+    session.changed.emit("opened")
+    return problems
+
+
+def open_session(session: Any, path: str | Path) -> list[str]:
+    """Read a saved session file into ``session``; see :func:`apply_state`."""
+    path = Path(path)
+    return apply_state(session, read_state(path), path.parent)

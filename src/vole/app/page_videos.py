@@ -54,6 +54,11 @@ class VideosPage(Page):
         row.addWidget(self.add_button)
         row.addWidget(label("or drop files here", "muted", wrap=False))
         row.addStretch(1)
+        self.open_button = QPushButton("Open saved work…")
+        self.open_button.setToolTip("Your work is saved as you go, as vole_session.json in the results "
+                                    "folder. Open it to carry on where you stopped.")
+        self.open_button.clicked.connect(self.choose_saved)
+        row.addWidget(self.open_button)
         dl.addLayout(row)
         self.body_layout.addWidget(drop)
 
@@ -93,6 +98,30 @@ class VideosPage(Page):
         session.changed.connect(lambda _: self.refresh())
         self.refresh()
 
+    # ------------------------------------------------------------------ saved work
+    def choose_saved(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "Open saved work", "", "Saved work (vole_session.json)")
+        if path:
+            self.open_saved(Path(path))
+
+    def open_saved(self, path: Path) -> list[str]:
+        """Open a saved session into this (empty) one; the words say what could not be restored."""
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QGuiApplication
+
+        from .saved_session import SessionFileError, open_session
+
+        QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        try:
+            problems = open_session(self.session, path)
+        except SessionFileError as exc:
+            problems = [str(exc)]
+        finally:
+            QGuiApplication.restoreOverrideCursor()
+        self.refresh()
+        self.status.setText(" ".join(problems) if problems else f"Opened the work saved in {path.parent}.")
+        return problems
+
     # ------------------------------------------------------------------ adding
     def choose_files(self) -> None:
         files, _ = QFileDialog.getOpenFileNames(self, "Choose videos", "", VIDEO_FILTER)
@@ -131,6 +160,7 @@ class VideosPage(Page):
     # ------------------------------------------------------------------ display
     def refresh(self) -> None:
         videos = self.session.videos
+        self.open_button.setEnabled(not videos)  # saved work opens into an empty session
         self.table.setRowCount(len(videos))
         t = theme.current()
         for r, v in enumerate(videos):

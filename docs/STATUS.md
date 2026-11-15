@@ -162,9 +162,12 @@ In the application:
 - The arena can only be fitted by dragging (plus save and load); no number fields.
 - Once, during the automated tests of session 2, Windows reported memory corruption while a
   video frame was being decoded in the background as the theme changed. It has not recurred.
-- The project database and job queue are still not used: the application keeps a session in
-  memory and writes result files beside the videos. **Closing it loses the session, including
-  corrections and checks** (whatever was exported remains).
+- The application keeps its session in memory and writes result files beside the videos. Since
+  session 5 the whole session (settings, corrections, the check's answers, scoring and marks
+  by hand) is saved as `vole_session.json` in the results folder a moment after every change
+  and on closing, and "Open saved work…" on the Videos step opens it again (measures are
+  recomputed from the stored track files; 4 tests). Not yet tried by hand. The project database
+  is used by `vole.batch` but not yet by the application.
 
 ## What has not been started
 
@@ -184,7 +187,8 @@ In the application:
    project folder instead of the in-memory session, so corrections and checks survive closing
    it; the camera check on the Videos or Arena step; a gallery on Results; pause and resume on
    Run; the group table in Export). Write the session interface and its tests first, then hand
-   the screens to a builder. Then tail suspension (four compartments).
+   the screens to a builder. Then tail suspension (four compartments). (Saving and reopening
+   the application's work no longer needs the database: `vole.app.saved_session`.)
 3. Left over: re-tracking a stretch; cancel for Check
    tracking; keep results when only the trial start or the entry rule changes; speed to 5x on
    one core; memory on a one-hour video; a setup program; the packaged build on a second
@@ -235,7 +239,8 @@ Also checked: the Y-maze screens regenerated and the Results caveat seen on scre
 first plus-maze video (all 15 measures equal to the earlier build's, 53.6 s). A worker that
 sends nothing for 5 minutes is now stopped and reported (tested with a worker that hangs).
 
-Batch layer (`vole.batch`) added late in the session: 7 tests, one real two-worker run on the
+Saving and reopening the application's work (`vole.app.saved_session`): 4 tests, the Videos
+step looked at in a screenshot. Batch layer (`vole.batch`) added late in the session: 7 tests, one real two-worker run on the
 Y-maze videos, the camera check on all nine sample videos.
 
 Not checked: the packaged build on a second computer; speed on an idle machine; no review of

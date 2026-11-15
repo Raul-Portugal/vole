@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QThreadPool
+from PySide6.QtCore import Qt, QThreadPool, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -101,6 +101,12 @@ class MainWindow(QMainWindow):
             if nxt is not None:
                 nxt.clicked.connect(lambda _=False, step=i: self.advance(step))
         self.current = 0
+        # the work is saved to the results folder a moment after every change, and on closing
+        self.save_timer = QTimer(self)
+        self.save_timer.setSingleShot(True)
+        self.save_timer.setInterval(1500)
+        self.save_timer.timeout.connect(self.save_work)
+        self.session.changed.connect(lambda what: self.save_timer.start() if what != "opened" else None)
         self.session.changed.connect(lambda _: self.update_steps())
         self.session.changed.connect(
             lambda what: self.subtitle.setText(self.session.assay.title) if what == "assay" else None)
@@ -164,7 +170,20 @@ class MainWindow(QMainWindow):
             w.update()
         self.pages[self.current].refresh()
 
+    def save_work(self) -> None:
+        """Save the session beside the results once there is a finished analysis to keep."""
+        from .saved_session import save_session
+
+        if not self.session.done_results():
+            return
+        try:
+            save_session(self.session)
+        except (OSError, ValueError):
+            pass  # a full or read-only disk must not stop the work; exporting still says why
+
     def closeEvent(self, event: QCloseEvent) -> None:
+        self.save_timer.stop()
+        self.save_work()
         run_page = self.pages[RUN]
         if isinstance(run_page, RunPage):
             run_page.runner.shutdown()
