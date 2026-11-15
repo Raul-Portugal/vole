@@ -13,6 +13,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QRadioButton,
+    QVBoxLayout,
+    QWidget,
 )
 
 from .assays import ASSAYS, Y_CONVENTIONS
@@ -28,6 +30,15 @@ WHY_ENTRY_RULE = (
     "choices here approximate the usual rule of all four paws in the arm. The Results step shows "
     "your numbers under each rule."
 )
+
+IMMOBILITY_WORDS = {
+    "threshold": "A mouse counts as still when less than this much of its body outline changes per second "
+                 "(1 is as much as its whole body). Higher values count more of the time as immobile.",
+    "smooth": "The movement is averaged over this many seconds, so that a single jerk or a blurred "
+              "frame does not break up a stretch of stillness.",
+    "bout": "Stretches of stillness shorter than this are counted as movement.",
+}
+TST_DURATION_WORDS = "from the moment each mouse is hung"
 
 
 class AssayPage(Page):
@@ -69,10 +80,15 @@ class AssayPage(Page):
         self.duration.setToolTip("Measured from the moment the test starts, which the software finds "
                                  "and you confirm in the Review step.")
         grid.addWidget(self.duration, 0, 1)
-        grid.addWidget(label("from the start of the test", "muted", wrap=False), 0, 2)
+        self.duration_words = label("from the start of the test", "muted", wrap=False)
+        grid.addWidget(self.duration_words, 0, 2)
         grid.setColumnStretch(3, 1)
         sl.addLayout(grid)
-        sl.addWidget(label("An arm entry counts when:", ""))
+        self.rule_box = QWidget()
+        rbl = QVBoxLayout(self.rule_box)
+        rbl.setContentsMargins(0, 0, 0, 0)
+        rbl.setSpacing(8)
+        rbl.addWidget(label("An arm entry counts when:", ""))
         self.rule_group = QButtonGroup(self)
         depth_row = QHBoxLayout()
         self.rule_depth = QRadioButton("the body centre is at least")
@@ -86,13 +102,51 @@ class AssayPage(Page):
         depth_row.addWidget(self.depth)
         depth_row.addWidget(QLabel("into the arm (recommended)"))
         depth_row.addStretch(1)
-        sl.addLayout(depth_row)
+        rbl.addLayout(depth_row)
         self.rule_share = QRadioButton("")
-        sl.addWidget(self.rule_share)
+        rbl.addWidget(self.rule_share)
         self.rule_group.addButton(self.rule_depth)
         self.rule_group.addButton(self.rule_share)
         (self.rule_share if session.entry_rule == ENTRY_SHARE else self.rule_depth).setChecked(True)
-        sl.addWidget(label(WHY_ENTRY_RULE, "muted"))
+        rbl.addWidget(label(WHY_ENTRY_RULE, "muted"))
+        sl.addWidget(self.rule_box)
+
+        # tail suspension: when a mouse counts as immobile
+        self.immo_box = QWidget()
+        ibl = QVBoxLayout(self.immo_box)
+        ibl.setContentsMargins(0, 0, 0, 0)
+        ibl.setSpacing(6)
+        ibl.addWidget(label("A mouse counts as immobile when:", ""))
+        self.threshold = QDoubleSpinBox()
+        self.threshold.setRange(0.5, 10.0)
+        self.threshold.setSingleStep(0.5)
+        self.threshold.setDecimals(1)
+        self.threshold.setSuffix(" body areas per second")
+        self.smooth = QDoubleSpinBox()
+        self.smooth.setRange(0.1, 5.0)
+        self.smooth.setSingleStep(0.1)
+        self.smooth.setDecimals(1)
+        self.smooth.setSuffix(" s")
+        self.min_bout = QDoubleSpinBox()
+        self.min_bout.setRange(0.0, 10.0)
+        self.min_bout.setSingleStep(0.5)
+        self.min_bout.setDecimals(1)
+        self.min_bout.setSuffix(" s")
+        for title, spin, key in (("Movement below", self.threshold, "threshold"),
+                                 ("Averaged over", self.smooth, "smooth"),
+                                 ("Shortest immobile stretch", self.min_bout, "bout")):
+            ibl.addSpacing(4)
+            ibl.addWidget(label(title, "sectionTitle", wrap=False))
+            row = QHBoxLayout()
+            row.addWidget(spin)
+            row.addStretch(1)
+            ibl.addLayout(row)
+            ibl.addWidget(label(IMMOBILITY_WORDS[key], "muted"))
+        ibl.addSpacing(4)
+        ibl.addWidget(label("The defaults were chosen on three of our own tail-suspension videos. Another "
+                            "camera, lighting or frame rate may need another threshold: check it against "
+                            "your own scoring.", "muted"))
+        sl.addWidget(self.immo_box)
         sl.addStretch(1)
         top.addWidget(settings, 3)
         self.body_layout.addLayout(top)
@@ -114,6 +168,8 @@ class AssayPage(Page):
 
         for w in (self.duration, self.depth):
             w.valueChanged.connect(self._changed)
+        for w in (self.threshold, self.smooth, self.min_bout):
+            w.valueChanged.connect(self._immobility_changed)
         self.rule_group.buttonToggled.connect(lambda *_: self._changed())
         self.assay_group.buttonToggled.connect(self._assay_toggled)
         self._show_choice()
@@ -135,7 +191,20 @@ class AssayPage(Page):
         self.duration.blockSignals(False)
         self.rule_share.setText(f"at least {100 * s.assay.share:.0f}% of the body is in the arm")
         self.conventions.setVisible(s.arena_kind == "y_maze")
+        tst = s.has_compartments
+        self.rule_box.setVisible(not tst)
+        self.immo_box.setVisible(tst)
+        self.duration_words.setText(TST_DURATION_WORDS if tst else "from the start of the test")
+        rule = s.immobility_rule
+        for spin, value in ((self.threshold, rule.threshold), (self.smooth, rule.smooth_s),
+                            (self.min_bout, rule.min_bout_s)):
+            spin.blockSignals(True)
+            spin.setValue(value)
+            spin.blockSignals(False)
         self._show_measures()
+
+    def _immobility_changed(self) -> None:
+        self.session.set_immobility(self.threshold.value(), self.smooth.value(), self.min_bout.value())
 
     def _changed(self) -> None:
         rule = ENTRY_SHARE if self.rule_share.isChecked() else ENTRY_DEPTH

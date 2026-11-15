@@ -208,6 +208,8 @@ class Session(QObject):
             entry.group = group.strip()
         if treatment is not None:
             entry.treatment = treatment.strip()
+        if self.has_compartments and animal is not None and key in self.results:
+            self.remeasure(key, emit=False)  # the mice's names are part of their results
         self.changed.emit("subjects")
 
     def groups(self) -> list[str]:

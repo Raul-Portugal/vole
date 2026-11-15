@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QGuiApplication, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QBoxLayout,
     QFileDialog,
     QFrame,
     QGridLayout,
@@ -29,6 +30,7 @@ from PySide6.QtWidgets import (
 from .assays import (
     ASSAYS,
     PLUS_MAZE,
+    TST_CHECKED,
     Y_NOT_VALIDATED,
     arm_letters,
     first_upper,
@@ -37,6 +39,7 @@ from .assays import (
 )
 from .page_arena import VideoChooser
 from .page_review import not_found_warning, window_quality
+from .page_tst import plain_warnings
 from .session import Session
 from .threads import run_in_thread, to_qimage
 from .widgets import Page, card, label
@@ -71,11 +74,13 @@ GROUP_TABLE_FILE = "group_table.csv"
 STATUS_WORDS = {"waiting": "Not analysed yet.", "running": "Being analysed…", "cancelled": "Stopped before it finished."}
 
 
-def tile_lines(card) -> list[str]:  # noqa: ANN001
+def tile_lines(card, several_animals: bool = False) -> list[str]:  # noqa: ANN001
     """The words on one gallery tile (a ``GalleryCard``): what happened to the video, in plain words."""
     if card.status == "done":
         lines = []
-        if card.found_share is not None:
+        if card.found_share is not None and several_animals:
+            lines.append(f"Every mouse found in at least {100 * card.found_share:.0f}% of its window")
+        elif card.found_share is not None:
             lines.append(f"Position found in {100 * card.found_share:.0f}% of the test")
         if card.doubtful_share is not None:
             lines.append(f"{100 * card.doubtful_share:.0f}% marked for a look")
@@ -90,7 +95,7 @@ class GalleryTile(QFrame):
 
     clicked = Signal(str)
 
-    def __init__(self, card, picture: QPixmap | None) -> None:  # noqa: ANN001
+    def __init__(self, card, picture: QPixmap | None, several_animals: bool = False) -> None:  # noqa: ANN001
         super().__init__()
         self.key = card.key
         self.setObjectName("card")
@@ -114,7 +119,7 @@ class GalleryTile(QFrame):
         who = " · ".join(x for x in (card.animal, card.group) if x)
         if who:
             lay.addWidget(label(who, "muted"))
-        for line in tile_lines(card):
+        for line in tile_lines(card, several_animals):
             lay.addWidget(label(line, "warning" if card.status == "error" else ""))
         lay.addStretch(1)
 
@@ -179,6 +184,32 @@ def make_pictures(video: Path, index, arena, tracks, result) -> tuple[np.ndarray
         frame = reader.read(min(PICTURE_FRAME, reader.n_frames - 1), "bgr")
     return (result_path_picture(frame, arena, tracks, result),
             result_heatmap_picture(frame, arena, tracks, result))
+
+
+def compartments_picture(frame: np.ndarray, arena) -> np.ndarray:  # noqa: ANN001
+    """A frame of a tail-suspension video with the compartments drawn and numbered (BGR)."""
+    img = frame.copy()
+    for k, poly in enumerate(arena.zones.values(), start=1):
+        cv2.polylines(img, [np.round(poly).astype(np.int32)], True, (0, 159, 230), 2, cv2.LINE_AA)
+        x, y = poly.min(axis=0)
+        cv2.putText(img, str(k), (int(x) + 8, int(y) + 34), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 5, cv2.LINE_AA)
+        cv2.putText(img, str(k), (int(x) + 8, int(y) + 34), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 2,
+                    cv2.LINE_AA)
+    return img
+
+
+def tile_picture(video: Path, index, arena, analysis) -> np.ndarray:  # noqa: ANN001
+    """The picture on a gallery tile (BGR): the path of a maze video; for tail suspension a frame
+    from when every mouse has been hung, with the compartments."""
+    if arena.kind != "compartments":
+        return make_pictures(video, index, arena, analysis.tracks, analysis.result)[0]
+    from vole.video import VideoReader
+
+    starts = [float(r.window_s[0]) for _, r in analysis.results_by_animal]
+    when = min(max(starts) + 10.0, float(index.time_s[-1]))
+    with VideoReader(video, index=index) as reader:
+        frame = reader.read(index.frame_at_time(when), "bgr")
+    return compartments_picture(frame, arena)
 
 
 def entry_lag_sentence(rule_words: str) -> str:
@@ -310,7 +341,10 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     arena = session.arena()
     done = session.done_results()
-    results = {v.name: r.analysis.result for v, r in done}
+    if arena.kind == "compartments":  # a result per mouse, named "video mouse"
+        results = {f"{v.name} {name}": res for v, r in done for name, res in r.analysis.results_by_animal}
+    else:
+        results = {v.name: r.analysis.result for v, r in done}
     written = [write_long_csv(out_dir / "measures_long.csv", results),
                write_wide_csv(out_dir / "measures_wide.csv", results)]
     agreement = session.score_agreement()
@@ -325,7 +359,13 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     for v, r in done:
         a = r.analysis
         stem = v.path.stem
-        written.append(write_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks, arena, a.result))
+        if arena.kind == "compartments":
+            from vole.export import write_immobility_frames_csv
+
+            written.append(write_immobility_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks,
+                                                       a.results_by_animal))
+        else:
+            written.append(write_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks, arena, a.result))
         written.append(write_run_record(out_dir / f"{stem}_run.json", a.record))
         if a.corrections:
             written.append(save_tracks(a.tracks, out_dir / f"{stem}_tracks_corrected.h5"))
@@ -348,6 +388,8 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
             written.append(save_tracks(r.manual_tracks, out_dir / f"{stem}_tracked_by_hand.h5"))
             if r.track_comparison is not None:
                 written.append(write_run_record(out_dir / f"{stem}_tracked_by_hand.json", r.track_comparison))
+        if arena.kind == "compartments":
+            continue  # no path or heat map: the mice hang in place
         path_img, heat_img = make_pictures(v.path, v.index, arena, a.tracks, a.result)
         for suffix, img in (("path", path_img), ("heatmap", heat_img)):
             target = out_dir / f"{stem}_{suffix}.png"
@@ -410,7 +452,8 @@ class ResultsPage(Page):
         self.warning.setVisible(False)
         self.body_layout.addWidget(self.warning)
 
-        row = QHBoxLayout()
+        row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        self.measures_row = row
         row.setSpacing(14)
         measures, ml = card()
         ml.addWidget(label("Measures", "sectionTitle"))
@@ -430,6 +473,7 @@ class ResultsPage(Page):
         self.table.setWordWrap(True)
         self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.table.itemSelectionChanged.connect(self._explain)
+        self._table_mice = 0  # 0: the usual three columns; else one column per mouse (tail suspension)
         ml.addWidget(self.table)
         self.explain = label("Select a measure to see its definition.", "muted")
         self.explain.setMinimumHeight(60)
@@ -438,7 +482,8 @@ class ResultsPage(Page):
         row.addWidget(measures, 5)
 
         pics, pl = card()
-        pl.addWidget(label("Path and time spent", "sectionTitle"))
+        self.pictures_title = label("Path and time spent", "sectionTitle")
+        pl.addWidget(self.pictures_title)
         pr = QHBoxLayout()
         self.path_pic = QLabel()
         self.heat_pic = QLabel()
@@ -458,7 +503,8 @@ class ResultsPage(Page):
         self.body_layout.addLayout(row)
 
         checked, cl = card()
-        cl.addWidget(label("Was the tracking checked?", "sectionTitle"))
+        self.checked_title = label("Was the tracking checked?", "sectionTitle")
+        cl.addWidget(self.checked_title)
         self.check_words = label("", "")
         cl.addWidget(self.check_words)
         self.check_warnings = QWidget()
@@ -477,7 +523,6 @@ class ResultsPage(Page):
         self.body_layout.addWidget(checked)
         self.body_layout.addWidget(self._agreement_card())
 
-
         rules, rl = card()
         rl.addWidget(label("How the entry rule changes these numbers", "sectionTitle"))
         rl.addWidget(label("The same tracking, scored three ways. The rule you chose is marked.", "muted"))
@@ -494,9 +539,11 @@ class ResultsPage(Page):
         for c in (1, 2, 3):
             rh.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
         rl.addWidget(self.rules_table)
+        self.rules_card = rules
         self.body_layout.addWidget(rules)
 
-        self.body_layout.addWidget(self._shift_card())
+        self.shift_card = self._shift_card()
+        self.body_layout.addWidget(self.shift_card)
         self.body_layout.addWidget(self._methods_card())
         self.body_layout.addStretch(1)
 
@@ -623,10 +670,18 @@ class ResultsPage(Page):
         self.key = key
         r = self.session.results.get(key) if key else None
         entry = self.session.video(key) if key else None
-        self._show_agreement()
+        tst = self.session.has_compartments
+        self._set_layout_for(tst)
+        if tst:
+            self.agreement_card.setVisible(False)
+        else:
+            self._show_agreement()
         if r is None or r.analysis is None or entry is None:
             self.table.setRowCount(0)
             self.methods.setPlainText("")
+            return
+        if tst:
+            self._show_tst(r)
             return
         result = r.analysis.result
         measures = result.definition.measures
@@ -669,6 +724,111 @@ class ResultsPage(Page):
         self._show_shift(key, r)
         self._show_methods()
 
+    # ------------------------------------------------------------------ tail suspension
+    def _set_layout_for(self, tst: bool) -> None:
+        """Show the cards that suit the chosen test: mazes have pictures, entry rules and the
+        effect of the arena's place; tail suspension has none of these."""
+        for w in (self.path_pic, self.heat_pic, self.path_words, self.pictures_title):
+            w.setVisible(not tst)
+        self.rules_card.setVisible(not tst)
+        self.shift_card.setVisible(not tst)
+        self.checked_title.setText("Was the immobility setting checked?" if tst else "Was the tracking checked?")
+        # one column per mouse needs the width: the settings go below the table, not beside it
+        row = self.measures_row
+        row.setDirection(QBoxLayout.Direction.TopToBottom if tst else QBoxLayout.Direction.LeftToRight)
+        row.setStretch(0, 0 if tst else 5)
+        row.setStretch(1, 0 if tst else 6)
+        if tst:
+            for w in (self.corrections_line, self.score_line, self.score_lag, self.track_line):
+                w.setVisible(False)
+            self.check_warnings.setVisible(False)
+        else:
+            self.corrections_line.setVisible(True)
+            self._table_columns([])
+
+    def _table_columns(self, names: list[str]) -> None:
+        """The measures table: Measure, Value, Unit for one animal; Measure, one column per mouse,
+        Unit for tail suspension."""
+        if self._table_mice == len(names) and (self.table.columnCount() == (3 if not names else 2 + len(names))):
+            return
+        self._table_mice = len(names)
+        head = self.table.horizontalHeader()
+        if not names:
+            self.table.setColumnCount(3)
+            self.table.setHorizontalHeaderLabels(["Measure", "Value", "Unit"])
+            head.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+            head.setSectionResizeMode(1, QHeaderView.ResizeMode.Interactive)
+            head.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+            return
+        n = len(names)
+        self.table.setColumnCount(n + 2)
+        self.table.setHorizontalHeaderLabels(["Measure", *names, "Unit"])
+        head.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        for c in range(1, n + 1):
+            head.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
+        head.setSectionResizeMode(n + 1, QHeaderView.ResizeMode.ResizeToContents)
+
+    def _tst_extra_rows(self, r) -> list[tuple[str, list[str], str, str]]:  # noqa: ANN001
+        """Rows below the measures: each mouse's window and the share of it with the mouse found."""
+        animals = r.analysis.record.get("animals") or []
+        windows, found = [], []
+        for k, (_, res) in enumerate(r.analysis.results_by_animal):
+            windows.append(f"{res.window_s[0]:.1f}–{res.window_s[1]:.1f}")
+            share = (animals[k]["quality"].get("found_share") if k < len(animals) else None)
+            found.append(f"{100 * share:.1f}" if share is not None else "")
+        return [("Window measured", windows, "s of video",
+                 "From the moment the mouse had been in view for 5 s without a break, for the length of the "
+                 "test (or to the end of the video if that comes first). Each mouse has its own start."),
+                ("Mouse found in the window", found, "% of the window",
+                 "The share of the window, by time, in which the mouse was found. The rest could not be "
+                 "scored.")]
+
+    def _show_tst(self, r) -> None:  # noqa: ANN001
+        by_animal = r.analysis.results_by_animal
+        names = [n for n, _ in by_animal]
+        self._table_columns(names)
+        measures = by_animal[0][1].definition.measures
+        extra = self._tst_extra_rows(r)
+        self.table.setRowCount(len(measures) + len(extra))
+        right = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        for i, m in enumerate(measures):
+            tip = m.definition + (f"\n\nSource: {m.citation}" if m.citation else "")
+            cells = [m.label, *(measure_text(res, m) for _, res in by_animal), m.unit]
+            for c, text in enumerate(cells):
+                item = QTableWidgetItem(text)
+                item.setToolTip(tip)
+                if 0 < c <= len(names):
+                    item.setTextAlignment(right)
+                self.table.setItem(i, c, item)
+        for j, (title, values, unit, tip) in enumerate(extra):
+            for c, text in enumerate([title, *values, unit]):
+                item = QTableWidgetItem(text)
+                item.setToolTip(tip)
+                if 0 < c <= len(names):
+                    item.setTextAlignment(right)
+                self.table.setItem(len(measures) + j, c, item)
+        self._fit_table(self.table)
+
+        warnings = []
+        animals = r.analysis.record.get("animals") or []
+        for k, (name, res) in enumerate(by_animal):
+            warnings += [f"{name}: {w}" for w in plain_warnings(res)]
+            share = animals[k]["quality"].get("found_share") if k < len(animals) else None
+            if share is not None and share < 1 - 0.05:
+                warnings.append(f"{name}: the mouse was not found in {100 * (1 - share):.1f}% of its window. "
+                                "Do not use these results until you have looked at the tracking (Review step).")
+        self.warning.setText("\n".join(warnings))
+        self.warning.setVisible(bool(warnings))
+        s = self.session
+        rule = s.immobility_rule
+        self.notes.setText(
+            f"Each mouse is measured for {s.duration_min:g} min from the moment it was hung (it had been in "
+            "view for 5 s without a break), or to the end of the video if that comes first.\n"
+            f"Immobile: less than {rule.threshold:g} of the body changes per second, averaged over "
+            f"{rule.smooth_s:g} s; stretches shorter than {rule.min_bout_s:g} s count as movement.")
+        self.check_words.setText(TST_CHECKED)
+        self._show_methods()
+
     # ------------------------------------------------------------------ gallery
     def _show_gallery(self) -> None:
         """One tile per video, worst first; pictures of the finished ones are drawn in the background."""
@@ -680,7 +840,7 @@ class ResultsPage(Page):
             w.deleteLater()
         self.tile_widgets = []
         for c in cards:
-            tile = GalleryTile(c, self._tile_pictures.get(c.key))
+            tile = GalleryTile(c, self._tile_pictures.get(c.key), self.session.has_compartments)
             tile.clicked.connect(self.select_video)
             self.tile_widgets.append(tile)
         self._place_tiles()
@@ -723,11 +883,11 @@ class ResultsPage(Page):
             out = {}
             for k, path, index, analysis in jobs:
                 try:
-                    if k in self._pictures:  # drawn already for the page: reuse
+                    if k in self._pictures and arena.kind != "compartments":  # drawn for the page: reuse
                         image = self._pictures[k][0]
                         out[k] = (analysis, image.copy())
                         continue
-                    path_img, _ = make_pictures(path, index, arena, analysis.tracks, analysis.result)
+                    path_img = tile_picture(path, index, arena, analysis)
                     out[k] = (analysis, to_qimage(cv2.cvtColor(crop_to_arena(path_img, arena), cv2.COLOR_BGR2RGB)))
                 except Exception:  # noqa: BLE001 - a tile without a picture is still a tile
                     continue
@@ -773,7 +933,13 @@ class ResultsPage(Page):
         r = self.session.results.get(self.key) if self.key else None
         if not rows or r is None or r.analysis is None:
             return
-        m = r.analysis.result.definition.measures[min(rows)]
+        measures = r.analysis.result.definition.measures
+        if min(rows) >= len(measures):  # tail suspension: the rows for the window and the share found
+            title, _, _, tip = self._tst_extra_rows(r)[min(rows) - len(measures)]
+            self.explain.setTextFormat(Qt.TextFormat.RichText)
+            self.explain.setText(f"<b>{title}</b>: {tip}")
+            return
+        m = measures[min(rows)]
         cite = f"<br><span style='color:gray'>Source: {m.citation}</span>" if m.citation else ""
         self.explain.setTextFormat(Qt.TextFormat.RichText)
         self.explain.setText(f"<b>{m.label}</b>: {m.definition}{cite}")

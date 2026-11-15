@@ -81,6 +81,42 @@ def write_numbered_video(
     return (np.array(ticks) - ticks[0]) / fps
 
 
+@pytest.fixture(scope="session")
+def tst_drawn_video(tmp_path_factory):
+    """Two compartments on a cream background: a dark 'mouse' hung in the left one from frame
+    15 (the empty compartment must show in a tenth of the video) that struggles (changes shape) for 3 s then hangs still, and one hung in the right one
+    from frame 30 that stays still, red tape above both. 10 frames per second, 12 s, 160 x 120.
+    Named like the owner's files, so the animal names come from the file name (M01, M02)."""
+    folder = tmp_path_factory.mktemp("tst")
+    path = folder / "TST_M01-02_test.mp4"
+    with av.open(str(path), "w") as container:
+        stream = container.add_stream("mpeg4", rate=Fraction(10))
+        stream.width, stream.height = 160, 120
+        stream.pix_fmt = "yuv420p"
+        stream.codec_context.qmin = stream.codec_context.qmax = 2
+        stream.codec_context.max_b_frames = 0
+        for k in range(120):
+            img = np.full((120, 160, 3), (190, 215, 225), np.uint8)
+            img[:, 78:82] = (60, 80, 100)
+            if k >= 15:
+                img[5:40, 37:41] = (30, 30, 200)
+                if k < 40:  # struggling: the body grows and shrinks
+                    w = 6 + 5 * (k % 2)
+                    img[40:90, 39 - w:39 + w] = (25, 25, 25)
+                else:
+                    img[40:90, 31:47] = (25, 25, 25)
+            if k >= 30:
+                img[5:40, 118:122] = (30, 30, 200)
+                img[40:90, 112:128] = (25, 25, 25)
+            frame = av.VideoFrame.from_ndarray(img, format="bgr24").reformat(format="yuv420p")
+            frame.pts = k
+            for packet in stream.encode(frame):
+                container.mux(packet)
+        for packet in stream.encode():
+            container.mux(packet)
+    return path
+
+
 @pytest.fixture
 def numbered_video(tmp_path):
     path = tmp_path / "numbered.mp4"

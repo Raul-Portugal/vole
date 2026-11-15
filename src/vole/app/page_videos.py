@@ -42,7 +42,8 @@ COLUMNS = ["Video", "Length", "Picture size", "Animal", "Group", "Treatment", "N
 ANIMAL, GROUP, TREATMENT, NOTES = 3, 4, 5, 6
 SUBJECT_FIELDS = {ANIMAL: "animal", GROUP: "group", TREATMENT: "treatment"}
 SUBJECT_HINT = ("Name the animal and its group to get a table with one row per animal and the mean of "
-                "each group (Results step). Optional.")
+                "each group (Results step). Optional. For tail suspension with several mice in one video, type "
+                "their names or groups separated by commas, left to right.")
 
 
 class GroupDelegate(QStyledItemDelegate):

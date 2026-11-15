@@ -91,10 +91,20 @@ class RunPage(Page):
             self.session.out_dir = self.session.default_out_dir()
         self.folder.setText(str(self.session.out_dir or ""))
         s = self.session
-        self.settings_words.setText(
-            f"{s.assay.title}, {s.duration_min:g} min from the start of the test. An entry counts "
-            f"when {s.entry_rule_words()}. The animal is {'darker' if s.polarity == 'dark' else 'lighter'} "
-            f"than the floor. Tracks, measures and a record of every setting are saved here.")
+        if s.has_compartments:
+            rule = s.immobility_rule
+            self.settings_words.setText(
+                f"{s.assay.title}, {s.duration_min:g} min from the moment each mouse is hung, "
+                f"{s.compartment_count()} compartment{'s' if s.compartment_count() != 1 else ''} per video. "
+                f"A mouse counts as immobile when less than {rule.threshold:g} of its body changes per "
+                f"second (averaged over {rule.smooth_s:g} s, stretches of at least {rule.min_bout_s:g} s). "
+                f"The mice are {'darker' if s.polarity == 'dark' else 'lighter'} than the background. "
+                "Tracks, measures and a record of every setting are saved here.")
+        else:
+            self.settings_words.setText(
+                f"{s.assay.title}, {s.duration_min:g} min from the start of the test. An entry counts "
+                f"when {s.entry_rule_words()}. The animal is {'darker' if s.polarity == 'dark' else 'lighter'} "
+                f"than the floor. Tracks, measures and a record of every setting are saved here.")
         self._build_rows()
         self._update()
 

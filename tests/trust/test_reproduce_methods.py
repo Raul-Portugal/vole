@@ -142,3 +142,28 @@ def test_methods_text_states_the_y_maze_alternation_convention():
     assert Y_MAZE_ALTERNATION_WORDS in methods_text(record)
     record["assay"]["id"] = "elevated_plus_maze"
     assert Y_MAZE_ALTERNATION_WORDS not in methods_text(record)
+
+
+def test_methods_text_for_tail_suspension_states_the_rule_the_windows_and_the_check(tst_drawn_video):
+    from vole.measures import tail_suspension
+    from vole.measures.immobility import ImmobilityRule
+    from vole.tracking.compartments import even_compartments, track_compartments
+
+    arena = even_compartments(2, 2, 158, 118, 2, gap=8)
+    tracks = track_compartments(tst_drawn_video, arena)
+    definition = replace(tail_suspension(), duration_s=6.0, immobility_rule=ImmobilityRule(threshold=2.5))
+    record = measure(tst_drawn_video, tracks, arena, definition).record
+    text = methods_text(record)
+    assert "one in each compartment" in text and "held 2 mice" in text
+    assert "darker than the empty compartment" in text and "largest of the red, green and blue" in text
+    assert "below 2.5" in text and "averaged over 1 s" in text and "shorter than 1 s were counted as movement" in text
+    assert "its own start" in text and "5 s without a break" in text and "0.1 min" in text
+    assert "shorter (" not in text  # both windows fit in the 12 s video
+    assert "could not be corrected by hand" in text and "not checked against scoring by hand" in text
+    assert "The tail suspension test" in text
+    # nothing from the maze paragraph
+    for maze_words in ("entry", "calibrated", "No position was corrected", "floor of the apparatus"):
+        assert maze_words not in text
+    # a longer test than the video has: the windows are shorter and the text says so
+    long_record = measure(tst_drawn_video, tracks, arena, replace(definition, duration_s=60.0)).record
+    assert "where the video ended first the window was shorter" in methods_text(long_record)

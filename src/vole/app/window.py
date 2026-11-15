@@ -24,9 +24,10 @@ from .page_check import CheckPage
 from .page_results import ResultsPage
 from .page_review import ReviewPage
 from .page_run import RunPage
+from .page_tst import TstReviewPage, TstValidatePage
 from .page_validate import ValidatePage
 from .page_videos import VideosPage
-from .session import RESULTS, RUN, STEPS, Session
+from .session import RESULTS, REVIEW, RUN, STEPS, VALIDATE, Session
 from .widgets import Page, label
 
 
@@ -95,12 +96,18 @@ class MainWindow(QMainWindow):
         s = self.session
         self.pages: list[Page] = [VideosPage(s), AssayPage(s), ArenaPage(s), CheckPage(s), RunPage(s),
                                   ReviewPage(s), ValidatePage(s), ResultsPage(s)]
+        # tail suspension has its own Review and Validate pages; the other steps adapt inside their page
+        self.tst_pages: dict[int, Page] = {REVIEW: TstReviewPage(s), VALIDATE: TstValidatePage(s)}
         for i, page in enumerate(self.pages):
             self.stack.addWidget(page)
             nxt = getattr(page, "next_button", None)
             if nxt is not None:
                 nxt.clicked.connect(lambda _=False, step=i: self.advance(step))
+        for i, page in self.tst_pages.items():
+            self.stack.addWidget(page)
+            page.next_button.clicked.connect(lambda _=False, step=i: self.advance(step))
         self.current = 0
+        self._shown: Page = self.pages[0]
         # the work is saved to the results folder a moment after every change, and on closing
         self.save_timer = QTimer(self)
         self.save_timer.setSingleShot(True)
@@ -113,25 +120,32 @@ class MainWindow(QMainWindow):
         self.go(0)
 
     # ------------------------------------------------------------------ navigation
+    def page_for(self, step: int) -> Page:
+        """The page of a step: tail suspension has its own Review and Validate pages."""
+        if self.session.has_compartments and step in self.tst_pages:
+            return self.tst_pages[step]
+        return self.pages[step]
+
     def go(self, step: int) -> bool:
         """Show a step, if every earlier step is complete."""
         if not self.session.is_reachable(step):
             self.update_steps()
             return False
-        previous = self.pages[self.current]
+        previous = self._shown
         if isinstance(previous, ReviewPage):
             previous.flush()
             previous.pause()
             previous.move_button.setChecked(False)
         self.current = step
-        self.stack.setCurrentIndex(step)
-        self.pages[step].refresh()
+        self._shown = self.page_for(step)
+        self.stack.setCurrentWidget(self._shown)
+        self._shown.refresh()
         self.update_steps()
         return True
 
     def advance(self, step: int) -> None:
         """The user is done with ``step``: mark it and move on."""
-        page = self.pages[step]
+        page = self.page_for(step)
         if isinstance(page, ReviewPage):
             page.flush()
         self.session.confirm(step)
@@ -154,8 +168,9 @@ class MainWindow(QMainWindow):
             for i in range(self.current, -1, -1):
                 if self.session.is_reachable(i):
                     self.current = i
-                    self.stack.setCurrentIndex(i)
-                    self.pages[i].refresh()
+                    self._shown = self.page_for(i)
+                    self.stack.setCurrentWidget(self._shown)
+                    self._shown.refresh()
                     for j, b in enumerate(self.step_buttons):
                         b.setChecked(j == i)
                     break
@@ -168,7 +183,7 @@ class MainWindow(QMainWindow):
         theme.apply(app, choice)
         for w in self.findChildren(QWidget):
             w.update()
-        self.pages[self.current].refresh()
+        self._shown.refresh()
 
     def save_work(self) -> None:
         """Save the session beside the results once there is a finished analysis to keep."""
@@ -187,8 +202,8 @@ class MainWindow(QMainWindow):
         run_page = self.pages[RUN]
         if isinstance(run_page, RunPage):
             run_page.runner.shutdown()
-        for page in self.pages:
-            if isinstance(page, ArenaPage | ReviewPage | ValidatePage):
+        for page in [*self.pages, *self.tst_pages.values()]:
+            if isinstance(page, ArenaPage | ReviewPage | ValidatePage | TstReviewPage | TstValidatePage):
                 page.shutdown()
         QThreadPool.globalInstance().waitForDone(15000)  # let pictures and checks finish
         super().closeEvent(event)

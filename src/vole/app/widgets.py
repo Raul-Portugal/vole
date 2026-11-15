@@ -353,6 +353,9 @@ class ArenaEditor(FrameView):
         if best is not None:
             return best
         px, py = self.to_picture(pos)
+        if self.fit.kind == "compartments":  # anywhere in the box moves it
+            inside = self.fit.left <= px <= self.fit.right and self.fit.top <= py <= self.fit.bottom
+            return "centre" if inside else None
         arena = self.fit.to_arena()
         for name in arena.zone_names:
             if arena.signed_distance(name, np.array([[px, py]]))[0] >= 0:
@@ -393,7 +396,13 @@ class ArenaEditor(FrameView):
                                    Qt.CursorShape.ArrowCursor))
         tips = {"centre": "Drag to move the whole maze", "rotation": "Drag to turn the maze",
                 "width": "Drag to change the arm width"}
-        self.setToolTip(tips.get(name or "", "Drag to set where this arm ends" if name else ""))
+        other = "Drag to set where this arm ends" if name else ""
+        if self.fit is not None and self.fit.kind == "compartments":
+            tips = {"centre": "Drag to move the whole box", "gap": "Drag to change the width of the walls "
+                    "between compartments", "top_left": "Drag to move the top left corner",
+                    "bottom_right": "Drag to move the bottom right corner"}
+            other = ""
+        self.setToolTip(tips.get(name or "", other))
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         self.release()
@@ -401,9 +410,12 @@ class ArenaEditor(FrameView):
     def _draw_fit(self, p: QPainter, s: float) -> None:
         if self.fit is None:
             return
-        draw_arena(p, self.fit.to_arena(), s, fill_alpha=45)
         accent = QColor(theme.current().accent)
         handles = self.fit.handles()
+        if self.fit.kind == "compartments":
+            self._draw_compartments(p, s, accent, handles)
+            return
+        draw_arena(p, self.fit.to_arena(), s, fill_alpha=45)
         cx, cy = self.fit.centre
         rx, ry = handles["rotation"]
         p.setPen(QPen(QColor(255, 255, 255, 160), 1.2 / s, Qt.PenStyle.DashLine))
@@ -425,6 +437,46 @@ class ArenaEditor(FrameView):
                 path.lineTo(x + r, y + r * 0.2)
                 path.lineTo(x + r * 0.3, y)
                 p.drawPath(path)
+            elif name == "centre":
+                p.drawEllipse(QPointF(x, y), r * 1.2, r * 1.2)
+                p.setPen(QPen(QColor("#FFFFFF"), 1.5 / s))
+                p.drawLine(QPointF(x - r * 0.7, y), QPointF(x + r * 0.7, y))
+                p.drawLine(QPointF(x, y - r * 0.7), QPointF(x, y + r * 0.7))
+            else:
+                p.drawEllipse(QPointF(x, y), r, r)
+
+    def _draw_compartments(self, p: QPainter, s: float, accent: QColor, handles: dict) -> None:
+        """Tail suspension: the compartments as numbered rectangles and the four handles."""
+        arena = self.fit.to_arena()
+        colour = "#E69F00"  # orange: readable on the cream background and on dark walls
+        f = QFont(self.font())
+        f.setBold(True)
+        f.setPixelSize(max(int(round(22 / s)), 4))
+        m = QFontMetricsF(f)
+        for k, name in enumerate(arena.zone_names, start=1):
+            poly = arena.zones[name]
+            p.setBrush(QBrush(qcolor(colour, 40)))
+            pen = QPen(qcolor(colour, 235), 2.0 / s)
+            pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+            p.setPen(pen)
+            p.drawPolygon(polygon(poly))
+            x0, y0 = poly.min(axis=0)
+            x1 = poly.max(axis=0)[0]
+            path = QPainterPath()
+            text = str(k)
+            path.addText(QPointF((x0 + x1) / 2 - m.horizontalAdvance(text) / 2, y0 + 30 / s + m.capHeight() / 2),
+                         f, text)
+            edge = QPen(QColor(0, 0, 0, 220), 4.0 / s)
+            edge.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+            p.strokePath(path, edge)
+            p.fillPath(path, QColor("#FFFFFF"))
+        for name in self.fit.handle_names:
+            x, y = handles[name]
+            r = 7.0 / s
+            p.setPen(QPen(QColor("#FFFFFF"), 2.0 / s))
+            p.setBrush(accent)
+            if name == "gap":
+                p.drawRect(QRectF(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6))
             elif name == "centre":
                 p.drawEllipse(QPointF(x, y), r * 1.2, r * 1.2)
                 p.setPen(QPen(QColor("#FFFFFF"), 1.5 / s))

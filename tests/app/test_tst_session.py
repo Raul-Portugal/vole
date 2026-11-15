@@ -3,10 +3,6 @@ names and groups per mouse, the immobility settings, saving, and a real worker r
 
 from __future__ import annotations
 
-from fractions import Fraction
-
-import av
-import numpy as np
 import pytest
 
 from vole.app.arena_fit import CompartmentsFit, load_fit
@@ -20,38 +16,9 @@ TST = "tail_suspension"
 
 
 @pytest.fixture(scope="module")
-def tst_video(tmp_path_factory):
-    """Two compartments on a cream background: a dark 'mouse' hung in the left one from frame
-    10 that struggles (changes shape) for 3 s then hangs still, and one hung in the right one
-    from frame 30 that stays still, red tape above both. 10 frames per second, 12 s."""
-    folder = tmp_path_factory.mktemp("tst")
-    path = folder / "TST_M01-02_test.mp4"
-    with av.open(str(path), "w") as container:
-        stream = container.add_stream("mpeg4", rate=Fraction(10))
-        stream.width, stream.height = 160, 120
-        stream.pix_fmt = "yuv420p"
-        stream.codec_context.qmin = stream.codec_context.qmax = 2
-        stream.codec_context.max_b_frames = 0
-        for k in range(120):
-            img = np.full((120, 160, 3), (190, 215, 225), np.uint8)
-            img[:, 78:82] = (60, 80, 100)
-            if k >= 10:
-                img[5:40, 37:41] = (30, 30, 200)
-                if k < 40:  # struggling: the body grows and shrinks
-                    w = 6 + 5 * (k % 2)
-                    img[40:90, 39 - w:39 + w] = (25, 25, 25)
-                else:
-                    img[40:90, 31:47] = (25, 25, 25)
-            if k >= 30:
-                img[5:40, 118:122] = (30, 30, 200)
-                img[40:90, 112:128] = (25, 25, 25)
-            frame = av.VideoFrame.from_ndarray(img, format="bgr24").reformat(format="yuv420p")
-            frame.pts = k
-            for packet in stream.encode(frame):
-                container.mux(packet)
-        for packet in stream.encode():
-            container.mux(packet)
-    return path
+def tst_video(tst_drawn_video):
+    """Two compartments with a mouse in each (the drawn video of ``tests/conftest.py``)."""
+    return tst_drawn_video
 
 
 def _session(path, out):
@@ -90,7 +57,7 @@ def test_one_result_per_mouse_named_from_the_file_or_as_typed(qapp, tst_video, t
     a = s.results[key].analysis
     assert [n for n, _ in a.results_by_animal] == ["M01", "M02"]
     first, second = (r for _, r in a.results_by_animal)
-    assert first.window_s[0] == pytest.approx(1.0) and second.window_s[0] == pytest.approx(3.0)
+    assert first.window_s[0] == pytest.approx(1.5) and second.window_s[0] == pytest.approx(3.0)
     assert first.values["immobile_latency"] > 1.5  # struggling at first
     assert second.values["immobile_latency"] == pytest.approx(0.0, abs=0.6)  # still from the start
     s.set_subject(key, animal="left, right", group="control, treated")

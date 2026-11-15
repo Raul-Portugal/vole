@@ -3,10 +3,12 @@ hung side by side, one per compartment) and how much of it moves from frame to f
 
 What this does, per compartment and frame:
 
-* **The empty compartment** is learned from 120 frames spread over the whole video: for a dark
-  animal on a light background, each pixel's brightness is the brightest of its values over
-  those frames, so a pixel needs to show the background in only one of them (a mouse that hangs
-  in one place for most of the test is still told from it). "Brightness" is the largest of the red, green and blue values,
+* **The empty compartment** is learned from 60 frames spread over the whole video: for a dark
+  animal on a light background, each pixel's brightness is the 90th percentile of its values
+  over those frames, so a pixel must show the background in at least a tenth of them. A mouse
+  that hangs in exactly the same place for more than nine tenths of the video would be lost
+  (hanging mice swing and turn; on the owner's videos each was found in 98-100% of its window).
+  "Brightness" is the largest of the red, green and blue values,
   so red tape counts as background and a black mouse does not.
 * **The animal** is the set of pixels much darker than the empty compartment (less than
   ``dark_fraction`` of its brightness), cleaned of specks. Its area and centre are recorded.
@@ -50,8 +52,9 @@ SHAPE_SIGNAL = "shape_change"
 @dataclass(frozen=True)
 class CompartmentParams:
     polarity: str = "dark"  # the animal is darker ("dark") or lighter ("light") than the background
-    background_frames: int = 120  # frames spread over the video to learn the empty compartments
-    background_percentile: float = 100.0  # for a dark animal (brightest seen); 100 - this for a light one
+    background_frames: int = 60  # frames spread over the video to learn the empty compartments
+    background_percentile: float = 90.0  # for a dark animal; 100 - this for a light one (98 and 100
+    # find a mouse that never leaves its place, but agreed less with the blind labels: 80-85% against 85-90%)
     dark_fraction: float = 0.5  # animal: brightness under this share of the background's (dark animal)
     min_area_share: float = 0.004  # of the compartment's area: less than this is "no animal"
     speck_px: int = 40  # dark blobs smaller than this many pixels are ignored

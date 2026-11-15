@@ -17,7 +17,8 @@ ZONE_COLOURS = {"arm_a": "#E69F00", "arm_b": "#0072B2", "arm_c": "#009E73"}
 ZONE_WORDS = {"arm_a": "Arm A", "arm_b": "Arm B", "arm_c": "Arm C"}
 LEGENDS = {"plus_maze": [(GROUP_COLOURS[g], GROUP_WORDS[g]) for g in ("open", "closed", "centre")],
            "y_maze": [*((ZONE_COLOURS[z], ZONE_WORDS[z]) for z in ("arm_a", "arm_b", "arm_c")),
-                      (GROUP_COLOURS["centre"], "Centre")]}
+                      (GROUP_COLOURS["centre"], "Centre")],
+           "compartments": [("#E69F00", "A compartment: one mouse in each")]}
 DARK_TEXT_ON = {"#E69F00"}  # fills light enough to need dark text on them
 
 

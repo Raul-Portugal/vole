@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QRadioButton,
+    QScrollArea,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -29,8 +30,11 @@ from .threads import run_in_thread, to_qimage
 from .widgets import Page, card, label
 
 N_CHECK_FRAMES = 8
+N_CHECK_FRAMES_COMPARTMENTS = 6
 THUMB_WIDTH = 300
 THUMB_HEIGHT = 175
+COMPARTMENT_THUMB_WIDTH = 280  # tail suspension: wider pictures, two to a row
+COMPARTMENT_THUMB_HEIGHT = 230
 
 
 @dataclass
@@ -40,10 +44,18 @@ class CheckedFrame:
     found: bool
     foreign_object: bool
     image: QImage
+    n_compartments: int = 0  # tail suspension: how many compartments, and which had no mouse
+    empty: tuple[int, ...] = ()  # (1-based)
 
     @property
     def words(self) -> str:
         when = format_duration(self.time_s)
+        if self.n_compartments:
+            if not self.empty:
+                return (f"{when}: mouse found in the compartment" if self.n_compartments == 1 else
+                        f"{when}: mice found in all {self.n_compartments}")
+            nums = ", ".join(str(k) for k in self.empty)
+            return f"{when}: no mouse found in compartment{'s' if len(self.empty) > 1 else ''} {nums}"
         if self.foreign_object and not self.found:
             return f"{when}: a hand or other large object is in view; animal not found"
         if self.foreign_object:
@@ -78,6 +90,54 @@ def thumbnail(frame_bgr: np.ndarray, arena, preview) -> np.ndarray:  # noqa: ANN
     return cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
 
 
+def thumbnail_compartments(frame_bgr: np.ndarray, arena, outlines: list) -> np.ndarray:  # noqa: ANN001
+    """One checked frame of a tail-suspension video, cropped to the compartments: each mouse's
+    outline, and the words "no mouse" in a compartment without one (RGB)."""
+    img = frame_bgr.copy()
+    for poly in arena.zones.values():
+        cv2.polylines(img, [np.round(poly).astype(np.int32)], True, (0, 159, 230), 1, cv2.LINE_AA)
+    for outline in outlines:
+        if outline is not None and len(outline) >= 3:
+            cv2.polylines(img, [np.round(outline).astype(np.int32)], True, (216, 208, 57), 2, cv2.LINE_AA)
+    pts = np.concatenate(list(arena.zones.values()))
+    h, w = img.shape[:2]
+    x0, y0 = np.floor(pts.min(axis=0)).astype(int) - 12
+    x1, y1 = np.ceil(pts.max(axis=0)).astype(int) + 12
+    x0, y0 = max(x0, 0), max(y0, 0)
+    crop = img[y0:min(y1, h), x0:min(x1, w)]
+    scale = THUMB_WIDTH / crop.shape[1]
+    small = cv2.resize(crop, (THUMB_WIDTH, max(int(crop.shape[0] * scale), 1)), interpolation=cv2.INTER_AREA)
+    for poly, outline in zip(arena.zones.values(), outlines, strict=True):
+        if outline is None:
+            cx = (poly[:, 0].mean() - x0) * scale
+            cy = (poly[:, 1].mean() - y0) * scale
+            text = "no mouse"
+            (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.4, 1)
+            org = (int(cx - tw / 2), int(cy + th / 2))
+            cv2.putText(small, text, org, cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 0, 0), 3, cv2.LINE_AA)
+            cv2.putText(small, text, org, cv2.FONT_HERSHEY_SIMPLEX, 0.4, (255, 255, 255), 1, cv2.LINE_AA)
+    return cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
+
+
+def run_check_compartments(path: Path, arena, polarity: str) -> list[CheckedFrame]:  # noqa: ANN001
+    """Find the mice on a few frames of a tail-suspension video and draw the pictures (runs off
+    the window's thread)."""
+    from vole.tracking.compartments import CompartmentParams, preview
+    from vole.video import VideoReader, build_index
+
+    index = build_index(path)
+    frames = check_frames(index.n_frames, N_CHECK_FRAMES_COMPARTMENTS)
+    previews = preview(path, arena, frames, CompartmentParams(polarity=polarity))
+    out = []
+    with VideoReader(path, index=index) as reader:
+        for p in previews:
+            rgb = thumbnail_compartments(reader.read(p.frame, "bgr"), arena, p.outlines)
+            empty = tuple(k + 1 for k, o in enumerate(p.outlines) if o is None)
+            out.append(CheckedFrame(p.frame, p.time_s, not empty, False, to_qimage(rgb),
+                                    n_compartments=len(p.outlines), empty=empty))
+    return out
+
+
 def run_check(path: Path, arena, polarity: str, animal_length_cm: float) -> list[CheckedFrame]:  # noqa: ANN001
     """Find the animal on a few frames and draw the pictures (runs off the window's thread)."""
     from vole.pipeline import preview
@@ -94,7 +154,20 @@ def run_check(path: Path, arena, polarity: str, animal_length_cm: float) -> list
     return out
 
 
+def summary_words_compartments(checked: list[CheckedFrame]) -> str:
+    total = sum(c.n_compartments for c in checked)
+    found = total - sum(len(c.empty) for c in checked)
+    text = f"A mouse found in {found} of {total} compartments, over {len(checked)} frames."
+    if found == total:
+        return text + " The settings look right."
+    return text + (" Compartments can be empty before a mouse is hung, and a hand is not a mouse; look at "
+                   "the pictures. If a mouse that is there is missed, try the other colour choice, or "
+                   "check that the compartments hold the mice in the Arena step.")
+
+
 def summary_words(checked: list[CheckedFrame]) -> str:
+    if checked and checked[0].n_compartments:
+        return summary_words_compartments(checked)
     found = sum(c.found for c in checked)
     text = f"Animal found in {found} of {len(checked)} frames."
     foreign = sum(c.foreign_object for c in checked)
@@ -182,16 +255,27 @@ class CheckPage(Page):
 
         self.results_card, res = card()
         res.addWidget(label("What the software found", "sectionTitle"))
-        res.addWidget(label("Turquoise outline: the body it found. Turquoise dot: body centre. Red dot: nose. "
-                           "Maze edges are drawn thin.", "muted"))
+        self.res_words = label("", "muted")
+        res.addWidget(self.res_words)
         self.placeholder = label("Press Check to see what the software finds on 8 frames spread across "
                                  "your video.", "muted")
         res.addWidget(self.placeholder)
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(12)
         self.grid.setVerticalSpacing(12)
-        res.addLayout(self.grid)
-        res.addStretch(1)
+        self.grid_holder = QWidget()
+        self.grid_holder.setStyleSheet("background: transparent;")
+        gh = QVBoxLayout(self.grid_holder)
+        gh.setContentsMargins(0, 0, 0, 0)
+        gh.addLayout(self.grid)
+        gh.addStretch(1)
+        self.grid_scroll = QScrollArea()
+        self.grid_scroll.setWidgetResizable(True)
+        self.grid_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
+        self.grid_scroll.setStyleSheet("QScrollArea { background: transparent; }")
+        self.grid_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.grid_scroll.setWidget(self.grid_holder)
+        res.addWidget(self.grid_scroll, 1)
         top.addWidget(self.results_card, 1)
         self.body_layout.addLayout(top, 1)
 
@@ -220,6 +304,22 @@ class CheckPage(Page):
 
     def refresh(self) -> None:
         self.chooser.set_items([(v.key, v.name) for v in self.session.good_videos])
+        tst = self.session.has_compartments
+        self.dark.setText("The mice are darker than the background" if tst else "The animal is darker than the floor")
+        self.light.setText("The mice are lighter than the background" if tst
+                           else "The animal is lighter than the floor")
+        self.res_words.setText(
+            "Turquoise outline: the mouse it found. Compartments are drawn thin." if tst else
+            "Turquoise outline: the body it found. Turquoise dot: body centre. Red dot: nose. "
+            "Maze edges are drawn thin.")
+        self.advanced.setVisible(not tst)  # no animal length is needed for hanging mice
+        if tst:
+            self.advanced_box.setVisible(False)
+        n = N_CHECK_FRAMES_COMPARTMENTS if tst else N_CHECK_FRAMES
+        self.placeholder.setText(f"Press Check to see what the software finds on {n} frames spread across "
+                                 "your video.")
+        if not self.checked:
+            self.summary.setText(f"Looks at {n} frames spread across the video. Takes a few seconds.")
         self.dark.setChecked(self.session.polarity == "dark")
         self.light.setChecked(self.session.polarity == "light")
         self.length.setValue(self.session.animal_length_cm)
@@ -234,9 +334,14 @@ class CheckPage(Page):
         self.running = True
         self.check_button.setEnabled(False)
         self.busy.setVisible(True)
-        self.summary.setText("Learning what the empty maze looks like, then looking for the animal…")
+        self.summary.setText("Learning what the empty compartments look like, then looking for the mice…"
+                             if self.session.has_compartments else
+                             "Learning what the empty maze looks like, then looking for the animal…")
         polarity, length = self.session.polarity, self.session.animal_length_cm
-        run_in_thread(lambda: run_check(entry.path, arena, polarity, length), self._checked, self._failed)
+        if self.session.has_compartments:
+            run_in_thread(lambda: run_check_compartments(entry.path, arena, polarity), self._checked, self._failed)
+        else:
+            run_in_thread(lambda: run_check(entry.path, arena, polarity, length), self._checked, self._failed)
 
     def _finish(self) -> None:
         self.running = False
@@ -262,26 +367,32 @@ class CheckPage(Page):
                 w.hide()  # hidden at once; deleted when the event loop next runs
                 w.deleteLater()
         for k, c in enumerate(self.checked):
+            wide = bool(c.n_compartments)
             box = QWidget()
             bl = QVBoxLayout(box)
             bl.setContentsMargins(0, 0, 0, 0)
             bl.setSpacing(4)
             pic = QLabel()
             pix = QPixmap.fromImage(c.image).scaled(
-                150, THUMB_HEIGHT, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+                COMPARTMENT_THUMB_WIDTH if wide else 150, COMPARTMENT_THUMB_HEIGHT if wide else THUMB_HEIGHT,
+                Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
             pic.setPixmap(pix)
             pic.setFixedSize(pix.size())
             pic.setAlignment(Qt.AlignmentFlag.AlignLeft)
             bl.addWidget(pic)
             words = label(c.words, "" if c.found and not c.foreign_object else "error")
-            words.setMaximumWidth(170)
+            words.setMaximumWidth(COMPARTMENT_THUMB_WIDTH if wide else 170)
             bl.addWidget(words)
-            self.grid.addWidget(box, k // 4, k % 4, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+            columns = 2 if wide else 4
+            self.grid.addWidget(box, k // columns, k % columns,
+                                Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.placeholder.setVisible(not self.checked)
 
     def _update_bar(self) -> None:
         if self.session.check_done:
-            self.status.setText("If the animal is found on the frames where it is in the maze, continue.")
+            self.status.setText("If a mouse is found in every compartment that holds one, continue."
+                                if self.session.has_compartments else
+                                "If the animal is found on the frames where it is in the maze, continue.")
         else:
             self.status.setText("Run the check to continue.")
         self.next_button.setEnabled(self.session.check_done)

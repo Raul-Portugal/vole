@@ -1,10 +1,10 @@
 """Drive the real application offscreen through the whole flow and save a picture of every step,
 in the light and the dark theme: first on a Y-maze video (pictures prefixed ``y_``), then on a
-plus-maze video. Also shows the trust tools: a corrected stretch on the Review page, the
+plus-maze video, then on a tail-suspension video (pictures prefixed ``t_``). Also shows the trust tools: a corrected stretch on the Review page, the
 two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
 on how much the numbers rest on the maze outline, and the methods text.
 
-    uv run python eval/tools/app_screens.py [--maze both|y|plus] [--video PATH] [--y-video PATH]
+    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst] [--video PATH] [--y-video PATH]
                                             [--out eval/out/app_screens]
 
 Really tracks the videos (about two minutes each). The arenas are the hand fits used by
@@ -29,6 +29,7 @@ if sys.platform == "win32" and Path("C:/Windows/Fonts").exists():
 
 SIZE = (1280, 800)
 Y_VIDEO = "20261012/ymaze/YMaze_MIR369_2025-11-21_15-09-27.mp4"
+TST_VIDEO = "20261012/tst/TST_MIR357-360_2025-11-22_11-45-20.mp4"
 
 
 def wait_until(cond: Callable[[], bool], timeout: float, what: str) -> None:
@@ -47,9 +48,10 @@ def wait_until(cond: Callable[[], bool], timeout: float, what: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--maze", choices=("both", "y", "plus"), default="both")
+    ap.add_argument("--maze", choices=("both", "y", "plus", "tst"), default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
+    ap.add_argument("--tst-video", default=TST_VIDEO)
     ap.add_argument("--out", default="eval/out/app_screens")
     args = ap.parse_args()
     out = Path(args.out)
@@ -72,6 +74,9 @@ def main() -> int:
         video = Path(args.video) if args.video else sorted(Path("20261012/epm").glob("*.mp4"))[0]
         code |= batch_pass(sorted(Path("20261012/epm").glob("*.mp4"))[:2], out)
         code |= plus_pass(video, out)
+    if args.maze in ("both", "tst"):
+        theme.apply(app, "light")
+        code |= tst_pass(Path(args.tst_video), out)
     return code
 
 
@@ -282,6 +287,114 @@ def y_pass(video: Path, out: Path) -> int:
     }
     (out / "y_summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
     print(json.dumps(summary, indent=1, default=str))
+    win.close()
+    return 0
+
+
+def tst_pass(video: Path, out: Path) -> int:
+    """Tail suspension: every step on the owner's first video, in both themes (``t_*.png``)."""
+    from vole.app import theme
+    from vole.app.arena_fit import CompartmentsFit
+    from vole.app.session import REVIEW
+    from vole.app.threads import busy_tasks
+    from vole.app.window import MainWindow
+
+    win = MainWindow(appearance="light")
+    win.resize(*SIZE)
+    win.show()
+    s = win.session
+    videos, assay, arena_page, check, run, _, _, results = win.pages
+
+    def grab(name: str) -> None:
+        wait_until(lambda: busy_tasks() == 0, 300, "background tasks")
+        path = out / f"t_{name}_{theme.current().name}.png"
+        win.grab().save(str(path))
+        print("saved", path, flush=True)
+
+    t_start = time.monotonic()
+    videos.add_files([video])
+    wait_until(lambda: s.is_complete(0), 60, "the video to be read")
+    grab("1_videos")
+    win.advance(0)
+    assay.assay_buttons["tail_suspension"].click()  # as the user would
+    grab("2_assay")
+    win.advance(1)
+    s.set_fit(CompartmentsFit(left=192, top=15, right=1038, bottom=615, n=4, gap_px=18))
+    arena_page.refresh()
+    wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+    grab("3_arena")
+    win.resize(1100, 700)
+    grab("3_arena_smallest")
+    win.resize(*SIZE)
+    win.advance(2)
+    check.start_check()
+    wait_until(lambda: s.check_done, 300, "the tracking check")
+    grab("4_check")
+    win.advance(3)
+    s.out_dir = out / "t_results"
+    run.refresh()
+    grab("5_run_before")
+    run.start()
+    key = s.good_videos[0].key
+    wait_until(lambda: s.result(key).progress > 0.3, 600, "progress")
+    grab("5_run_in_progress")
+    wait_until(lambda: s.run_finished(), 900, "the analysis")
+    grab("5_run")
+    failed = [r.message for r in s.results.values() if r.status != "done"]
+    if failed:
+        print("FAILED:", failed)
+        return 1
+    win.advance(4)
+    review = win.page_for(REVIEW)
+    wait_until(lambda: review.view.image() is not None, 30, "the review frame")
+    r = s.results[key]
+    w1 = r.analysis.results_by_animal[0][1].window_s[0]
+    review.seek_time(w1 + 100.0)
+    wait_until(lambda: abs(review.timeline.position - (w1 + 100.0)) < 0.5, 30, "the review frame")
+    grab("6_review")
+    review.mouse_combo.setCurrentIndex(2)
+    grab("6_review_third_mouse")
+    win.resize(1100, 700)
+    grab("6_review_smallest")
+    win.resize(*SIZE)
+    win.advance(5)
+    grab("7_validate")
+    win.advance(6)
+    wait_until(lambda: key in results._tile_pictures, 120, "the gallery picture")
+    grab("8_results")
+    from PySide6.QtWidgets import QScrollArea
+
+    area = results.findChild(QScrollArea)
+    if area is not None and hasattr(area, "verticalScrollBar"):
+        area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+        grab("8_results_end")
+        area.verticalScrollBar().setValue(0)
+    results.body.grab().save(str(out / "t_8_results_full_light.png"))
+    results.export()
+    wait_until(lambda: results.status.text().startswith(("Saved", "Export failed")), 120, "the export")
+    print(results.status.text())
+
+    win.appearance.setCurrentIndex(win.appearance.findData("dark"))
+    for step, name in enumerate(("1_videos", "2_assay", "3_arena", "4_check", "5_run", "6_review",
+                                 "7_validate", "8_results")):
+        assert win.go(step), f"step {step} could not be shown"
+        if step == 2:
+            wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+        if step == 5:
+            wait_until(lambda: review.view.image() is not None, 30, "the review frame")
+        grab(name)
+    results.body.grab().save(str(out / "t_8_results_full_dark.png"))
+    win.appearance.setCurrentIndex(win.appearance.findData("light"))
+
+    summary = {
+        "video": Path(key).name,
+        "mice": [{"name": n, "window_s": [round(x, 1) for x in res.window_s],
+                  "measures": {k: (round(x, 2) if x == x else None) for k, x in res.values.items()},
+                  "warnings": list(res.warnings)} for n, res in r.analysis.results_by_animal],
+        "seconds": round(time.monotonic() - t_start, 1),
+    }
+    (out / "t_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    print(json.dumps(summary, indent=1))
     win.close()
     return 0
 

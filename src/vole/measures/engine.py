@@ -227,7 +227,7 @@ def compute_assay(
             f"The video ends {duration - covered:.1f} s before the end of the {duration:.0f} s analysis window."
         )
     scale = 1.0 / arena.px_per_cm if arena.px_per_cm else None
-    if scale is None:
+    if scale is None and any(m.kind in ("distance", "speed") for m in definition.measures):
         warnings.append("The arena has no scale, so distances and speeds are in pixels.")
 
     def to_len(px: float) -> float:

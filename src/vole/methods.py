@@ -88,6 +88,105 @@ def _citations(records: list[dict[str, Any]]) -> list[str]:
     return seen
 
 
+def _intro(records: list[dict[str, Any]]) -> str:
+    same_version, version = _same(records, "version")
+    same_rev, rev = _same(records, "code_revision")
+    version_words = f"version {version}" if same_version else "several versions (see the run records)"
+    if same_version and same_rev and rev and rev != "unknown":
+        version_words += f", code revision {rev}"
+    return (f"Behaviour was analysed from video with {SOFTWARE_NAME} ({version_words}), an "
+            "open-source program for rodent behaviour analysis.")
+
+
+def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
+    """The methods paragraph for tail-suspension videos: several mice in one video, each in its
+    own compartment, each with its own start."""
+    n = len(records)
+    parts = [_intro(records)]
+    animals = [a for r in records for a in (r.get("animals") or [])]
+    counts = sorted({len(r.get("animals") or []) for r in records} - {0})
+    per_video = f"{counts[0]} mice" if len(counts) == 1 else "several mice"
+    parts.append(f"Mice were hung by the tail, one in each compartment, and filmed from the side; "
+                 f"{_n_videos(n)} held {per_video}, each analysed on its own.")
+
+    same_params, params = _same(records, "tracker", "params")
+    _, polarity = _same(records, "tracker", "polarity")
+    polarity = polarity or (params.get("polarity") if isinstance(params, dict) else None)
+    contrast = {"dark": "darker than", "light": "lighter than"}.get(polarity, "different from")
+    if same_params and isinstance(params, dict) and params:
+        fraction = params.get("dark_fraction", 0.5)
+        share = 100 * fraction if polarity != "light" else 100 * (1 - fraction)
+        side = "brightness under" if polarity != "light" else "darkness under"
+        text = (f"In every frame the mouse was found in its compartment by comparing the image with the empty "
+                f"compartment, estimated from {params.get('background_frames', 120)} frames spread across the "
+                f"same video: a pixel belonged to the mouse when it was {contrast} the empty compartment "
+                f"({side} {share:.0f}% of the empty compartment's), measured as the largest of the red, "
+                f"green and blue values so that coloured tape counted as background. Dark patches under "
+                f"{params.get('speck_px', 40)} pixels were ignored, and a compartment where the mouse covered "
+                f"less than {100 * params.get('min_area_share', 0.004):.1f}% of its area was recorded as having "
+                "no mouse.")
+    else:
+        text = ("In every frame the mouse was found in its compartment by comparing the image with the empty "
+                "compartment, estimated from frames spread across the same video (settings: see the run "
+                "records).")
+    parts.append(text)
+    parts.append("All times were taken from the timestamp stored with each video frame, not from the "
+                 "nominal frame rate.")
+    same_w, width = _same(records, "video", "width")
+    same_h, height = _same(records, "video", "height")
+    if same_w and same_h and width and height:
+        parts.append(f"Videos were {width} x {height} pixels." if n > 1 else
+                     f"The video was {width} x {height} pixels.")
+    parts.append("Compartments were placed by hand in a frame of the video; no real length was needed, because "
+                 "movement was measured as a share of the mouse's own area.")
+
+    same_rule, rule = _same(records, "assay", "immobility_rule")
+    if same_rule and isinstance(rule, dict) and rule:
+        smooth, bout, threshold = rule.get("smooth_s", 1.0), rule.get("min_bout_s", 1.0), rule.get("threshold", 0)
+        if rule.get("signal") == "shape_change":
+            how = ("the share of the mouse's pixels that changed between consecutive frames after laying the "
+                   "previous outline on the centre of the current one")
+        else:
+            how = ("the share of the mouse's pixels that changed between consecutive frames (pixels that belonged "
+                   "to the mouse in one frame and not in the other, divided by the larger of the two areas)")
+        parts.append(f"Movement was {how}, divided by the time between the frames and averaged over {smooth:g} s. "
+                     f"A mouse was scored immobile when this was below {threshold:g} (that is, less than "
+                     f"{threshold:g} times its own area per second); immobile stretches shorter than {bout:g} s "
+                     "were counted as movement. A mouse swinging passively counts as moving by this rule, "
+                     "although scorers by hand do not count it.")
+    else:
+        parts.append("The rule for scoring immobility differed between videos; see the run records.")
+
+    durations = [r["analysis"].get("duration_s") for r in records]
+    hold = (params or {}).get("start_hold_s", 5.0) if isinstance(params, dict) else 5.0
+    windows = [a["window_s"][1] - a["window_s"][0] for a in animals if a.get("window_s")]
+    sources = {a.get("start_source") for a in animals}
+    window = ("Each mouse was scored from the moment it had been hung, taken as the first moment from which it "
+              f"was in view for {hold:g} s without a break")
+    if sources and sources != {"found by the software"}:
+        window += " (moved by the experimenter where the run records say so)"
+    if all(d is not None for d in durations):
+        window += f", for {_range([d / 60.0 for d in durations], 'g')} min"
+    window += ", so every mouse has its own start"
+    if windows and all(d is not None for d in durations) and min(windows) < min(durations) - 0.5:
+        window += (f"; where the video ended first the window was shorter ({_range(windows, '.0f')} s long "
+                   "for the mice in these videos)")
+    parts.append(window + ".")
+
+    found = [100 * a["quality"]["found_share"] for a in animals
+             if a.get("quality", {}).get("found_share") is not None]
+    if found:
+        parts.append(f"A mouse was found in {_range(found, '.1f', '%')} of its window.")
+    parts.append("The tracking could not be corrected by hand in this version, and the immobility rule was not "
+                 "checked against scoring by hand in this study. On three videos of our own, with the rule set "
+                 "as above, it agreed with a blind labelling of 4-second moments by an AI model on 85-90% "
+                 "of them; another set-up (camera, lighting, frame rate) may need another threshold.")
+    cites = _citations(records)
+    if cites:
+        parts.append("Measures follow " + "; ".join(cites) + ".")
+    return " ".join(parts)
+
+
 def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
     """A methods paragraph for one or several analysed videos, from their run records."""
     if isinstance(records, dict):
@@ -95,15 +194,9 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
     if not records:
         return ""
     n = len(records)
-    parts: list[str] = []
-
-    same_version, version = _same(records, "version")
-    same_rev, rev = _same(records, "code_revision")
-    version_words = f"version {version}" if same_version else "several versions (see the run records)"
-    if same_version and same_rev and rev and rev != "unknown":
-        version_words += f", code revision {rev}"
-    parts.append(f"Behaviour was analysed from video with {SOFTWARE_NAME} ({version_words}), an "
-                 "open-source program for rodent behaviour analysis.")
+    if all((r.get("assay") or {}).get("id") == "tail_suspension" for r in records):
+        return _tail_suspension_text(records)
+    parts: list[str] = [_intro(records)]
 
     same_pol, polarity = _same(records, "tracker", "polarity")
     same_len, length = _same(records, "tracker", "animal_length_cm")

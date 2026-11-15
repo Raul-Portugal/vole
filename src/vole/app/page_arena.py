@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QRadioButton,
     QScrollArea,
     QSlider,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -39,12 +40,20 @@ HOW_TO = {
     "y_maze": HOW_TO_START + (
         "Place the edges of the centre triangle with care: they decide when an entry counts. "
         "If the end of an arm is hard to see, make the arm a little too long, not too short."),
+    "compartments": (
+        "Drag the box so each compartment holds one mouse and nothing of the next; leave out the labels "
+        "below.<br>"
+        "• <b>drag inside the box</b> (or the cross) to move it<br>"
+        "• the <b>round handles</b> at the corners resize it<br>"
+        "• the <b>square handle</b> sets the width of the walls between compartments"),
 }
 INTRO = {
     "plus_maze": "Fit the plus maze to your video, say which arms are open, and enter the real arm length "
                  "so distances are in centimetres.",
     "y_maze": "Fit the Y-maze to your video, put the letters A, B and C on the right arms, and enter the "
               "real arm length so distances are in centimetres.",
+    "compartments": "Fit the compartments to your video, one for each hanging mouse. No real length is "
+                    "needed: movement is measured in shares of the mouse's own size.",
 }
 LENGTH_HINT = {
     "plus_maze": "Measure one open arm from the edge of the centre square to its end.",
@@ -55,11 +64,17 @@ MOVED_ADVICE = ("The outline is used as drawn on every video. Look at these vide
                 "if the outline no longer fits them, analyse them separately with their own fit.")
 
 
+CHOOSER_HINT = {False: "The same maze is used for every video. Flip through them to check it fits each one.",
+                True: "The same compartments are used for every video. Flip through them to check they fit "
+                      "each one."}
+
+
 def same_place_words(n: int) -> str:
     return f"The camera and maze are in the same place in all {n} videos (within 3 pixels)."
 
 
-FIT_FILE = {"plus_maze": "plus_maze_fit.json", "y_maze": "y_maze_fit.json"}
+FIT_FILE = {"plus_maze": "plus_maze_fit.json", "y_maze": "y_maze_fit.json",
+            "compartments": "compartments_fit.json"}
 
 
 class VideoChooser(QWidget):
@@ -164,7 +179,22 @@ class ArenaPage(Page):
         hl.addWidget(how_text)
         side.addWidget(how)
 
+        self.compartments_card, cpl = card(margins=14)
+        cpl.addWidget(label("How many compartments?", "sectionTitle"))
+        crow = QHBoxLayout()
+        self.count = QSpinBox()
+        self.count.setRange(1, 8)
+        self.count.setValue(4)
+        crow.addWidget(self.count)
+        crow.addStretch(1)
+        cpl.addLayout(crow)
+        cpl.addWidget(label("One mouse hangs in each compartment, and each gets its own result. Names and "
+                            "groups are typed in the Videos step, separated by commas, left to right.",
+                            "muted"))
+        side.addWidget(self.compartments_card)
+
         arms, al = card(margins=14)
+        self.arms_card = arms
         self.open_box = QWidget()
         ol = QVBoxLayout(self.open_box)
         ol.setContentsMargins(0, 0, 0, 0)
@@ -242,12 +272,14 @@ class ArenaPage(Page):
         self.editor.fit_changed.connect(self._fit_dragged)
         self.open_group.buttonToggled.connect(lambda *_: self._fields_changed())
         self.arm_cm.valueChanged.connect(lambda _: self._fields_changed())
+        self.count.valueChanged.connect(self._count_changed)
 
     # ------------------------------------------------------------------ video
     def refresh(self) -> None:
         self._show_kind()
         self.chooser.set_items([(v.key, v.name) for v in self.session.good_videos])
         self.chooser_hint.setVisible(len(self.session.good_videos) > 1)
+        self.chooser_hint.setText(CHOOSER_HINT[self.session.has_compartments])
         if self.chooser.key() != self._key:
             self._open_video()
         self._show_fit()
@@ -268,7 +300,7 @@ class ArenaPage(Page):
         n = entry.index.n_frames
         self.slider.blockSignals(True)
         self.slider.setRange(0, n - 1)
-        self.slider.setValue(min(int(n * 0.1), n - 1))
+        self.slider.setValue(min(int(n * (0.5 if self.session.has_compartments else 0.1)), n - 1))
         self.slider.blockSignals(False)
         self._frame_changed(self.slider.value())
 
@@ -380,7 +412,9 @@ class ArenaPage(Page):
         kind = self.session.arena_kind
         self.intro.setText(INTRO[kind])
         self.how_text.setText(HOW_TO[kind])
-        self.length_hint.setText(LENGTH_HINT[kind])
+        self.length_hint.setText(LENGTH_HINT.get(kind, ""))
+        self.arms_card.setVisible(kind != "compartments")
+        self.compartments_card.setVisible(kind == "compartments")
         self.open_box.setVisible(kind == "plus_maze")
         self.letters_box.setVisible(kind == "y_maze")
         if self._legend_kind != kind:
@@ -396,12 +430,15 @@ class ArenaPage(Page):
         self.editor.set_fit(fit)
         if fit is None:
             return
-        for w in (self.open_h, self.open_v, self.arm_cm):
+        for w in (self.open_h, self.open_v, self.arm_cm, self.count):
             w.blockSignals(True)
         if fit.kind == "plus_maze":
             (self.open_h if fit.open_axis == "horizontal" else self.open_v).setChecked(True)
-        self.arm_cm.setValue(fit.arm_length_cm or 0.0)
-        for w in (self.open_h, self.open_v, self.arm_cm):
+        if fit.kind == "compartments":
+            self.count.setValue(fit.n)
+        else:
+            self.arm_cm.setValue(fit.arm_length_cm or 0.0)
+        for w in (self.open_h, self.open_v, self.arm_cm, self.count):
             w.blockSignals(False)
         self._update_status()
 
@@ -410,9 +447,18 @@ class ArenaPage(Page):
             self.session.set_fit(self.session.fit)
         self._update_status()
 
+    def _count_changed(self, n: int) -> None:
+        fit = self.session.fit
+        if fit is None or fit.kind != "compartments":
+            return
+        fit.set_count(n)
+        self.session.set_fit(fit)
+        self.editor.update()
+        self._update_status()
+
     def _fields_changed(self) -> None:
         fit = self.session.fit
-        if fit is None:
+        if fit is None or fit.kind == "compartments":
             return
         if fit.kind == "plus_maze":
             fit.open_axis = "horizontal" if self.open_h.isChecked() else "vertical"
@@ -424,6 +470,10 @@ class ArenaPage(Page):
     def _update_status(self) -> None:
         fit = self.session.fit
         ppc = fit.px_per_cm if fit else None
+        if fit is not None and fit.kind == "compartments":
+            self.status.setText("When each compartment holds one mouse in every video, continue.")
+            self.next_button.setEnabled(True)
+            return
         if ppc:
             arms = "open arms" if fit.kind == "plus_maze" else "arms on average"
             self.scale_label.setText(f"Scale: <b>{ppc:.2f} pixels per cm</b> "
