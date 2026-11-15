@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import csv
 import math
+import threading
 import time
 import traceback
 from collections.abc import Callable, Iterable
@@ -43,7 +44,8 @@ from .project.errors import RunStateError
 from .project.store import new_worker_id
 
 KIND = "classical"
-STALE_S = 120.0  # a running analysis silent this long (its worker died, the computer restarted) is queued again
+STALE_S = 300.0  # a running analysis silent this long (its worker died, the computer restarted) is queued again
+ALIVE_S = 20.0  # a worker says it is alive this often, whatever the analysis is doing
 HEARTBEAT_S = 2.0  # how often a worker reports progress
 QUALITY_ASSAY = "quality"  # results rows with the share of the test with a position and marked doubtful
 MOVED_PX = 3.0  # a camera or maze shifted by more than this many pixels is reported as moved
@@ -210,19 +212,46 @@ def _rows(analysis: Any) -> list[dict[str, Any]]:
     return rows
 
 
-def output_folder(project: Project, video_id: int) -> Path:
+def output_folder(project: Project, video_id: int, run_id: int) -> Path:
+    """Each analysis writes into its own folder, so a later analysis of the same video with other
+    settings never overwrites the files an earlier one's record points to."""
     video = project.get_video(video_id)
-    return project.path / "tracks" / f"{video_id:04d}_{Path(video.abs_path).stem}"
+    return project.path / "tracks" / f"{video_id:04d}_{Path(video.abs_path).stem}" / f"run_{run_id:04d}"
+
+
+class _KeepAlive:
+    """Tells the project every ``ALIVE_S`` seconds that a run is still being worked on, from a
+    thread with its own database connection, so that slow phases with no progress to report
+    (learning the empty arena, measuring, saving a long video) do not look like a dead worker."""
+
+    def __init__(self, project_dir: Path, run_id: int, worker_id: str) -> None:
+        self._stop = threading.Event()
+        self.lost = False
+        self._thread = threading.Thread(target=self._beat, args=(project_dir, run_id, worker_id), daemon=True)
+        self._thread.start()
+
+    def _beat(self, project_dir: Path, run_id: int, worker_id: str) -> None:
+        project = Project.open(project_dir)
+        try:
+            while not self._stop.wait(ALIVE_S):
+                try:
+                    project.heartbeat(run_id, worker_id)
+                except RunStateError:
+                    self.lost = True
+                    return
+        finally:
+            project.close()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._thread.join(5.0)
 
 
 def run_one(project: Project, run: Any, worker_id: str, stop: Callable[[], bool]) -> str:
     """Analyse one claimed run. Returns "done", "failed", "stopped" (back in the queue) or
     "lost" (the run was taken back from this worker)."""
-    from .pipeline import analyse_video, plain_error, save_analysis
-
     video = project.get_video(run.video_id)
     name = Path(video.abs_path).name
-    rec = run.record
     last = [0.0]
     lost = [False]
 
@@ -234,20 +263,33 @@ def run_one(project: Project, run: Any, worker_id: str, stop: Callable[[], bool]
                 project.set_progress(run.id, min(max(fraction, 0.0), 1.0), worker_id)
             except RunStateError:
                 lost[0] = True
-        return not (stop() or lost[0])
+        return not (stop() or lost[0] or alive.lost)
 
+    alive = _KeepAlive(project.path, run.id, worker_id)
+    try:
+        return _run_one(project, run, worker_id, progress, lost, alive, name)
+    finally:
+        alive.stop()
+
+
+def _run_one(project: Project, run: Any, worker_id: str, progress: Callable[[float], bool],
+             lost: list[bool], alive: _KeepAlive, name: str) -> str:
+    from .pipeline import analyse_video, plain_error, save_analysis
+
+    rec = run.record
     try:
         path = project.resolve_video(run.video_id)
         arena = Arena.from_dict(rec["arena"])
         analysis = analyse_video(path, arena, AssayDefinition.from_dict(rec["definition"]),
                                  polarity=rec["polarity"], animal_length_cm=rec["animal_length_cm"],
                                  progress=progress)
-        if lost[0]:
+        if lost[0] or alive.lost:
             return "lost"
         if analysis.tracks.attrs.get("cancelled"):
             project.release_run(run.id, worker_id)
             return "stopped"
-        out = output_folder(project, run.video_id)
+        project.heartbeat(run.id, worker_id)  # still ours? (raises if it was taken back) before writing files
+        out = output_folder(project, run.video_id, run.id)
         paths = save_analysis(analysis, arena, out)
         project.finish_run(run.id, Path(paths["tracks"]).relative_to(project.path).as_posix(),
                            worker_id, results=_rows(analysis))
@@ -256,7 +298,7 @@ def run_one(project: Project, run: Any, worker_id: str, stop: Callable[[], bool]
         return "lost"
     except Exception as exc:  # every failure is recorded against its video, never raised
         try:
-            out = output_folder(project, run.video_id)
+            out = output_folder(project, run.video_id, run.id)
             out.mkdir(parents=True, exist_ok=True)
             (out / "analysis_error.txt").write_text(f"{name}\n\n{traceback.format_exc()}", encoding="utf-8")
         except OSError:
@@ -342,7 +384,7 @@ def gallery(project: Project) -> list[Card]:
         if run is not None and run.status == "done":
             q = {r.measure: r.value for r in project.get_results(run_id=run.id) if r.assay == QUALITY_ASSAY}
             found, doubt = q.get("found_share"), q.get("doubtful_share")
-            folder = output_folder(project, v.id)
+            folder = output_folder(project, v.id, run.id)
         cards.append(Card(v.id, Path(v.abs_path).name, run.status if run else "not queued",
                           run.progress if run else 0.0, found, doubt, run.error if run else None, folder))
     order = {"failed": 0, "cancelled": 1, "not queued": 1, "queued": 2, "running": 2, "done": 3}
@@ -366,14 +408,14 @@ def write_group_summary(project: Project, path: str | Path) -> Path:
     path = Path(path)
     rows, measures, units = [], [], {}
     for v in project.list_videos():
-        run = project.latest_done_run(v.id, KIND)
+        latest = _latest_run(project, v.id)
+        run = latest if latest is not None and latest.status == "done" else None  # the newest analysis only
         subjects = project.subjects_in_video(v.id)
         subject = subjects[0][1] if subjects else None
         row: dict[str, Any] = {"video": Path(v.abs_path).name, "animal": subject.name if subject else "",
                                "group": (subject.group or "") if subject else "",
                                "treatment": (subject.treatment or "") if subject else "",
-                               "status": run.status if run else (_latest_run(project, v.id).status
-                                                                 if _latest_run(project, v.id) else "not queued")}
+                               "status": latest.status if latest else "not queued"}
         if run is not None:
             for r in project.get_results(run_id=run.id):
                 key = r.measure if r.assay != QUALITY_ASSAY else f"{r.measure}"

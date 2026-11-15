@@ -12,7 +12,8 @@ from PySide6.QtCore import QObject, QTimer, Signal
 
 from .jobs import Job, run_job
 
-STALL_S = 300.0  # a worker that reports nothing for this long is taken to hang and is stopped
+STALL_S = 600.0  # a worker that reports nothing for this long is taken to hang and is stopped (learning
+# the empty arena, measuring and saving send nothing; not yet timed on a one-hour video)
 
 
 def default_workers() -> int:

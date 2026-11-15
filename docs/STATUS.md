@@ -135,8 +135,8 @@ the alternation ranges over 56.4-67.6%, 66.7-75.0% and 51.1-56.8%.
    centre crosses into an arm (session 5) puts line crossing far from a four-paw scorer (51
    differences in the order of entries over the three videos) and the other rules close
    together (1-4 cm depth: 18-20; 85% of the body: 13), within what the labellers themselves
-   found borderline. The alternation still differs from the labels by up to 19 points under
-   every rule, mostly over returns into the same arm. Default left at 2 cm.
+   found borderline. The alternation still differs from the labels by 8 to 32 points depending
+   on rule and video, mostly over returns into the same arm. Default left at 2 cm.
 12. **The synthetic animal rarely changes arms in a maze**, so synthetic Y-maze tests exercise
    few entries. The generator should send the animal through the junction more often.
 
@@ -225,6 +225,34 @@ Not acted on: the screenshots of a scripted self-comparison ("you 64.1%, softwar
 test output, not a validation, and are not shipped; distances on the owner's Y-maze videos
 rest on unconfirmed 50 cm arms (35 cm would make them 32% shorter), which is in this file but
 not on screen (the scale is the user's own entry in the application).
+
+## What the session 5 review found (2026-11-15)
+
+Verdict: pass with fixes. The reviewer (fresh context, Sonnet at medium effort) ran the tests
+and the lint, recomputed every total of the close-up check from the stored report (all equal),
+confirmed the plus-maze results unchanged and harness `single` unchanged, and read the tracker
+change, the batch layer and the time limit for failure modes.
+
+Acted on:
+- The note overstated what the close-up check shows: the alternation differs from the labels by
+  8 to 32 points (not "up to 19"), and 85% of the body is not distinguishable from the depths.
+  Its limits are now written down (strips come from the tracker's crossings; the entrance line
+  comes from the same fit; "?" strips are left out).
+- The batch could take a run from a slow but live worker (it reported only during tracking): a
+  keep-alive thread now reports every 20 s, a run is taken back after 5 minutes of silence, and
+  a worker checks the run is still its own before writing files. Each analysis writes into its
+  own folder, so a later analysis with other settings never overwrites an earlier one's files.
+  The group table now uses each video's newest analysis only (a failed newer one leaves the
+  row empty instead of showing older numbers). 2 tests added.
+- The application's time limit for a silent worker is 10 minutes, not 5: learning the empty
+  arena, measuring and saving send nothing, and have not been timed on a one-hour video. (A
+  keep-alive thread was tried and withdrawn: it would keep a worker stuck in the decoder alive.)
+- The tracker's new size rule had no test: 3 unit tests added. Its risk is written down: a hand
+  placed wholly inside the arena must now be 3x the animal's measured size to be refused, and
+  the settings preview still uses the expected size.
+
+Not acted on: the harness runs after the tracker change were recorded, but before the commit,
+so `history.jsonl` labels them "7c1670f (uncommitted changes)"; they were not run again.
 
 ## Session 5 (2026-11-15): what was checked and what was not
 

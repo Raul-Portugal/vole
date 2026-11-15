@@ -55,7 +55,7 @@ def test_a_batch_runs_every_video_once_and_stores_results(two_videos, tmp_path):
     assert [c.status for c in cards] == ["done", "done"]
     for c in cards:
         assert c.found_share is not None and c.found_share > 0.9
-        assert (c.folder / f"{c.name[:-4]}_run.json").exists()
+        assert (c.folder / f"{c.name[:-4]}_run.json").exists() and c.folder.name.startswith("run_")
         assert "position in" in c.summary
     run = project.list_runs()[0]
     measures = {r.measure for r in project.get_results(run_id=run.id)}
@@ -182,4 +182,36 @@ def test_two_worker_processes_share_a_batch_without_doing_a_video_twice(two_vide
     runs = project.list_runs()
     assert [r.status for r in runs] == ["done", "done"]
     assert len({r.worker_id for r in runs}) == 2 or len(runs) == 2
+    project.close()
+
+
+def test_keep_alive_beats_for_a_slow_worker_and_notices_a_lost_run(two_videos, tmp_path, monkeypatch):
+    videos, arena = two_videos
+    monkeypatch.setattr(batch, "ALIVE_S", 0.05)
+    project = batch.create_batch(tmp_path / "study", videos[:1], arena, _definition())
+    run = project.claim_next_run("slow-worker")
+    first = project.get_run(run.id).heartbeat_at
+    alive = batch._KeepAlive(project.path, run.id, "slow-worker")
+    time.sleep(0.5)
+    assert project.get_run(run.id).heartbeat_at > first and not alive.lost
+    project.requeue_stale(0)  # someone took it back
+    project.claim_next_run("other-worker")
+    time.sleep(0.5)
+    alive.stop()
+    assert alive.lost
+    project.close()
+
+
+def test_group_summary_uses_only_each_videos_newest_analysis(two_videos, tmp_path):
+    videos, arena = two_videos
+    project = batch.create_batch(tmp_path / "study", videos[:1], arena, _definition())
+    batch.run_worker(tmp_path / "study")
+    vid = project.list_videos()[0].id
+    newer = project.enqueue_run(vid, "classical", {**project.list_runs()[0].record, "polarity": "light"})
+    project.claim_next_run("w")
+    project.fail_run(newer, "it failed", "w")
+    path = batch.write_group_summary(project, tmp_path / "summary.csv")
+    with path.open(encoding="utf-8-sig") as f:
+        rows = list(csv.reader(f))
+    assert rows[1][4] == "failed" and all(c == "" for c in rows[1][5:])
     project.close()
