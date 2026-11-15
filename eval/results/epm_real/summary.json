@@ -1,7 +1,7 @@
 {
  "EPM_MIR369_2025-11-20_14-03-12.mp4": {
-  "seconds_to_analyse": 50.2,
-  "times_real_time": 6.6,
+  "seconds_to_analyse": 71.0,
+  "times_real_time": 4.7,
   "trial_start_s": 5.6,
   "window_end_s": 305.6,
   "found_in_window": 1.0,
@@ -37,8 +37,8 @@
   "warnings": []
  },
  "EPM_MIR370_2025-11-20_14-10-56.mp4": {
-  "seconds_to_analyse": 55.1,
-  "times_real_time": 6.0,
+  "seconds_to_analyse": 85.1,
+  "times_real_time": 3.9,
   "trial_start_s": 4.53,
   "window_end_s": 304.53,
   "found_in_window": 0.996,
@@ -74,8 +74,8 @@
   "warnings": []
  },
  "EPM_MIR372_2025-11-20_14-18-24.mp4": {
-  "seconds_to_analyse": 97.2,
-  "times_real_time": 3.5,
+  "seconds_to_analyse": 83.6,
+  "times_real_time": 4.1,
   "trial_start_s": 6.33,
   "window_end_s": 306.33,
   "found_in_window": 1.0,

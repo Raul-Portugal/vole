@@ -23,7 +23,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .assays import ASSAYS, PLUS_MAZE, arm_letters, first_upper, group_sequences, grouped
+from .assays import (
+    ASSAYS,
+    PLUS_MAZE,
+    Y_NOT_VALIDATED,
+    arm_letters,
+    first_upper,
+    group_sequences,
+    grouped,
+)
 from .page_arena import VideoChooser
 from .page_review import not_found_warning, window_quality
 from .session import Session
@@ -549,6 +557,8 @@ class ResultsPage(Page):
         self.table.setFixedHeight(height)
 
         warnings = list(result.warnings)
+        if "arm_sequence" in result.texts:  # a Y-maze
+            warnings.append(Y_NOT_VALIDATED)
         missing, _ = window_quality(r)
         w = not_found_warning(missing)
         if w:

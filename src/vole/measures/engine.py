@@ -371,6 +371,6 @@ def _sequence_measure(m: MeasureSpec, occ: ZoneOccupancy, zones: set[int], start
         return float(sum(1 for i in range(2, len(seq)) if seq[i] == seq[i - 2] != seq[i - 1])), None
     # alternation_pct
     possible = len(seq) if PER_ENTRY in m.options else len(seq) - (k - 1)
-    if possible <= 0:
+    if possible <= 0 or len(seq) < k:  # no set of three entries: no alternation was possible
         return math.nan, None
     return 100.0 * count_alternations(seq, k) / possible, None

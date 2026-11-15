@@ -67,6 +67,13 @@ def first_upper(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
+Y_NOT_VALIDATED = (
+    "Arm entries and alternation depend strongly on the entry rule (see the table of entry rules "
+    "below), and the software's arm entries have not yet been checked against a person scoring "
+    "the same videos. Score at least one video yourself (Your own scoring, below) and compare the "
+    "order of arm entries before relying on these numbers."
+)
+
 Y_CONVENTIONS = (
     "Alternation is reported four ways, because published protocols differ: the usual one "
     "(alternations ÷ (arm entries − 2)); per entry (alternations ÷ arm entries); without same-arm "

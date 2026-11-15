@@ -148,6 +148,8 @@ def test_leaning_into_an_arm_is_not_an_entry_but_leaving_and_returning_is():
     assert r.values["same_arm_returns"] == 0  # the start arm is not an entry, so A is the first
     assert r.values["arm_entries_with_start"] == 2
     assert math.isnan(r.values["alternation_pct"])  # fewer than three entries: not defined, not zero
+    assert math.isnan(r.values["alternation_pct_per_entry"])  # one entry: not 0%, not defined
+    assert math.isnan(r.values["alternation_pct_with_start"])  # two entries with the start arm
     # stepping only to the triangle's edge and back never leaves A at all
     xy = path([("a", 80), ("a", 10), ("a", 80)])
     r = compute_assay(make_tracks(xy), maze(), whole_video())

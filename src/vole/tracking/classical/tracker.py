@@ -35,6 +35,10 @@ NEAR_ANIMAL_BODY_LENGTHS = 0.75  # beyond the floor edge, frames with the animal
 MIN_FRAMES_WITHOUT_ANIMAL = 2  # ...and a pixel needs at least this many frames without it
 
 
+OWN_SIZE_MIN_FRAMES = 100  # frames with the animal found before its own size is trusted
+OWN_SIZE_WINDOW = 3000  # its typical size is the median core area over the last this many
+
+
 @dataclass
 class ClassicalParams:
     """Settings of the fast tracker. Defaults are meant to work without adjustment."""
@@ -195,23 +199,29 @@ def _uncover_resting_animal(
                            n_samples=background.n_samples)
 
 
-def _foreign(scan: FrameScan, expected_area: float, params: ClassicalParams) -> bool:
-    """Is something in view that is too big for an animal, or reaching in from outside?"""
+def _foreign(scan: FrameScan, expected_area: float, params: ClassicalParams,
+             own_area: float | None = None) -> bool:
+    """Is something in view that is too big for an animal, or reaching in from outside?
+
+    ``own_area`` is the animal's typical size measured so far in this video; "too big" is judged
+    against it when it is larger than the size expected from the settings (see ``track_video``).
+    """
     if scan.outside_area > params.max_outside_share * expected_area:
         return True
-    return any(c.core_area > params.max_area_ratio * expected_area for c in scan.candidates)
+    size = max(expected_area, own_area or 0.0)
+    return any(c.core_area > params.max_area_ratio * size for c in scan.candidates)
 
 
 def _pick(
     scan: FrameScan, expected_area: float, predicted: np.ndarray | None,
-    max_jump: float, params: ClassicalParams,
+    max_jump: float, params: ClassicalParams, own_area: float | None = None,
 ) -> tuple[Candidate | None, int, bool, bool]:
     """Choose the animal among the candidates.
 
     Returns ``(candidate, number of plausible candidates, jumped, foreign object present)``.
     """
-    lo, hi = params.min_area_ratio * expected_area, params.max_area_ratio * expected_area
-    if _foreign(scan, expected_area, params):  # a hand, an arm, a foot
+    lo, hi = params.min_area_ratio * expected_area, params.max_area_ratio * max(expected_area, own_area or 0.0)
+    if _foreign(scan, expected_area, params, own_area):  # a hand, an arm, a foot
         return None, 0, False, True  # nothing found in this frame can be trusted
     plausible = [c for c in scan.candidates if lo <= c.core_area <= hi]
     if not plausible:
@@ -410,19 +420,29 @@ def track_video(
         last_pos: np.ndarray | None = None
         last_t = -np.inf
         cancelled = False
+        # The expected size comes from the animal length and scale the user gave, which may be off
+        # (on the owner's Y-maze videos the mouse is about twice the expected area). A mouse rearing
+        # at an end wall then exceeded "three times the expected size" and was refused as a hand.
+        # So "too big" is judged against the animal's own typical size once enough is seen of it.
+        own_cores: list[float] = []
+        own_area: float | None = None
         for i, frame in reader.frames():
             small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
             scan = scan_frame(small, background, seg, search)
             dt = time_s[i] - last_t
             predicted = last_pos if dt <= params.lost_reset_s else None
             max_jump = max(1.5 * body_px, max_speed_px * dt) if predicted is not None else np.inf
-            cand, n_plausible, jumped, foreign[i] = _pick(scan, expected_area, predicted, max_jump, params)
+            cand, n_plausible, jumped, foreign[i] = _pick(scan, expected_area, predicted, max_jump, params,
+                                                          own_area)
             analysed[i] = True
             if cand is not None:
                 shape = analyse_shape(cand.core, cand.loose, offset=(cand.x0, cand.y0),
                                       difference=cand.difference, boundary=cand.boundary)
                 if shape is not None:
                     obs[i] = _Observation(shape, float(cand.core_area), cand.strength, n_plausible, jumped)
+                    own_cores.append(float(cand.core_area))
+                    if len(own_cores) >= OWN_SIZE_MIN_FRAMES and len(own_cores) % 50 == 0:
+                        own_area = float(np.median(own_cores[-OWN_SIZE_WINDOW:]))
                     last_pos, last_t = np.array(shape.centre), time_s[i]
             if progress is not None and i % 200 == 0 and progress(i / n) is False:
                 cancelled = True

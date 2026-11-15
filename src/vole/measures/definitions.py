@@ -114,7 +114,8 @@ def y_maze_alternation() -> AssayDefinition:
                     "the centre.", arms),
         MeasureSpec("alternation_pct_per_entry", "Alternation (% of all entries)", "alternation_pct", "%",
                     "100 x alternations / arm entries, the formula as written by Prieur & Jadavji. It "
-                    "is always lower than the usual percentage, by more the fewer entries there are.",
+                    "is always lower than the usual percentage, by more the fewer entries there are. Not "
+                    "defined with fewer than three entries.",
                     arms, citation=_PJ, options=("per_entry",)),
         MeasureSpec("arm_entries_without_returns", "Arm entries, same-arm returns not counted",
                     "sequence_length", "count",
