@@ -21,7 +21,7 @@ import numpy as np
 
 SESSION_FILE = "vole_session.json"
 FORMAT = "vole-session"
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2  # 2: the Y-maze default entry rule became 85% of the body
 
 
 class SessionFileError(ValueError):
@@ -149,6 +149,12 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
     session.assay_id = state["assay_id"]
     session.duration_min = float(state["duration_min"])
     session.entry_rule, session.entry_depth_cm = state["entry_rule"], float(state["entry_depth_cm"])
+    if (int(state.get("format_version", 1)) < 2 and state["assay_id"] == "y_maze_alternation"
+            and state["entry_rule"] == "depth"):
+        problems.append(
+            "This work was saved when the Y-maze's default entry rule was the body centre "
+            f"{session.entry_depth_cm:g} cm into the arm, and it keeps that rule. The default is now "
+            "85% of the body in the arm (Assay step); the results files say which rule was used.")
     session.polarity, session.animal_length_cm = state["polarity"], float(state["animal_length_cm"])
     session.out_dir = Path(state["out_dir"]) if state.get("out_dir") else folder
     for p in state["videos"]:

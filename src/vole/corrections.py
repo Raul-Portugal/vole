@@ -112,6 +112,7 @@ def _copy(tracks: Tracks) -> Tracks:
         orientation=tracks.orientation.copy(), length=tracks.length.copy(), width=tracks.width.copy(),
         outlines=Outlines(tracks.outlines.points, tracks.outlines.offsets, tracks.outlines.n_individuals),
         layers=dict(tracks.layers), attrs=dict(tracks.attrs),
+        signals={k: v.copy() for k, v in tracks.signals.items()},
     )
 
 

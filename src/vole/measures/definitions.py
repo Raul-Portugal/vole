@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .engine import AssayDefinition, MeasureSpec
+from .immobility import ImmobilityRule
 from .kinematics import MotionRule
 from .zones import ZoneRule
 
@@ -79,9 +80,10 @@ _ANYMAZE_Y = ("ANY-maze guide 'Automatically scoring spontaneous alternations in
 _PJ = "Prieur & Jadavji 2019, Bio-protocol 9:e3162, doi:10.21769/BioProtoc.3162"
 
 _Y_ENTRY_NOTE = (
-    "An arm entry is counted when the body centre (tail excluded) has moved at least the entry "
-    "depth past the edge of the zone it is leaving, so an animal that only leans into an arm, or "
-    "sits on the line, makes no entry. Leaving an arm for the centre and going back into the same "
+    "An arm entry is counted according to the entry rule stored with the result (by default, when "
+    "at least 85% of the body outline, tail excluded, is in the arm; alternatively when the body "
+    "centre is a set depth past the edge of the zone it is leaving), so an animal that only leans "
+    "into an arm, or sits on the line, makes no entry. Leaving an arm for the centre and going back into the same "
     "arm is an entry (a same-arm return). The arm the animal is in when the test starts is not an "
     "entry unless the measure says so."
 )
@@ -160,7 +162,7 @@ def y_maze_alternation() -> AssayDefinition:
         duration_s=480.0,
         # An arm is entered once 85% of the body outline is in it (ANY-maze's Y-maze example; a
         # stand-in for "all four paws in the arm"). Version 1 used the body centre 2 cm in.
-        zone_rule=ZoneRule(point="body_share", body_share=0.85, entry_depth_cm=2.0, min_visit_s=0.0,
+        zone_rule=ZoneRule(point="body_share", body_share=0.85, entry_depth_cm=0.0, min_visit_s=0.0,
                            max_gap_s=0.5),
         motion_rule=MotionRule(),
         measures=measures,
@@ -171,4 +173,50 @@ def y_maze_alternation() -> AssayDefinition:
     )
 
 
-BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_maze_alternation}
+CAN_2012 = ("Can A, Dao DT, Terrillion CE, Piantadosi SC, Bhat S, Gould TD (2012). The tail suspension test. "
+            "J Vis Exp 59:e3769. doi:10.3791/3769")
+
+
+def tail_suspension() -> AssayDefinition:
+    """Tail suspension: each mouse hangs by its tail in its own compartment; the whole 6 minutes
+    from when it is hung are scored (Can et al. 2012)."""
+    rule = ("Immobile: less than the threshold share of the body changes per second, averaged over "
+            "1 s; immobile stretches shorter than 1 s count as movement. A passive pendulum swing "
+            "counts as movement here, although scorers by hand do not count it.")
+    measures = [
+        MeasureSpec("immobile_time", "Time immobile", "immobile_time", "s",
+                    "Seconds the animal hung immobile during the window. " + rule, citation=CAN_2012),
+        MeasureSpec("immobile_pct", "Time immobile, % of the window", "formula", "%",
+                    "Time immobile as a share of the analysis window.",
+                    expression="100 * immobile_time / window_duration", citation=CAN_2012),
+        MeasureSpec("immobile_latency", "Latency to the first immobility", "immobile_latency", "s",
+                    "Seconds from the start of the window to the first immobile stretch.", citation=CAN_2012),
+        MeasureSpec("immobile_longest", "Longest immobile stretch", "immobile_longest", "s",
+                    "The longest uninterrupted immobile stretch within the window."),
+        MeasureSpec("immobile_bouts", "Immobile stretches", "immobile_bouts", "count",
+                    "How many separate immobile stretches began in (or were going on at the start of) "
+                    "the window."),
+        MeasureSpec("mobile_time", "Time moving", "mobile_time", "s",
+                    "Seconds the animal was found and not immobile."),
+        MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s",
+                    "Seconds in the window when the animal was not found for longer than the allowed "
+                    "gap (for example hidden by the experimenter's hand)."),
+    ]
+    return AssayDefinition(
+        id="tail_suspension",
+        name="Tail suspension",
+        version=1,
+        arena_kind="compartments",
+        duration_s=360.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        measures=measures,
+        immobility_rule=ImmobilityRule(),
+        notes="One animal per compartment; the window of each starts when its mouse has been hung "
+              "(present for 5 s without a break). The immobility threshold must be checked against "
+              "a person's scoring on each set-up.",
+    )
+
+
+BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_maze_alternation,
+            "tail_suspension": tail_suspension}

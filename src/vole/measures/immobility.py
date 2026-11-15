@@ -1,0 +1,113 @@
+"""When an animal is immobile (tail suspension, forced swim), from how much of its body changes
+from frame to frame.
+
+The signal is a track signal from ``vole.tracking.compartments``: ``changed_share``, the share of
+the animal's pixels that differ from the previous frame, or ``shape_change``, the same after
+lining the previous outline up on this frame's centre (a passive swing then hardly counts). It
+is divided by the time between the
+two frames (so a dropped frame is not a burst of movement and the threshold does not depend on
+the frame rate), averaged over ``smooth_s`` seconds centred on each frame, and the animal is
+immobile where that average is under ``threshold``. Immobile stretches shorter than
+``min_bout_s`` count as movement. Frames without the animal are neither (unknown).
+
+This follows the area-change approach of DBscorer (Can et al. / Ali et al.) and EthoVision's
+mobility; their numeric thresholds do not transfer (other pictures, other frame rates), so the
+threshold must be checked against a person's scoring on each set-up.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import asdict, dataclass
+
+import numpy as np
+
+from vole.tracks import Tracks
+
+SIGNAL = "changed_share"
+
+
+@dataclass(frozen=True)
+class ImmobilityRule:
+    threshold: float = 3.5  # share of the body changing per second, averaged over smooth_s (chosen on
+    # the owner's tail-suspension videos against a blind labelling, docs/notes/tail-suspension-each-mouse-has-its-own-start.md)
+    signal: str = SIGNAL  # which track signal: "changed_share" or "shape_change"
+    smooth_s: float = 1.0
+    min_bout_s: float = 1.0
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass
+class Immobility:
+    rate: np.ndarray  # (T,) smoothed share of the body changing per second, NaN where unknown
+    immobile: np.ndarray  # (T,) bool
+    known: np.ndarray  # (T,) bool: the animal was found
+    bouts: list[tuple[float, float]]  # immobile stretches (start, stop) in video time
+    rule: ImmobilityRule
+
+
+def _centred_mean(values: np.ndarray, time_s: np.ndarray, width_s: float) -> np.ndarray:
+    """Mean of the finite values within ``width_s / 2`` seconds of each frame (NaN if none)."""
+    ok = np.isfinite(values)
+    csum = np.concatenate([[0.0], np.cumsum(np.where(ok, values, 0.0))])
+    ccount = np.concatenate([[0], np.cumsum(ok)])
+    lo = np.searchsorted(time_s, time_s - width_s / 2, side="left")
+    hi = np.searchsorted(time_s, time_s + width_s / 2, side="right")
+    count = ccount[hi] - ccount[lo]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(count > 0, (csum[hi] - csum[lo]) / np.maximum(count, 1), np.nan)
+
+
+def _runs(flags: np.ndarray) -> list[tuple[int, int]]:
+    """``(first, last)`` rows of each run of True."""
+    if not flags.any():
+        return []
+    edges = np.diff(np.concatenate([[0], flags.astype(np.int8), [0]]))
+    return list(zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1) - 1, strict=True))
+
+
+def frame_durations(time_s: np.ndarray) -> np.ndarray:
+    if len(time_s) < 2:
+        return np.zeros(len(time_s))
+    dt = np.diff(time_s)
+    return np.concatenate([dt, [float(np.median(dt))]])
+
+
+def immobility(tracks: Tracks, rule: ImmobilityRule, individual: int = 0) -> Immobility:
+    time_s = tracks.time_s
+    if rule.signal not in tracks.signals:
+        raise ValueError("these tracks have no record of how much the animal moved between frames "
+                         f"(signal {rule.signal!r}); analyse the video with the compartment tracker")
+    share = tracks.signals[rule.signal][:, individual].astype(float)
+    gap = np.diff(time_s, prepend=math.nan)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        per_s = share / gap
+    known = tracks.found(individual)
+    rate = np.where(known, _centred_mean(per_s, time_s, rule.smooth_s), np.nan)
+    immobile = known & np.isfinite(rate) & (rate < rule.threshold)
+    dt = frame_durations(time_s)
+    bouts = []
+    for a, b in _runs(immobile):
+        if float(dt[a:b + 1].sum()) < rule.min_bout_s:
+            immobile[a:b + 1] = False
+        else:
+            bouts.append((float(time_s[a]), float(time_s[b] + dt[b])))
+    return Immobility(rate=rate, immobile=immobile, known=known, bouts=bouts, rule=rule)
+
+
+def immobility_measures(imm: Immobility, time_s: np.ndarray, start_s: float, end_s: float) -> dict[str, float]:
+    """Immobile and mobile time, latency to the first immobile stretch, the longest stretch and
+    the number of stretches, within ``[start_s, end_s)``. Stretches are cut at the window's
+    edges; one already going on when the window opens gives a latency of 0."""
+    dt = frame_durations(time_s)
+    inside = np.clip(np.minimum(time_s + dt, end_s) - np.maximum(time_s, start_s), 0.0, None)
+    cut = [(max(a, start_s), min(b, end_s)) for a, b in imm.bouts if b > start_s and a < end_s]
+    return {
+        "immobile_time": float(inside[imm.immobile].sum()),
+        "mobile_time": float(inside[imm.known & ~imm.immobile].sum()),
+        "immobile_latency": (cut[0][0] - start_s) if cut else math.nan,
+        "immobile_longest": max((b - a for a, b in cut), default=0.0),
+        "immobile_bouts": float(len(cut)),
+    }

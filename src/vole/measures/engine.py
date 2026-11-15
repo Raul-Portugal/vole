@@ -5,8 +5,10 @@ analysis window, and a list of measures. Each measure is one of a small set of k
 (``time_in``, ``entries``, ``latency``, ``distance``, ``speed``, ``time_unknown``, ``formula``,
 and the kinds that work on the order in which zones were entered: ``sequence``,
 ``sequence_length``, ``alternations``, ``alternation_pct``, ``same_returns``,
-``alternate_returns``, ``start_zone``) with its own plain-language definition and citation,
-which travel with every result.
+``alternate_returns``, ``start_zone``), and the kinds that work on how still the animal is
+(``immobile_time``, ``mobile_time``, ``immobile_latency``, ``immobile_longest``,
+``immobile_bouts``; ``vole.measures.immobility``), each with its own plain-language definition
+and citation, which travel with every result.
 
 The built-in assays are written in exactly this form, so an assay made in the editor gets the
 same treatment as a built-in one.
@@ -25,6 +27,7 @@ import numpy as np
 from vole.arena import Arena
 from vole.tracks import Tracks
 
+from .immobility import ImmobilityRule, immobility, immobility_measures
 from .kinematics import Motion, MotionRule, motion
 from .zones import UNKNOWN, ZoneOccupancy, ZoneRule, assign_zones
 
@@ -32,7 +35,9 @@ DEFINITION_FORMAT_VERSION = 1
 SEQUENCE_KINDS = ("sequence", "sequence_length", "alternations", "alternation_pct", "same_returns",
                   "alternate_returns", "start_zone")
 TEXT_KINDS = ("sequence", "start_zone")  # their value is text, kept in ``AssayResult.texts``
-KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", *SEQUENCE_KINDS)
+IMMOBILITY_KINDS = ("immobile_time", "mobile_time", "immobile_latency", "immobile_longest", "immobile_bouts")
+KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", *SEQUENCE_KINDS,
+         *IMMOBILITY_KINDS)
 # options of the sequence kinds
 WITH_START = "with_start"  # the zone the animal was in when the window opened counts as the first entry
 NO_REPEATS = "no_repeats"  # leaving a zone and coming back into it is not a new entry
@@ -77,9 +82,11 @@ class AssayDefinition:
     motion_rule: MotionRule
     measures: list[MeasureSpec]
     notes: str = ""
+    immobility_rule: ImmobilityRule | None = None  # for the immobility kinds
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        extra = {"immobility_rule": self.immobility_rule.to_dict()} if self.immobility_rule is not None else {}
+        return {**extra,
             "format": "vole-assay", "format_version": DEFINITION_FORMAT_VERSION,
             "id": self.id, "name": self.name, "version": self.version, "arena_kind": self.arena_kind,
             "duration_s": self.duration_s, "zone_rule": self.zone_rule.to_dict(),
@@ -102,6 +109,7 @@ class AssayDefinition:
             measures=[MeasureSpec(**{**m, "zones": tuple(m.get("zones", ())),
                                      "options": tuple(m.get("options", ()))}) for m in data["measures"]],
             notes=data.get("notes", ""),
+            immobility_rule=ImmobilityRule(**data["immobility_rule"]) if data.get("immobility_rule") else None,
         )
 
 
@@ -189,10 +197,13 @@ def compute_assay(
 ) -> AssayResult:
     """Compute every measure of ``definition`` over the analysis window.
 
-    The window starts at ``start_s`` (default: the trial start found by the tracker, else the
-    start of the video) and lasts ``duration_s`` (default: the definition's duration).
+    The window starts at ``start_s`` (default: the trial start found by the tracker, for this
+    animal if the tracker found one per animal, else the start of the video) and lasts
+    ``duration_s`` (default: the definition's duration).
     """
     time_s = tracks.time_s
+    if start_s is None and tracks.attrs.get("trial_starts_s") is not None:
+        start_s = tracks.attrs["trial_starts_s"][individual]
     if start_s is None:
         start_s = tracks.attrs.get("trial_start_s")
     if start_s is None:
@@ -224,7 +235,16 @@ def compute_assay(
 
     values: dict[str, float] = {}
     texts: dict[str, str] = {}
+    imm = None
+    if any(m.kind in IMMOBILITY_KINDS for m in definition.measures):
+        if definition.immobility_rule is None:
+            raise ValueError(f"assay {definition.id!r} has immobility measures but no immobility rule")
+        imm = immobility(tracks, definition.immobility_rule, individual)
+        values.update(immobility_measures(imm, time_s, start_s, end_s))
     for m in definition.measures:
+        if m.kind in IMMOBILITY_KINDS:
+            values[m.id] = values[m.kind]
+            continue
         if m.kind == "formula":
             continue
         zones = _members(arena, m.zones) if m.zones else set()
@@ -263,7 +283,8 @@ def compute_assay(
         occupancy=occ, motion=mot, warnings=warnings, texts=texts,
         settings={"start_s": float(start_s), "duration_s": duration, "px_per_cm": arena.px_per_cm,
                   "zone_rule": definition.zone_rule.to_dict(), "motion_rule": definition.motion_rule.to_dict(),
-                  "assay": definition.id, "assay_version": definition.version},
+                  "assay": definition.id, "assay_version": definition.version,
+                  **({"immobility_rule": definition.immobility_rule.to_dict()} if imm is not None else {})},
     )
 
 

@@ -1,0 +1,289 @@
+{
+ "rule": {
+  "threshold": 3.5,
+  "signal": "changed_share",
+  "smooth_s": 1.0,
+  "min_bout_s": 1.0
+ },
+ "videos": {
+  "TST_MIR357-360_2025-11-22_11-45-20.mp4": {
+   "seconds": 0.0,
+   "animals": {
+    "MIR357": {
+     "start_s": 10.766666666666666,
+     "window_s": [
+      10.77,
+      365.5
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 3272.0,
+     "changed_share_median": 0.09005037695169449,
+     "immobile_time": 175.03,
+     "mobile_time": 179.73,
+     "immobile_latency": 72.2,
+     "immobile_longest": 43.73,
+     "immobile_bouts": 22.0,
+     "unknown_time": 0.0,
+     "window_duration": 354.77,
+     "immobile_pct": 49.34,
+     "warnings": [
+      "The video ends 5.2 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    },
+    "MIR358": {
+     "start_s": 23.266666666666666,
+     "window_s": [
+      23.27,
+      365.5
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 3202.0,
+     "changed_share_median": 0.0906362533569336,
+     "immobile_time": 162.37,
+     "mobile_time": 179.9,
+     "immobile_latency": 1.3,
+     "immobile_longest": 38.1,
+     "immobile_bouts": 12.0,
+     "unknown_time": 0.0,
+     "window_duration": 342.27,
+     "immobile_pct": 47.44,
+     "warnings": [
+      "The video ends 17.7 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    },
+    "MIR359": {
+     "start_s": 35.36666666666667,
+     "window_s": [
+      35.37,
+      365.5
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 4028.0,
+     "changed_share_median": 0.07020795345306396,
+     "immobile_time": 165.5,
+     "mobile_time": 164.67,
+     "immobile_latency": 1.8,
+     "immobile_longest": 56.47,
+     "immobile_bouts": 15.0,
+     "unknown_time": 0.0,
+     "window_duration": 330.17,
+     "immobile_pct": 50.13,
+     "warnings": [
+      "The video ends 29.8 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    },
+    "MIR360": {
+     "start_s": 36.266666666666666,
+     "window_s": [
+      36.27,
+      365.5
+     ],
+     "found_in_window": 0.9789,
+     "median_area_px": 4525.0,
+     "changed_share_median": 0.10410095006227493,
+     "immobile_time": 151.57,
+     "mobile_time": 170.77,
+     "immobile_latency": 0.0,
+     "immobile_longest": 63.23,
+     "immobile_bouts": 24.0,
+     "unknown_time": 6.43,
+     "window_duration": 329.27,
+     "immobile_pct": 46.03,
+     "warnings": [
+      "The video ends 30.7 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    }
+   }
+  },
+  "TST_MIR361-364_2025-11-22_12-05-25.mp4": {
+   "seconds": 0.0,
+   "animals": {
+    "MIR361": {
+     "start_s": 8.4,
+     "window_s": [
+      8.4,
+      360.6
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 3105.0,
+     "changed_share_median": 0.06567453593015671,
+     "immobile_time": 222.1,
+     "mobile_time": 130.13,
+     "immobile_latency": 1.07,
+     "immobile_longest": 31.73,
+     "immobile_bouts": 14.0,
+     "unknown_time": 0.0,
+     "window_duration": 352.23,
+     "immobile_pct": 63.05,
+     "warnings": [
+      "The video ends 7.8 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    },
+    "MIR362": {
+     "start_s": 17.466666666666665,
+     "window_s": [
+      17.47,
+      360.6
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 3580.0,
+     "changed_share_median": 0.11054488271474838,
+     "immobile_time": 167.6,
+     "mobile_time": 175.57,
+     "immobile_latency": 41.17,
+     "immobile_longest": 29.53,
+     "immobile_bouts": 15.0,
+     "unknown_time": 0.0,
+     "window_duration": 343.17,
+     "immobile_pct": 48.84,
+     "warnings": [
+      "The video ends 16.8 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    },
+    "MIR363": {
+     "start_s": 27.4,
+     "window_s": [
+      27.4,
+      360.6
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 3512.0,
+     "changed_share_median": 0.11501316726207733,
+     "immobile_time": 149.07,
+     "mobile_time": 184.17,
+     "immobile_latency": 1.73,
+     "immobile_longest": 23.63,
+     "immobile_bouts": 13.0,
+     "unknown_time": 0.0,
+     "window_duration": 333.23,
+     "immobile_pct": 44.73,
+     "warnings": [
+      "The video ends 26.8 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    },
+    "MIR364": {
+     "start_s": 36.93333333333333,
+     "window_s": [
+      36.93,
+      360.6
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 4185.0,
+     "changed_share_median": 0.11064842343330383,
+     "immobile_time": 144.1,
+     "mobile_time": 179.6,
+     "immobile_latency": 83.37,
+     "immobile_longest": 22.7,
+     "immobile_bouts": 16.0,
+     "unknown_time": 0.0,
+     "window_duration": 323.7,
+     "immobile_pct": 44.52,
+     "warnings": [
+      "The video ends 36.3 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    }
+   }
+  },
+  "TST_MIR365-368_2025-11-22_12-20-32.mp4": {
+   "seconds": 0.0,
+   "animals": {
+    "MIR365": {
+     "start_s": 10.3,
+     "window_s": [
+      10.3,
+      360.53
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 4129.0,
+     "changed_share_median": 0.1016528308391571,
+     "immobile_time": 167.73,
+     "mobile_time": 182.53,
+     "immobile_latency": 65.03,
+     "immobile_longest": 46.3,
+     "immobile_bouts": 20.0,
+     "unknown_time": 0.0,
+     "window_duration": 350.27,
+     "immobile_pct": 47.89,
+     "warnings": [
+      "The video ends 9.7 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    },
+    "MIR366": {
+     "start_s": 20.933333333333334,
+     "window_s": [
+      20.93,
+      360.53
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 3614.0,
+     "changed_share_median": 0.07734842598438263,
+     "immobile_time": 168.77,
+     "mobile_time": 170.87,
+     "immobile_latency": 80.63,
+     "immobile_longest": 58.83,
+     "immobile_bouts": 8.0,
+     "unknown_time": 0.0,
+     "window_duration": 339.63,
+     "immobile_pct": 49.69,
+     "warnings": [
+      "The video ends 20.4 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    },
+    "MIR367": {
+     "start_s": 30.0,
+     "window_s": [
+      30.0,
+      360.53
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 4011.0,
+     "changed_share_median": 0.07307598739862442,
+     "immobile_time": 194.63,
+     "mobile_time": 135.93,
+     "immobile_latency": 90.03,
+     "immobile_longest": 53.93,
+     "immobile_bouts": 11.0,
+     "unknown_time": 0.0,
+     "window_duration": 330.57,
+     "immobile_pct": 58.88,
+     "warnings": [
+      "The video ends 29.4 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    },
+    "MIR368": {
+     "start_s": 41.96666666666667,
+     "window_s": [
+      41.97,
+      360.53
+     ],
+     "found_in_window": 1.0,
+     "median_area_px": 4588.0,
+     "changed_share_median": 0.0896095335483551,
+     "immobile_time": 166.6,
+     "mobile_time": 152.0,
+     "immobile_latency": 66.97,
+     "immobile_longest": 43.0,
+     "immobile_bouts": 14.0,
+     "unknown_time": 0.0,
+     "window_duration": 318.6,
+     "immobile_pct": 52.29,
+     "warnings": [
+      "The video ends 41.4 s before the end of the 360 s analysis window.",
+      "The arena has no scale, so distances and speeds are in pixels."
+     ]
+    }
+   }
+  }
+ }
+}

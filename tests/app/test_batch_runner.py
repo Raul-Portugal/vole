@@ -166,3 +166,47 @@ def test_a_worker_that_crashes_or_hangs_fails_its_video(qapp, synth_maze, tmp_pa
     process_until(lambda: not runner.busy, timeout=90)
     assert set(seen["failed"]) == {"a"} and words in seen["failed"]["a"]
     runner.shutdown()
+
+
+def test_a_finished_analysis_whose_files_are_gone_is_run_again(synth_maze, tmp_path):
+    import shutil
+
+    from vole.arena import Arena
+    from vole.batch import open_project, request
+    from vole.measures import AssayDefinition
+
+    synth, fit, animal_cm = synth_maze
+    out = tmp_path / "results"
+    job = _job("a", synth.video_path, fit, out, animal_cm)
+    args = (Arena.from_dict(job.arena), AssayDefinition.from_dict(job.definition), job.polarity, job.animal_length_cm)
+    project = open_project(out)
+    first = request(project, job.video, *args)
+    project.claim_next_run("w")
+    project.finish_run(first, "tracks/x.h5", "w")
+    assert request(project, job.video, *args) != first  # finished, but its files were never there
+    project.close()
+    shutil.rmtree(out)
+
+
+def test_a_video_moved_to_another_folder_is_followed(synth_maze, tmp_path):
+    import shutil
+
+    from vole.arena import Arena
+    from vole.batch import open_project, request
+    from vole.measures import AssayDefinition
+
+    synth, fit, animal_cm = synth_maze
+    old = tmp_path / "old" / "mouse.mp4"
+    old.parent.mkdir()
+    shutil.copy(synth.video_path, old)
+    out = tmp_path / "results"
+    job = _job("a", old, fit, out, animal_cm)
+    args = (Arena.from_dict(job.arena), AssayDefinition.from_dict(job.definition), job.polarity, job.animal_length_cm)
+    project = open_project(out)
+    run = request(project, old, *args)
+    new = tmp_path / "new" / "mouse.mp4"
+    new.parent.mkdir()
+    shutil.move(old, new)
+    assert request(project, new, *args) == run  # the same recording and request
+    assert project.resolve_video(project.get_run(run).video_id) == new
+    project.close()

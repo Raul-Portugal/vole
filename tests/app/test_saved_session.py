@@ -111,3 +111,14 @@ def test_the_window_saves_the_work_and_the_videos_step_opens_it(qapp, worked_ses
     assert fresh.session.results[key].validation == s.results[key].validation
     assert "Opened the work saved" in page.status.text()
     fresh.close()
+
+
+def test_work_saved_under_the_old_y_maze_default_says_it_keeps_its_rule(qapp, worked_session):
+    s, key = worked_session
+    path = save_session(s)
+    state = json.loads(path.read_text(encoding="utf-8"))
+    state.update(format_version=1, assay_id="y_maze_alternation", entry_rule="depth", fit=None, results={})
+    path.write_text(json.dumps(state), encoding="utf-8")
+    t = Session()
+    problems = open_session(t, path)
+    assert t.entry_rule == "depth" and any("85% of the body" in p for p in problems)

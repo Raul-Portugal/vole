@@ -50,7 +50,7 @@ LENGTH_HINT = {
     "plus_maze": "Measure one open arm from the edge of the centre square to its end.",
     "y_maze": "Measure one arm from the edge of the centre triangle to its end.",
 }
-COMPARING = "Comparing the other videos with this one…"
+COMPARING = "Comparing the other videos with the first one…"
 MOVED_ADVICE = ("The outline is used as drawn on every video. Look at these videos with the selector above; "
                 "if the outline no longer fits them, analyse them separately with their own fit.")
 
@@ -277,7 +277,11 @@ class ArenaPage(Page):
         """The maze is drawn on the video on show: compare the other videos with it (off the
         window's thread) and say whether the camera or maze moved."""
         session = self.session
-        key = self.chooser.key()
+        # one fixed reference (the first video), so flipping through the videos to check the fit
+        # does not compare them all again each time
+        ref = session.camera_reference
+        good = [v.key for v in session.good_videos]
+        key = ref if ref in good else (good[0] if good else None)
         if key is None or session.video(key) is None:
             self._show_camera()
             return

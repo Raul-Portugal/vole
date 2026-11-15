@@ -39,7 +39,7 @@ import numpy as np
 from .arena import Arena
 from .measures import AssayDefinition
 from .project import Project
-from .project.errors import RunStateError
+from .project.errors import RunStateError, VideoNotFound
 from .project.store import new_worker_id
 
 KIND = "classical"
@@ -86,8 +86,14 @@ def request(project: Project, video: str | Path, arena: Arena, definition: Assay
         path, index.fingerprint, n_frames=index.n_frames, duration_s=float(index.time_s[-1]),
         width=index.width, height=index.height, nominal_fps=index.nominal_fps,
         size_bytes=path.stat().st_size)
+    try:
+        project.resolve_video(video_id)
+    except VideoNotFound:  # the same recording, moved since it was added: follow it
+        project.relink_video(video_id, path, index.fingerprint)
     record = _record(arena, definition, polarity, animal_length_cm, _arena_id(project, arena))
     asked = _already_asked(project, video_id, record)
+    if asked is not None and asked.status == "done" and not run_files(project, asked)["tracks"].is_file():
+        asked = None  # its files were deleted or moved: analyse it again
     return asked.id if asked is not None else project.enqueue_run(video_id, KIND, record)
 
 

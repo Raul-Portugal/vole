@@ -138,6 +138,9 @@ class Tracks:
     outlines: Outlines
     layers: dict[str, IntervalLayer] = field(default_factory=dict)
     attrs: dict[str, Any] = field(default_factory=dict)  # JSON-serialisable
+    # other per-frame numbers for each animal, (T, I) float32, NaN where missing; e.g.
+    # "changed_share" (how much of the animal's outline changed since the previous frame)
+    signals: dict[str, np.ndarray] = field(default_factory=dict)
 
     # ------------------------------------------------------------------ construction
     @classmethod
@@ -234,6 +237,9 @@ class Tracks:
             raise ValueError("frame indices must increase")
         if self.outlines.n_individuals != n_i or len(self.outlines.offsets) != n_t * n_i + 1:
             raise ValueError("outlines do not match the number of frames and animals")
+        for name, values in self.signals.items():
+            if values.shape != (n_t, n_i):
+                raise ValueError(f"signal {name!r} has shape {values.shape}, expected {(n_t, n_i)}")
         if self.state.size and int(self.state.max()) > max(FrameState):
             raise ValueError("state contains an unknown value")
         # The central promise: a frame marked NOT_FOUND carries no position.

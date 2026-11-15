@@ -121,6 +121,10 @@ def save_tracks(tracks: Tracks, path: str | os.PathLike) -> Path:
             "outline for frame t, animal i is outline_points[o[t*n_individuals+i] : o[t*n_individuals+i+1]]"
         )
 
+        signals = f.create_group("signals")
+        for name, values in tracks.signals.items():
+            v = signals.create_variable(name, ("time", "individual"), np.float32, **comp)
+            v[...] = values
         layers = f.create_group("layers")
         for key, layer in tracks.layers.items():
             g = layers.create_group(key)
@@ -181,6 +185,8 @@ def load_tracks(path: str | os.PathLike) -> Tracks:
             ),
             layers=layers,
             attrs=json.loads(f.attrs["attrs_json"]),
+            signals={name: np.asarray(v[...], np.float32) for name, v in f.groups["signals"].variables.items()}
+            if "signals" in f.groups else {},
             **{n: np.asarray(f.variables[n][...], np.float32) for n in _PER_ANIMAL},
         )
     tracks.validate()

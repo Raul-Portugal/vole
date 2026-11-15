@@ -133,12 +133,12 @@ def test_the_arena_card_waits_while_comparing_and_ignores_a_stale_answer(qapp, t
     page.refresh()
     assert page._camera_running == added[0].key
     assert page.camera_words.text() == COMPARING
-    # the user picks another video before the answer arrives: the first answer must not be kept
+    # flipping to another video to check the fit does not change what is compared with what
     page.chooser.combo.setCurrentIndex(1)
-    assert s.camera_reference == added[1].key
+    assert s.camera_reference == added[0].key
     process_until(lambda: page._camera_running is None and not s.videos_to_compare(), timeout=120)
-    assert s.camera_reference == added[1].key
-    assert set(s.camera_checks) == {added[0].key, added[2].key}
+    assert s.camera_reference == added[0].key
+    assert set(s.camera_checks) == {added[1].key, added[2].key}
     assert all(isinstance(c, CameraCheck) for c in s.camera_checks.values())
 
 

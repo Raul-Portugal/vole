@@ -1,0 +1,164 @@
+"""Immobility from how much of the animal changes between frames (tail suspension), checked
+against hand-worked answers on scripted signals, and the compartment tracker on a drawn video."""
+
+from __future__ import annotations
+
+import math
+from fractions import Fraction
+
+import av
+import numpy as np
+import pytest
+
+from vole.measures import (
+    AssayDefinition,
+    ImmobilityRule,
+    compute_assay,
+    immobility,
+    tail_suspension,
+)
+from vole.measures.immobility import immobility_measures
+from vole.tracking.compartments import even_compartments, track_compartments, trial_starts
+from vole.tracks import FrameState, Tracks, load_tracks, save_tracks
+
+
+def scripted(rates_per_s: list[float], fps: float = 10.0, found: list[bool] | None = None) -> Tracks:
+    """One animal; ``changed_share`` such that the share changing per second is as given."""
+    n = len(rates_per_s)
+    t = Tracks.empty(np.arange(n) / fps)
+    t.state[:] = FrameState.GOOD
+    t.position[:, 0, :, :] = 1.0
+    share = np.asarray(rates_per_s, np.float32) / fps
+    share[0] = np.nan  # no previous frame
+    t.signals["changed_share"] = share[:, None]
+    if found is not None:
+        lost = ~np.asarray(found)
+        t.state[lost, 0] = FrameState.NOT_FOUND
+        t.position[lost] = np.nan
+        t.signals["changed_share"][lost] = np.nan
+    return t
+
+
+RULE = ImmobilityRule(threshold=0.5, smooth_s=0.0, min_bout_s=1.0)  # no smoothing: easy to work by hand
+
+
+def test_immobile_stretches_and_the_measures_by_hand():
+    # 10 frames per second: moving 2 s, still 3 s, moving 0.5 s, still 0.5 s (too short), moving 1 s, still 2 s
+    rates = [2.0] * 20 + [0.1] * 30 + [2.0] * 5 + [0.1] * 5 + [2.0] * 10 + [0.1] * 20
+    t = scripted(rates)
+    imm = immobility(t, RULE)
+    assert imm.bouts == [(pytest.approx(2.0), pytest.approx(5.0)), (pytest.approx(7.0), pytest.approx(9.0))]
+    m = immobility_measures(imm, t.time_s, 0.0, 9.0)
+    assert m["immobile_time"] == pytest.approx(5.0)
+    assert m["mobile_time"] == pytest.approx(4.0)  # the 0.5 s still stretch counts as movement
+    assert m["immobile_latency"] == pytest.approx(2.0)
+    assert m["immobile_longest"] == pytest.approx(3.0)
+    assert m["immobile_bouts"] == 2
+    # a window opening in the middle of a still stretch: latency 0, the stretch cut at the edge
+    m = immobility_measures(imm, t.time_s, 3.0, 6.0)
+    assert m["immobile_latency"] == 0.0 and m["immobile_longest"] == pytest.approx(2.0)
+    assert m["immobile_time"] == pytest.approx(2.0) and m["immobile_bouts"] == 1
+
+
+def test_never_still_gives_no_latency_and_unfound_frames_are_neither():
+    t = scripted([2.0] * 30 + [0.1] * 30, found=[True] * 30 + [False] * 30)
+    m = immobility_measures(immobility(t, RULE), t.time_s, 0.0, 6.0)
+    assert m["immobile_time"] == 0.0 and math.isnan(m["immobile_latency"]) and m["immobile_bouts"] == 0
+    assert m["mobile_time"] == pytest.approx(3.0)  # the 3 s without the animal are neither
+
+
+def test_the_threshold_is_per_second_so_a_dropped_frame_is_not_a_burst():
+    t = scripted([0.3] * 40)
+    keep = np.ones(40, bool)
+    keep[20] = False  # a dropped frame: the next frame's change covers 0.2 s
+    t2 = Tracks.empty(t.time_s[keep])
+    t2.state[:] = FrameState.GOOD
+    t2.position[:, 0, :, :] = 1.0
+    share = np.full(39, 0.03, np.float32)
+    share[0] = np.nan
+    share[20] = 0.06  # twice the change over twice the time
+    t2.signals["changed_share"] = share[:, None]
+    assert immobility(t2, RULE).immobile[1:].all()
+
+
+def test_smoothing_averages_over_the_stated_seconds():
+    rates = [0.1] * 10 + [3.0] + [0.1] * 10  # one jerk among stillness
+    t = scripted(rates)
+    rough = immobility(t, ImmobilityRule(threshold=0.5, smooth_s=0.0, min_bout_s=0.0))
+    smooth = immobility(t, ImmobilityRule(threshold=0.5, smooth_s=1.0, min_bout_s=0.0))
+    assert not rough.immobile[10] and smooth.immobile[10]  # (3.0 + 10 * 0.1) / 11 = 0.36 < 0.5
+
+
+def test_the_tail_suspension_definition_survives_a_file_and_uses_each_animals_start():
+    d = tail_suspension()
+    assert AssayDefinition.from_dict(d.to_dict()) == d and d.duration_s == 360.0
+    assert all(m.definition for m in d.measures)
+    t = scripted([8.0] * 20 + [0.1] * 80)
+    t.attrs["trial_starts_s"] = [1.0]
+    arena = even_compartments(0, 0, 10, 10, 1)
+    r = compute_assay(t, arena, d, duration_s=5.0)
+    assert r.window_s == (1.0, 6.0)
+    # still from 2 s; averaging over 1 s centred delays the start by up to 0.3 s here
+    assert r.values["immobile_latency"] == pytest.approx(1.0, abs=0.35)
+    assert r.values["immobile_pct"] == pytest.approx(100 * r.values["immobile_time"] / 5.0)
+    assert r.settings["immobility_rule"] == d.immobility_rule.to_dict()
+
+
+def test_trial_start_is_the_first_unbroken_presence():
+    time_s = np.arange(100) / 10.0
+    found = np.zeros((100, 2), bool)
+    found[10:30, 0] = True  # 2 s: the hand, or a mouse taken down again
+    found[40:, 0] = True
+    assert trial_starts(found, time_s, 5.0) == [pytest.approx(4.0), None]
+
+
+def _write_video(path, frames, fps=10):
+    rate = Fraction(fps)
+    with av.open(str(path), "w") as container:
+        stream = container.add_stream("mpeg4", rate=rate)
+        stream.width, stream.height = frames[0].shape[1], frames[0].shape[0]
+        stream.pix_fmt = "yuv420p"
+        stream.codec_context.qmin = stream.codec_context.qmax = 2
+        stream.codec_context.max_b_frames = 0
+        for k, img in enumerate(frames):
+            frame = av.VideoFrame.from_ndarray(img, format="bgr24").reformat(format="yuv420p")
+            frame.pts = k
+            for packet in stream.encode(frame):
+                container.mux(packet)
+        for packet in stream.encode():
+            container.mux(packet)
+
+
+def test_the_compartment_tracker_finds_each_mouse_and_how_much_it_moves(tmp_path):
+    """Two compartments on a cream background: a dark 'mouse' hung in the left one from frame 10
+    and swinging, a still one in the right one from frame 30, red tape above both."""
+    frames = []
+    for k in range(100):
+        img = np.full((120, 160, 3), (190, 215, 225), np.uint8)  # cream (BGR)
+        img[:, 78:82] = (60, 80, 100)  # the wall between the compartments
+        if k >= 10:
+            x = 35 + int(round(8 * np.sin(k / 3.0)))
+            img[5:40, x + 2:x + 6] = (30, 30, 200)  # red tape
+            img[40:90, x - 6:x + 10] = (25, 25, 25)
+        if k >= 30:
+            img[5:40, 118:122] = (30, 30, 200)
+            img[40:90, 112:128] = (25, 25, 25)
+        frames.append(img)
+    video = tmp_path / "tst.mp4"
+    _write_video(video, frames)
+    arena = even_compartments(2, 2, 158, 118, 2, gap=8)
+    tracks = track_compartments(video, arena)
+    path = save_tracks(tracks, tmp_path / "tst_tracks.h5")
+    tracks = load_tracks(path)
+    assert tracks.individuals == ["compartment_1", "compartment_2"]
+    found = tracks.state == FrameState.GOOD
+    assert not found[:10, 0].any() and found[11:, 0].all()
+    assert not found[:30, 1].any() and found[31:, 1].all()
+    area = np.nanmedian(tracks.area, axis=0)
+    assert area == pytest.approx([16 * 50, 16 * 50], rel=0.15)  # the tape is not part of the animal
+    share = tracks.signals["changed_share"]
+    assert np.nanmedian(share[12:, 0]) > 0.05  # the swinging one changes
+    assert np.nanmax(share[32:, 1]) < 0.02  # the still one hardly at all
+    # the swing moves the whole body without changing its shape: lined up, almost nothing changes
+    assert np.nanmedian(tracks.signals["shape_change"][12:, 0]) < 0.02
+    assert tracks.attrs["trial_starts_s"] == [pytest.approx(1.0), pytest.approx(3.0)]
