@@ -1,28 +1,26 @@
 # Where the project stands
 
-Last updated: 2026-11-15, fifth working session. Read this first when resuming.
+Last updated: 2026-11-15, sixth working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
 
 The design is approved. Milestone 0 (foundations) is **closed**. Milestone 1 (elevated plus
 maze end to end) is **built and reviewed (pass with fixes)**. Milestone 2 (trust and review) is
-**built, reviewed (pass with fixes) and now complete on screen except for re-tracking a
-stretch**: in session 4 the Review step gained a list of the corrections (any one can be taken
-back) and tracking by hand, scoring by hand stamps key presses with the frame on screen, and
-Results shows agreement across hand-scored videos. Milestone 3 has **started with the Y-maze**:
-the application now offers two tests (plus maze, Y-maze spontaneous alternation) through the
-same eight steps, and the owner's three Y-maze videos were analysed and checked blind. Session
-4 was reviewed in session 5 (pass with fixes; the reviewer's own code gave the same arm entries
-and alternation on all three videos). In session 5 the tracker stopped losing the mouse at the
-arm ends (found in 100% of the test on all three Y-maze videos; nothing else changed). **The
-Y-maze alternation is still not validated**: it moves by tens of points with the entry rule; a
-close-up blind check of every possible arm entry rules out "body centre crosses the line" but
-cannot choose between the other rules, and the Results screen now says the numbers are not
-checked against a person. Batch runs and tail suspension are not started. Nobody has yet done
-the check or the scoring by hand on a real video. Still open from
-before: the body centre across two floor colours (gap 1) and the sensitivity to the arena fit
-(gap 2). Nothing has been published; the repository is local only.
+**built and reviewed, complete on screen except for re-tracking a stretch**. Milestone 3 (batch,
+Y-maze, tail suspension) is **mostly built** after session 6: batch runs are in the application
+(the Run step queues its videos in the results folder, so pausing, closing the window or a crash
+loses nothing; a folder of videos, animal and group per video, a camera-moved check, a results
+gallery worst first and a group table); the Y-maze has a default entry rule chosen without a
+person's scoring, because the owner will not supply one for now (85% of the body in the arm,
+ANY-maze's convention and the closest of the rules to a blind close-up check; still labelled
+"not checked against a person" on screen); tail suspension works **without screens**: one mouse
+per compartment, each with its own start, immobility agreeing with a blind AI labelling on
+85-90% of 4-second moments (threshold chosen on the other videos). Session 6 was reviewed (pass
+with fixes, acted on). **Left for milestone 3: tail suspension in the application.** Nobody has
+yet done the check or the scoring by hand on a real video. Still open from before: the body
+centre across two floor colours (gap 1) and the sensitivity to the arena fit (gap 2). Nothing
+has been published; the repository is local only.
 
 ## What exists and how well it works
 
@@ -60,6 +58,9 @@ works on animals. "Real" means recordings of real mice.
 | The application, Y-maze *(session 4)* | Driven by script through all eight steps on the owner's first Y-maze video, really tracking it; numbers on its Results screen equal the command-line run (41 entries, 64.1%). I looked at the Assay, Arena and Results screens; the builder looked at 14 screens in both themes. The plus-maze pass gave the same numbers as before the change. Nobody has used it by hand. | Real video, scripted |
 | Batch runs, without screens *(session 5)* | `vole.batch` on the project database: a folder of videos queued with one arena and one assay (the same request is not queued twice), worker processes that take one video at a time, pause (the video in progress goes back to the queue), recovery after a crash or restart (a run silent for 2 minutes is queued again), plain-words failures that do not stop the others, a gallery worst first, and one group table (a row per video, then mean, SD and n per group). 7 tests on synthetic videos incl. two worker processes sharing a batch. On the owner's three Y-maze videos with two workers: 281 s, every number equal to the command-line tool's except one arm time 0.04 s apart (saving an arena rounds its corners by 0.004 px, which moved one frame across a line; the application's workers already use the rounded arena). **Not in the application yet.** | Test; real, one run |
 | Camera-moved check *(session 5)* | Compares each video's median picture with the one the arena was drawn on, searching shifts up to about 64 px. Owner's videos: the three plus-maze and the three Y-maze videos each agree within 0.3 px; a plus-maze video against a Y-maze one is rejected; a synthetic copy shifted by (6, -4) px is found within 0.7 px. **Not reliable for tail suspension** (the mice never leave the picture). See `docs/notes/camera-check-needs-a-bounded-search.md`. | Real; test |
+| Y-maze default entry rule *(session 6)* | 85% of the body outline in the arm (assay definition version 2; was the body centre 2 cm in). Chosen without a person's scoring: ANY-maze's published Y-maze convention; fewest differences from the session 5 close-up four-paw labels (13 over 100 labelled entries, against 18-20 for 1-4 cm depths; the reviewer recomputed all six totals); no more sensitive to the fit (outline moved 6 px: alternation ranges 11, 8, 5 points against 11, 8, 6). Same numbers on fresh tracks (found 100%) as on the older ones. Post hoc on three videos and one AI labeller each, so not distinguishable from the depths; the labels count more same-arm returns, so their alternation is lower (56, 52, 41% against 57, 71, 58%). | Real; AI labels |
+| Batch runs in the application *(session 6)* | The Run step queues its videos in the results folder (`BatchRunner` on `vole.batch`): Pause keeps unfinished videos queued; Continue carries on, also after closing the window or a crash (a run silent for 60 s is taken up again); a video analysed before with identical settings and version is reused (only if its files are still there); waiting work with old settings is cancelled; a crashed or silent worker fails only its video; a video moved to another folder is followed. The session gains Add a folder, animal / group / treatment per video (saved), the camera check against the first video, a gallery worst first, and a group table (mean, SD n-1, n per group; empty cells, never zeros; the numbers on screen, corrections included). 24 tests; screens looked at in both themes; the reviewer reproduced two failures (deleted files, moved video), both fixed. Not tried by a person; a one-hour video and many videos at once not tried. | Test; scripted on real video |
+| Tail suspension, without screens *(session 6)* | `vole.tracking.compartments`: one mouse per compartment (pixels under half the brightness of the learned empty compartment, brightness = largest colour value so the red tape is background), its own start (present 5 s without a break: 8-42 s on the owner's videos, so windows are 318-355 s, not 360), and the share of its outline changing per frame (a track signal). Immobility: under 3.5 body areas per second averaged over 1 s, stretches of at least 1 s. Blind check, 179 random 4-second strips of single mice, no tracking shown, one AI labeller per video: threshold chosen on two videos and tested on the third, agreement 86.4%, 90.0%, 85.0% (kappa 0.73, 0.80, 0.70). Results: found in 97.9-100% of each window, immobile 44-63%. A drawn test video and 7 tests. About 2.8x real time (once, other work running). | Real; AI labels |
 | Pose mode feasibility | A 4.5 M-parameter network on a 256×256 crop: 52 frames/s on one CPU thread (194 with default threads); usable model from 100 labels in 2.7 min (pretrained start) or 5.7 min (from scratch) without a GPU; error 3.0–3.7 px on two held-out mice against DeepLabCut's published 3.09 px. Pretrained weights were not needed. The general-model question is untouched. | Real |
 
 Results for the owner's plus-maze videos (5 minutes from trial start, default entry rule;
@@ -75,22 +76,34 @@ The entry rule changes the entry counts roughly fourfold on these videos: body c
 entry depth gives 17, 14 and 11 open-arm entries; the default (2 cm depth) gives 4, 4 and 1;
 "80% of the body in the arm" gives 3, 3 and 1.
 
-Results for the owner's Y-maze videos (8 minutes from trial start, default entry rule; the
-scale assumes 50 cm arms, which the owner has not confirmed; **not validated, see gaps 10-11**):
+Results for the owner's Y-maze videos (8 minutes from trial start, default entry rule since
+session 6: 85% of the body in the arm; the scale assumes 50 cm arms, which the owner has not
+confirmed; **not validated against a person, see gap 11**):
 
 | Animal | Start arm | Arm entries | Alternations | Alternation | Same-arm returns | Per entry / without returns / start arm counted | Distance |
 |---|---|---|---|---|---|---|---|
-| MIR369 | C | 41 | 25 | 64.1% | 0 | 61.0% / 64.1% / 62.5% | 3,733 cm |
-| MIR370 | B | 23 | 15 | 71.4% | 1 | 65.2% / 80.0% / 68.2% | 2,207 cm |
-| MIR372 | A | 47 | 24 | 53.3% | 4 | 51.1% / 61.0% / 54.4% | 3,364 cm |
-
-(Distances rose 1-4% in session 5, when the frames at the arm ends stopped being lost; every
-other number in this table is unchanged.)
+| MIR369 | C | 37 | 20 | 57.1% | 2 | 54.1% / 63.6% / 55.6% | 3,733 cm |
+| MIR370 | B | 23 | 15 | 71.4% | 2 | 65.2% / 84.2% / 68.2% | 2,207 cm |
+| MIR372 | B | 42 | 23 | 57.5% | 4 | 54.8% / 69.4% / 56.1% | 3,364 cm |
 
 The same tracks under other entry rules (arm entries, alternation): body centre crossing the
-line 52 / 36.0%, 36 / 38.2%, 63 / 32.8%; 1 cm depth 60.0%, 54.2%, 52.2%; 3 cm depth 63.2%,
-75.0%, 54.8%; 85% of the body 57.1%, 71.4%, 57.5%. With the outline moved 6 pixels each way
-the alternation ranges over 56.4-67.6%, 66.7-75.0% and 51.1-56.8%.
+line 52 / 36.0%, 36 / 38.2%, 63 / 32.8%; 1 cm depth 60.0%, 54.2%, 52.2%; 2 cm depth (the default
+until session 6) 41 / 64.1%, 23 / 71.4%, 47 / 53.3%; 3 cm depth 63.2%, 75.0%, 54.8%. With the
+outline moved 6 pixels each way the alternation ranges over 52.8-63.9%, 66.7-75.0% and
+56.1-61.5%.
+
+Results for the owner's tail-suspension videos (from each mouse's own start to the end of the
+video, 318-355 s; threshold 3.5; checked against AI labels, not a person; no dimensions, so no
+distances):
+
+| Video | Mice | Immobile, % of window | Latency to first immobility | Longest immobile stretch |
+|---|---|---|---|---|
+| TST_MIR357-360 | MIR357-360 | 49.3, 47.4, 50.1, 46.0 | 72.2, 1.3, 1.8, 0.0 s | 43.7, 38.1, 56.5, 63.2 s |
+| TST_MIR361-364 | MIR361-364 | 63.1, 48.8, 44.7, 44.5 | 1.1, 41.2, 1.7, 83.4 s | 31.7, 29.5, 23.6, 22.7 s |
+| TST_MIR365-368 | MIR365-368 | 47.9, 49.7, 58.9, 52.3 | 65.0, 80.6, 90.0, 67.0 s | 46.3, 58.8, 53.9, 43.0 s |
+
+Latencies under 2 s (five mice) may be a moment of stillness when let go or a release the
+software does not see; not checked.
 
 ## Known gaps (each is recorded in the harness, so progress will show)
 
@@ -129,16 +142,21 @@ the alternation ranges over 56.4-67.6%, 66.7-75.0% and 51.1-56.8%.
    refused as a hand; "too big" is now judged against the animal's own measured size. Found
    in 100% of the test; the order of arm entries is the same as before under every rule. See
    `docs/notes/y-maze-animal-lost-at-arm-ends.md`.
-11. **Y-maze: alternation depends heavily on the entry rule and is not validated.** See the
-   table above and `docs/notes/y-maze-alternation-depends-on-the-entry-rule.md`. Line crossing
-   gives 33-38%, the default 53-71%. A close-up blind check of all 153 places where the body
-   centre crosses into an arm (session 5) puts line crossing far from a four-paw scorer (51
-   differences in the order of entries over the three videos) and the other rules close
-   together (1-4 cm depth: 18-20; 85% of the body: 13), within what the labellers themselves
-   found borderline. The alternation still differs from the labels by 8 to 32 points depending
-   on rule and video, mostly over returns into the same arm. Default left at 2 cm.
+11. **Y-maze: alternation depends heavily on the entry rule and is not validated against a
+   person.** Since session 6 the default is 85% of the body in the arm (see the table above and
+   `docs/notes/y-maze-alternation-depends-on-the-entry-rule.md`); line crossing gives 33-38%, the
+   default 57-72%. The AI four-paw labels count more returns into the same arm, so their
+   alternation is lower by 1 to 19 points. Only a person's scoring (or the lab's stated
+   convention for re-entries) can settle it.
 12. **The synthetic animal rarely changes arms in a maze**, so synthetic Y-maze tests exercise
    few entries. The generator should send the animal through the junction more often.
+13. **Tail suspension: passive swinging and turning.** After a struggle the mouse swings for
+   tens of seconds; the area-change signal counts that as movement, so the threshold sits high
+   (3.5 body areas per second). A signal that ignores the swing did not agree better. The
+   threshold was chosen on the owner's three videos against AI labels; another set-up needs its
+   own check. See `docs/notes/tail-suspension-each-mouse-has-its-own-start.md`.
+14. **Tail suspension: no mouse has a full 6 minutes** in the owner's videos (hung 8-42 s into
+   a 6-minute recording). Results warn; "last 4 minutes" is not offered yet.
 
 In the application:
 - **Milestone 2 part with no screen yet:** re-tracking a stretch with other settings.
@@ -162,41 +180,77 @@ In the application:
 - The arena can only be fitted by dragging (plus save and load); no number fields.
 - Once, during the automated tests of session 2, Windows reported memory corruption while a
   video frame was being decoded in the background as the theme changed. It has not recurred.
+- Tail suspension has no screens yet (no compartment fit to drag, no per-mouse results).
+- The Arena step's side panel is clipped by a few pixels on the right (scroll area width).
+- Batch: a phase that reports no progress for 10 minutes is stopped even if the worker is alive
+  (saving to a very slow disk); after a crash of the window, work left running is taken up again
+  only after 60 s; starting a batch cancels other waiting work in the same results folder.
 - The application keeps its session in memory and writes result files beside the videos. Since
   session 5 the whole session (settings, corrections, the check's answers, scoring and marks
   by hand) is saved as `vole_session.json` in the results folder a moment after every change
   and on closing, and "Open saved work…" on the Videos step opens it again (measures are
-  recomputed from the stored track files; 4 tests). Not yet tried by hand. The project database
-  is used by `vole.batch` but not yet by the application.
+  recomputed from the stored track files; 4 tests). Not yet tried by hand. Since session 6 the
+  analyses themselves are queued in the project database in the results folder.
 
 ## What has not been started
 
 - A setup program (the build is a folder and a zip), code signing, macOS and Linux builds.
 - The four-corner fit for a camera that is not overhead; the arena editor for other assays.
-- Using the project database from the application: the batch layer exists (`vole.batch`), the screens do not.
 - Milestones 3–7, and the milestone 2 parts listed above.
 
 ## Next steps, in order
 
-1. **The owner (or anyone in the lab) scores one Y-maze video by hand** in the application
-   (keys A, B, C, X for the middle) and says how the lab counts an entry and a return into the
-   same arm. This is now the only thing that can choose the Y-maze entry rule: the close-up AI
-   check narrowed it down but cannot decide (gap 11). Then do the two-minute check on the
-   plus-maze videos.
-2. **Rest of milestone 3:** put batch runs in the application on top of `vole.batch` (a
-   project folder instead of the in-memory session, so corrections and checks survive closing
-   it; the camera check on the Videos or Arena step; a gallery on Results; pause and resume on
-   Run; the group table in Export). Write the session interface and its tests first, then hand
-   the screens to a builder. Then tail suspension (four compartments). (Saving and reopening
-   the application's work no longer needs the database: `vole.app.saved_session`.)
-3. Left over: re-tracking a stretch; cancel for Check
-   tracking; keep results when only the trial start or the entry rule changes; speed to 5x on
-   one core; memory on a one-hour video; a setup program; the packaged build on a second
-   computer.
+1. **Tail suspension in the application** (the rest of milestone 3): a compartment fit on the
+   Arena step (N rectangles side by side, dragged like the mazes), the tail-suspension test on
+   the Assay step (threshold, average, minimum stretch, and the window: from each start, or the
+   last 4 of 6 minutes), Run with the compartment tracker, Results with one row per mouse (the
+   animals' names from the video's file name or typed), the movement signal per mouse on Review,
+   and the group table with one row per mouse. Write the session interface and its tests first,
+   then hand the screens to a builder. Then the milestone 3 review and close it.
+2. **A person's scoring**, whenever the lab can: one Y-maze video by hand (keys A, B, C, X) and
+   how the lab counts an entry and a same-arm return; a few minutes of one tail-suspension
+   video; the two-minute check on the plus-maze videos.
+3. Left over: re-tracking a stretch; cancel for Check tracking; keep results when only the
+   trial start or the entry rule changes (a new entry rule now queues a new analysis in the
+   batch, because the request includes the definition); speed to 5x on one core; memory on a
+   one-hour video; a setup program; the packaged build on a second computer (rebuild it: it
+   predates sessions 5-6's application changes).
 4. Milestone 1 proofs still missing: agreement with a person's scoring of the plus-maze videos;
    the "on a line" frames of the blind check remain unjudged.
 5. The smaller size limit (`min_area_ratio`) still uses the size expected from the settings;
    consider judging it against the animal's own size too, as was done for the larger one.
+
+## What the session 6 review found (2026-11-15)
+
+Verdict: pass with fixes. The reviewer (fresh context, Sonnet at medium effort) ran the lint and
+all tests, recomputed the edit distances of all six Y-maze rules from the stored labels (51, 19,
+20, 19, 18, 13, as stated) and the alternation percentages, and read the batch code for races
+and the screens.
+
+Acted on: a finished analysis whose files had been deleted was "reused" and then failed every
+time (now analysed again; reproduced by the reviewer, test added); a video moved to another
+folder failed with advice to use a button that does not exist (now followed; test added); the
+exported definitions of the Y-maze entry measures still described the body-centre rule (now
+rule-neutral); work saved under the old Y-maze default reopened silently with the old rule (it
+keeps it and now says so; test added); the camera check followed whichever video was on show
+and compared everything again on every flip (now the first video, fixed).
+
+Not acted on, written down above: stall detection by progress only; 60 s before work of a
+crashed window is taken up; starting a batch cancels other waiting work in the same folder; the
+on-screen Y-maze caveat does not say the rule was chosen on the same three videos (the note
+does).
+
+## Session 6 (2026-11-15): what was checked and what was not
+
+Checked by me: the Y-maze rule comparison on fresh tracks; all fast tests (after every step),
+the `samples` tests (10 passed), the lint; the batch runner in worker processes (pause, resume,
+reuse, a crashed window's leftovers, crashing and hanging workers); the new screens from
+screenshots of a real plus-maze run in both themes; the tail-suspension signal pictures and a
+sample of the blind strips by eye before labelling.
+
+Not checked: the harness was not run (the maze tracker did not change; tracks only gained an
+optional signal); the packaged build was not rebuilt; the batch with many videos or a one-hour
+video; anything by a person.
 
 ## What the session 4 review found (2026-11-15)
 
@@ -387,7 +441,7 @@ not change (96.0% found before and after).
 2. Real dimensions of the plus maze, Y-maze and tail-suspension box. Distances for the
    plus-maze videos currently assume 30 cm arms, for the Y-maze 50 cm arms (which also sets
    how many pixels the 2 cm entry depth is).
-2b. **How the lab scores Y-maze alternation by hand:** what counts as an arm entry (all four
+2b. (Still useful, no longer blocking: the default was chosen in session 6.) **How the lab scores Y-maze alternation by hand:** what counts as an arm entry (all four
    paws? how far in?), whether the arm the mouse starts in counts as the first entry, and
    whether going back into the arm just left counts. All variants are exported; this decides
    which one is the headline number.
