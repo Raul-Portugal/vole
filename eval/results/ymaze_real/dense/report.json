@@ -1,0 +1,188 @@
+{
+ "MIR369": {
+  "strips": 53,
+  "four_paws_in": 34,
+  "not_in": 19,
+  "unclear": 0,
+  "unclear_strips": [],
+  "labels_sequence": "ABAABACCBABCACABABACBACBACBACBABAC",
+  "labels_alternation_pct": 56.25,
+  "labels_alternation_pct_without_returns": 63.33,
+  "rules": {
+   "body centre crosses the line": {
+    "sequence": "ACBACABACACBBBABCBACAABBBCABACBAACABACAAABAACCCBABAC",
+    "entries": 52,
+    "alternation_pct": 36.0,
+    "differences_from_labels": 18,
+    "alternation_pct_without_returns": 64.1,
+    "differences_without_returns": 9
+   },
+   "body centre 1 cm in": {
+    "sequence": "ACBACABACACBBABCBACABCABACBACABACABACBABAC",
+    "entries": 42,
+    "alternation_pct": 60.0,
+    "differences_from_labels": 8,
+    "alternation_pct_without_returns": 64.1,
+    "differences_without_returns": 9
+   },
+   "body centre 2 cm in (default)": {
+    "sequence": "ACBACABACACBABCBACABCABACBACABACABACBABAC",
+    "entries": 41,
+    "alternation_pct": 64.1,
+    "differences_from_labels": 7,
+    "alternation_pct_without_returns": 64.1,
+    "differences_without_returns": 9
+   },
+   "body centre 3 cm in": {
+    "sequence": "ACBACABACCBABCBACABCABACBACABACABACBABAC",
+    "entries": 40,
+    "alternation_pct": 63.16,
+    "differences_from_labels": 6,
+    "alternation_pct_without_returns": 67.57,
+    "differences_without_returns": 7
+   },
+   "body centre 4 cm in": {
+    "sequence": "ACBACABACCBABCACABCABACBACABACBACBABAC",
+    "entries": 38,
+    "alternation_pct": 66.67,
+    "differences_from_labels": 4,
+    "alternation_pct_without_returns": 71.43,
+    "differences_without_returns": 5
+   },
+   "85% of the body in the arm": {
+    "sequence": "ACBAABACCBABCBACABABACBACBACABACBABAC",
+    "entries": 37,
+    "alternation_pct": 57.14,
+    "differences_from_labels": 3,
+    "alternation_pct_without_returns": 63.64,
+    "differences_without_returns": 3
+   }
+  }
+ },
+ "MIR370": {
+  "strips": 36,
+  "four_paws_in": 27,
+  "not_in": 8,
+  "unclear": 1,
+  "unclear_strips": [
+   "18"
+  ],
+  "labels_sequence": "BCBAAACBBABCBACCABCABCAABCA",
+  "labels_alternation_pct": 52.0,
+  "labels_alternation_pct_without_returns": 80.0,
+  "rules": {
+   "body centre crosses the line": {
+    "sequence": "BCBAAACBBBBABCBACCCCABCABBBCABBAABCA",
+    "entries": 36,
+    "alternation_pct": 38.24,
+    "differences_from_labels": 9,
+    "alternation_pct_without_returns": 72.73,
+    "differences_without_returns": 2
+   },
+   "body centre 1 cm in": {
+    "sequence": "BCBAACBBABCBACCABCABCAABCA",
+    "entries": 26,
+    "alternation_pct": 54.17,
+    "differences_from_labels": 1,
+    "alternation_pct_without_returns": 80.0,
+    "differences_without_returns": 0
+   },
+   "body centre 2 cm in (default)": {
+    "sequence": "BCBACBABCBACABCABCAABCA",
+    "entries": 23,
+    "alternation_pct": 71.43,
+    "differences_from_labels": 4,
+    "alternation_pct_without_returns": 80.0,
+    "differences_without_returns": 0
+   },
+   "body centre 3 cm in": {
+    "sequence": "CBACBABCBACABCABCAABCA",
+    "entries": 22,
+    "alternation_pct": 75.0,
+    "differences_from_labels": 5,
+    "alternation_pct_without_returns": 84.21,
+    "differences_without_returns": 1
+   },
+   "body centre 4 cm in": {
+    "sequence": "CBACBABCBACABCABCABCA",
+    "entries": 21,
+    "alternation_pct": 84.21,
+    "differences_from_labels": 6,
+    "alternation_pct_without_returns": 84.21,
+    "differences_without_returns": 1
+   },
+   "85% of the body in the arm": {
+    "sequence": "CBACBABCBACCABCABCAABCA",
+    "entries": 23,
+    "alternation_pct": 71.43,
+    "differences_from_labels": 4,
+    "alternation_pct_without_returns": 84.21,
+    "differences_without_returns": 1
+   }
+  }
+ },
+ "MIR372": {
+  "strips": 64,
+  "four_paws_in": 39,
+  "not_in": 22,
+  "unclear": 3,
+  "unclear_strips": [
+   "13",
+   "38",
+   "57"
+  ],
+  "labels_sequence": "CCBABACACAABCACBAABCBACBABCABBCBABABBBC",
+  "labels_alternation_pct": 40.54,
+  "labels_alternation_pct_without_returns": 58.06,
+  "rules": {
+   "body centre crosses the line": {
+    "sequence": "BCCBBABACABCBBCACABCCCACBBACAABCBBACBCBACABBCABBBCBBAABCABCBBBC",
+    "entries": 63,
+    "alternation_pct": 32.79,
+    "differences_from_labels": 24,
+    "alternation_pct_without_returns": 60.87,
+    "differences_without_returns": 15
+   },
+   "body centre 1 cm in": {
+    "sequence": "BCBABACABCBCACABCACBAABCBACBBACABCABBCBABCABCBBC",
+    "entries": 48,
+    "alternation_pct": 52.17,
+    "differences_from_labels": 10,
+    "alternation_pct_without_returns": 61.9,
+    "differences_without_returns": 11
+   },
+   "body centre 2 cm in (default)": {
+    "sequence": "BCBABACABCBCACABCACBAABCBACBBCABCABBCBABCABCBBC",
+    "entries": 47,
+    "alternation_pct": 53.33,
+    "differences_from_labels": 9,
+    "alternation_pct_without_returns": 60.98,
+    "differences_without_returns": 10
+   },
+   "body centre 3 cm in": {
+    "sequence": "BCBABACABCCAABCACBAABCBACBBCABCABCBABCABCBBC",
+    "entries": 44,
+    "alternation_pct": 54.76,
+    "differences_from_labels": 8,
+    "alternation_pct_without_returns": 67.57,
+    "differences_without_returns": 6
+   },
+   "body centre 4 cm in": {
+    "sequence": "BCBABACABCBCACABCACBAABCBACBABCABCBABCABCBBC",
+    "entries": 44,
+    "alternation_pct": 57.14,
+    "differences_from_labels": 8,
+    "alternation_pct_without_returns": 60.0,
+    "differences_without_returns": 9
+   },
+   "85% of the body in the arm": {
+    "sequence": "CBABACABCCABCACBAABCBACBCABCABBCBABCABCBBC",
+    "entries": 42,
+    "alternation_pct": 57.5,
+    "differences_from_labels": 6,
+    "alternation_pct_without_returns": 69.44,
+    "differences_without_returns": 5
+   }
+  }
+ }
+}

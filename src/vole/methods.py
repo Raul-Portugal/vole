@@ -35,6 +35,14 @@ def _range(values: list[float], fmt: str, unit: str = "") -> str:
     return f"{a}{unit}" if a == b else f"{a}-{b}{unit}"
 
 
+Y_MAZE_ALTERNATION_WORDS = (
+    "Spontaneous alternation was calculated as 100 x alternations / (arm entries - 2), an alternation "
+    "being three consecutive entries into three different arms, counted over overlapping sets of three; "
+    "a return into the arm just left counted as an entry, and the arm the animal was in when the test "
+    "started was not counted as an entry. The percentage was also exported divided by all arm entries, "
+    "with returns into the arm just left not counted, and with the start arm counted.")
+
+
 def _n_videos(n: int) -> str:
     return "the video" if n == 1 else f"each of the {n} videos"
 
@@ -156,6 +164,8 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
         parts.append(_zone_rule_words(rule))
     else:
         parts.append("The rule for being in a zone differed between videos; see the run records.")
+    if all((r.get("assay") or {}).get("id") == "y_maze_alternation" for r in records):
+        parts.append(Y_MAZE_ALTERNATION_WORDS)
     same_motion, motion = _same(records, "assay", "motion_rule")
     if same_motion and motion:
         parts.append(_motion_words(motion))

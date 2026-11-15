@@ -125,3 +125,20 @@ def test_methods_text_reports_corrections_and_the_check(analysed):
     assert "corrected by hand in 1 of 2 videos (31 frames in all" in text
     assert "checked in 1 of 2 videos" in text and "on 10 frames" in text
     assert "same zone on" in text
+
+
+def test_methods_text_states_the_y_maze_alternation_convention():
+    import json
+    from pathlib import Path
+
+    import pytest
+
+    from vole.methods import Y_MAZE_ALTERNATION_WORDS, methods_text
+
+    path = Path("eval/out/ymaze_s5/YMaze_MIR369_2025-11-21_15-09-27_run.json")
+    if not path.exists():
+        pytest.skip("needs a stored Y-maze run record (eval/tools/ymaze_real.py)")
+    record = json.loads(path.read_text(encoding="utf-8"))
+    assert Y_MAZE_ALTERNATION_WORDS in methods_text(record)
+    record["assay"]["id"] = "elevated_plus_maze"
+    assert Y_MAZE_ALTERNATION_WORDS not in methods_text(record)
