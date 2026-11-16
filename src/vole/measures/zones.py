@@ -12,6 +12,10 @@ explicit here and stored with every result:
 * **How long a visit must last.** Visits shorter than ``min_visit_s`` are not visits.
 * **Short gaps.** If the animal is not found for up to ``max_gap_s`` it keeps its zone; longer
   than that and the time is reported as unknown, never guessed.
+* **A zone the camera cannot see into** (``hidden_zone``, e.g. the covered dark compartment of a
+  light/dark box). A longer gap is counted as time in that zone only when the animal was last
+  seen, and is next seen, within ``hidden_door_cm`` of it (or the video ends while it is out of
+  sight). No position is invented: only the zone is filled in, and only on that evidence.
 
 Time is taken from frame timestamps: each frame stands for the interval until the next one, so
 dropped frames lengthen the interval they fall in and no time is lost.
@@ -37,6 +41,8 @@ class ZoneRule:
     body_share: float = 0.8  # used with point="body_share"
     min_visit_s: float = 0.0
     max_gap_s: float = 0.5
+    hidden_zone: str = ""  # a zone the animal can go into out of sight ("" = none)
+    hidden_door_cm: float = 3.0  # how near that zone the animal must vanish and reappear
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -154,10 +160,45 @@ def assign_zones(tracks: Tracks, arena: Arena, rule: ZoneRule | None = None, ind
             current = r  # far enough past the edge of the zone it is leaving
         zone[t] = current
 
+    if rule.hidden_zone:
+        zone = _fill_hidden(zone, have, tracks, arena, rule, individual)
     dt = frame_durations(time_s)
     zone = _drop_short_visits(zone, dt, rule.min_visit_s)
     return ZoneOccupancy(zone_names=names, zone=zone, dt=dt, time_s=time_s,
                          visits=_visits(zone, time_s, dt, names), rule=rule)
+
+
+def _fill_hidden(zone: np.ndarray, have: np.ndarray, tracks: Tracks, arena: Arena, rule: ZoneRule,
+                 individual: int) -> np.ndarray:
+    """Give stretches out of sight to the hidden zone where the animal vanished and reappeared
+    beside it (see the module notes)."""
+    if rule.hidden_zone not in arena.zones:
+        raise ValueError(f"the hidden zone {rule.hidden_zone!r} is not a zone of this arena")
+    if not arena.px_per_cm:
+        raise ValueError("a hidden zone needs a calibrated arena (its door distance is in centimetres)")
+    hz = arena.zone_names.index(rule.hidden_zone)
+    door_px = rule.hidden_door_cm * arena.px_per_cm
+    centre = tracks.point("body_centre", individual)
+    near = arena.signed_distance(rule.hidden_zone, centre) >= -door_px  # NaN compares False
+    zone = zone.copy()
+    n = len(zone)
+    t = 0
+    while t < n:
+        if have[t]:
+            t += 1
+            continue
+        a = t
+        while t < n and not have[t]:
+            t += 1
+        b = t - 1  # frames a..b are out of sight
+        if a == 0 or not near[a - 1]:
+            continue
+        back = tracks.time_s[b + 1] if b < n - 1 else tracks.time_s[b]
+        if back - tracks.time_s[a - 1] <= rule.max_gap_s:
+            continue  # a short gap keeps the zone the animal was in, as everywhere else
+        if b == n - 1 or near[b + 1]:
+            zone[a : b + 1] = hz
+    return zone
 
 
 def _runs(zone: np.ndarray) -> list[tuple[int, int, int]]:

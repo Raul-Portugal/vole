@@ -1,0 +1,11 @@
+Summary: an open field's wall band is one polygon with a cut of no width (zones may not overlap: the deepest zone wins), and a covered dark compartment gets the time out of sight only when the animal vanished and reappeared beside it.
+
+**Ring-shaped zones (2026-11-16).** Zones are simple polygons and a point belongs to the zone it is deepest inside. A wall zone drawn as the whole floor would beat the centre for every point near the middle, so overlapping zones do not work. `vole.arena.model._band` makes the band along the walls one polygon: round the outer edge, along a cut of no width to the inner square, round it the other way and back. Every point of the band is inside it, every point of the centre outside, and the entry depth still measures from the inner edge (the cut runs outwards). The cut is visible as a line if the outline is drawn naively; a screen that draws the open field should draw the two squares instead.
+
+**Perspective.** The open field and the light/dark box are built from the four floor corners in the picture; zones are laid out on the real floor and carried into the picture by the perspective transform of those corners, so "centre = 50% of the floor" is 50% of the real floor, not of the picture.
+
+**Hidden compartments.** In a light/dark box the dark side is often covered and the tracker rightly says "not found" there. `ZoneRule.hidden_zone` fills in the zone, never a position, for a stretch out of sight longer than the allowed gap when the body centre was last seen within `hidden_door_cm` (3 cm) of that zone and is next seen within it again, or the video ends. Vanishing at the door and reappearing elsewhere stays "not accounted for". Short gaps (up to `max_gap_s`) keep the zone the animal was in, as everywhere else; without that check a two-frame dropout at the door made a dark entry.
+
+**How to apply.** Any new assay with a ring (zero-maze sectors are already simple polygons; a water-maze annulus or Barnes wall band would not be) uses `_band`. Any compartment the camera cannot see into uses `hidden_zone`; say on screen that its time rests on where the animal vanished.
+
+**Not checked:** none of the three new assays has been run on a real video; the only evidence is hand-worked scripted paths (`tests/measures/test_position_assays.py`).

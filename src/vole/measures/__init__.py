@@ -1,6 +1,14 @@
 """From tracks to assay measures: zones, visits, distance, and assay definitions."""
 
-from .definitions import BUILT_IN, elevated_plus_maze, tail_suspension, y_maze_alternation
+from .definitions import (
+    BUILT_IN,
+    elevated_plus_maze,
+    light_dark_box,
+    open_field,
+    tail_suspension,
+    y_maze_alternation,
+    zero_maze,
+)
 from .engine import AssayDefinition, AssayResult, MeasureSpec, compute_assay, evaluate_formula
 from .immobility import Immobility, ImmobilityRule, immobility
 from .kinematics import Motion, MotionRule, motion
@@ -28,4 +36,7 @@ __all__ = [
     "tail_suspension",
     "motion",
     "y_maze_alternation",
+    "open_field",
+    "zero_maze",
+    "light_dark_box",
 ]

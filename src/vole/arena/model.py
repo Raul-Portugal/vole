@@ -164,6 +164,134 @@ def plus_maze(
     return arena
 
 
+def _unit_square_to(corners: np.ndarray) -> np.ndarray:
+    """Perspective transform taking the unit square (0,0)-(1,1) to four picture corners given
+    as top-left, top-right, bottom-right, bottom-left of the floor."""
+    c = np.asarray(corners, np.float32).reshape(4, 2)
+    if abs(cv2.contourArea(c)) < 1.0:
+        raise ValueError("the four corners must enclose an area")
+    src = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], np.float32)
+    return cv2.getPerspectiveTransform(src, c)
+
+
+def _map(h: np.ndarray, unit_points: np.ndarray) -> np.ndarray:
+    pts = np.asarray(unit_points, np.float64).reshape(-1, 1, 2)
+    return cv2.perspectiveTransform(pts, h).reshape(-1, 2)
+
+
+def _band(outer: np.ndarray, inner: np.ndarray) -> np.ndarray:
+    """A ring between two polygons as one simple polygon: round the outer one, along a cut of no
+    width to the inner one, round that the other way and back along the cut. Every point of the
+    ring is inside it and every point of the hole outside, which is all the zone rules need."""
+    outer = np.asarray(outer, float)
+    inner = np.asarray(inner, float)
+    return np.vstack([outer, outer[:1], inner[:1], inner[::-1], ])
+
+
+def open_field(
+    corners: np.ndarray | list,
+    centre_share: float = 0.5,
+    side_cm: float | None = None,
+    name: str = "Open field",
+) -> Arena:
+    """A square or rectangular open field from the four corners of its floor in the picture
+    (top-left, top-right, bottom-right, bottom-left). A camera that is not overhead makes the
+    floor a general four-sided shape; the zones are laid out on the real floor and carried into
+    the picture by the perspective that maps the floor's corners, so ``centre_share`` is a share
+    of the real floor area, not of the picture.
+
+    Zones: ``centre`` (a square in the middle holding ``centre_share`` of the floor area; 0.5 is
+    the TSE convention used by Sturman et al. 2020, 0.25 is also common) and ``wall`` (the rest
+    of the floor, the band along the walls). Give ``side_cm``, the length of the floor's top
+    edge, to set the scale (from the mean of the top and bottom edges in the picture).
+    """
+    if not 0.0 < centre_share < 1.0:
+        raise ValueError("the centre must hold more than 0 and less than all of the floor")
+    corners = np.asarray(corners, float).reshape(4, 2)
+    h = _unit_square_to(corners)
+    m = (1.0 - np.sqrt(centre_share)) / 2.0
+    inner = _map(h, np.array([[m, m], [1 - m, m], [1 - m, 1 - m], [m, 1 - m]]))
+    arena = Arena(name=name, zones={"centre": inner, "wall": _band(corners, inner)}, kind="open_field",
+                  groups={"centre": ["centre"], "wall": ["wall"]},
+                  notes=f"centre_share={centre_share:g}")
+    if side_cm:
+        top = np.hypot(*(corners[1] - corners[0]))
+        bottom = np.hypot(*(corners[2] - corners[3]))
+        arena.calibrate((top + bottom) / 2.0, side_cm)
+    return arena
+
+
+def light_dark_box(
+    corners: np.ndarray | list,
+    dark_share: float = 1.0 / 3.0,
+    dark_side: str = "right",
+    length_cm: float | None = None,
+    name: str = "Light/dark box",
+) -> Arena:
+    """A light/dark box from the four corners of the whole floor in the picture (top-left,
+    top-right, bottom-right, bottom-left). The dark compartment takes ``dark_share`` of the
+    floor's length (one third in Bourin & Hascoët 2003) on ``dark_side`` (``"left"`` or
+    ``"right"`` of the picture). Zones ``light`` and ``dark``. The dark compartment is often
+    covered, so the animal cannot be seen in it; the assay's zone rule then counts time out of
+    sight after going through the door as time in the dark (see ``ZoneRule.hidden_zone``).
+    Give ``length_cm``, the real length of the whole floor, to set the scale."""
+    if not 0.0 < dark_share < 1.0:
+        raise ValueError("the dark compartment must take more than 0 and less than all of the floor")
+    if dark_side not in ("left", "right"):
+        raise ValueError("dark_side must be 'left' or 'right'")
+    corners = np.asarray(corners, float).reshape(4, 2)
+    h = _unit_square_to(corners)
+    cut = 1.0 - dark_share if dark_side == "right" else dark_share
+    left = _map(h, np.array([[0, 0], [cut, 0], [cut, 1], [0, 1]]))
+    right = _map(h, np.array([[cut, 0], [1, 0], [1, 1], [cut, 1]]))
+    light, dark = (left, right) if dark_side == "right" else (right, left)
+    arena = Arena(name=name, zones={"light": light, "dark": dark}, kind="light_dark",
+                  groups={"light": ["light"], "dark": ["dark"]},
+                  notes=f"dark_share={dark_share:g}; dark_side={dark_side}")
+    if length_cm:
+        top = np.hypot(*(corners[1] - corners[0]))
+        bottom = np.hypot(*(corners[2] - corners[3]))
+        arena.calibrate((top + bottom) / 2.0, length_cm)
+    return arena
+
+
+def zero_maze(
+    centre: tuple[float, float],
+    outer_radius_px: float,
+    track_width_px: float,
+    rotation_deg: float = 0.0,
+    y_scale: float = 1.0,
+    outer_diameter_cm: float | None = None,
+    name: str = "Elevated zero maze",
+    points_per_quarter: int = 24,
+) -> Arena:
+    """An elevated zero maze: a ring track in four quarters, open and closed alternating.
+
+    With ``rotation_deg`` 0 the quarters are centred on the right, bottom, left and top of the
+    ring (``open_1``, ``closed_1``, ``open_2``, ``closed_2`` going clockwise on screen), so the
+    boundaries lie on the diagonals; a positive rotation turns the maze clockwise. ``y_scale``
+    squashes the ring vertically for a camera that is a little off overhead. Zones ``open_1``,
+    ``open_2``, ``closed_1``, ``closed_2``; groups ``open`` and ``closed``. There is no centre.
+    Give ``outer_diameter_cm`` to set the scale from the ring's outer diameter."""
+    if outer_radius_px <= 0 or not 0 < track_width_px < outer_radius_px:
+        raise ValueError("the track must be narrower than the ring's radius")
+    c = np.asarray(centre, float)
+    r_out, r_in = float(outer_radius_px), float(outer_radius_px - track_width_px)
+    names = ("open_1", "closed_1", "open_2", "closed_2")
+    zones: dict[str, np.ndarray] = {}
+    for q, zname in enumerate(names):
+        mid = rotation_deg + 90.0 * q  # degrees clockwise on screen from the right
+        a = np.radians(np.linspace(mid - 45.0, mid + 45.0, points_per_quarter + 1))
+        outer = np.stack([np.cos(a) * r_out, np.sin(a) * r_out * y_scale], axis=1)
+        inner = np.stack([np.cos(a) * r_in, np.sin(a) * r_in * y_scale], axis=1)[::-1]
+        zones[zname] = np.vstack([outer, inner]) + c
+    arena = Arena(name=name, zones=zones, kind="zero_maze",
+                  groups={"open": ["open_1", "open_2"], "closed": ["closed_1", "closed_2"]})
+    if outer_diameter_cm:
+        arena.calibrate(2.0 * r_out, outer_diameter_cm)
+    return arena
+
+
 Y_ARMS = ("a", "b", "c")
 
 

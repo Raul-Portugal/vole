@@ -218,5 +218,170 @@ def tail_suspension() -> AssayDefinition:
     )
 
 
+_DISTANCE_DEF = ("Path length of the body centre over the window, after smoothing over 0.2 s and ignoring "
+                 "movements smaller than 0.5 cm, so that tracking jitter is not counted as walking.")
+_UNKNOWN_DEF = ("Seconds in the window when the animal was not found for longer than the allowed gap. This "
+                "time is not assigned to any zone.")
+_SPEED_DEF = "Distance travelled divided by the time the animal's position was known."
+
+SEIBENHENER_2015 = ("Seibenhener ML, Wooten MC (2015). Use of the open field maze to measure locomotor and "
+                    "anxiety-like behavior in mice. J Vis Exp 96:e52434. doi:10.3791/52434")
+PRUT_2003 = ("Prut L, Belzung C (2003). The open field as a paradigm to measure the effects of drugs on "
+             "anxiety-like behaviors: a review. Eur J Pharmacol 463:3-33")
+STURMAN_2020 = ("Sturman O et al. (2020). Deep learning-based behavioral analysis reaches human accuracy and "
+                "is capable of outperforming commercial solutions. Neuropsychopharmacology 45:1942-1952. "
+                "doi:10.1038/s41386-020-0776-y")
+SHEPHERD_1994 = ("Shepherd JK, Grewal SS, Fletcher A, Bill DJ, Dourish CT (1994). Behavioural and "
+                 "pharmacological characterisation of the elevated 'zero-maze' as an animal model of anxiety. "
+                 "Psychopharmacology 116:56-64")
+BOURIN_2003 = "Bourin M, Hascoet M (2003). The mouse light/dark box test. Eur J Pharmacol 463:55-65"
+
+_OF_ENTRY_NOTE = (
+    "An entry is counted when the body centre (tail excluded) has moved at least 2 cm past the edge of "
+    "the zone it is leaving, so an animal walking along the edge of the centre makes no entries. The "
+    "zone the animal is in when the window opens is not an entry."
+)
+
+
+def open_field() -> AssayDefinition:
+    """Open field, 10 minutes from the trial start; the centre is the middle square holding the
+    share of the floor area stored with the arena (half by default)."""
+    centre, wall = ("centre",), ("wall",)
+    centre_note = ("The centre is the square in the middle of the floor holding the share of the floor area "
+                   "stored with the arena (by default one half, the convention of the TSE system used by "
+                   "Sturman et al. 2020; a quarter is also common, so compare only results made with the "
+                   "same centre).")
+    return AssayDefinition(
+        id="open_field",
+        name="Open field",
+        version=1,
+        arena_kind="open_field",
+        duration_s=600.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        measures=[
+            MeasureSpec("distance_total", "Distance travelled", "distance", "cm", _DISTANCE_DEF,
+                        citation=SEIBENHENER_2015),
+            MeasureSpec("mean_speed", "Mean speed", "speed", "cm/s", _SPEED_DEF),
+            MeasureSpec("centre_time", "Time in the centre", "time_in", "s",
+                        "Seconds spent in the centre during the window. " + centre_note, centre,
+                        citation=STURMAN_2020),
+            MeasureSpec("centre_time_pct", "Time in the centre (% of test)", "formula", "%",
+                        "100 x time in the centre / length of the analysis window.",
+                        expression="100 * centre_time / window_duration", citation=PRUT_2003),
+            MeasureSpec("wall_time", "Time near the walls", "time_in", "s",
+                        "Seconds spent on the floor outside the centre, the band along the walls.", wall),
+            MeasureSpec("wall_time_pct", "Thigmotaxis, time (% of test)", "formula", "%",
+                        "100 x time near the walls / length of the analysis window.",
+                        expression="100 * wall_time / window_duration", citation=PRUT_2003),
+            MeasureSpec("centre_entries", "Centre entries", "entries", "count",
+                        "Number of entries into the centre. " + _OF_ENTRY_NOTE, centre, citation=SEIBENHENER_2015),
+            MeasureSpec("latency_centre", "Latency to first centre entry", "latency", "s",
+                        "Seconds from the start of the window to the first centre entry. Empty if the animal "
+                        "never entered the centre (or started there and never left).", centre),
+            MeasureSpec("distance_centre", "Distance in the centre", "distance", "cm",
+                        "Path length, as for distance travelled, while in the centre.", centre),
+            MeasureSpec("distance_wall", "Distance near the walls", "distance", "cm",
+                        "Path length, as for distance travelled, while near the walls.", wall),
+            MeasureSpec("distance_centre_pct", "Distance in the centre (% of distance)", "formula", "%",
+                        "100 x distance in the centre / distance travelled.",
+                        expression="100 * distance_centre / distance_total", citation=PRUT_2003),
+            MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+        ],
+        notes="Rearing and grooming are not scored in this version (they need a side view or pose mode). "
+              "The size of the centre changes centre measures a great deal; it is stored with every result.",
+    )
+
+
+def zero_maze() -> AssayDefinition:
+    """Elevated zero maze, 5 minutes from the trial start."""
+    return AssayDefinition(
+        id="zero_maze",
+        name="Elevated zero maze",
+        version=1,
+        arena_kind="zero_maze",
+        duration_s=300.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        measures=[
+            MeasureSpec("open_time", "Time in open quarters", "time_in", "s",
+                        "Seconds spent in either open quarter of the ring during the window.", ("open",),
+                        citation=SHEPHERD_1994),
+            MeasureSpec("closed_time", "Time in closed quarters", "time_in", "s",
+                        "Seconds spent in either closed quarter during the window.", ("closed",),
+                        citation=SHEPHERD_1994),
+            MeasureSpec("open_time_pct", "Open time (% of test)", "formula", "%",
+                        "100 x time in open quarters / length of the analysis window. The zero maze has no "
+                        "centre, so the whole test is the denominator.",
+                        expression="100 * open_time / window_duration", citation=SHEPHERD_1994),
+            MeasureSpec("open_entries", "Open-quarter entries", "entries", "count",
+                        "Number of entries into an open quarter. An entry is counted when the body centre "
+                        "(tail excluded) has moved at least 2 cm past the boundary, a stand-in for all four "
+                        "paws. The quarter the animal is placed in is not an entry.", ("open",),
+                        citation=SHEPHERD_1994),
+            MeasureSpec("closed_entries", "Closed-quarter entries", "entries", "count",
+                        "Number of entries into a closed quarter, counted as for open quarters.", ("closed",)),
+            MeasureSpec("latency_open", "Latency to first open-quarter entry", "latency", "s",
+                        "Seconds from the start of the window to the first entry into an open quarter. Empty "
+                        "if the animal never entered one (or started there and never left).", ("open",)),
+            MeasureSpec("distance_total", "Distance travelled", "distance", "cm", _DISTANCE_DEF),
+            MeasureSpec("distance_open", "Distance in open quarters", "distance", "cm",
+                        "Path length, as for distance travelled, while in an open quarter.", ("open",)),
+            MeasureSpec("mean_speed", "Mean speed", "speed", "cm/s", _SPEED_DEF),
+            MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+        ],
+        notes="Head dips and stretch-attend postures are not scored in this version.",
+    )
+
+
+def light_dark_box() -> AssayDefinition:
+    """Light/dark box, 5 minutes from the trial start (Bourin & Hascoet 2003)."""
+    hidden = ("If the dark compartment is covered, the animal cannot be seen there; time out of sight is "
+              "counted as time in the dark only when the animal disappeared and reappeared within 3 cm of "
+              "the dark compartment (or the video ended while it was out of sight). Other time out of sight "
+              "is reported as not accounted for.")
+    return AssayDefinition(
+        id="light_dark_box",
+        name="Light/dark box",
+        version=1,
+        arena_kind="light_dark",
+        duration_s=300.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5,
+                           hidden_zone="dark", hidden_door_cm=3.0),
+        motion_rule=MotionRule(),
+        measures=[
+            MeasureSpec("light_time", "Time in the light", "time_in", "s",
+                        "Seconds spent in the light compartment during the window.", ("light",),
+                        citation=BOURIN_2003),
+            MeasureSpec("dark_time", "Time in the dark", "time_in", "s",
+                        "Seconds spent in the dark compartment during the window. " + hidden, ("dark",),
+                        citation=BOURIN_2003),
+            MeasureSpec("light_time_pct", "Time in the light (% of test)", "formula", "%",
+                        "100 x time in the light / length of the analysis window.",
+                        expression="100 * light_time / window_duration", citation=BOURIN_2003),
+            MeasureSpec("dark_entries", "Entries into the dark", "entries", "count",
+                        "Number of entries into the dark compartment: the body centre 2 cm past the doorway, "
+                        "or out of sight beside it as described for time in the dark.", ("dark",)),
+            MeasureSpec("light_entries", "Entries into the light", "entries", "count",
+                        "Number of entries into the light compartment, counted the same way. The compartment "
+                        "the animal is placed in is not an entry.", ("light",)),
+            MeasureSpec("transitions", "Transitions", "formula", "count",
+                        "Entries into the dark plus entries into the light: every crossing between the two "
+                        "compartments.", expression="dark_entries + light_entries", citation=BOURIN_2003),
+            MeasureSpec("latency_dark", "Latency to first dark entry", "latency", "s",
+                        "Seconds from the start of the window to the first entry into the dark. Empty if the "
+                        "animal never went into the dark (or started there and never left).", ("dark",),
+                        citation=BOURIN_2003),
+            MeasureSpec("distance_light", "Distance in the light", "distance", "cm",
+                        "Path length, as for distance travelled, while in the light compartment. Distance in "
+                        "a covered dark compartment cannot be measured.", ("light",)),
+            MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+        ],
+        notes="Animals are usually placed in the light compartment. With a covered dark compartment the "
+              "time in the dark rests on where the animal vanished and reappeared, not on a position.",
+    )
+
+
 BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_maze_alternation,
-            "tail_suspension": tail_suspension}
+            "tail_suspension": tail_suspension, "open_field": open_field, "zero_maze": zero_maze,
+            "light_dark_box": light_dark_box}

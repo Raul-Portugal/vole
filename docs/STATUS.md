@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-15, sixth working session. Read this first when resuming.
+Last updated: 2026-11-16, seventh working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -8,7 +8,8 @@ The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 The design is approved. Milestone 0 (foundations) is **closed**. Milestone 1 (elevated plus
 maze end to end) is **built and reviewed (pass with fixes)**. Milestone 2 (trust and review) is
 **built and reviewed, complete on screen except for re-tracking a stretch**. Milestone 3 (batch,
-Y-maze, tail suspension) is **mostly built** after session 6: batch runs are in the application
+Y-maze, tail suspension) is **closed** (session 7: reviewed, pass with fixes, acted on; harness
+run and recorded; the packaged build rebuilt and its self-check passed). What it delivered: batch runs are in the application
 (the Run step queues its videos in the results folder, so pausing, closing the window or a crash
 loses nothing; a folder of videos, animal and group per video, a camera-moved check, a results
 gallery worst first and a group table); the Y-maze has a default entry rule chosen without a
@@ -17,10 +18,11 @@ ANY-maze's convention and the closest of the rules to a blind close-up check; st
 "not checked against a person" on screen); tail suspension works **in the application too**
 (compartments to drag, each mouse with its own start and its own results, a timeline per mouse
 on Review), immobility agreeing with a blind AI labelling on 85-90% of 4-second moments
-(threshold chosen on the other videos). The first part of session 6 was reviewed (pass with
-fixes, acted on); **the tail-suspension screens and the multi-animal pipeline are not reviewed
-yet: that review closes milestone 3.** Nobody has
-yet done the check or the scoring by hand on a real video. Still open from before: the body
+(threshold chosen on the other videos). The hand-score proof of milestone 3 rests on AI blind
+labels, the fallback the design allows, not on a person. **Milestone 4 has started** (session 7):
+the open field, elevated zero maze and light/dark box exist as arenas and assay definitions,
+checked against hand-worked answers only; they are **not in the application yet** and have not
+been run on a real video. Nobody has yet done the check or the scoring by hand on a real video. Still open from before: the body
 centre across two floor colours (gap 1) and the sensitivity to the arena fit (gap 2). Nothing
 has been published; the repository is local only.
 
@@ -63,6 +65,8 @@ works on animals. "Real" means recordings of real mice.
 | Y-maze default entry rule *(session 6)* | 85% of the body outline in the arm (assay definition version 2; was the body centre 2 cm in). Chosen without a person's scoring: ANY-maze's published Y-maze convention; fewest differences from the session 5 close-up four-paw labels (13 over 100 labelled entries, against 18-20 for 1-4 cm depths; the reviewer recomputed all six totals); no more sensitive to the fit (outline moved 6 px: alternation ranges 11, 8, 5 points against 11, 8, 6). Same numbers on fresh tracks (found 100%) as on the older ones. Post hoc on three videos and one AI labeller each, so not distinguishable from the depths; the labels count more same-arm returns, so their alternation is lower (56, 52, 41% against 57, 71, 58%). | Real; AI labels |
 | Batch runs in the application *(session 6)* | The Run step queues its videos in the results folder (`BatchRunner` on `vole.batch`): Pause keeps unfinished videos queued; Continue carries on, also after closing the window or a crash (a run silent for 60 s is taken up again); a video analysed before with identical settings and version is reused (only if its files are still there); waiting work with old settings is cancelled; a crashed or silent worker fails only its video; a video moved to another folder is followed. The session gains Add a folder, animal / group / treatment per video (saved), the camera check against the first video, a gallery worst first, and a group table (mean, SD n-1, n per group; empty cells, never zeros; the numbers on screen, corrections included). 24 tests; screens looked at in both themes; the reviewer reproduced two failures (deleted files, moved video), both fixed. Not tried by a person; a one-hour video and many videos at once not tried. | Test; scripted on real video |
 | Tail suspension in the application *(session 6, late)* | All eight steps: the test and its immobility settings (measured again without tracking again), a compartments box to drag with a count (1-8), each mouse's outline on six frames, Run with the compartment tracker, Review with a timeline per mouse (found, immobile stretches, window, movement against the threshold) and the frame with the mice named and marked still or moving, a Validate step that says the check by hand is not there yet, Results with a column per mouse, and Export / group table with a row per mouse. Mouse names come from typed commas or the file name (TST_MIR357-360 gives MIR357-MIR360). The numbers on its Results screen equal the command-line run (MIR357 175.0 s immobile, 49.3%). 14 tests; every screen looked at in both themes on the owner's first video (real tracking, 212 s for the whole scripted pass). No corrections for tail suspension; not tried by a person. | Real video, scripted |
+| Milestone 3 review fixes *(session 7)* | The batch database now stores every mouse of a tail-suspension video (it stored mouse 1 only), and its group summary has a row per mouse; a group or treatment list of the wrong length (3 groups for 2 mice) now gives no group and says why in the table, instead of one group named "a, b, c"; a tail-suspension run record can now be run again (each mouse identical, a start moved by hand kept); one start for all mice is refused. 4 tests added. | Test |
+| Open field, zero maze, light/dark box *(session 7, milestone 4)* | Arenas: open field and light/dark box from the four floor corners (zones laid out on the real floor through the perspective, so "centre = half the floor" is half the real floor); zero maze as four quarters of a ring. Definitions with cited plain-language measures: open field (10 min; centre time and %, centre entries, latency, thigmotaxis time %, distance in centre and near the walls; centre half the floor area by default, a quarter selectable, stored with the arena), zero maze (5 min; open time %, entries, latency), light/dark box (5 min; time in light %, transitions, latency to dark; time out of sight counts as dark only when the animal vanished and reappeared within 3 cm of the dark side). 13 tests against hand-worked scripted paths. **Not in the application; not run on any real or synthetic video.** | Test |
 | Tail suspension, the measure *(session 6)* | `vole.tracking.compartments`: one mouse per compartment (pixels under half the brightness of the learned empty compartment, brightness = largest colour value so the red tape is background), its own start (present 5 s without a break: 8-42 s on the owner's videos, so windows are 318-355 s, not 360), and the share of its outline changing per frame (a track signal). Immobility: under 3.5 body areas per second averaged over 1 s, stretches of at least 1 s. Blind check, 179 random 4-second strips of single mice, no tracking shown, one AI labeller per video: threshold chosen on two videos and tested on the third, agreement 86.4%, 90.0%, 85.0% (kappa 0.73, 0.80, 0.70). Results: found in 97.9-100% of each window, immobile 44-63%. A drawn test video and 7 tests. About 2.8x real time (once, other work running). | Real; AI labels |
 | Pose mode feasibility | A 4.5 M-parameter network on a 256×256 crop: 52 frames/s on one CPU thread (194 with default threads); usable model from 100 labels in 2.7 min (pretrained start) or 5.7 min (from scratch) without a GPU; error 3.0–3.7 px on two held-out mice against DeepLabCut's published 3.09 px. Pretrained weights were not needed. The general-model question is untouched. | Real |
 
@@ -183,6 +187,8 @@ In the application:
 - The arena can only be fitted by dragging (plus save and load); no number fields.
 - Once, during the automated tests of session 2, Windows reported memory corruption while a
   video frame was being decoded in the background as the theme changed. It has not recurred.
+- Batch (tail suspension): the files the batch worker writes beside the tracks name the mice
+  by compartment, not by the names typed; the Export step's files use the typed names.
 - Tail suspension: no corrections and no check by hand (Validate says so); a mouse's start can
   not be moved by hand; the gallery tile says "0% marked for a look" (the compartment tracker
   marks nothing doubtful); Review has no Play button.
@@ -205,23 +211,51 @@ In the application:
 
 ## Next steps, in order
 
-1. **Close milestone 3:** an independent review of the tail-suspension screens and the
-   multi-animal pipeline (`Analysis.animal_results`, `_measure_animals`, the per-mouse exports,
-   `page_tst.py`, the compartments fit), the harness run and recorded, the packaged build
-   rebuilt and its self-check run, then STATUS. Then milestone 4 (assays that need only
-   position, and the assay builder).
-2. **A person's scoring**, whenever the lab can: one Y-maze video by hand (keys A, B, C, X) and
+1. **Milestone 4, in the application:** the open field, zero maze and light/dark box on screen
+   (an arena fit by four draggable corners for the open field and light/dark box, a ring for the
+   zero maze; the words and colours in `app/assays.py`; draw the open field as two squares, not
+   the band polygon). Write and test the session side first, then hand a builder that and a test
+   file. Then synthetic scenarios for each (the generator draws open fields already) through the
+   harness, comparing measures from tracking with measures from truth.
+2. **Milestone 4 proofs:** Sturman et al. 2020 open-field and forced-swim videos (Zenodo
+   3608658, 2.5 GB, CC-BY 4.0) against their human scoring; needs the owner's yes to download.
+   Then forced swim (the immobility machinery of tail suspension, one animal per cylinder),
+   freezing, T-maze, place preference, water maze and Barnes path measures, and the assay builder.
+3. **A person's scoring**, whenever the lab can: one Y-maze video by hand (keys A, B, C, X) and
    how the lab counts an entry and a same-arm return; a few minutes of one tail-suspension
    video; the two-minute check on the plus-maze videos.
-3. Left over: re-tracking a stretch; cancel for Check tracking; keep results when only the
-   trial start or the entry rule changes (a new entry rule now queues a new analysis in the
-   batch, because the request includes the definition); speed to 5x on one core; memory on a
-   one-hour video; a setup program; the packaged build on a second computer (rebuild it: it
-   predates sessions 5-6's application changes).
-4. Milestone 1 proofs still missing: agreement with a person's scoring of the plus-maze videos;
+4. Left over: re-tracking a stretch; cancel for Check tracking; keep results when only the
+   trial start or the entry rule changes; speed to 5x on one core; memory on a one-hour video; a
+   setup program; the packaged build on a second computer; group/treatment mismatch shown while
+   typing (now only in the table).
+5. Milestone 1 proofs still missing: agreement with a person's scoring of the plus-maze videos;
    the "on a line" frames of the blind check remain unjudged.
-5. The smaller size limit (`min_area_ratio`) still uses the size expected from the settings;
+6. The smaller size limit (`min_area_ratio`) still uses the size expected from the settings;
    consider judging it against the animal's own size too, as was done for the larger one.
+
+## What the session 7 review found (2026-11-16, closes milestone 3)
+
+Verdict: pass with fixes. The reviewer (fresh context, Sonnet at medium effort) ran the tests and
+lint, wrote its own scripts on the drawn two-mouse video, and found no wrong-mouse or timing bug;
+mouse-to-result pairing survives renaming and reopening; wording never claims a person checked
+immobility; the milestone 3 hand-score proof is honestly the AI-label fallback.
+
+Acted on (all tested): the batch database kept mouse 1 only; a group list of the wrong length
+became one group; tail-suspension records could not be run again; one start for all mice could
+overwrite each mouse's own (not reachable from the screens; now refused).
+
+Not acted on, written down above: batch-written files name the mice by compartment.
+
+## Session 7 (2026-11-16): what was checked and what was not
+
+Checked by me: the harness (`single` and `assay`, recorded; every number as in session 6: 2 and
+4 bars not met, the same ones); the packaged build rebuilt (122 MB zip, 316 MB unpacked) and its
+self-check on the first plus-maze video (71 s with the harness running alongside; every measure
+equal to the stored results); all fast tests, the `samples` tests and the lint after the fixes.
+The new assays only against hand-worked answers.
+
+Not checked: the new assays on any video; the real-frame nose test and the plus-maze videos were
+not rerun because no tracker code changed; anything by a person.
 
 ## What the session 6 review found (2026-11-15)
 
