@@ -217,9 +217,12 @@ In the application:
    the band polygon). Write and test the session side first, then hand a builder that and a test
    file. Then synthetic scenarios for each (the generator draws open fields already) through the
    harness, comparing measures from tracking with measures from truth.
-2. **Milestone 4 proofs:** Sturman et al. 2020 open-field and forced-swim videos (Zenodo
-   3608658, 2.5 GB, CC-BY 4.0) against their human scoring; needs the owner's yes to download.
-   Then forced swim (the immobility machinery of tail suspension, one animal per cylinder),
+2. **Milestone 4 proofs:** the Sturman et al. 2020 videos (Zenodo 3608658, CC-BY 4.0; downloaded
+   with the owner's yes to `eval/data/sturman/`, labels to `eval/data/sturman_labels/`). Forced
+   swim: immobility against 4 people's floating labels on 10 videos (the first human comparison of
+   immobility in the project). Open field: nobody scored centre time or distance by hand in that
+   set (the human labels are rearing, grooming, jumping), so position measures can only be compared
+   with the EthoVision and TSE values the paper reports; rearing waits for pose mode. Then forced swim (the immobility machinery of tail suspension, one animal per cylinder),
    freezing, T-maze, place preference, water maze and Barnes path measures, and the assay builder.
 3. **A person's scoring**, whenever the lab can: one Y-maze video by hand (keys A, B, C, X) and
    how the lab counts an entry and a same-arm return; a few minutes of one tail-suspension

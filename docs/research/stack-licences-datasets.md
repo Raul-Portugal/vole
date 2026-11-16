@@ -52,7 +52,7 @@ CPU fine-tuning "in minutes" is unverified; plausible only with cached backbone 
 |---|---|---|---|---|
 | DLC OpenField | zenodo.org/records/4008504 | 227 MB | CC-BY 4.0 | 1,066 frames, 4 keypoints, 7 mice |
 | Sturman 2020 videos | zenodo.org/records/3608658 | 2.5 GB | CC-BY 4.0 | 24 EPM, 29 FST, 20 OFT videos |
-| Sturman labels | github.com/ETHZ-INS/DLCAnalyzer | — | GPL-3 repo | FST floating labels verified; OFT rearing / EPM head-dip files not verified |
+| Sturman labels | github.com/ETHZ-INS/DLCAnalyzer `data/*/Labels` | 1 MB | GPL-3 repo (used for evaluation only, never copied into the product) | Downloaded 2026-11-16 to `eval/data/sturman_labels/`. FST: floating bouts, 4 raters, 10 videos. OFT: supported/unsupported rearing, grooming, jumping, 3 raters, 20 videos (no human centre time or distance). EPM: head dips, stretches, rearing, grooming, 3 raters, 5 videos. |
 | CalMS21 | data.caltech.edu/records/s0vdx-0k302 | 109.8 GB (videos 28.3 GB) | CC-BY 4.0 | > 1M frames of mouse-pair poses + behaviour labels. Design reviewer's recollection (unverified): black vs white mice, poses machine-generated — so not a same-coat identity test and not human pose labels. Verify before use. |
 | MABe22 | data.caltech.edu/records/20186 | 13.4 GB | "other", unspecified | mouse triplets; internal use only |
 | maDLC tri-mouse | zenodo.org/records/5851157, /8437103 | 36 MB | Zenodo CC-BY 4.0 vs benchmark site CC BY-NC 4.0 (conflict) | 161 frames, 12 keypoints, 3 mice |
