@@ -24,10 +24,10 @@ from .widgets import Page, card, label
 UNIT_WORDS = {"s": "seconds", "count": "count", "%": "percent", "cm": "centimetres", "cm/s": "cm per second", "": "letters"}
 
 WHY_ENTRY_RULE = (
-    "Why this matters: an animal often sits with its body across the edge of the centre of the maze. "
+    "Why this matters: an animal often sits with its body across the edge of a zone. "
     "If an entry counted as soon as the body centre crossed the line, every small movement there "
     "would be an entry; on our plus-maze test videos that gave about four times as many entries. Both "
-    "choices here approximate the usual rule of all four paws in the arm. The Results step shows "
+    "choices here approximate the usual rule of all four paws in the zone. The Results step shows "
     "your numbers under each rule."
 )
 
@@ -88,7 +88,8 @@ class AssayPage(Page):
         rbl = QVBoxLayout(self.rule_box)
         rbl.setContentsMargins(0, 0, 0, 0)
         rbl.setSpacing(8)
-        rbl.addWidget(label("An arm entry counts when:", ""))
+        self.rule_title = label("An arm entry counts when:", "")
+        rbl.addWidget(self.rule_title)
         self.rule_group = QButtonGroup(self)
         depth_row = QHBoxLayout()
         self.rule_depth = QRadioButton("the body centre is at least")
@@ -100,7 +101,8 @@ class AssayPage(Page):
         self.depth.setValue(session.entry_depth_cm)
         depth_row.addWidget(self.rule_depth)
         depth_row.addWidget(self.depth)
-        depth_row.addWidget(QLabel("into the arm (recommended)"))
+        self.depth_words = QLabel("into the arm (recommended)")
+        depth_row.addWidget(self.depth_words)
         depth_row.addStretch(1)
         rbl.addLayout(depth_row)
         self.rule_share = QRadioButton("")
@@ -189,7 +191,11 @@ class AssayPage(Page):
         self.duration.blockSignals(True)
         self.duration.setValue(s.duration_min)
         self.duration.blockSignals(False)
-        self.rule_share.setText(f"at least {100 * s.assay.share:.0f}% of the body is in the arm")
+        place = s.assay.place
+        self.rule_title.setText("An arm entry counts when:" if place == "the arm" else
+                                f"An entry into {place} counts when:")
+        self.depth_words.setText(f"into {place} (recommended)")
+        self.rule_share.setText(f"at least {100 * s.assay.share:.0f}% of the body is in {place}")
         self.conventions.setVisible(s.arena_kind == "y_maze")
         tst = s.has_compartments
         self.rule_box.setVisible(not tst)

@@ -21,7 +21,7 @@ Point = tuple[float, float]
 Polygon = tuple[Point, ...]
 Segment = tuple[Point, Point]
 
-ARENA_KINDS = ("open_field", "plus_maze", "y_maze", "custom")
+ARENA_KINDS = ("open_field", "plus_maze", "y_maze", "zero_maze", "light_dark", "custom")
 
 
 def _polygon(points: Any) -> Polygon:
@@ -43,8 +43,9 @@ def _point(p: Any) -> Point:
 
 @dataclass(kw_only=True)
 class ArenaSpec:
-    """The apparatus. Build one with :meth:`open_field`, :meth:`plus_maze`, :meth:`y_maze` or
-    :meth:`custom`; the preset is drawn centred in the frame.
+    """The apparatus. Build one with :meth:`open_field`, :meth:`plus_maze`, :meth:`y_maze`,
+    :meth:`zero_maze`, :meth:`light_dark` or :meth:`custom`; the preset is drawn centred in the
+    frame.
 
     For ``custom`` the caller supplies an empty-arena picture (grey or colour array, or a path to
     an image file; colour is converted to grey), the floor as polygons in pixels, named zone
@@ -53,7 +54,8 @@ class ArenaSpec:
 
     kind: str
     px_per_cm: float
-    size_cm: float = 40.0  # open field: side of the square floor
+    size_cm: float = 40.0  # open field: side of the square floor; zero maze: outer diameter;
+    # light/dark box: length of the whole floor
     centre_fraction: float = 0.5  # open field: side of the centre zone / side of the floor
     arm_length_cm: float = 30.0  # mazes
     arm_width_cm: float = 5.0  # mazes
@@ -107,6 +109,28 @@ class ArenaSpec:
                    arm_width_cm=arm_width_cm, wall_cm=wall_cm)
 
     @classmethod
+    def zero_maze(
+        cls, outer_diameter_cm: float = 50.0, track_width_cm: float = 6.0, px_per_cm: float = 8.0,
+        wall_cm: float = 1.0,
+    ) -> ArenaSpec:
+        """Elevated zero maze: a ring in four quarters, open on the right and left, walled (and
+        darker) at the top and bottom. Zones as :func:`vole.arena.zero_maze` with no turn:
+        ``open_1`` (right), ``closed_1`` (bottom), ``open_2`` (left), ``closed_2`` (top)."""
+        return cls(kind="zero_maze", px_per_cm=px_per_cm, size_cm=outer_diameter_cm,
+                   arm_width_cm=track_width_cm, wall_cm=wall_cm)
+
+    @classmethod
+    def light_dark(
+        cls, length_cm: float = 45.0, width_cm: float = 30.0, px_per_cm: float = 10.0, wall_cm: float = 2.0,
+    ) -> ArenaSpec:
+        """Light/dark box: a light floor on the left two thirds and a dark floor on the right
+        third, as :func:`vole.arena.light_dark_box` with its defaults. Zones ``light`` and
+        ``dark``. A cover over the dark compartment is an :class:`Occluder` (see
+        :func:`light_dark_cover`)."""
+        return cls(kind="light_dark", px_per_cm=px_per_cm, size_cm=length_cm, arm_width_cm=width_cm,
+                   wall_cm=wall_cm)
+
+    @classmethod
     def custom(
         cls, background: np.ndarray | str | os.PathLike, floor: Any, zones: dict[str, Any],
         px_per_cm: float, walls: Any = (),
@@ -137,6 +161,10 @@ class MouseSpec:
     long_still_fraction: float = 0.0  # one pause of this share of the video (0 = none)
     long_still_start_s: float | None = None  # when it starts; default centres it in the video
     start_px: Point | None = None  # starting point; default a random point on the floor
+    # Before 2026-11-16 an animal that stopped close to a wall could find no straight path away
+    # (every path started too near the wall) and stayed there for good, which is why drawn mice
+    # rarely changed arms. True lets it leave; False (older scenarios) keeps their videos as recorded.
+    unstick: bool = False
 
     def __post_init__(self) -> None:
         self.speed_cm_s = (float(self.speed_cm_s[0]), float(self.speed_cm_s[1]))

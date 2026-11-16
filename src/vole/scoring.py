@@ -82,9 +82,38 @@ def y_maze_scheme() -> ScoringScheme:
     ), exclusive=True)
 
 
+def open_field_scheme() -> ScoringScheme:
+    """Where the animal is in an open field. The labels match the zone groups of the arena."""
+    return ScoringScheme("Open field: where the animal is", (
+        Behaviour("C", "centre", "In the centre"),
+        Behaviour("W", "wall", "Near the walls (outside the centre)"),
+    ), exclusive=True)
+
+
+def zero_maze_scheme() -> ScoringScheme:
+    """Where the animal is in an elevated zero maze (no centre)."""
+    return ScoringScheme("Elevated zero maze: where the animal is", (
+        Behaviour("O", "open", "In an open quarter"),
+        Behaviour("C", "closed", "In a closed quarter"),
+    ), exclusive=True)
+
+
+def light_dark_scheme() -> ScoringScheme:
+    """Where the animal is in a light/dark box. Press D when it goes through the door into the
+    dark, even if it can no longer be seen there."""
+    return ScoringScheme("Light/dark box: where the animal is", (
+        Behaviour("L", "light", "In the light compartment"),
+        Behaviour("D", "dark", "In the dark compartment"),
+    ), exclusive=True)
+
+
+SCHEMES = {"plus_maze": plus_maze_scheme, "y_maze": y_maze_scheme, "open_field": open_field_scheme,
+           "zero_maze": zero_maze_scheme, "light_dark": light_dark_scheme}
+
+
 def scheme_for(arena_kind: str) -> ScoringScheme:
     """The scheme for scoring by hand where the animal is, for an arena made from a template."""
-    return y_maze_scheme() if arena_kind == "y_maze" else plus_maze_scheme()
+    return SCHEMES.get(arena_kind, plus_maze_scheme)()
 
 
 @dataclass

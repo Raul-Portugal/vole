@@ -98,5 +98,28 @@ def assay_scenarios() -> dict[str, Scenario]:
                                           arena=ArenaSpec.y_maze()),
         "standard_y_maze_8min_returns": Scenario(name="standard_y_maze_8min_returns", duration_s=480.0,
                                                   seed=55, arena=ArenaSpec.y_maze()),
+        "standard_open_field_10min": Scenario(name="standard_open_field_10min", duration_s=600.0, seed=61,
+                                              arena=ArenaSpec.open_field(), animals=(MouseSpec(unstick=True),)),
+        "standard_zero_maze_5min": Scenario(name="standard_zero_maze_5min", duration_s=300.0, seed=62,
+                                            arena=ArenaSpec.zero_maze(), animals=(MouseSpec(unstick=True),)),
+        "covered_light_dark_5min": light_dark_covered("covered_light_dark_5min", seed=63),
     }
     return out
+
+
+def light_dark_cover(spec: ArenaSpec, width: int = 640, height: int = 480, grey: float = 35.0) -> Occluder:
+    """A lid over the dark compartment of a :meth:`ArenaSpec.light_dark` box drawn centred in a
+    ``width`` x ``height`` frame: the animal cannot be seen there."""
+    a, b = spec.size_cm * spec.px_per_cm / 2, spec.arm_width_cm * spec.px_per_cm / 2
+    cut = a - 2 * a / 3
+    cx, cy = (width - 1) / 2, (height - 1) / 2
+    t = spec.wall_cm * spec.px_per_cm  # the lid rests on the walls
+    return Occluder(polygon=((cx + cut, cy - b - t), (cx + a + t, cy - b - t), (cx + a + t, cy + b + t),
+                             (cx + cut, cy + b + t)), grey=grey)
+
+
+def light_dark_covered(name: str, seed: int, duration_s: float = 300.0) -> Scenario:
+    """A light/dark box whose dark compartment is covered."""
+    spec = ArenaSpec.light_dark()
+    return Scenario(name=name, duration_s=duration_s, seed=seed, arena=spec, animals=(MouseSpec(unstick=True),),
+                    conditions=Conditions(occluders=(light_dark_cover(spec),)))

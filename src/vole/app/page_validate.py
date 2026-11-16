@@ -27,7 +27,8 @@ from .session import Session, VideoResult, format_duration
 from .threads import FrameDecoder
 from .widgets import FrameView, Page, card, draw_animal, draw_arena, draw_cross, label, zone_group
 
-ZONE_WORDS = {"open": "open arm", "closed": "closed arm", "centre": "centre"}  # a plus maze
+ZONE_WORDS = {"open": "open arm", "closed": "closed arm", "centre": "centre", "wall": "near the walls",
+              "light": "light compartment", "dark": "dark compartment"}  # by zone group
 Y_ZONE_WORDS = {"arm_a": "arm A", "arm_b": "arm B", "arm_c": "arm C", "centre": "centre"}
 STATE_WORDS = {"good": "found", "doubtful": "worth a look", "not_found": "not found", "not_analysed": "not found",
                "corrected": "found", "interpolated": "found"}
@@ -39,6 +40,8 @@ def zone_words(arena, zone: str | None) -> str:  # noqa: ANN001
         return "outside the maze"
     if getattr(arena, "kind", "") == "y_maze":  # the arms are told apart
         return Y_ZONE_WORDS.get(zone, zone.replace("_", " "))
+    if getattr(arena, "kind", "") == "zero_maze":
+        return {"open": "open quarter", "closed": "closed quarter"}.get(zone_group(arena, zone), zone)
     return ZONE_WORDS.get(zone_group(arena, zone), zone.replace("_", " "))
 
 

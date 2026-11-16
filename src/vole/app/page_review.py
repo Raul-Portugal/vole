@@ -59,6 +59,10 @@ def window_quality(r: VideoResult) -> tuple[float, float]:
         return float("nan"), float("nan")
     state = tracks.state[:, 0]
     missing = float(dt[inside & (state == FrameState.NOT_FOUND)].sum()) / total
+    result = analysis.result
+    if result.definition.zone_rule.hidden_zone and "unknown_time" in result.values:
+        # a covered compartment: time out of sight there is accounted for; only the rest is missing
+        missing = float(result.values["unknown_time"]) / total
     doubtful = float(dt[inside & (state == FrameState.DOUBTFUL)].sum()) / total
     return missing, doubtful
 

@@ -9,12 +9,14 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class AssayChoice:
     id: str  # an id of vole.measures.BUILT_IN
-    kind: str  # the arena template it needs: "plus_maze" or "y_maze"
+    kind: str  # the arena template it needs: "plus_maze", "y_maze", "compartments", "open_field", ...
     title: str  # what the user sees, e.g. "Elevated plus maze"
     summary: str  # one line on what it is and what is measured
     share: float  # the share of the body that must be in an arm under the share-of-body rule
     zone_words: dict[str, str]  # label of a zone (group) -> words, e.g. "open" -> "open arms"
     shift_measures: tuple[str, ...]  # measures shown under "if the maze were a few pixels off"
+    place: str = "the arm"  # what an entry goes into, in the words of the entry rule
+    rule_measures: tuple[str, ...] = ()  # the measures compared under each entry rule (Results)
 
 
 PLUS_MAZE = AssayChoice(
@@ -24,6 +26,7 @@ PLUS_MAZE = AssayChoice(
     share=0.8,
     zone_words={"open": "open arms", "closed": "closed arms", "centre": "centre"},
     shift_measures=("open_time", "closed_time", "centre_time", "open_entries", "closed_entries"),
+    rule_measures=("open_entries", "closed_entries", "open_time"),
 )
 Y_MAZE = AssayChoice(
     id="y_maze_alternation", kind="y_maze", title="Y-maze, spontaneous alternation",
@@ -33,6 +36,7 @@ Y_MAZE = AssayChoice(
     zone_words={"arm_a": "arm A", "arm_b": "arm B", "arm_c": "arm C", "centre": "centre"},
     shift_measures=("arm_entries", "alternation_pct", "same_arm_returns", "arm_a_time", "arm_b_time",
                     "arm_c_time", "centre_time"),
+    rule_measures=("arm_entries", "alternation_pct", "arm_sequence"),
 )
 TAIL_SUSPENSION = AssayChoice(
     id="tail_suspension", kind="compartments", title="Tail suspension",
@@ -42,7 +46,50 @@ TAIL_SUSPENSION = AssayChoice(
     zone_words={},
     shift_measures=(),
 )
-ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION)}
+OPEN_FIELD = AssayChoice(
+    id="open_field", kind="open_field", title="Open field",
+    summary="A square box filmed from above. Distance travelled, and time and entries in the centre "
+            "against time near the walls.",
+    share=0.8,
+    zone_words={"centre": "centre", "wall": "near the walls"},
+    shift_measures=("centre_time", "centre_entries", "wall_time", "distance_centre"),
+    place="the centre",
+    rule_measures=("centre_entries", "centre_time", "latency_centre"),
+)
+ZERO_MAZE = AssayChoice(
+    id="zero_maze", kind="zero_maze", title="Elevated zero maze",
+    summary="A raised ring in four quarters, two open and two closed by walls, with no centre. Time "
+            "and entries in the open quarters are the main measures.",
+    share=0.8,
+    zone_words={"open": "open quarters", "closed": "closed quarters"},
+    shift_measures=("open_time", "closed_time", "open_entries", "closed_entries"),
+    place="the quarter",
+    rule_measures=("open_entries", "closed_entries", "open_time"),
+)
+LIGHT_DARK = AssayChoice(
+    id="light_dark_box", kind="light_dark", title="Light/dark box",
+    summary="A box in two compartments, one lit and open, one dark and often covered, joined by a door. "
+            "Time in each, the number of crossings and the latency to the first dark entry.",
+    share=0.8,
+    zone_words={"light": "light compartment", "dark": "dark compartment"},
+    shift_measures=("light_time", "dark_time", "transitions", "latency_dark"),
+    place="the compartment",
+    rule_measures=("dark_entries", "transitions", "light_time"),
+)
+ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, OPEN_FIELD, ZERO_MAZE,
+                                                    LIGHT_DARK)}
+
+NOT_CHECKED_ON_VIDEO = (
+    "This test has not yet been run on a real recording in Vole's own checks: its zones and measures "
+    "were tested only on worked examples and drawn videos. Do the two-minute check and look at the "
+    "path picture before relying on the numbers."
+)
+LD_HIDDEN = (
+    "If the dark compartment is covered, the animal cannot be seen there. Time out of sight counts "
+    "as time in the dark only when the animal vanished and reappeared within 3 cm of the dark "
+    "compartment (or the video ended while it was out of sight); other time out of sight is "
+    "reported as not accounted for."
+)
 
 TST_CHECKED = (
     "Immobility is the time each mouse's outline changes by less than the threshold (3.5 of its "

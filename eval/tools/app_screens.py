@@ -1,10 +1,11 @@
 """Drive the real application offscreen through the whole flow and save a picture of every step,
 in the light and the dark theme: first on a Y-maze video (pictures prefixed ``y_``), then on a
-plus-maze video, then on a tail-suspension video (pictures prefixed ``t_``). Also shows the trust tools: a corrected stretch on the Review page, the
+plus-maze video, then on a tail-suspension video (pictures prefixed ``t_``); ``--maze new`` runs the
+open field, zero maze and light/dark box on drawn videos (``of_``, ``zm_``, ``ld_``). Also shows the trust tools: a corrected stretch on the Review page, the
 two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
 on how much the numbers rest on the maze outline, and the methods text.
 
-    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst] [--video PATH] [--y-video PATH]
+    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|of|zm|ld|new] [--video PATH] [--y-video PATH]
                                             [--out eval/out/app_screens]
 
 Really tracks the videos (about two minutes each). The arenas are the hand fits used by
@@ -48,7 +49,7 @@ def wait_until(cond: Callable[[], bool], timeout: float, what: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--maze", choices=("both", "y", "plus", "tst"), default="both")
+    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "of", "zm", "ld", "new"), default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
     ap.add_argument("--tst-video", default=TST_VIDEO)
@@ -77,6 +78,10 @@ def main() -> int:
     if args.maze in ("both", "tst"):
         theme.apply(app, "light")
         code |= tst_pass(Path(args.tst_video), out)
+    for prefix in ("of", "zm", "ld"):  # drawn videos: the real ones are not in 20261012/
+        if args.maze in (prefix, "new"):
+            theme.apply(app, "light")
+            code |= position_pass(prefix, out)
     return code
 
 
@@ -619,6 +624,150 @@ def plus_pass(video: Path, out: Path) -> int:
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(json.dumps(summary, indent=1))
+    win.close()
+    return 0
+
+
+
+# ---------------------------------------------------------------------------- milestone 4 tests
+# Drawn videos (vole.synth) of the open field, zero maze and light/dark box, with the fits that
+# match how the generator draws them (centred in a 640 x 480 frame).
+POSITION_TESTS = {
+    "of": ("open_field", "standard_open_field_10min"),
+    "zm": ("zero_maze", "standard_zero_maze_5min"),
+    "ld": ("light_dark_box", "covered_light_dark_5min"),
+}
+
+
+def position_fit(assay_id: str):  # noqa: ANN201
+    from vole.app.arena_fit import LightDarkFit, OpenFieldFit, ZeroMazeFit
+
+    cx, cy = 319.5, 239.5
+    if assay_id == "open_field":
+        h = 200.0
+        return OpenFieldFit(corners=[(cx - h, cy - h), (cx + h, cy - h), (cx + h, cy + h), (cx - h, cy + h)],
+                            side_cm=40.0)
+    if assay_id == "zero_maze":
+        return ZeroMazeFit(centre=(cx, cy), outer_radius_px=200.0, track_width_px=48.0, diameter_cm=50.0)
+    a, b = 225.0, 150.0
+    return LightDarkFit(corners=[(cx - a, cy - b), (cx + a, cy - b), (cx + a, cy + b), (cx - a, cy + b)],
+                        length_cm=45.0)
+
+
+def position_video(scenario_name: str, seconds: float, out: Path) -> Path:
+    from dataclasses import replace
+
+    from vole.synth import assay_scenarios, render_scenario
+
+    sc = replace(assay_scenarios()[scenario_name], duration_s=seconds)
+    return Path(render_scenario(sc, out / "videos" / scenario_name).video_path)
+
+
+def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
+    """One of the milestone 4 tests on a drawn video: every step and the Results in both themes
+    (``of_*.png``, ``zm_*.png``, ``ld_*.png``)."""
+    from PySide6.QtWidgets import QScrollArea
+
+    from vole.app import theme
+    from vole.app.threads import busy_tasks
+    from vole.app.window import MainWindow
+
+    assay_id, scenario_name = POSITION_TESTS[prefix]
+    video = position_video(scenario_name, seconds, out)
+    win = MainWindow(appearance="light")
+    win.resize(*SIZE)
+    win.show()
+    s = win.session
+    videos, assay, arena_page, check, run, review, validate, results = win.pages
+
+    def grab(name: str) -> None:
+        wait_until(lambda: busy_tasks() == 0, 300, "background tasks")
+        path = out / f"{prefix}_{name}_{theme.current().name}.png"
+        win.grab().save(str(path))
+        print("saved", path, flush=True)
+
+    videos.add_files([video])
+    wait_until(lambda: s.is_complete(0), 60, "the video to be read")
+    win.advance(0)
+    assay.assay_buttons[assay_id].click()
+    grab("2_assay")
+    win.advance(1)
+    arena_page.refresh()
+    wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+    grab("3_arena_default")
+    s.set_fit(position_fit(assay_id))
+    arena_page.refresh()
+    grab("3_arena")
+    win.advance(2)
+    check.start_check()
+    wait_until(lambda: s.check_done, 300, "the tracking check")
+    grab("4_check")
+    win.advance(3)
+    s.out_dir = out / f"{prefix}_results"
+    run.refresh()
+    run.start()
+    wait_until(lambda: s.run_finished(), 900, "the analysis")
+    failed = [r.message for r in s.results.values() if r.status != "done"]
+    if failed:
+        print("FAILED:", failed)
+        return 1
+    key = s.good_videos[0].key
+    r = s.results[key]
+    win.advance(4)
+    wait_until(lambda: review.view.image() is not None, 30, "the review frame")
+    grab("6_review")
+    win.advance(5)
+    wait_until(lambda: validate.current_frame() is not None, 30, "the first check picture")
+    grab("7_validate_start")
+
+    def tracked(frame: int) -> tuple[float, float] | None:
+        row = int(r.tracks.frame.searchsorted(frame))
+        xy = r.tracks.point("body_centre")[row]
+        return (float(xy[0]), float(xy[1])) if bool((xy == xy).all()) else None
+
+    while validate.mode == "check":
+        f = validate.current_frame()
+        wait_until(lambda f=f: validate.shown_frame == f.frame, 30, "a check picture")
+        xy = tracked(f.frame)
+        if xy is None:
+            validate.cannot_tell()
+        else:
+            validate.click(xy[0] + 3.0, xy[1] - 2.0)
+    wait_until(lambda: validate.shown_frame is not None, 30, "the result picture")
+    grab("7_validate_result")
+    win.advance(6)
+
+    def results_ready() -> bool:
+        return (key in results._pictures and s.results[key].comparison is not None
+                and key in results._sensitivity)
+
+    wait_until(results_ready, 300, "pictures, the entry-rule comparison and the outline check")
+    area = results.findChild(QScrollArea)
+    grab("8_results")
+    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+    grab("8_results_end")
+    area.verticalScrollBar().setValue(0)
+    results.body.grab().save(str(out / f"{prefix}_8_results_full_light.png"))
+    results.export()
+    wait_until(lambda: results.status.text().startswith(("Saved", "Export failed")), 120, "the export")
+    print(results.status.text())
+
+    win.appearance.setCurrentIndex(win.appearance.findData("dark"))
+    for step, name in ((2, "3_arena"), (7, "8_results")):
+        assert win.go(step), f"step {step} could not be shown"
+        if step == 2:
+            wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+        if step == 7:
+            wait_until(results_ready, 120, "results")
+        grab(name)
+    win.appearance.setCurrentIndex(win.appearance.findData("light"))
+    res = r.analysis.result
+    summary = {"video": video.name, "window_s": list(res.window_s),
+               "measures": {k: (round(x, 2) if x == x else None) for k, x in res.values.items()},
+               "warnings": list(res.warnings),
+               "entry_rules": r.comparison, "check": r.validation["random"] if r.validation else None}
+    (out / f"{prefix}_summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
+    print(json.dumps(summary, indent=1, default=str))
     win.close()
     return 0
 

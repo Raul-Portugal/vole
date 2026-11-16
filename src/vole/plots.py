@@ -21,6 +21,9 @@ GROUP_COLOURS_BGR: dict[str, tuple[int, int, int]] = {
     "open": (0, 159, 230),  # orange
     "closed": (178, 114, 0),  # blue
     "centre": (167, 121, 204),  # reddish purple
+    "wall": (178, 114, 0),  # blue: sheltered, as the closed arms
+    "light": (0, 159, 230),  # orange: exposed, as the open arms
+    "dark": (178, 114, 0),  # blue
 }
 # A Y-maze's arms are told apart, so each has its own colour (Okabe & Ito: orange, blue, bluish
 # green); its centre keeps the centre colour. The application uses the same colours.
@@ -64,9 +67,9 @@ def draw_zones(img: np.ndarray, arena: Arena, fill_alpha: float = 0.18, thicknes
         for name, poly in arena.zones.items():
             cv2.fillPoly(layer, [np.round(poly).astype(np.int32)], zone_colour(arena, name), cv2.LINE_AA)
         cv2.addWeighted(layer, fill_alpha, img, 1 - fill_alpha, 0, dst=img)
-    for name, poly in arena.zones.items():
-        cv2.polylines(img, [np.round(poly).astype(np.int32)], True, zone_colour(arena, name),
-                      thickness, cv2.LINE_AA)
+    for name in arena.zones:
+        lines = [np.round(line).astype(np.int32) for line in arena.outlines(name)]
+        cv2.polylines(img, lines, True, zone_colour(arena, name), thickness, cv2.LINE_AA)
     return img
 
 
@@ -161,8 +164,9 @@ def heatmap_picture(
     out = (base.astype(np.float32) * 0.35).astype(np.uint8)
     floor = arena.floor_mask(width, height)
     out[floor] = colour[floor]
-    for poly in arena.zones.values():
-        cv2.polylines(out, [np.round(poly).astype(np.int32)], True, (200, 200, 200), 1, cv2.LINE_AA)
+    for name in arena.zones:
+        lines = [np.round(line).astype(np.int32) for line in arena.outlines(name)]
+        cv2.polylines(out, lines, True, (200, 200, 200), 1, cv2.LINE_AA)
     _colour_bar(out)
     return out
 

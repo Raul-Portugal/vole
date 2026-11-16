@@ -94,6 +94,18 @@ def _layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
         return [outer], [195.0], {"centre": inner, "periphery": periphery}, walls, {
             "surround": 55.0, "wall": 140.0}
 
+    if spec.kind == "zero_maze":
+        return _zero_maze_layout(spec)
+    if spec.kind == "light_dark":
+        a, b = spec.size_cm * s / 2, spec.arm_width_cm * s / 2
+        cut = a - 2 * a / 3  # the dark compartment is the right third
+        light = np.array([[-a, -b], [cut, -b], [cut, b], [-a, b]])
+        dark = np.array([[cut, -b], [a, -b], [a, b], [cut, b]])
+        outer = np.array([[-a, -b], [a, -b], [a, b], [-a, b]])
+        walls = [(outer[i], outer[(i + 1) % 4]) for i in range(4)]
+        return [light, dark], [205.0, 70.0], {"light": light, "dark": dark}, walls, {
+            "surround": 50.0, "wall": 120.0}
+
     w, length = spec.arm_width_cm * s, spec.arm_length_cm * s
     if spec.kind == "plus_maze":
         hw = w / 2
@@ -127,6 +139,27 @@ def _layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
         walls += [(r[0], r[1]), (r[1], r[2]), (r[2], r[3])]
     zones["centre"] = vert
     return list(zones.values()), [175.0] * 4, zones, walls, {"surround": 50.0, "wall": 95.0}
+
+
+def _zero_maze_layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
+    """A ring in four quarters centred on the right, bottom, left and top (open, closed, open,
+    closed); the closed quarters have walls along both edges."""
+    s = spec.px_per_cm
+    r_out = spec.size_cm * s / 2
+    r_in = r_out - spec.arm_width_cm * s
+    names = ("open_1", "closed_1", "open_2", "closed_2")
+    zones: dict[str, np.ndarray] = {}
+    walls: list[tuple[np.ndarray, np.ndarray]] = []
+    for q, name in enumerate(names):
+        a = np.radians(np.linspace(90.0 * q - 45.0, 90.0 * q + 45.0, 25))
+        outer = np.stack([np.cos(a), np.sin(a)], axis=1) * r_out
+        inner = (np.stack([np.cos(a), np.sin(a)], axis=1) * r_in)[::-1]
+        zones[name] = np.vstack([outer, inner])
+        if name.startswith("closed"):
+            walls += [(outer[i], outer[i + 1]) for i in range(len(outer) - 1)]
+            walls += [(inner[i], inner[i + 1]) for i in range(len(inner) - 1)]
+    greys = [200.0, 150.0, 200.0, 150.0]
+    return list(zones.values()), greys, zones, walls, {"surround": 45.0, "wall": 100.0}
 
 
 def _keyhole(outer: np.ndarray, inner: np.ndarray) -> np.ndarray:
@@ -168,8 +201,9 @@ def build_arena(spec: ArenaSpec, width: int, height: int, rng: np.random.Generat
         mask0 = np.zeros((height, width), np.uint8)
         _fill(mask0, floor, 1)
         t = spec.wall_cm * spec.px_per_cm
-        if spec.kind == "open_field":
-            o = floor[0]
+        if spec.kind in ("open_field", "light_dark"):
+            lo, hi = np.min(np.vstack(floor), axis=0), np.max(np.vstack(floor), axis=0)
+            o = np.array([[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]])
             _fill(background, [o + np.sign(o - o.mean(axis=0)) * t], look["wall"])
         else:
             bands = [_wall_band(a, b, _outward(a, b, mask0), t) for a, b in walls]

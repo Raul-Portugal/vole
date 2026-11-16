@@ -218,6 +218,49 @@ def tail_suspension() -> AssayDefinition:
     )
 
 
+FST_THRESHOLD = 1.75  # chosen on the 10 Sturman et al. (2020) videos against four people's floating labels
+
+
+def forced_swim() -> AssayDefinition:
+    """Forced swim, filmed from above: one mouse per cylinder (one compartment each); the whole
+    6 minutes from when the mouse is in the water are scored, as by the four scorers of Sturman
+    et al. (2020). Many labs score only the last 4 minutes: set the window accordingly."""
+    rule = ("Immobile (floating): less than the threshold share of the body outline changes per second, "
+            "averaged over 1 s; stretches shorter than 1 s count as movement. The threshold (1.75) was "
+            "chosen on 10 videos against four people's floating labels (Sturman et al. 2020); another "
+            "set-up may need its own.")
+    measures = [
+        MeasureSpec("immobile_time", "Time floating", "immobile_time", "s",
+                    "Seconds the animal floated (was immobile) during the window. " + rule, citation=STURMAN_2020),
+        MeasureSpec("immobile_pct", "Time floating, % of the window", "formula", "%",
+                    "Time floating as a share of the analysis window.",
+                    expression="100 * immobile_time / window_duration"),
+        MeasureSpec("immobile_latency", "Latency to the first floating", "immobile_latency", "s",
+                    "Seconds from the start of the window to the first floating stretch."),
+        MeasureSpec("immobile_longest", "Longest floating stretch", "immobile_longest", "s",
+                    "The longest uninterrupted floating stretch within the window."),
+        MeasureSpec("immobile_bouts", "Floating stretches", "immobile_bouts", "count",
+                    "How many separate floating stretches began in (or were going on at the start of) the window."),
+        MeasureSpec("mobile_time", "Time swimming or struggling", "mobile_time", "s",
+                    "Seconds the animal was found and not floating."),
+        MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s",
+                    "Seconds in the window when the animal was not found for longer than the allowed gap."),
+    ]
+    return AssayDefinition(
+        id="forced_swim",
+        name="Forced swim",
+        version=1,
+        arena_kind="compartments",
+        duration_s=360.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        measures=measures,
+        immobility_rule=ImmobilityRule(threshold=FST_THRESHOLD),
+        notes="One animal per cylinder, filmed from above; the window starts when the mouse is in the water "
+              "(present for 5 s without a break). Checked against people on one set-up only.",
+    )
+
+
 _DISTANCE_DEF = ("Path length of the body centre over the window, after smoothing over 0.2 s and ignoring "
                  "movements smaller than 0.5 cm, so that tracking jitter is not counted as walking.")
 _UNKNOWN_DEF = ("Seconds in the window when the animal was not found for longer than the allowed gap. This "
@@ -383,5 +426,5 @@ def light_dark_box() -> AssayDefinition:
 
 
 BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_maze_alternation,
-            "tail_suspension": tail_suspension, "open_field": open_field, "zero_maze": zero_maze,
+            "tail_suspension": tail_suspension, "forced_swim": forced_swim, "open_field": open_field, "zero_maze": zero_maze,
             "light_dark_box": light_dark_box}

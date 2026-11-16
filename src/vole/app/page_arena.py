@@ -1,4 +1,4 @@
-"""Step 3: fit the maze (plus maze or Y-maze) to the video and set the scale."""
+"""Step 3: fit the maze or box to the video and set the scale."""
 
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .arena_fit import load_fit
+from .arena_fit import REAL_SIZE_FIELD, load_fit, scale_px
+from .assays import LD_HIDDEN
 from .session import Session, format_duration
 from .threads import FrameDecoder, run_in_thread
 from .widgets import ArenaEditor, Page, card, label, zone_legend
@@ -46,6 +47,27 @@ HOW_TO = {
         "• <b>drag inside the box</b> (or the cross) to move it<br>"
         "• the <b>round handles</b> at the corners resize it<br>"
         "• the <b>square handle</b> sets the width of the walls between compartments"),
+    "open_field": (
+        "Drag the four corners onto the corners of the floor, where the walls meet it (not the top of the "
+        "walls):<br>"
+        "• <b>drag inside the box</b> (or the cross) to move it<br>"
+        "• each <b>round handle</b> is one corner; move them one by one if the camera is not straight "
+        "overhead<br>"
+        "The centre is laid out on the real floor, so it stays in the middle of the box even when the "
+        "picture is slanted."),
+    "light_dark": (
+        "Drag the four corners onto the corners of the whole floor, both compartments together, where the "
+        "walls meet it:<br>"
+        "• <b>drag inside the box</b> (or the cross) to move it<br>"
+        "• each <b>round handle</b> is one corner<br>"
+        "• the <b>square handle</b> moves the wall between the compartments onto the real wall"),
+    "zero_maze": (
+        "Drag the ring so it covers the track of the maze:<br>"
+        "• <b>drag on the ring</b> (or the cross) to move it<br>"
+        "• the <b>round handle</b> on the right sets the outer edge, the <b>square handle</b> the inner "
+        "edge<br>"
+        "• the <b>diamond</b> at the bottom squashes the ring if the camera is a little off overhead<br>"
+        "• the <b>ring handle</b> turns the boundaries between quarters onto the ends of the walls"),
 }
 INTRO = {
     "plus_maze": "Fit the plus maze to your video, say which arms are open, and enter the real arm length "
@@ -54,11 +76,34 @@ INTRO = {
               "real arm length so distances are in centimetres.",
     "compartments": "Fit the compartments to your video, one for each hanging mouse. No real length is "
                     "needed: movement is measured in shares of the mouse's own size.",
+    "open_field": "Fit the box to the floor of your video, choose how big the centre is, and enter the real "
+                  "length of a side so distances are in centimetres.",
+    "light_dark": "Fit the box to the floor of your video, put the wall between the light and dark "
+                  "compartments in place, and enter the real length of the box.",
+    "zero_maze": "Fit the ring to your video, say which quarters are open, and enter the real outer diameter "
+                 "so distances are in centimetres.",
 }
 LENGTH_HINT = {
     "plus_maze": "Measure one open arm from the edge of the centre square to its end.",
     "y_maze": "Measure one arm from the edge of the centre triangle to its end.",
+    "open_field": "Measure the floor along its top edge in the picture, from wall to wall.",
+    "light_dark": "Measure the whole floor from left to right in the picture, both compartments together, "
+                  "from wall to wall.",
+    "zero_maze": "Measure the ring across, from the outer edge of the track to the outer edge opposite.",
 }
+SIZE_TITLE = {"plus_maze": "Real arm length", "y_maze": "Real arm length", "open_field": "Real length of a side",
+              "light_dark": "Real length of the whole box", "zero_maze": "Real outer diameter"}
+SIZE_WORDS = {"plus_maze": "the real arm length", "y_maze": "the real arm length",
+              "open_field": "the real length of a side", "light_dark": "the real length of the box",
+              "zero_maze": "the real outer diameter"}
+SCALE_WORDS = {"plus_maze": "open arms {px:.0f} pixels long on screen",
+               "y_maze": "arms on average {px:.0f} pixels long on screen",
+               "open_field": "top and bottom edges on average {px:.0f} pixels on screen",
+               "light_dark": "top and bottom edges on average {px:.0f} pixels on screen",
+               "zero_maze": "outer diameter {px:.0f} pixels across on screen"}
+CENTRE_WORDS = ("Half the floor is the convention of the TSE system used by Sturman et al. (2020); a quarter "
+                "is also common. Centre measures change a great deal with this choice, so compare only "
+                "results made with the same centre. It is stored with every result.")
 COMPARING = "Comparing the other videos with the first one…"
 MOVED_ADVICE = ("The outline is used as drawn on every video. Look at these videos with the selector above; "
                 "if the outline no longer fits them, analyse them separately with their own fit.")
@@ -74,7 +119,8 @@ def same_place_words(n: int) -> str:
 
 
 FIT_FILE = {"plus_maze": "plus_maze_fit.json", "y_maze": "y_maze_fit.json",
-            "compartments": "compartments_fit.json"}
+            "compartments": "compartments_fit.json", "open_field": "open_field_fit.json",
+            "light_dark": "light_dark_fit.json", "zero_maze": "zero_maze_fit.json"}
 
 
 class VideoChooser(QWidget):
@@ -228,7 +274,54 @@ class ArenaPage(Page):
         yl.addWidget(self.reverse_letters_button)
         al.addWidget(self.letters_box)
 
-        al.addWidget(label("Real arm length", "sectionTitle"))
+        self.centre_box = QWidget()
+        cbl = QVBoxLayout(self.centre_box)
+        cbl.setContentsMargins(0, 0, 0, 0)
+        cbl.setSpacing(8)
+        cbl.addWidget(label("How big is the centre?", "sectionTitle"))
+        cr = QHBoxLayout()
+        self.centre_pct = QSpinBox()
+        self.centre_pct.setRange(5, 90)
+        self.centre_pct.setValue(50)
+        self.centre_pct.setSuffix(" % of the floor")
+        cr.addWidget(self.centre_pct)
+        cr.addStretch(1)
+        cbl.addLayout(cr)
+        cbl.addWidget(label(CENTRE_WORDS, "muted"))
+        al.addWidget(self.centre_box)
+
+        self.dark_box = QWidget()
+        dbl = QVBoxLayout(self.dark_box)
+        dbl.setContentsMargins(0, 0, 0, 0)
+        dbl.setSpacing(8)
+        dbl.addWidget(label("Which side is dark?", "sectionTitle"))
+        self.dark_words = label("", "")
+        dbl.addWidget(self.dark_words)
+        self.swap_dark_button = QPushButton("The dark side is the other one")
+        self.swap_dark_button.setToolTip("Light and dark change places; the wall between them stays")
+        self.swap_dark_button.clicked.connect(self.swap_dark)
+        dbl.addWidget(self.swap_dark_button)
+        dbl.addWidget(label("The light compartment is drawn orange, the dark one blue. " + LD_HIDDEN, "muted"))
+        al.addWidget(self.dark_box)
+
+        self.quarters_box = QWidget()
+        qbl = QVBoxLayout(self.quarters_box)
+        qbl.setContentsMargins(0, 0, 0, 0)
+        qbl.setSpacing(10)
+        qbl.addWidget(label("Which quarters are open?", "sectionTitle"))
+        self.quarters_group = QButtonGroup(self)
+        self.quarters_h = QRadioButton("The quarters on the left and right")
+        self.quarters_v = QRadioButton("The quarters at the top and bottom")
+        for b in (self.quarters_h, self.quarters_v):
+            self.quarters_group.addButton(b)
+            qbl.addWidget(b)
+        self.quarters_h.setChecked(True)
+        qbl.addWidget(label("Open quarters are drawn orange, closed quarters blue. If the ring is turned, "
+                            "these mean the quarters nearest to left and right, or to top and bottom.", "muted"))
+        al.addWidget(self.quarters_box)
+
+        self.size_title = label("Real arm length", "sectionTitle")
+        al.addWidget(self.size_title)
         lr = QHBoxLayout()
         self.arm_cm = QDoubleSpinBox()
         self.arm_cm.setRange(0.0, 200.0)
@@ -271,6 +364,8 @@ class ArenaPage(Page):
 
         self.editor.fit_changed.connect(self._fit_dragged)
         self.open_group.buttonToggled.connect(lambda *_: self._fields_changed())
+        self.quarters_group.buttonToggled.connect(lambda *_: self._fields_changed())
+        self.centre_pct.valueChanged.connect(lambda _: self._fields_changed())
         self.arm_cm.valueChanged.connect(lambda _: self._fields_changed())
         self.count.valueChanged.connect(self._count_changed)
 
@@ -417,6 +512,10 @@ class ArenaPage(Page):
         self.compartments_card.setVisible(kind == "compartments")
         self.open_box.setVisible(kind == "plus_maze")
         self.letters_box.setVisible(kind == "y_maze")
+        self.centre_box.setVisible(kind == "open_field")
+        self.dark_box.setVisible(kind == "light_dark")
+        self.quarters_box.setVisible(kind == "zero_maze")
+        self.size_title.setText(SIZE_TITLE.get(kind, ""))
         if self._legend_kind != kind:
             while self.legend_box.count():
                 w = self.legend_box.takeAt(0).widget()
@@ -430,21 +529,29 @@ class ArenaPage(Page):
         self.editor.set_fit(fit)
         if fit is None:
             return
-        for w in (self.open_h, self.open_v, self.arm_cm, self.count):
+        quiet = (self.open_h, self.open_v, self.arm_cm, self.count, self.quarters_h, self.quarters_v,
+                 self.centre_pct)
+        for w in quiet:
             w.blockSignals(True)
         if fit.kind == "plus_maze":
             (self.open_h if fit.open_axis == "horizontal" else self.open_v).setChecked(True)
+        if fit.kind == "zero_maze":
+            (self.quarters_h if fit.open_axis == "horizontal" else self.quarters_v).setChecked(True)
+        if fit.kind == "open_field":
+            self.centre_pct.setValue(int(round(100 * fit.centre_share)))
         if fit.kind == "compartments":
             self.count.setValue(fit.n)
         else:
-            self.arm_cm.setValue(fit.arm_length_cm or 0.0)
-        for w in (self.open_h, self.open_v, self.arm_cm, self.count):
+            self.arm_cm.setValue(getattr(fit, REAL_SIZE_FIELD[fit.kind]) or 0.0)
+        for w in quiet:
             w.blockSignals(False)
+        self._show_dark_side()
         self._update_status()
 
     def _fit_dragged(self) -> None:
         if self.session.fit is not None:
             self.session.set_fit(self.session.fit)
+        self._show_dark_side()
         self._update_status()
 
     def _count_changed(self, n: int) -> None:
@@ -462,7 +569,11 @@ class ArenaPage(Page):
             return
         if fit.kind == "plus_maze":
             fit.open_axis = "horizontal" if self.open_h.isChecked() else "vertical"
-        fit.arm_length_cm = self.arm_cm.value() or None
+        if fit.kind == "zero_maze":
+            fit.open_axis = "horizontal" if self.quarters_h.isChecked() else "vertical"
+        if fit.kind == "open_field":
+            fit.centre_share = self.centre_pct.value() / 100.0
+        setattr(fit, REAL_SIZE_FIELD[fit.kind], self.arm_cm.value() or None)
         self.session.set_fit(fit)
         self.editor.update()
         self._update_status()
@@ -474,15 +585,31 @@ class ArenaPage(Page):
             self.status.setText("When each compartment holds one mouse in every video, continue.")
             self.next_button.setEnabled(True)
             return
+        words = SIZE_WORDS.get(fit.kind, "the real size") if fit is not None else "the real size"
         if ppc:
-            arms = "open arms" if fit.kind == "plus_maze" else "arms on average"
-            self.scale_label.setText(f"Scale: <b>{ppc:.2f} pixels per cm</b> "
-                                     f"({arms} {fit.scale_arm_px:.0f} pixels long on screen)")
-            self.status.setText("When the shape sits on the maze floor in every video, continue.")
+            on_screen = SCALE_WORDS[fit.kind].format(px=scale_px(fit))
+            self.scale_label.setText(f"Scale: <b>{ppc:.2f} pixels per cm</b> ({on_screen})")
+            self.status.setText("When the shape sits on the floor in every video, continue.")
         else:
-            self.scale_label.setText("Enter the real arm length to set the scale.")
-            self.status.setText("Enter the real arm length to continue.")
+            self.scale_label.setText(f"Enter {words} to set the scale.")
+            self.status.setText(f"Enter {words} to continue.")
         self.next_button.setEnabled(bool(ppc))
+
+    def _show_dark_side(self) -> None:
+        fit = self.session.fit
+        if fit is not None and fit.kind == "light_dark":
+            self.dark_words.setText(f"Now: the dark compartment is on the <b>{fit.dark_side}</b>, "
+                                    f"{100 * fit.dark_share:.0f}% of the box's length.")
+
+    def swap_dark(self) -> None:
+        """Light and dark change sides; the wall between them stays where it is."""
+        fit = self.session.fit
+        if fit is not None and fit.kind == "light_dark":
+            fit.swap_sides()
+            self.session.set_fit(fit)
+            self.editor.update()
+            self._show_dark_side()
+            self._update_status()
 
     def move_letters(self) -> None:
         """A goes to B's arm, B to C's, C to A's; the outline stays where it is."""

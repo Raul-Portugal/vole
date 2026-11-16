@@ -1,7 +1,8 @@
 """The maze fit the user drags on screen: a few numbers that turn into an ``Arena``.
 
-Three templates: :class:`PlusMazeFit` (elevated plus maze), :class:`YMazeFit` (Y-maze) and
-:class:`CompartmentsFit` (equal compartments side by side, for tail suspension). All are plain data with no Qt, so they can be tested, saved as JSON and reused for other videos.
+Templates: :class:`PlusMazeFit` (elevated plus maze), :class:`YMazeFit` (Y-maze),
+:class:`CompartmentsFit` (equal compartments side by side, for tail suspension),
+:class:`OpenFieldFit` and :class:`LightDarkFit` (four floor corners) and :class:`ZeroMazeFit` (a ring). All are plain data with no Qt, so they can be tested, saved as JSON and reused for other videos.
 Picture coordinates have ``y`` pointing down, so a positive rotation turns the maze clockwise on
 screen. For the plus maze, directions ``left``, ``right``, ``up`` and ``down`` are before rotation.
 """
@@ -14,7 +15,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
-from vole.arena import Arena, plus_maze, y_maze
+from vole.arena import Arena, light_dark_box, open_field, plus_maze, y_maze, zero_maze
 
 ARMS = ("left", "right", "up", "down")
 _DIRECTION = {"left": (-1.0, 0.0), "right": (1.0, 0.0), "up": (0.0, -1.0), "down": (0.0, 1.0)}
@@ -448,10 +449,374 @@ class CompartmentsFit:
         self._limit_gap()
 
 
-MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit
-FIT_CLASSES: dict[str, type] = {"plus_maze": PlusMazeFit, "y_maze": YMazeFit, "compartments": CompartmentsFit}
-MAZE_WORDS = {"plus_maze": "plus-maze", "y_maze": "Y-maze", "compartments": "compartments"}
-TEST_WORDS = {"plus_maze": "elevated plus maze", "y_maze": "Y-maze", "compartments": "tail suspension"}
+
+# ---------------------------------------------------------------------------- four floor corners
+F_HANDLES = ("centre", "tl", "tr", "br", "bl")
+OF_FIT_FORMAT = "vole-open-field-fit"
+LD_FIT_FORMAT = "vole-light-dark-fit"
+CORNER_WORDS = {"tl": "top left", "tr": "top right", "br": "bottom right", "bl": "bottom left"}
+MIN_FLOOR_AREA_PX = 400.0
+
+
+def _corners(points: Any) -> list[tuple[float, float]]:
+    pts = [(float(x), float(y)) for x, y in points]
+    if len(pts) != 4:
+        raise ValueError("a floor needs four corners")
+    return pts
+
+
+def _convex(pts: list[tuple[float, float]]) -> bool:
+    """True if four points in this order make a convex four-sided shape of some size, going
+    round clockwise on screen (top left, top right, bottom right, bottom left; y points down)."""
+    crosses = []
+    for i in range(4):
+        (ax, ay), (bx, by), (cx, cy) = pts[i], pts[(i + 1) % 4], pts[(i + 2) % 4]
+        crosses.append((bx - ax) * (cy - by) - (by - ay) * (cx - bx))
+    area = 0.5 * sum(pts[i][0] * pts[(i + 1) % 4][1] - pts[(i + 1) % 4][0] * pts[i][1] for i in range(4))
+    return all(c > 0 for c in crosses) and area > MIN_FLOOR_AREA_PX
+
+
+@dataclass
+class _FloorFit:
+    """A floor given by its four corners in the picture (top left, top right, bottom right,
+    bottom left of the floor), each dragged on its own so that a camera that is not straight
+    overhead is followed; zones are laid out on the real floor (see :func:`vole.arena.open_field`)."""
+
+    handle_names: ClassVar[tuple[str, ...]] = F_HANDLES
+
+    corners: list[tuple[float, float]]
+
+    @property
+    def centre(self) -> tuple[float, float]:
+        xs, ys = zip(*self.corners, strict=True)
+        return sum(xs) / 4.0, sum(ys) / 4.0
+
+    @property
+    def edge_px(self) -> float:
+        """The mean of the top and bottom edges in the picture, which the scale is taken from."""
+        (x0, y0), (x1, y1), (x2, y2), (x3, y3) = self.corners
+        return (math.hypot(x1 - x0, y1 - y0) + math.hypot(x2 - x3, y2 - y3)) / 2.0
+
+    @staticmethod
+    def _rectangle(width: int, height: int, w: float, h: float) -> list[tuple[float, float]]:
+        cx, cy = width / 2.0, height / 2.0
+        a, b = w / 2.0, h / 2.0
+        return [(cx - a, cy - b), (cx + a, cy - b), (cx + a, cy + b), (cx - a, cy + b)]
+
+    def handles(self) -> dict[str, tuple[float, float]]:
+        return {"centre": self.centre, **dict(zip(("tl", "tr", "br", "bl"), self.corners, strict=True))}
+
+    def drag(self, handle: str, x: float, y: float) -> None:
+        """Move a corner (or, with ``centre``, the whole floor). A corner dragged so far that
+        the floor would fold over itself stays where it was."""
+        if handle == "centre":
+            cx, cy = self.centre
+            dx, dy = float(x) - cx, float(y) - cy
+            self.corners = [(px + dx, py + dy) for px, py in self.corners]
+            return
+        if handle not in CORNER_WORDS:
+            raise ValueError(f"unknown handle {handle!r}")
+        k = ("tl", "tr", "br", "bl").index(handle)
+        trial = list(self.corners)
+        trial[k] = (float(x), float(y))
+        if _convex(trial):
+            self.corners = trial
+
+    def save(self, path: str | Path) -> Path:
+        path = Path(path)
+        path.write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")  # type: ignore[attr-defined]
+        return path
+
+
+@dataclass
+class OpenFieldFit(_FloorFit):
+    """An open field: the four floor corners, the share of the floor area that is the centre,
+    and the real length of the top edge, which sets the scale."""
+
+    kind: ClassVar[str] = "open_field"
+
+    centre_share: float = 0.5
+    side_cm: float | None = None
+
+    def __post_init__(self) -> None:
+        self.corners = _corners(self.corners)
+        if not 0.0 < float(self.centre_share) < 1.0:
+            raise ValueError("the centre must hold more than 0 and less than all of the floor")
+        self.centre_share = float(self.centre_share)
+
+    @classmethod
+    def default_for(cls, width: int, height: int) -> OpenFieldFit:
+        side = 0.8 * min(width, height)
+        return cls(corners=cls._rectangle(width, height, side, side))
+
+    @property
+    def px_per_cm(self) -> float | None:
+        if not self.side_cm or self.side_cm <= 0:
+            return None
+        return self.edge_px / self.side_cm
+
+    def to_arena(self, name: str = "Open field") -> Arena:
+        return open_field(self.corners, centre_share=self.centre_share, side_cm=self.side_cm or None, name=name)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"format": OF_FIT_FORMAT, "format_version": 1, "kind": self.kind,
+                "corners": [list(c) for c in self.corners], "centre_share": self.centre_share,
+                "side_cm": self.side_cm}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> OpenFieldFit:
+        if data.get("format") != OF_FIT_FORMAT:
+            raise ValueError("this file is not a saved open-field fit")
+        return cls(corners=data["corners"], centre_share=float(data.get("centre_share", 0.5)),
+                   side_cm=data.get("side_cm"))
+
+    @classmethod
+    def load(cls, path: str | Path) -> OpenFieldFit:
+        return cls.from_dict(_read_json(path))
+
+
+@dataclass
+class LightDarkFit(_FloorFit):
+    """A light/dark box: the four corners of the whole floor, which side is dark, the share of
+    the floor's length the dark compartment takes (one third is usual), and the real length of
+    the whole floor (left to right), which sets the scale. The ``door`` handle moves the wall
+    between the compartments."""
+
+    kind: ClassVar[str] = "light_dark"
+    handle_names: ClassVar[tuple[str, ...]] = (*F_HANDLES, "door")
+
+    dark_share: float = 1.0 / 3.0
+    dark_side: str = "right"
+    length_cm: float | None = None
+
+    def __post_init__(self) -> None:
+        self.corners = _corners(self.corners)
+        if self.dark_side not in ("left", "right"):
+            raise ValueError("dark_side must be 'left' or 'right'")
+        self.dark_share = float(min(max(float(self.dark_share), 0.05), 0.95))
+
+    @classmethod
+    def default_for(cls, width: int, height: int) -> LightDarkFit:
+        long_side = 0.85 * width  # a light/dark box is usually half again as long as it is wide
+        return cls(corners=cls._rectangle(width, height, long_side, min(long_side / 1.5, 0.8 * height)))
+
+    @property
+    def px_per_cm(self) -> float | None:
+        if not self.length_cm or self.length_cm <= 0:
+            return None
+        return self.edge_px / self.length_cm
+
+    @property
+    def _cut(self) -> float:
+        """Where the wall between the compartments is, as a share of the floor from the left."""
+        return 1.0 - self.dark_share if self.dark_side == "right" else self.dark_share
+
+    def door_line(self) -> tuple[tuple[float, float], tuple[float, float]]:
+        """The wall between the compartments in the picture, top end first (straight lines stay
+        straight under perspective, and the share is taken along the top and bottom edges as
+        the arena does)."""
+        return self._door_at(self._cut)
+
+    def _door_at(self, c: float) -> tuple[tuple[float, float], tuple[float, float]]:
+        from vole.arena.model import _map, _unit_square_to
+
+        h = _unit_square_to(self.corners)
+        top, bottom = _map(h, [[c, 0.0], [c, 1.0]])
+        return (float(top[0]), float(top[1])), (float(bottom[0]), float(bottom[1]))
+
+    def handles(self) -> dict[str, tuple[float, float]]:
+        from vole.arena.model import _map, _unit_square_to
+
+        mid = _map(_unit_square_to(self.corners), [[self._cut, 0.5]])[0]
+        return {**super().handles(), "door": (float(mid[0]), float(mid[1]))}
+
+    def drag(self, handle: str, x: float, y: float) -> None:
+        if handle != "door":
+            super().drag(handle, x, y)
+            return
+        import cv2
+        import numpy as np
+
+        from vole.arena.model import _unit_square_to
+
+        inv = np.linalg.inv(_unit_square_to(self.corners))
+        u = cv2.perspectiveTransform(np.array([[[float(x), float(y)]]], np.float64), inv)[0, 0, 0]
+        share = 1.0 - u if self.dark_side == "right" else u
+        self.dark_share = float(min(max(share, 0.05), 0.95))
+
+    def swap_sides(self) -> None:
+        """The dark compartment on the other side; the wall between them stays where it is."""
+        self.dark_side = "left" if self.dark_side == "right" else "right"
+        self.dark_share = 1.0 - self.dark_share
+
+    def to_arena(self, name: str = "Light/dark box") -> Arena:
+        return light_dark_box(self.corners, dark_share=self.dark_share, dark_side=self.dark_side,
+                              length_cm=self.length_cm or None, name=name)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"format": LD_FIT_FORMAT, "format_version": 1, "kind": self.kind,
+                "corners": [list(c) for c in self.corners], "dark_share": self.dark_share,
+                "dark_side": self.dark_side, "length_cm": self.length_cm}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> LightDarkFit:
+        if data.get("format") != LD_FIT_FORMAT:
+            raise ValueError("this file is not a saved light/dark box fit")
+        return cls(corners=data["corners"], dark_share=float(data.get("dark_share", 1.0 / 3.0)),
+                   dark_side=data.get("dark_side", "right"), length_cm=data.get("length_cm"))
+
+    @classmethod
+    def load(cls, path: str | Path) -> LightDarkFit:
+        return cls.from_dict(_read_json(path))
+
+
+# ---------------------------------------------------------------------------- zero maze
+Z_FIT_FORMAT = "vole-zero-maze-fit"
+Z_HANDLES = ("centre", "outer", "inner", "squash", "rotation")
+MIN_SQUASH, MAX_SQUASH = 0.5, 1.5
+
+
+@dataclass
+class ZeroMazeFit:
+    """An elevated zero maze: the ring's middle, its outer radius, the track width, the turn of
+    the boundaries between quarters, how much the ring is squashed top to bottom (a camera a
+    little off overhead), and which pair of quarters is open: ``"horizontal"`` (left and right,
+    with no turn) or ``"vertical"`` (top and bottom). The outer diameter in cm sets the scale."""
+
+    kind: ClassVar[str] = "zero_maze"
+    handle_names: ClassVar[tuple[str, ...]] = Z_HANDLES
+
+    centre: tuple[float, float]
+    outer_radius_px: float
+    track_width_px: float
+    rotation_deg: float = 0.0
+    y_scale: float = 1.0
+    open_axis: str = "horizontal"
+    diameter_cm: float | None = None
+
+    def __post_init__(self) -> None:
+        self.centre = (float(self.centre[0]), float(self.centre[1]))
+        self.outer_radius_px = max(float(self.outer_radius_px), 2.0 * MIN_WIDTH_PX)
+        self.track_width_px = float(min(max(float(self.track_width_px), MIN_WIDTH_PX), 0.9 * self.outer_radius_px))
+        self.y_scale = float(min(max(float(self.y_scale), MIN_SQUASH), MAX_SQUASH))
+        if self.open_axis not in ("horizontal", "vertical"):
+            raise ValueError("open_axis must be 'horizontal' or 'vertical'")
+
+    @classmethod
+    def default_for(cls, width: int, height: int) -> ZeroMazeFit:
+        r = 0.42 * min(width, height)
+        return cls(centre=(width / 2.0, height / 2.0), outer_radius_px=round(r), track_width_px=round(0.16 * r))
+
+    @property
+    def px_per_cm(self) -> float | None:
+        if not self.diameter_cm or self.diameter_cm <= 0:
+            return None
+        return 2.0 * self.outer_radius_px / self.diameter_cm
+
+    def to_arena(self, name: str = "Elevated zero maze") -> Arena:
+        turn = self.rotation_deg + (90.0 if self.open_axis == "vertical" else 0.0)
+        return zero_maze(self.centre, self.outer_radius_px, self.track_width_px, rotation_deg=turn,
+                         y_scale=self.y_scale, outer_diameter_cm=self.diameter_cm or None, name=name)
+
+    def swap_open(self) -> None:
+        """The other pair of quarters is open; the outline does not move."""
+        self.open_axis = "vertical" if self.open_axis == "horizontal" else "horizontal"
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["centre"] = list(self.centre)
+        return {"format": Z_FIT_FORMAT, "format_version": 1, "kind": self.kind, **d}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> ZeroMazeFit:
+        if data.get("format") != Z_FIT_FORMAT:
+            raise ValueError("this file is not a saved zero-maze fit")
+        return cls(centre=tuple(data["centre"]), outer_radius_px=float(data["outer_radius_px"]),
+                   track_width_px=float(data["track_width_px"]), rotation_deg=float(data.get("rotation_deg", 0.0)),
+                   y_scale=float(data.get("y_scale", 1.0)), open_axis=data.get("open_axis", "horizontal"),
+                   diameter_cm=data.get("diameter_cm"))
+
+    def save(self, path: str | Path) -> Path:
+        path = Path(path)
+        path.write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")
+        return path
+
+    @classmethod
+    def load(cls, path: str | Path) -> ZeroMazeFit:
+        return cls.from_dict(_read_json(path))
+
+    def ring_point(self, angle_deg: float, radius: float) -> tuple[float, float]:
+        """A point at an angle (degrees clockwise on screen from the right) and a radius before
+        squashing."""
+        a = math.radians(angle_deg)
+        return (self.centre[0] + radius * math.cos(a), self.centre[1] + radius * math.sin(a) * self.y_scale)
+
+    def boundaries(self) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+        """The four lines between quarters across the track, inner end first."""
+        r_in = self.outer_radius_px - self.track_width_px
+        return [(self.ring_point(self.rotation_deg + 45.0 + 90.0 * k, r_in),
+                 self.ring_point(self.rotation_deg + 45.0 + 90.0 * k, self.outer_radius_px)) for k in range(4)]
+
+    def handles(self) -> dict[str, tuple[float, float]]:
+        r_out, r_in = self.outer_radius_px, self.outer_radius_px - self.track_width_px
+        return {"centre": self.centre, "outer": self.ring_point(0.0, r_out), "inner": self.ring_point(0.0, r_in),
+                "squash": self.ring_point(90.0, r_out),
+                "rotation": self.ring_point(self.rotation_deg + 45.0, r_out + max(0.12 * r_out, 12.0))}
+
+    def drag(self, handle: str, x: float, y: float) -> None:
+        if handle == "centre":
+            self.centre = (float(x), float(y))
+            return
+        dx, dy = float(x) - self.centre[0], (float(y) - self.centre[1]) / self.y_scale
+        if handle == "outer":
+            self.outer_radius_px = float(max(math.hypot(dx, dy), self.track_width_px / 0.9, 2.0 * MIN_WIDTH_PX))
+        elif handle == "inner":
+            w = self.outer_radius_px - math.hypot(dx, dy)
+            self.track_width_px = float(min(max(w, MIN_WIDTH_PX), 0.9 * self.outer_radius_px))
+        elif handle == "squash":
+            ys = (float(y) - self.centre[1]) / self.outer_radius_px
+            self.y_scale = float(min(max(ys, MIN_SQUASH), MAX_SQUASH))
+        elif handle == "rotation":
+            angle = math.degrees(math.atan2(dy, dx)) - 45.0
+            # with open and closed fixed, the quarters repeat every 180 degrees: keep it near 0
+            self.rotation_deg = (angle + 90.0) % 180.0 - 90.0
+        else:
+            raise ValueError(f"unknown handle {handle!r}")
+
+
+MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit
+FIT_CLASSES: dict[str, type] = {"plus_maze": PlusMazeFit, "y_maze": YMazeFit, "compartments": CompartmentsFit,
+                                "open_field": OpenFieldFit, "light_dark": LightDarkFit, "zero_maze": ZeroMazeFit}
+FIT_FORMATS = {FIT_FORMAT: "plus_maze", Y_FIT_FORMAT: "y_maze", C_FIT_FORMAT: "compartments",
+               OF_FIT_FORMAT: "open_field", LD_FIT_FORMAT: "light_dark", Z_FIT_FORMAT: "zero_maze"}
+MAZE_WORDS = {"plus_maze": "plus-maze", "y_maze": "Y-maze", "compartments": "compartments",
+              "open_field": "open-field", "light_dark": "light/dark box", "zero_maze": "zero-maze"}
+TEST_WORDS = {"plus_maze": "elevated plus maze", "y_maze": "Y-maze", "compartments": "tail suspension",
+              "open_field": "open field", "light_dark": "light/dark box", "zero_maze": "elevated zero maze"}
+
+
+# the field holding the real size that sets the scale, and how the size is shown on screen
+REAL_SIZE_FIELD = {"plus_maze": "arm_length_cm", "y_maze": "arm_length_cm", "open_field": "side_cm",
+                   "light_dark": "length_cm", "zero_maze": "diameter_cm"}
+
+
+def scale_px(fit: MazeFit) -> float:
+    """The length in the picture that the real size is compared with, in pixels."""
+    if isinstance(fit, (PlusMazeFit, YMazeFit)):
+        return fit.scale_arm_px
+    if isinstance(fit, _FloorFit):
+        return fit.edge_px
+    if isinstance(fit, ZeroMazeFit):
+        return 2.0 * fit.outer_radius_px
+    return 0.0
+
+
+def fit_from_dict(data: dict[str, Any]) -> MazeFit:
+    """A fit of any kind from its saved form (its ``format`` says which)."""
+    kind = FIT_FORMATS.get(data.get("format"))
+    if kind is None:
+        raise ValueError("This is not a saved maze fit.")
+    return FIT_CLASSES[kind].from_dict(data)
 
 
 def default_fit(kind: str, width: int, height: int) -> MazeFit:
@@ -463,8 +828,7 @@ def load_fit(path: str | Path, expected_kind: str | None = None) -> MazeFit:
     """A saved fit of either maze. With ``expected_kind``, a fit for the other maze is refused
     with words that say so. Raises ``ValueError``."""
     data = _read_json(path)
-    kinds = {FIT_FORMAT: "plus_maze", Y_FIT_FORMAT: "y_maze", C_FIT_FORMAT: "compartments"}
-    kind = kinds.get(data.get("format"))
+    kind = FIT_FORMATS.get(data.get("format"))
     if kind is None:
         raise ValueError("This file is not a saved maze fit.")
     if expected_kind is not None and kind != expected_kind:

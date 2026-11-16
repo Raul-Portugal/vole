@@ -73,7 +73,16 @@ class _Walker:
 
     def choose_target(self, p: np.ndarray, heading: float) -> np.ndarray | None:
         """A point in plain view, preferring long hops, the direction already faced and
-        (in an open arena) the walls."""
+        (in an open arena) the walls. With ``unstick``, an animal that stands too close to a
+        wall for any path to clear it may take a path that keeps at least the room it has now."""
+        target = self._choose_target(p, heading, 0.8 * self.target_margin)
+        if target is None and self.spec.unstick:
+            room = min(self.clearance(p), 0.8 * self.target_margin)
+            if room >= self.move_margin:
+                target = self._choose_target(p, heading, room)
+        return target
+
+    def _choose_target(self, p: np.ndarray, heading: float, room: float) -> np.ndarray | None:
         pts = self.cand[self.rng.integers(len(self.cand), size=40)]
         pts = pts + self.rng.uniform(-0.4, 0.4, pts.shape)
         d = pts - p
@@ -84,7 +93,7 @@ class _Walker:
             s = np.linspace(0, 1, n_samples[k])[:, None]
             line = np.round(p + s * d[k]).astype(int)
             ok[k] = bool(np.all(
-                self.arena.clearance[line[:, 1], line[:, 0]] >= 0.8 * self.target_margin
+                self.arena.clearance[line[:, 1], line[:, 0]] >= room
             ))
         if not ok.any():
             return None

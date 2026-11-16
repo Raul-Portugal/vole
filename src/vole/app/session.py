@@ -270,7 +270,7 @@ class Session(QObject):
 
     @property
     def arena_kind(self) -> str:
-        """The maze the chosen test needs: ``"plus_maze"`` or ``"y_maze"``."""
+        """The arena the chosen test needs (``AssayChoice.kind``), e.g. ``"plus_maze"``."""
         return self.assay.kind
 
     def _default_duration(self) -> float:
@@ -312,9 +312,10 @@ class Session(QObject):
         return replace(base, duration_s=float(self.duration_min) * 60.0, zone_rule=rule)
 
     def entry_rule_words(self) -> str:
+        place = self.assay.place
         if self.entry_rule == ENTRY_SHARE:
-            return f"at least {100 * self.assay.share:.0f}% of the body is in the arm"
-        return f"the body centre is at least {self.entry_depth_cm:g} cm into the arm"
+            return f"at least {100 * self.assay.share:.0f}% of the body is in {place}"
+        return f"the body centre is at least {self.entry_depth_cm:g} cm into {place}"
 
     def zone_words(self) -> dict[str, str]:
         """Words for the places scored by hand and shown in the results, e.g. ``"open"`` ->

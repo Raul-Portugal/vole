@@ -9,8 +9,11 @@ from PySide6.QtGui import QColor, QGuiApplication, QPalette
 from PySide6.QtWidgets import QApplication
 
 # Data colours (not part of the interface accent): zone groups and frame states.
-GROUP_COLOURS = {"open": "#E69F00", "closed": "#0072B2", "centre": "#CC79A7"}
-GROUP_WORDS = {"open": "Open arms", "closed": "Closed arms", "centre": "Centre"}
+# Exposed places orange, sheltered ones blue, the same in every test.
+GROUP_COLOURS = {"open": "#E69F00", "closed": "#0072B2", "centre": "#CC79A7",
+                 "wall": "#0072B2", "light": "#E69F00", "dark": "#0072B2"}
+GROUP_WORDS = {"open": "Open arms", "closed": "Closed arms", "centre": "Centre",
+               "wall": "Near the walls", "light": "Light compartment", "dark": "Dark compartment"}
 # A Y-maze's arms are told apart, so each has its own colour (Okabe & Ito, as above); its centre
 # keeps the centre colour. The same colours are used by vole.plots for the pictures.
 ZONE_COLOURS = {"arm_a": "#E69F00", "arm_b": "#0072B2", "arm_c": "#009E73"}
@@ -18,7 +21,11 @@ ZONE_WORDS = {"arm_a": "Arm A", "arm_b": "Arm B", "arm_c": "Arm C"}
 LEGENDS = {"plus_maze": [(GROUP_COLOURS[g], GROUP_WORDS[g]) for g in ("open", "closed", "centre")],
            "y_maze": [*((ZONE_COLOURS[z], ZONE_WORDS[z]) for z in ("arm_a", "arm_b", "arm_c")),
                       (GROUP_COLOURS["centre"], "Centre")],
-           "compartments": [("#E69F00", "A compartment: one mouse in each")]}
+           "compartments": [("#E69F00", "A compartment: one mouse in each")],
+           "open_field": [(GROUP_COLOURS["centre"], "Centre"), (GROUP_COLOURS["wall"], "Near the walls")],
+           "zero_maze": [(GROUP_COLOURS["open"], "Open quarters"), (GROUP_COLOURS["closed"], "Closed quarters")],
+           "light_dark": [(GROUP_COLOURS["light"], "Light compartment"),
+                          (GROUP_COLOURS["dark"], "Dark compartment")]}
 DARK_TEXT_ON = {"#E69F00"}  # fills light enough to need dark text on them
 
 

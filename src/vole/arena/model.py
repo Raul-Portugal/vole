@@ -39,6 +39,15 @@ class Arena:
     def zone_names(self) -> list[str]:
         return list(self.zones)
 
+    def outlines(self, name: str) -> list[np.ndarray]:
+        """The closed lines to draw for a zone. Usually its polygon; for a band made by
+        :func:`_band` (an open field's walls) only its outer edge, because the inner edge is the
+        centre's outline and the cut joining them is not a real edge."""
+        poly = self.zones[name]
+        if self.kind == "open_field" and name == "wall" and len(poly) == 10:
+            return [poly[:4]]
+        return [poly]
+
     def floor_mask(self, width: int, height: int) -> np.ndarray:
         """Boolean picture of everywhere that belongs to some zone."""
         mask = np.zeros((height, width), np.uint8)

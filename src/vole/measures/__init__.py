@@ -3,6 +3,7 @@
 from .definitions import (
     BUILT_IN,
     elevated_plus_maze,
+    forced_swim,
     light_dark_box,
     open_field,
     tail_suspension,
@@ -33,6 +34,7 @@ __all__ = [
     "Immobility",
     "ImmobilityRule",
     "immobility",
+    "forced_swim",
     "tail_suspension",
     "motion",
     "y_maze_alternation",

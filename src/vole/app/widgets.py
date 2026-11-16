@@ -128,8 +128,17 @@ def draw_arena(p: QPainter, arena, scale: float, fill_alpha: int = 50) -> None:
         p.setBrush(QBrush(qcolor(colour, fill_alpha)))
         pen = QPen(qcolor(colour, 235), 2.0 / scale)
         pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
-        p.setPen(pen)
+        lines = arena.outlines(name) if hasattr(arena, "outlines") else [poly]
+        if len(lines) == 1 and lines[0] is poly:
+            p.setPen(pen)
+            p.drawPolygon(polygon(poly))
+            continue
+        p.setPen(Qt.PenStyle.NoPen)  # a band: fill it, then draw only its real edges
         p.drawPolygon(polygon(poly))
+        p.setPen(pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        for line in lines:
+            p.drawPolygon(polygon(line))
 
 
 def draw_animal(p: QPainter, scale: float, outline: np.ndarray | None, centre, nose) -> None:
@@ -397,10 +406,24 @@ class ArenaEditor(FrameView):
         tips = {"centre": "Drag to move the whole maze", "rotation": "Drag to turn the maze",
                 "width": "Drag to change the arm width"}
         other = "Drag to set where this arm ends" if name else ""
-        if self.fit is not None and self.fit.kind == "compartments":
+        kind = self.fit.kind if self.fit is not None else ""
+        if kind == "compartments":
             tips = {"centre": "Drag to move the whole box", "gap": "Drag to change the width of the walls "
                     "between compartments", "top_left": "Drag to move the top left corner",
                     "bottom_right": "Drag to move the bottom right corner"}
+            other = ""
+        elif kind in ("open_field", "light_dark"):
+            tips = {"centre": "Drag to move the whole box", "tl": "Drag to the top left corner of the floor",
+                    "tr": "Drag to the top right corner of the floor",
+                    "br": "Drag to the bottom right corner of the floor",
+                    "bl": "Drag to the bottom left corner of the floor",
+                    "door": "Drag onto the wall between the light and dark compartments"}
+            other = ""
+        elif kind == "zero_maze":
+            tips = {"centre": "Drag to move the whole ring", "outer": "Drag to the outer edge of the track",
+                    "inner": "Drag to the inner edge of the track",
+                    "squash": "Drag to squash or stretch the ring top to bottom",
+                    "rotation": "Drag to turn the boundaries between quarters"}
             other = ""
         self.setToolTip(tips.get(name or "", other))
 
@@ -416,18 +439,22 @@ class ArenaEditor(FrameView):
             self._draw_compartments(p, s, accent, handles)
             return
         draw_arena(p, self.fit.to_arena(), s, fill_alpha=45)
-        cx, cy = self.fit.centre
-        rx, ry = handles["rotation"]
-        p.setPen(QPen(QColor(255, 255, 255, 160), 1.2 / s, Qt.PenStyle.DashLine))
-        p.drawLine(QPointF(cx, cy), QPointF(rx, ry))
+        if "rotation" in handles:
+            cx, cy = self.fit.centre
+            rx, ry = handles["rotation"]
+            p.setPen(QPen(QColor(255, 255, 255, 160), 1.2 / s, Qt.PenStyle.DashLine))
+            p.drawLine(QPointF(cx, cy), QPointF(rx, ry))
         self._draw_letters(p, s)
         for name in self.fit.handle_names:
             x, y = handles[name]
             r = 7.0 / s
             p.setPen(QPen(QColor("#FFFFFF"), 2.0 / s))
             p.setBrush(accent)
-            if name == "width":
+            if name in ("width", "door", "inner"):
                 p.drawRect(QRectF(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6))
+            elif name == "squash":
+                p.drawPolygon(QPolygonF([QPointF(x, y - r * 1.1), QPointF(x + r * 1.1, y),
+                                         QPointF(x, y + r * 1.1), QPointF(x - r * 1.1, y)]))
             elif name == "rotation":
                 p.setBrush(Qt.BrushStyle.NoBrush)
                 p.setPen(QPen(accent, 3.0 / s))

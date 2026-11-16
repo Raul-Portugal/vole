@@ -200,3 +200,25 @@ def test_hidden_zone_rule_round_trips_and_needs_a_scale():
         assign_zones(tr, unscaled, ZoneRule(entry_depth_cm=0.0, hidden_zone="dark"))
     with pytest.raises(ValueError):
         assign_zones(tr, box(), ZoneRule(entry_depth_cm=0.0, hidden_zone="cellar"))
+
+
+def test_light_dark_mostly_hidden_at_the_door_counts_as_dark():
+    """Going under the cover the animal is seen shrinking at the door; once less than half of its
+    usual body is visible it is mostly in the dark, as the body-centre rule means elsewhere.
+    Frames 0-29 in the light, 30-32 at the door with 30% of the body visible, 33-52 out of sight,
+    53-54 at the door with 40% visible, then 55-64 in the light at full size."""
+    nan = (np.nan, np.nan)
+    pts = [(100, 50)] * 30 + [(185, 50)] * 3 + [nan] * 20 + [(185, 50)] * 2 + [(100, 50)] * 10
+    tr = make_tracks(np.array(pts, float))
+    tr.area[:, 0] = 1000.0
+    tr.area[30:33, 0] = 300.0
+    tr.area[53:55, 0] = 400.0
+    tr.area[33:53, 0] = np.nan
+    r = compute_assay(tr, box(), exact(ldb_definition()))
+    assert r.values["dark_time"] == pytest.approx(2.5)  # frames 30-54
+    assert r.values["dark_entries"] == 1 and r.values["light_entries"] == 1
+    # at the door at 60% of its size: not mostly hidden, so the dark starts only when it vanishes
+    tr.area[30:33, 0] = 600.0
+    tr.area[53:55, 0] = 600.0
+    r = compute_assay(tr, box(), exact(ldb_definition()))
+    assert r.values["dark_time"] == pytest.approx(2.0)

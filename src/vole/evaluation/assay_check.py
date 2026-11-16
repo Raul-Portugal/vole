@@ -25,15 +25,17 @@ from vole.tracks import Tracks
 ENTRY_MATCH_TOLERANCE_S = 1.0
 
 
-def zone_definition(zone_names: list[str]) -> AssayDefinition:
-    """Time in and entries into every zone, with the default zone rule, over the whole video."""
+def zone_definition(zone_names: list[str], hidden_zone: str = "") -> AssayDefinition:
+    """Time in and entries into every zone, with the default zone rule, over the whole video.
+    With ``hidden_zone`` (a light/dark box's covered dark compartment) time out of sight beside
+    that zone counts as time in it, as the assay itself does."""
     measures = [MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", "")]
     for z in zone_names:
         measures.append(MeasureSpec(f"time__{z}", f"Time in {z}", "time_in", "s", "", (z,)))
         measures.append(MeasureSpec(f"entries__{z}", f"Entries into {z}", "entries", "count", "", (z,)))
     return AssayDefinition(
         id="harness_zones", name="Zone check", version=1, arena_kind="custom", duration_s=None,
-        zone_rule=ZoneRule(), motion_rule=MotionRule(), measures=measures,
+        zone_rule=ZoneRule(hidden_zone=hidden_zone), motion_rule=MotionRule(), measures=measures,
     )
 
 
@@ -60,7 +62,8 @@ def assay_measures(
     if not zones or not px_per_cm or pred.n_frames != truth.n_frames or truth.n_frames < 2:
         return {}
     arena = Arena("harness", dict(zones), px_per_cm=px_per_cm)
-    definition = zone_definition(arena.zone_names)
+    hidden = "dark" if {"light", "dark"} <= set(arena.zone_names) else ""
+    definition = zone_definition(arena.zone_names, hidden)
     start = float(truth.time_s[0])
     got = compute_assay(pred, arena, definition, start_s=start)
     want = compute_assay(truth, arena, definition, start_s=start)

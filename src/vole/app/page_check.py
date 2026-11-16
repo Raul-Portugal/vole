@@ -176,7 +176,7 @@ def summary_words(checked: list[CheckedFrame]) -> str:
     if found == len(checked):
         text += " The settings look right."
     elif found >= len(checked) - 1:
-        text += " Frames from before the animal is placed in the maze can be empty; look at the picture."
+        text += " Frames from before the animal is placed in the apparatus can be empty; look at the picture."
     else:
         text += (" Check the outline on the pictures. If the animal is missed, try the other "
                  "colour choice, or check the maze fit in the Arena step.")
@@ -311,7 +311,7 @@ class CheckPage(Page):
         self.res_words.setText(
             "Turquoise outline: the mouse it found. Compartments are drawn thin." if tst else
             "Turquoise outline: the body it found. Turquoise dot: body centre. Red dot: nose. "
-            "Maze edges are drawn thin.")
+            "Zone edges are drawn thin.")
         self.advanced.setVisible(not tst)  # no animal length is needed for hanging mice
         if tst:
             self.advanced_box.setVisible(False)
@@ -392,7 +392,7 @@ class CheckPage(Page):
         if self.session.check_done:
             self.status.setText("If a mouse is found in every compartment that holds one, continue."
                                 if self.session.has_compartments else
-                                "If the animal is found on the frames where it is in the maze, continue.")
+                                "If the animal is found on the frames where it is in the apparatus, continue.")
         else:
             self.status.setText("Run the check to continue.")
         self.next_button.setEnabled(self.session.check_done)

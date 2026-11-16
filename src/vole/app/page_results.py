@@ -27,8 +27,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .arena_fit import REAL_SIZE_FIELD
 from .assays import (
     ASSAYS,
+    LD_HIDDEN,
+    NOT_CHECKED_ON_VIDEO,
     PLUS_MAZE,
     TST_CHECKED,
     Y_NOT_VALIDATED,
@@ -53,17 +56,30 @@ SHIFT_MEASURES = PLUS_MAZE.shift_measures  # a plus maze; a Y-maze has its own (
 NO_ENTRIES = "none"  # an order of arm entries with no entry in it
 
 # the effect of the entry rule: which measures are shown, under which headings, in which units
-RULE_MEASURES = {"plus_maze": ("open_entries", "closed_entries", "open_time"),
-                 "y_maze": ("arm_entries", "alternation_pct", "arm_sequence")}
+RULE_MEASURES = {a.kind: a.rule_measures for a in ASSAYS.values() if a.rule_measures}
 RULE_HEADERS = {"plus_maze": ["Entry rule", "Open-arm entries", "Closed-arm entries", "Open-arm time (s)"],
-                "y_maze": ["Entry rule", "Arm entries", "Alternation (%)", "Order of arm entries"]}
-RULE_UNITS = {"plus_maze": ("count", "count", "s"), "y_maze": ("count", "%", "")}
+                "y_maze": ["Entry rule", "Arm entries", "Alternation (%)", "Order of arm entries"],
+                "open_field": ["Entry rule", "Centre entries", "Centre time (s)", "Latency to the centre (s)"],
+                "zero_maze": ["Entry rule", "Open-quarter entries", "Closed-quarter entries", "Open time (s)"],
+                "light_dark": ["Entry rule", "Dark entries", "Transitions", "Time in the light (s)"]}
+RULE_UNITS = {"plus_maze": ("count", "count", "s"), "y_maze": ("count", "%", ""),
+              "open_field": ("count", "s", "s"), "zero_maze": ("count", "count", "s"),
+              "light_dark": ("count", "count", "s")}
+_ASSAY_OF_KIND = {a.kind: a for a in ASSAYS.values()}
 PATH_WORDS = {
     "plus_maze": "Left: the path of the body centre during the analysis window, coloured by zone (orange open, "
                  "blue closed, purple centre). Right: where the animal spent its time; brighter means longer.",
     "y_maze": "Left: the path of the body centre during the analysis window, coloured by zone (arm A orange, "
               "arm B blue, arm C green, centre purple). Right: where the animal spent its time; brighter "
               "means longer.",
+    "open_field": "Left: the path of the body centre during the analysis window, coloured by zone (purple "
+                  "centre, blue near the walls). Right: where the animal spent its time; brighter means longer.",
+    "zero_maze": "Left: the path of the body centre during the analysis window, coloured by zone (orange open "
+                 "quarters, blue closed). Right: where the animal spent its time; brighter means longer.",
+    "light_dark": "Left: the path of the body centre during the analysis window, coloured by zone (orange "
+                  "light, blue dark; a covered dark compartment shows no path). Right: where the animal "
+                  "spent its time; brighter means longer.",
+    "compartments": "",
 }
 
 
@@ -150,21 +166,35 @@ def rule_comparison(tracks, arena, definition, start_s: float | None,  # noqa: A
     for a plus maze, 85% for a Y-maze)."""
     from vole.measures import ZoneRule, compute_assay
 
-    kind = "y_maze" if arena.kind == "y_maze" else "plus_maze"
+    kind = arena.kind if arena.kind in RULE_MEASURES else "plus_maze"
+    place = _ASSAY_OF_KIND[kind].place
     if share is None:
-        share = ASSAYS["y_maze_alternation" if kind == "y_maze" else "elevated_plus_maze"].share
+        share = _ASSAY_OF_KIND[kind].share
     depth = definition.zone_rule.entry_depth_cm if definition.zone_rule.point != "body_share" else 2.0
     depth = depth or 2.0
     rules = [
         ("Body centre crosses the line", ZoneRule(entry_depth_cm=0.0)),
-        (f"Body centre at least {depth:g} cm into the arm", ZoneRule(entry_depth_cm=depth)),
-        (f"At least {100 * share:.0f}% of the body in the arm", ZoneRule(point="body_share", body_share=share)),
+        (f"Body centre at least {depth:g} cm into {place}", ZoneRule(entry_depth_cm=depth)),
+        (f"At least {100 * share:.0f}% of the body in {place}", ZoneRule(point="body_share", body_share=share)),
     ]
     out = []
+    base = definition.zone_rule
     for name, rule in rules:
+        # keep what the assay's own rule says beyond the entry (a covered dark compartment)
+        rule = replace(rule, hidden_zone=base.hidden_zone, hidden_door_cm=base.hidden_door_cm,
+                       max_gap_s=base.max_gap_s)
         r = compute_assay(tracks, arena, replace(definition, zone_rule=rule), start_s=start_s)
         out.append((name, {k: r.value(k) for k in RULE_MEASURES[kind]}))
     return out
+
+
+def scale_source(fit) -> str:  # noqa: ANN001
+    """Where the scale came from, in words: "from 50 cm arms", "from a 40 cm side"."""
+    size = getattr(fit, REAL_SIZE_FIELD.get(fit.kind, ""), None)
+    if not size:
+        return "no real size given"
+    return {"open_field": f"from a {size:g} cm side", "light_dark": f"from a {size:g} cm long box",
+            "zero_maze": f"from a {size:g} cm outer diameter"}.get(fit.kind, f"from {size:g} cm arms")
 
 
 def measure_text(result, m) -> str:  # noqa: ANN001
@@ -704,6 +734,10 @@ class ResultsPage(Page):
         warnings = list(result.warnings)
         if "arm_sequence" in result.texts:  # a Y-maze
             warnings.append(Y_NOT_VALIDATED)
+        if self.session.arena_kind in ("open_field", "zero_maze", "light_dark"):
+            warnings.append(NOT_CHECKED_ON_VIDEO)
+        if self.session.arena_kind == "light_dark":
+            warnings.append(LD_HIDDEN)
         missing, _ = window_quality(r)
         w = not_found_warning(missing)
         if w:
@@ -715,7 +749,7 @@ class ResultsPage(Page):
         self.notes.setText(
             f"Analysis window: {w0:.2f} s to {w1:.2f} s of the video ({s.duration_min:g} min from the start "
             f"of the test).\nAn entry counts when {s.entry_rule_words()}.\n"
-            f"Scale: {s.fit.px_per_cm:.2f} pixels per cm, from {s.fit.arm_length_cm:g} cm arms.\n"
+            f"Scale: {s.fit.px_per_cm:.2f} pixels per cm, {scale_source(s.fit)}.\n"
             f"{result.definition.notes}")
         self.path_words.setText(PATH_WORDS[s.arena_kind])
         self._show_pictures(key, entry, r)

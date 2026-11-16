@@ -6,6 +6,10 @@ Summary: an open field's wall band is one polygon with a cut of no width (zones 
 
 **Hidden compartments.** In a light/dark box the dark side is often covered and the tracker rightly says "not found" there. `ZoneRule.hidden_zone` fills in the zone, never a position, for a stretch out of sight longer than the allowed gap when the body centre was last seen within `hidden_door_cm` (3 cm) of that zone and is next seen within it again, or the video ends. Vanishing at the door and reappearing elsewhere stays "not accounted for". Short gaps (up to `max_gap_s`) keep the zone the animal was in, as everywhere else; without that check a two-frame dropout at the door made a dark entry.
 
+**Going under the cover (2026-11-16, session 8).** On a drawn light/dark box with a lid, entries were exact but dark time was 7 s short in 300 s (20 crossings): as the mouse goes under, the tracker sees only the part still outside, so its body centre stays in the light about 0.35 s per crossing. Frames just before vanishing and just after reappearing, beside the dark zone and with less than half the animal's usual body area visible (`HIDDEN_BODY_SHARE`), now count as dark: more than half the body under the cover is what the body-centre rule means elsewhere. Total distance cannot match under a lid (the harness's distance bar fails there by design: 0.89 of truth); the assay reports distance in the light only.
+
+**Drawing.** `Arena.outlines(name)` gives the lines to draw for a zone (the band's outer square only); every drawing of zones should use it, or the cut shows as a diagonal line (it did on the heat map until session 8).
+
 **How to apply.** Any new assay with a ring (zero-maze sectors are already simple polygons; a water-maze annulus or Barnes wall band would not be) uses `_band`. Any compartment the camera cannot see into uses `hidden_zone`; say on screen that its time rests on where the animal vanished.
 
 **Not checked:** none of the three new assays has been run on a real video; the only evidence is hand-worked scripted paths (`tests/measures/test_position_assays.py`).

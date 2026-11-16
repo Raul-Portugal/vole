@@ -47,6 +47,15 @@ def _n_videos(n: int) -> str:
     return "the video" if n == 1 else f"each of the {n} videos"
 
 
+def _note(notes: str, key: str) -> str | None:
+    """A ``key=value`` from an arena's notes ("centre_share=0.5; ..."), or None."""
+    for part in str(notes).split(";"):
+        k, _, v = part.strip().partition("=")
+        if k == key and v:
+            return v
+    return None
+
+
 def _zone_rule_words(rule: dict[str, Any]) -> str:
     gap = f"{rule.get('max_gap_s', 0):g}"
     if rule.get("point") == "body_share":
@@ -67,8 +76,13 @@ def _zone_rule_words(rule: dict[str, Any]) -> str:
     if rule.get("min_visit_s", 0):
         where += f" Visits shorter than {rule['min_visit_s']:g} s were not counted."
     where += (f" When the animal was not detected for up to {gap} s it was kept in the zone it was in; "
-              "longer gaps were reported as time not accounted for and assigned to no zone.")
-    return where
+              "longer gaps were reported as time not accounted for and assigned to no zone")
+    hidden = rule.get("hidden_zone")
+    if hidden:
+        where += (f", except that a longer time out of sight was counted as time in the {hidden} compartment "
+                  f"when the animal disappeared within {rule.get('hidden_door_cm', 3.0):g} cm of it and "
+                  "reappeared there (or the video ended while it was out of sight)")
+    return where + "."
 
 
 def _motion_words(rule: dict[str, Any]) -> str:
@@ -259,6 +273,14 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
         parts.append("The rule for being in a zone differed between videos; see the run records.")
     if all((r.get("assay") or {}).get("id") == "y_maze_alternation" for r in records):
         parts.append(Y_MAZE_ALTERNATION_WORDS)
+    if all((r.get("arena") or {}).get("kind") == "open_field" for r in records):
+        shares = {_note(r["arena"].get("notes", ""), "centre_share") for r in records}
+        if len(shares) == 1 and None not in shares:
+            parts.append(f"The centre was the square in the middle of the floor holding "
+                         f"{100 * float(shares.pop()):.0f}% of the floor area, laid out on the plane of the floor "
+                         "from its four corners in the picture; the rest of the floor was counted as near the walls.")
+        else:
+            parts.append("The size of the centre differed between videos; see the run records.")
     same_motion, motion = _same(records, "assay", "motion_rule")
     if same_motion and motion:
         parts.append(_motion_words(motion))

@@ -16,6 +16,10 @@ explicit here and stored with every result:
   light/dark box). A longer gap is counted as time in that zone only when the animal was last
   seen, and is next seen, within ``hidden_door_cm`` of it (or the video ends while it is out of
   sight). No position is invented: only the zone is filled in, and only on that evidence.
+  The frames just before the animal vanishes and just after it reappears, while it is beside
+  that zone and less than half of its usual body area is visible, count as in that zone too:
+  more than half the body is under the cover, which is what the body-centre rule means
+  elsewhere (without this, about 0.35 s was lost per crossing on drawn videos).
 
 Time is taken from frame timestamps: each frame stands for the interval until the next one, so
 dropped frames lengthen the interval they fall in and no time is lost.
@@ -180,6 +184,7 @@ def _fill_hidden(zone: np.ndarray, have: np.ndarray, tracks: Tracks, arena: Aren
     door_px = rule.hidden_door_cm * arena.px_per_cm
     centre = tracks.point("body_centre", individual)
     near = arena.signed_distance(rule.hidden_zone, centre) >= -door_px  # NaN compares False
+    partly = _mostly_out_of_sight(tracks, individual)
     zone = zone.copy()
     n = len(zone)
     t = 0
@@ -198,7 +203,35 @@ def _fill_hidden(zone: np.ndarray, have: np.ndarray, tracks: Tracks, arena: Aren
             continue  # a short gap keeps the zone the animal was in, as everywhere else
         if b == n - 1 or near[b + 1]:
             zone[a : b + 1] = hz
+            for k in _partly_hidden(a - 1, -1, have, near, partly):
+                zone[k] = hz
+            if b < n - 1:
+                for k in _partly_hidden(b + 1, 1, have, near, partly):
+                    zone[k] = hz
     return zone
+
+
+HIDDEN_BODY_SHARE = 0.5  # less than this share of the usual body area visible: mostly hidden
+
+
+def _mostly_out_of_sight(tracks: Tracks, individual: int) -> np.ndarray:
+    """Frames on which less than half of the animal's usual body area (the median over the
+    frames it was found) is visible; all False if the tracks have no areas."""
+    area = np.asarray(tracks.area[:, individual], float)
+    ok = np.isfinite(area) & (area > 0)
+    if ok.sum() < 10:
+        return np.zeros(len(area), bool)
+    usual = float(np.median(area[ok]))
+    return ok & (area < HIDDEN_BODY_SHARE * usual)
+
+
+def _partly_hidden(start: int, step: int, have: np.ndarray, near: np.ndarray, partly: np.ndarray):
+    """Frames from ``start`` going ``step`` while the animal is seen, beside the hidden zone and
+    mostly out of sight."""
+    k = start
+    while 0 <= k < len(have) and have[k] and near[k] and partly[k]:
+        yield k
+        k += step
 
 
 def _runs(zone: np.ndarray) -> list[tuple[int, int, int]]:
