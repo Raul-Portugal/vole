@@ -1,7 +1,7 @@
 {
  "YMaze_MIR369_2025-11-21_15-09-27.mp4": {
-  "seconds_to_track": 131.7,
-  "times_real_time": 3.8,
+  "seconds_to_track": 242.6,
+  "times_real_time": 2.0,
   "trial_start_s": 4.93,
   "window_end_s": 484.93,
   "found_in_window": 1.0,
@@ -79,10 +79,10 @@
   "warnings": []
  },
  "YMaze_MIR370_2025-11-21_14-58-12.mp4": {
-  "seconds_to_track": 142.7,
-  "times_real_time": 3.5,
-  "trial_start_s": 6.87,
-  "window_end_s": 486.87,
+  "seconds_to_track": 144.1,
+  "times_real_time": 3.4,
+  "trial_start_s": 6.9,
+  "window_end_s": 486.9,
   "found_in_window": 1.0,
   "doubtful_in_window": 0.0141,
   "default rule (85% of body in arm)": {
@@ -99,12 +99,12 @@
    "arm_a_entries": 8.0,
    "arm_b_entries": 7.0,
    "arm_c_entries": 8.0,
-   "arm_a_time": 96.27,
-   "arm_b_time": 261.8,
+   "arm_a_time": 96.3,
+   "arm_b_time": 261.77,
    "arm_c_time": 102.03,
    "centre_time": 19.9,
    "unknown_time": 0.0,
-   "distance_total": 2206.63,
+   "distance_total": 2206.73,
    "mean_speed": 4.6
   },
   "body centre, no depth": {
@@ -135,7 +135,7 @@
    "arm_sequence": "CBACBABCBACCABCABCAABCA",
    "arm_entries": 23.0,
    "alternation_pct": 71.43,
-   "distance_total": 1501.92
+   "distance_total": 1501.51
   },
   "arena moved": {
    "+6,+0 px": {
@@ -158,32 +158,32 @@
   "warnings": []
  },
  "YMaze_MIR372_2025-11-21_15-20-27.mp4": {
-  "seconds_to_track": 133.3,
-  "times_real_time": 3.7,
-  "trial_start_s": 7.43,
-  "window_end_s": 487.43,
+  "seconds_to_track": 138.4,
+  "times_real_time": 3.6,
+  "trial_start_s": 7.23,
+  "window_end_s": 487.23,
   "found_in_window": 1.0,
   "doubtful_in_window": 0.0161,
   "default rule (85% of body in arm)": {
-   "arm_sequence": "CBABACABCCABCACBAABCBACBCABCABBCBABCABCBBC",
-   "start_arm": "B",
-   "arm_entries": 42.0,
+   "arm_sequence": "BCBABACABCCABCACBAABCBACBCABCABBCBABCABCBBC",
+   "start_arm": "A",
+   "arm_entries": 43.0,
    "alternations": 23.0,
-   "alternation_pct": 57.5,
+   "alternation_pct": 56.1,
    "same_arm_returns": 4.0,
-   "alternate_arm_returns": 9.0,
-   "alternation_pct_per_entry": 54.76,
-   "alternation_pct_without_returns": 69.44,
-   "alternation_pct_with_start": 56.1,
+   "alternate_arm_returns": 10.0,
+   "alternation_pct_per_entry": 53.49,
+   "alternation_pct_without_returns": 67.57,
+   "alternation_pct_with_start": 57.14,
    "arm_a_entries": 12.0,
-   "arm_b_entries": 16.0,
+   "arm_b_entries": 17.0,
    "arm_c_entries": 14.0,
-   "arm_a_time": 150.47,
+   "arm_a_time": 151.7,
    "arm_b_time": 167.27,
-   "arm_c_time": 133.8,
+   "arm_c_time": 133.6,
    "centre_time": 27.43,
-   "unknown_time": 1.03,
-   "distance_total": 3364.08,
+   "unknown_time": 0.0,
+   "distance_total": 3367.44,
    "mean_speed": 7.02
   },
   "body centre, no depth": {
@@ -211,27 +211,27 @@
    "same_arm_returns": 5.0
   },
   "35 cm arms assumed": {
-   "arm_sequence": "CBABACABCCABCACBAABCBACBCABCABBCBABCABCBBC",
-   "arm_entries": 42.0,
-   "alternation_pct": 57.5,
-   "distance_total": 2292.49
+   "arm_sequence": "BCBABACABCCABCACBAABCBACBCABCABBCBABCABCBBC",
+   "arm_entries": 43.0,
+   "alternation_pct": 56.1,
+   "distance_total": 2294.84
   },
   "arena moved": {
    "+6,+0 px": {
-    "arm_sequence": "CBABACABCCABCACBABCBACBCABCABBCBABCABCBBC",
-    "alternation_pct": 58.97
+    "arm_sequence": "BCBABACABCCABCACBABCBACBCABCABBCBABCABCBBC",
+    "alternation_pct": 57.5
    },
    "-6,+0 px": {
-    "arm_sequence": "CBABACABCCABCACBAABCBACBBCABCABCBABCABCBBC",
-    "alternation_pct": 60.0
+    "arm_sequence": "BCBABACABCCABCACBAABCBACBBCABCABCBABCABCBBC",
+    "alternation_pct": 58.54
    },
    "+0,+6 px": {
-    "arm_sequence": "CBABACABCCABCACBAABCBACBCABCABCBABCABCBBC",
-    "alternation_pct": 61.54
+    "arm_sequence": "BCBABACABCCABCACBAABCBACBCABCABCBABCABCBBC",
+    "alternation_pct": 60.0
    },
    "+0,-6 px": {
-    "arm_sequence": "CBABACABCCABCACBAABCBACBBCABCABBCBABCABCBBC",
-    "alternation_pct": 56.1
+    "arm_sequence": "BCBABACABCCABCACBAABCBACBBCABCABBCBABCABCBBC",
+    "alternation_pct": 54.76
    }
   },
   "warnings": []
