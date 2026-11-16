@@ -154,20 +154,20 @@ def run_check(path: Path, arena, polarity: str, animal_length_cm: float) -> list
     return out
 
 
-def summary_words_compartments(checked: list[CheckedFrame]) -> str:
+def summary_words_compartments(checked: list[CheckedFrame], placed: str = "hung") -> str:
     total = sum(c.n_compartments for c in checked)
     found = total - sum(len(c.empty) for c in checked)
     text = f"A mouse found in {found} of {total} compartments, over {len(checked)} frames."
     if found == total:
         return text + " The settings look right."
-    return text + (" Compartments can be empty before a mouse is hung, and a hand is not a mouse; look at "
+    return text + (f" Compartments can be empty before a mouse is {placed}, and a hand is not a mouse; look at "
                    "the pictures. If a mouse that is there is missed, try the other colour choice, or "
                    "check that the compartments hold the mice in the Arena step.")
 
 
-def summary_words(checked: list[CheckedFrame]) -> str:
+def summary_words(checked: list[CheckedFrame], placed: str = "hung") -> str:
     if checked and checked[0].n_compartments:
-        return summary_words_compartments(checked)
+        return summary_words_compartments(checked, placed)
     found = sum(c.found for c in checked)
     text = f"Animal found in {found} of {len(checked)} frames."
     foreign = sum(c.foreign_object for c in checked)
@@ -312,7 +312,7 @@ class CheckPage(Page):
             "Turquoise outline: the mouse it found. Compartments are drawn thin." if tst else
             "Turquoise outline: the body it found. Turquoise dot: body centre. Red dot: nose. "
             "Zone edges are drawn thin.")
-        self.advanced.setVisible(not tst)  # no animal length is needed for hanging mice
+        self.advanced.setVisible(not tst)  # no animal length is needed: one mouse per compartment
         if tst:
             self.advanced_box.setVisible(False)
         n = N_CHECK_FRAMES_COMPARTMENTS if tst else N_CHECK_FRAMES
@@ -351,7 +351,7 @@ class CheckPage(Page):
     def _checked(self, checked: list[CheckedFrame]) -> None:
         self._finish()
         self.checked = checked
-        self.summary.setText(summary_words(checked))
+        self.summary.setText(summary_words(checked, self.session.assay.placed))
         self._show_results()
         self.session.set_check_done(True)
 

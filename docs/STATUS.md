@@ -26,7 +26,7 @@ drawn videos) and pass the harness on full-length drawn videos. The open field h
 tracking Sturman's lab trained on those set-ups: body centres a median 0.5 and 0.4 cm apart, centre
 time within 3.8 s on average (r = 0.998), closed-arm entries within 0.3. Getting there needed a tracker
 fix: reflections in glossy walls had been taken for a hand (mouse found in 9% of an open field, now
-99%). The zero maze and light/dark box are still untested on a real video. Forced swim exists headless and is the project's **first comparison of immobility with
+99%). The zero maze and light/dark box are still untested on a real video. Forced swim is in the application (session 9) and is the project's **first comparison of immobility with
 people**: on 10 Sturman et al. (2020) videos scored by four people, the software agrees with the
 people's majority on 92.6% of seconds, each person with the other three on 89.2%. Nobody has yet
 done the check or the scoring by hand on one of the owner's videos. Still open from before: the body
@@ -177,7 +177,7 @@ software does not see; not checked.
    a 6-minute recording). Results warn; "last 4 minutes" is not offered yet.
 
 15. **Zero maze: body centre near walls and the ring's edge** (session 8): 95th-percentile error 10.02% of a body length on the drawn 5-minute zero maze against a bar of at most 10% (missed by a hair); times and entries are within their bars.
-16. **Forced swim's threshold rests on one set-up** (Sturman's beakers, top view, 25 fps); 1.75 against 3.5 for tail suspension, so each set-up needs its own check. Not in the application yet.
+16. **Forced swim's threshold rests on one set-up** (Sturman's beakers, top view, 25 fps); 1.75 against 3.5 for tail suspension, so each set-up needs its own check. In the application since session 9 (it says so on the Assay and Results steps).
 17. **Synthetic mice used to get stuck at walls** (fixed for new scenarios only; see `docs/notes/synthetic-mouse-stuck-at-walls.md`). Probably the cause of gap 12 and of the resting plus-maze scenario.
 18. **Plus maze, open arms, against DeepLabCut** (session 8; explained in session 9): on Sturman's 24 videos Vole has 1.4 fewer open-arm entries (of 16.5) and 6.3 s less open-arm time (of 116 s) on average; closed arms agree. Mostly a convention, not a tracking error: Vole's centre (outline centroid) sits 0.35 cm towards the tail of DeepLabCut's mid-back point when the mouse stretches on an open arm, which alone accounts for half the entry gap; 75% of the disputed seconds are rater-labelled head dips and stretches (protected stretches four times over-represented). No tracker change. See `docs/notes/open-arm-gap-is-where-the-centre-sits.md`.
 19. **Hand from straight above**: since session 8 a hand counts as "reaching in" only if it crosses the watched band from its outer line, or makes the animal's region more than 3 animals big. A hand dropped from above the camera's view onto the floor is caught only by the size check; no real video of that has been seen. See `docs/notes/reflections-tripped-the-hand-detector.md`.
@@ -232,10 +232,7 @@ In the application:
    hand: ask the owner, or find an openly licensed one). Done in session 8: open field (20) and plus
    maze (24) on Sturman's videos against DeepLabCut. Gap 18 (open arms) explained in session 9. Gap 2 rechecked on the Sturman plus maze
    (session 9): the outline matters more than the tracker; snapping it to the maze's edges is a candidate.
-1b. **Forced swim in the application:** a test choice using the compartment pages (one compartment
-   per cylinder), with the words of tail suspension ("hung", "hanging") made per test (about 170
-   places mention tail suspension or hanging; put them in `app/assays.py`). The definition and its
-   threshold exist (`vole.measures.forced_swim`).
+1b. ~~Forced swim in the application~~ **done in session 9**: a test choice on the compartment pages (one compartment per cylinder), its own threshold (1.75) and words; on Sturman's FST_1 the application gives the same 45.5 s floating as the headless run. Still to do: forced swim on a video with several cylinders, and the "last 4 minutes" window many labs score.
 2. **Milestone 4 proofs (forced swim done, session 8):** the Sturman et al. 2020 videos (Zenodo 3608658, CC-BY 4.0; downloaded
    with the owner's yes to `eval/data/sturman/`, labels to `eval/data/sturman_labels/`). Forced
    swim: immobility against 4 people's floating labels on 10 videos (the first human comparison of
@@ -262,7 +259,9 @@ Checked by me, on the stored tracks of Sturman's 24 plus-maze videos: why Vole h
 entries than DeepLabCut (gap 18: mostly where each puts the body centre on a stretched mouse; 75% of
 the disputed seconds are rater-labelled head dips and stretches), and how much moving the arena
 outline 0.3 cm moves the numbers there (gap 2: more than the tracker difference). Scripts in
-`eval/tools/epm_open_arm_gap/`. Not run: the harness, tests (no code under `src/` changed).
+`eval/tools/epm_open_arm_gap/`.
+
+Then forced swim in the application (step 1b): a test choice using the compartment pages, the per-test words made data in `app/assays.py` (`placed`, `still`, `arena_words`, `defaults_words`), and two bugs fixed that it exposed: choosing a test now sets that test's own immobility rule (forced swim would otherwise have used tail suspension's 3.5), and a video with a single compartment is measured per mouse like several (before, it had no per-mouse record, so the Results row "Mouse found" was empty and the methods text described zones; this also affected a one-mouse tail-suspension video). Checked: all fast tests (5 new), the sample-video tests, lint, and every step on Sturman's FST_1 in both themes (`app_screens.py --maze fst`), pictures looked at. Not checked: the harness (tracker and measures unchanged), several cylinders in one video, the packaged build.
 
 ## Session 8 (2026-11-16): what was checked and what was not
 
@@ -527,6 +526,11 @@ outline that stopped short of the leaning end wall, lengthened the outline, and 
 not change (96.0% found before and after).
 
 ## Waiting on the owner (from `docs/DESIGN.md` section 16)
+
+00. **New (session 9): a yes to download one light/dark box video** for the first real check of that test:
+   OpenBehavior's video repository has "Pennington_mouse_light dark box_exploration_01" (Zachary Pennington and
+   Denise Cai, 12 min, four animals, CC BY 4.0; size not stated). No openly licensed zero-maze video was found;
+   one of the lab's own would be the way.
 
 0. **New, and the most useful thing now:** ten minutes with the application on the three
    plus-maze videos, doing the Validate step by hand (see "Next steps" item 1).

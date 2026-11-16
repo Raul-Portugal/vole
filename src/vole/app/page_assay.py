@@ -38,7 +38,6 @@ IMMOBILITY_WORDS = {
               "frame does not break up a stretch of stillness.",
     "bout": "Stretches of stillness shorter than this are counted as movement.",
 }
-TST_DURATION_WORDS = "from the moment each mouse is hung"
 
 
 class AssayPage(Page):
@@ -118,11 +117,12 @@ class AssayPage(Page):
         ibl = QVBoxLayout(self.immo_box)
         ibl.setContentsMargins(0, 0, 0, 0)
         ibl.setSpacing(6)
-        ibl.addWidget(label("A mouse counts as immobile when:", ""))
+        self.immo_title = label("A mouse counts as immobile when:", "")
+        ibl.addWidget(self.immo_title)
         self.threshold = QDoubleSpinBox()
         self.threshold.setRange(0.5, 10.0)
-        self.threshold.setSingleStep(0.5)
-        self.threshold.setDecimals(1)
+        self.threshold.setSingleStep(0.25)
+        self.threshold.setDecimals(2)  # forced swim's default is 1.75
         self.threshold.setSuffix(" body areas per second")
         self.smooth = QDoubleSpinBox()
         self.smooth.setRange(0.1, 5.0)
@@ -145,9 +145,8 @@ class AssayPage(Page):
             ibl.addLayout(row)
             ibl.addWidget(label(IMMOBILITY_WORDS[key], "muted"))
         ibl.addSpacing(4)
-        ibl.addWidget(label("The defaults were chosen on three of our own tail-suspension videos. Another "
-                            "camera, lighting or frame rate may need another threshold: check it against "
-                            "your own scoring.", "muted"))
+        self.defaults_words = label("", "muted")
+        ibl.addWidget(self.defaults_words)
         sl.addWidget(self.immo_box)
         sl.addStretch(1)
         top.addWidget(settings, 3)
@@ -200,7 +199,10 @@ class AssayPage(Page):
         tst = s.has_compartments
         self.rule_box.setVisible(not tst)
         self.immo_box.setVisible(tst)
-        self.duration_words.setText(TST_DURATION_WORDS if tst else "from the start of the test")
+        self.duration_words.setText(f"from the moment each mouse is {s.assay.placed}" if tst
+                                    else "from the start of the test")
+        self.immo_title.setText(f"A mouse counts as {s.assay.still} when:")
+        self.defaults_words.setText(s.assay.defaults_words)
         rule = s.immobility_rule
         for spin, value in ((self.threshold, rule.threshold), (self.smooth, rule.smooth_s),
                             (self.min_bout, rule.min_bout_s)):

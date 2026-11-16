@@ -278,6 +278,12 @@ class Session(QObject):
 
         return float(BUILT_IN[self.assay_id]().duration_s) / 60.0
 
+    def _default_immobility_rule(self):  # noqa: ANN202
+        """The test's own rule for when an animal is still (forced swim and tail suspension differ)."""
+        from vole.measures import BUILT_IN, ImmobilityRule
+
+        return BUILT_IN[self.assay_id]().immobility_rule or ImmobilityRule()
+
     def _default_entry_rule(self) -> str:
         from vole.measures import BUILT_IN
 
@@ -292,6 +298,7 @@ class Session(QObject):
             return
         self.assay_id = assay_id
         self.duration_min = self._default_duration()
+        self.immobility_rule = self._default_immobility_rule()
         self.entry_rule = self._default_entry_rule()
         first = next((v.index for v in self.good_videos), None)
         self.fit = default_fit(self.arena_kind, first.width, first.height) if first is not None else None

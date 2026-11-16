@@ -94,9 +94,9 @@ class RunPage(Page):
         if s.has_compartments:
             rule = s.immobility_rule
             self.settings_words.setText(
-                f"{s.assay.title}, {s.duration_min:g} min from the moment each mouse is hung, "
+                f"{s.assay.title}, {s.duration_min:g} min from the moment each mouse is {s.assay.placed}, "
                 f"{s.compartment_count()} compartment{'s' if s.compartment_count() != 1 else ''} per video. "
-                f"A mouse counts as immobile when less than {rule.threshold:g} of its body changes per "
+                f"A mouse counts as {s.assay.still} when less than {rule.threshold:g} of its body changes per "
                 f"second (averaged over {rule.smooth_s:g} s, stretches of at least {rule.min_bout_s:g} s). "
                 f"The mice are {'darker' if s.polarity == 'dark' else 'lighter'} than the background. "
                 "Tracks, measures and a record of every setting are saved here.")

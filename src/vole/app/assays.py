@@ -17,6 +17,11 @@ class AssayChoice:
     shift_measures: tuple[str, ...]  # measures shown under "if the maze were a few pixels off"
     place: str = "the arm"  # what an entry goes into, in the words of the entry rule
     rule_measures: tuple[str, ...] = ()  # the measures compared under each entry rule (Results)
+    # tests with one animal per compartment (immobility): how the start of each animal's test is said
+    placed: str = "hung"  # "from the moment each mouse is <placed>", "... was <placed>"
+    still: str = "immobile"  # what the still state is called
+    arena_words: str = ""  # the Arena step's first line, if not the template's
+    defaults_words: str = ""  # where the immobility defaults come from (Assay step)
 
 
 PLUS_MAZE = AssayChoice(
@@ -45,6 +50,23 @@ TAIL_SUSPENSION = AssayChoice(
     share=0.0,  # not used: no zone entries
     zone_words={},
     shift_measures=(),
+    defaults_words="The defaults were chosen on three of our own tail-suspension videos. Another camera, "
+                   "lighting or frame rate may need another threshold: check it against your own scoring.",
+)
+FORCED_SWIM = AssayChoice(
+    id="forced_swim", kind="compartments", title="Forced swim",
+    summary="Mice in cylinders of water, filmed from above, one per compartment (several in one video). "
+            "Time floating, latency to the first floating and the longest floating stretch, per mouse.",
+    share=0.0,  # not used: no zone entries
+    zone_words={},
+    shift_measures=(),
+    placed="put in the water",
+    still="floating",
+    arena_words="Fit the compartments to your video, one around each cylinder, seen from above. No real "
+                "length is needed: movement is measured in shares of the mouse's own size.",
+    defaults_words="The threshold (1.75) was chosen on 10 forced-swim videos of another laboratory, filmed from "
+                   "above, against four people's scoring of floating. Another camera, cylinder, water level or "
+                   "frame rate may need another threshold: check it against your own scoring.",
 )
 OPEN_FIELD = AssayChoice(
     id="open_field", kind="open_field", title="Open field",
@@ -76,8 +98,8 @@ LIGHT_DARK = AssayChoice(
     place="the compartment",
     rule_measures=("dark_entries", "transitions", "light_time"),
 )
-ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, OPEN_FIELD, ZERO_MAZE,
-                                                    LIGHT_DARK)}
+ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, FORCED_SWIM, OPEN_FIELD,
+                                                    ZERO_MAZE, LIGHT_DARK)}
 
 NOT_CHECKED_ON_VIDEO = (
     "This test has not yet been run on a real recording in Vole's own checks: its zones and measures "
@@ -98,6 +120,21 @@ TST_CHECKED = (
     "was made by an AI model, not a person, and another set-up (camera, lighting, frame rate) may "
     "need another threshold. A mouse swinging after a struggle can count as moving."
 )
+FST_CHECKED = (
+    "Floating is the time each mouse's outline changes by less than the threshold (1.75 of its own "
+    "area per second, averaged over 1 s, stretches of at least 1 s). On 10 videos of one laboratory "
+    "(Sturman et al. 2020, filmed from above), four people each scored floating; the software agreed "
+    "with the majority of them on 92.6% of seconds, each person with the other three on 89.2%. That "
+    "was one set-up (camera, cylinder, water, frame rate); another may need another threshold. "
+    "Nobody has checked it on your videos."
+)
+
+
+def checked_words(assay: AssayChoice) -> str:
+    """What is known about how well the immobility rule of a compartment test works."""
+    return FST_CHECKED if assay.id == FORCED_SWIM.id else TST_CHECKED
+
+
 DEFAULT_ASSAY = PLUS_MAZE.id
 
 Y_ARM_LABELS = ["arm_a", "arm_b", "arm_c"]  # the zone names of a Y-maze's arms (vole.arena.y_maze)

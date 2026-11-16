@@ -206,7 +206,7 @@ def measure(
     tracking (``vole.validation.summarise``), stored in the record as it is."""
     corrections = list(corrections or [])
     used = apply_corrections(tracks, corrections) if corrections else tracks
-    if used.n_individuals > 1:
+    if used.n_individuals > 1 or definition.arena_kind == "compartments":  # each mouse its own window and record
         return _measure_animals(video, tracks, used, arena, definition, start_s, duration_s, corrections,
                                 validation)
     result = compute_assay(used, arena, definition, start_s=start_s, duration_s=duration_s)

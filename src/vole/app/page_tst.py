@@ -358,7 +358,7 @@ class TstReviewPage(Page):
         w0, w1 = result.window_s
         self.timeline.set_data(tracks.time_s, imm.known, imm.immobile, imm.rate, imm.rule.threshold, (w0, w1))
         self.window_words.setText(f"Measured from {format_duration(w0)} to {format_duration(w1)} of the video "
-                                  f"({w1 - w0:.0f} s), from the moment {name} was hung.")
+                                  f"({w1 - w0:.0f} s), from the moment {name} was {self.session.assay.placed}.")
         animals = r.analysis.record.get("animals") or []
         quality = animals[k]["quality"] if k < len(animals) else {}
         found = quality.get("found_share")
@@ -366,7 +366,7 @@ class TstReviewPage(Page):
         immobile_share = float(imm.immobile[inside & imm.known].sum()) / max(int(inside.sum()), 1)
         self.quality.setText(
             (f"Found in {100 * found:.1f}% of its window. " if found is not None else "")
-            + f"Immobile for {100 * immobile_share:.0f}% of the window, in {len(imm.bouts)} stretches.")
+            + f"{self.session.assay.still.capitalize()} for {100 * immobile_share:.0f}% of the window, in {len(imm.bouts)} stretches.")
         self.rate_words.setText(f"The line shows how much of the body changed per second; below the dashed "
                                 f"line ({imm.rule.threshold:g}) counts as still.")
         warnings = plain_warnings(result)

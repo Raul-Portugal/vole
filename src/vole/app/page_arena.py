@@ -168,7 +168,7 @@ class VideoChooser(QWidget):
 
 class ArenaPage(Page):
     def __init__(self, session: Session) -> None:
-        super().__init__("Arena", INTRO[session.arena_kind], scroll=False)
+        super().__init__("Arena", session.assay.arena_words or INTRO[session.arena_kind], scroll=False)
         self.session = session
         self.decoder: FrameDecoder | None = None
         self._key: str | None = None
@@ -234,7 +234,7 @@ class ArenaPage(Page):
         crow.addWidget(self.count)
         crow.addStretch(1)
         cpl.addLayout(crow)
-        cpl.addWidget(label("One mouse hangs in each compartment, and each gets its own result. Names and "
+        cpl.addWidget(label("One mouse in each compartment, and each gets its own result. Names and "
                             "groups are typed in the Videos step, separated by commas, left to right.",
                             "muted"))
         side.addWidget(self.compartments_card)
@@ -505,7 +505,7 @@ class ArenaPage(Page):
     def _show_kind(self) -> None:
         """The words, controls and colour key of the maze the chosen test needs."""
         kind = self.session.arena_kind
-        self.intro.setText(INTRO[kind])
+        self.intro.setText(self.session.assay.arena_words or INTRO[kind])
         self.how_text.setText(HOW_TO[kind])
         self.length_hint.setText(LENGTH_HINT.get(kind, ""))
         self.arms_card.setVisible(kind != "compartments")

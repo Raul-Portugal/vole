@@ -5,7 +5,7 @@ open field, zero maze and light/dark box on drawn videos (``of_``, ``zm_``, ``ld
 two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
 on how much the numbers rest on the maze outline, and the methods text.
 
-    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|of|zm|ld|new] [--video PATH] [--y-video PATH]
+    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|new] [--video PATH] [--y-video PATH]
                                             [--out eval/out/app_screens]
 
 Really tracks the videos (about two minutes each). The arenas are the hand fits used by
@@ -49,7 +49,7 @@ def wait_until(cond: Callable[[], bool], timeout: float, what: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "of", "zm", "ld", "new"), default="both")
+    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "of", "zm", "ld", "new"), default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
     ap.add_argument("--tst-video", default=TST_VIDEO)
@@ -78,6 +78,12 @@ def main() -> int:
     if args.maze in ("both", "tst"):
         theme.apply(app, "light")
         code |= tst_pass(Path(args.tst_video), out)
+    if args.maze == "fst":  # a Sturman et al. (2020) video, one compartment around the beaker of the top view
+        from vole.app.arena_fit import CompartmentsFit
+
+        theme.apply(app, "light")
+        code |= tst_pass(Path("eval/data/sturman/FST_1.mp4"), out, "forced_swim", "f",
+                         CompartmentsFit(left=90, top=215, right=285, bottom=405, n=1, gap_px=0))
     for prefix in ("of", "zm", "ld"):  # drawn videos: the real ones are not in 20261012/
         if args.maze in (prefix, "new"):
             theme.apply(app, "light")
@@ -296,8 +302,9 @@ def y_pass(video: Path, out: Path) -> int:
     return 0
 
 
-def tst_pass(video: Path, out: Path) -> int:
-    """Tail suspension: every step on the owner's first video, in both themes (``t_*.png``)."""
+def tst_pass(video: Path, out: Path, assay_id: str = "tail_suspension", prefix: str = "t", fit=None) -> int:  # noqa: ANN001
+    """Tail suspension: every step on the owner's first video, in both themes (``t_*.png``). Forced swim
+    (``assay_id="forced_swim"``, ``prefix="f"``) takes the same steps on a Sturman et al. video."""
     from vole.app import theme
     from vole.app.arena_fit import CompartmentsFit
     from vole.app.session import REVIEW
@@ -312,7 +319,7 @@ def tst_pass(video: Path, out: Path) -> int:
 
     def grab(name: str) -> None:
         wait_until(lambda: busy_tasks() == 0, 300, "background tasks")
-        path = out / f"t_{name}_{theme.current().name}.png"
+        path = out / f"{prefix}_{name}_{theme.current().name}.png"
         win.grab().save(str(path))
         print("saved", path, flush=True)
 
@@ -321,10 +328,10 @@ def tst_pass(video: Path, out: Path) -> int:
     wait_until(lambda: s.is_complete(0), 60, "the video to be read")
     grab("1_videos")
     win.advance(0)
-    assay.assay_buttons["tail_suspension"].click()  # as the user would
+    assay.assay_buttons[assay_id].click()  # as the user would
     grab("2_assay")
     win.advance(1)
-    s.set_fit(CompartmentsFit(left=192, top=15, right=1038, bottom=615, n=4, gap_px=18))
+    s.set_fit(fit or CompartmentsFit(left=192, top=15, right=1038, bottom=615, n=4, gap_px=18))
     arena_page.refresh()
     wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
     grab("3_arena")
@@ -336,7 +343,7 @@ def tst_pass(video: Path, out: Path) -> int:
     wait_until(lambda: s.check_done, 300, "the tracking check")
     grab("4_check")
     win.advance(3)
-    s.out_dir = out / "t_results"
+    s.out_dir = out / f"{prefix}_results"
     run.refresh()
     grab("5_run_before")
     run.start()
@@ -357,8 +364,9 @@ def tst_pass(video: Path, out: Path) -> int:
     review.seek_time(w1 + 100.0)
     wait_until(lambda: abs(review.timeline.position - (w1 + 100.0)) < 0.5, 30, "the review frame")
     grab("6_review")
-    review.mouse_combo.setCurrentIndex(2)
-    grab("6_review_third_mouse")
+    if review.mouse_combo.count() > 2:
+        review.mouse_combo.setCurrentIndex(2)
+        grab("6_review_third_mouse")
     win.resize(1100, 700)
     grab("6_review_smallest")
     win.resize(*SIZE)
@@ -374,7 +382,7 @@ def tst_pass(video: Path, out: Path) -> int:
         area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
         grab("8_results_end")
         area.verticalScrollBar().setValue(0)
-    results.body.grab().save(str(out / "t_8_results_full_light.png"))
+    results.body.grab().save(str(out / f"{prefix}_8_results_full_light.png"))
     results.export()
     wait_until(lambda: results.status.text().startswith(("Saved", "Export failed")), 120, "the export")
     print(results.status.text())
@@ -388,7 +396,7 @@ def tst_pass(video: Path, out: Path) -> int:
         if step == 5:
             wait_until(lambda: review.view.image() is not None, 30, "the review frame")
         grab(name)
-    results.body.grab().save(str(out / "t_8_results_full_dark.png"))
+    results.body.grab().save(str(out / f"{prefix}_8_results_full_dark.png"))
     win.appearance.setCurrentIndex(win.appearance.findData("light"))
 
     summary = {
@@ -398,7 +406,7 @@ def tst_pass(video: Path, out: Path) -> int:
                   "warnings": list(res.warnings)} for n, res in r.analysis.results_by_animal],
         "seconds": round(time.monotonic() - t_start, 1),
     }
-    (out / "t_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    (out / f"{prefix}_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print(json.dumps(summary, indent=1))
     win.close()
     return 0

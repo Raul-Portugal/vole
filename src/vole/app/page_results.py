@@ -33,9 +33,9 @@ from .assays import (
     LD_HIDDEN,
     NOT_CHECKED_ON_VIDEO,
     PLUS_MAZE,
-    TST_CHECKED,
     Y_NOT_VALIDATED,
     arm_letters,
+    checked_words,
     first_upper,
     group_sequences,
     grouped,
@@ -65,7 +65,7 @@ RULE_HEADERS = {"plus_maze": ["Entry rule", "Open-arm entries", "Closed-arm entr
 RULE_UNITS = {"plus_maze": ("count", "count", "s"), "y_maze": ("count", "%", ""),
               "open_field": ("count", "s", "s"), "zero_maze": ("count", "count", "s"),
               "light_dark": ("count", "count", "s")}
-_ASSAY_OF_KIND = {a.kind: a for a in ASSAYS.values()}
+_ASSAY_OF_KIND = {a.kind: a for a in reversed(ASSAYS.values())}  # the first test of each kind
 PATH_WORDS = {
     "plus_maze": "Left: the path of the body centre during the analysis window, coloured by zone (orange open, "
                  "blue closed, purple centre). Right: where the animal spent its time; brighter means longer.",
@@ -856,11 +856,11 @@ class ResultsPage(Page):
         s = self.session
         rule = s.immobility_rule
         self.notes.setText(
-            f"Each mouse is measured for {s.duration_min:g} min from the moment it was hung (it had been in "
-            "view for 5 s without a break), or to the end of the video if that comes first.\n"
-            f"Immobile: less than {rule.threshold:g} of the body changes per second, averaged over "
+            f"Each mouse is measured for {s.duration_min:g} min from the moment it was {s.assay.placed} (it had "
+            "been in view for 5 s without a break), or to the end of the video if that comes first.\n"
+            f"{s.assay.still.capitalize()}: less than {rule.threshold:g} of the body changes per second, averaged over "
             f"{rule.smooth_s:g} s; stretches shorter than {rule.min_bout_s:g} s count as movement.")
-        self.check_words.setText(TST_CHECKED)
+        self.check_words.setText(checked_words(s.assay))
         self._show_methods()
 
     # ------------------------------------------------------------------ gallery

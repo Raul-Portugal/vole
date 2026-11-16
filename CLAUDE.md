@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-16, eighth session):** see `docs/STATUS.md`. Milestone 4 under way: open field, zero maze, light/dark box in the application; open field (20) and plus maze (24) run on Sturman's real videos against their DeepLabCut tracking (body centres 0.4-0.5 cm apart); tracker fix for reflections taken as a hand. Forced swim headless against four people (92.6% of seconds agree with the majority). Zero maze and light/dark box untested on real video.
+**Status (2026-11-16, ninth session):** see `docs/STATUS.md`. Milestone 4 under way: open field, zero maze, light/dark box in the application; open field (20) and plus maze (24) run on Sturman's real videos against their DeepLabCut tracking (body centres 0.4-0.5 cm apart); tracker fix for reflections taken as a hand. Forced swim against four people (92.6% of seconds agree with the majority), in the application since session 9. Session 9 also explained the plus maze's open-arm gap against DeepLabCut (where the body centre sits on a stretched mouse). Zero maze and light/dark box untested on real video.
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
@@ -39,7 +39,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Owner's tail-suspension videos: `uv run python eval/tools/tst_real.py` (~7 min; `--reuse`); blind check: `uv run python eval/tools/blind_immobility.py make|score`
 - Look at failures: `uv run python eval/tools/debug_sheet.py SCENARIO out.jpg`
 - Run the application: `uv run vole` (or `uv run python -m vole.app`)
-- Screens of every step on a real video (~8 min for all three tests, needs `20261012/`): `uv run python eval/tools/app_screens.py [--maze both|y|plus|tst]` (Y-maze screens are prefixed `y_`, tail suspension `t_`; `--maze new` runs the open field, zero maze and light/dark box on drawn videos, `of_`, `zm_`, `ld_`) → `eval/out/app_screens/`; then look at the PNGs
+- Screens of every step on a real video (~8 min for all three tests, needs `20261012/`): `uv run python eval/tools/app_screens.py [--maze both|y|plus|tst]` (Y-maze screens are prefixed `y_`, tail suspension `t_`; `--maze fst` runs forced swim on Sturman's FST_1, `f_`; `--maze new` runs the open field, zero maze and light/dark box on drawn videos, `of_`, `zm_`, `ld_`) → `eval/out/app_screens/`; then look at the PNGs
 - One-core speed: `uv run python eval/tools/speed_one_core.py [--free]` (idle machine)
 - Packaged build: `uv run python packaging/build_windows.py`; test it with `dist/Vole/Vole.exe --self-check VIDEO FIT.json OUT_DIR` (writes `self_check.json`)
 

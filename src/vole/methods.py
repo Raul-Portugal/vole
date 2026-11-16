@@ -113,15 +113,20 @@ def _intro(records: list[dict[str, Any]]) -> str:
 
 
 def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
-    """The methods paragraph for tail-suspension videos: several mice in one video, each in its
-    own compartment, each with its own start."""
+    """The methods paragraph for tail-suspension or forced-swim videos: one mouse or several in one
+    video, each in its own compartment, each with its own start."""
     n = len(records)
+    swim = all((r.get("assay") or {}).get("id") == "forced_swim" for r in records)
+    placed = "put in the water" if swim else "hung"
+    still = "floating (immobile)" if swim else "immobile"
     parts = [_intro(records)]
     animals = [a for r in records for a in (r.get("animals") or [])]
     counts = sorted({len(r.get("animals") or []) for r in records} - {0})
-    per_video = f"{counts[0]} mice" if len(counts) == 1 else "several mice"
-    parts.append(f"Mice were hung by the tail, one in each compartment, and filmed from the side; "
-                 f"{_n_videos(n)} held {per_video}, each analysed on its own.")
+    per_video = (("1 mouse" if counts[0] == 1 else f"{counts[0]} mice") if len(counts) == 1 else "one or more mice")
+    setup = ("Mice were placed in cylinders of water, one in each compartment of the picture, and filmed from above"
+             if swim else "Mice were hung by the tail, one in each compartment, and filmed from the side")
+    each = "" if per_video == "1 mouse" else ", each analysed on its own"
+    parts.append(f"{setup}; {_n_videos(n)} held {per_video}{each}.")
 
     same_params, params = _same(records, "tracker", "params")
     _, polarity = _same(records, "tracker", "polarity")
@@ -164,10 +169,11 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
             how = ("the share of the mouse's pixels that changed between consecutive frames (pixels that belonged "
                    "to the mouse in one frame and not in the other, divided by the larger of the two areas)")
         parts.append(f"Movement was {how}, divided by the time between the frames and averaged over {smooth:g} s. "
-                     f"A mouse was scored immobile when this was below {threshold:g} (that is, less than "
-                     f"{threshold:g} times its own area per second); immobile stretches shorter than {bout:g} s "
-                     "were counted as movement. A mouse swinging passively counts as moving by this rule, "
-                     "although scorers by hand do not count it.")
+                     f"A mouse was scored {still} when this was below {threshold:g} (that is, less than "
+                     f"{threshold:g} times its own area per second); such stretches shorter than {bout:g} s "
+                     "were counted as movement."
+                     + ("" if swim else " A mouse swinging passively counts as moving by this rule, "
+                        "although scorers by hand do not count it."))
     else:
         parts.append("The rule for scoring immobility differed between videos; see the run records.")
 
@@ -175,7 +181,7 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
     hold = (params or {}).get("start_hold_s", 5.0) if isinstance(params, dict) else 5.0
     windows = [a["window_s"][1] - a["window_s"][0] for a in animals if a.get("window_s")]
     sources = {a.get("start_source") for a in animals}
-    window = ("Each mouse was scored from the moment it had been hung, taken as the first moment from which it "
+    window = (f"Each mouse was scored from the moment it had been {placed}, taken as the first moment from which it "
               f"was in view for {hold:g} s without a break")
     if sources and sources != {"found by the software"}:
         window += " (moved by the experimenter where the run records say so)"
@@ -191,10 +197,17 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
              if a.get("quality", {}).get("found_share") is not None]
     if found:
         parts.append(f"A mouse was found in {_range(found, '.1f', '%')} of its window.")
-    parts.append("The tracking could not be corrected by hand in this version, and the immobility rule was not "
-                 "checked against scoring by hand in this study. On three videos of our own, with the rule set "
-                 "as above, it agreed with a blind labelling of 4-second moments by an AI model on 85-90% "
-                 "of them; another set-up (camera, lighting, frame rate) may need another threshold.")
+    if swim:
+        parts.append("The tracking could not be corrected by hand in this version, and the rule was not checked "
+                     "against scoring by hand in this study. With a threshold of 1.75 it agreed with the majority "
+                     "of four people's floating labels on 92.6% of 1-second moments of 10 videos of another "
+                     "laboratory (Sturman et al. 2020; each person agreed with the other three on 89.2%); another "
+                     "set-up (camera, cylinder, water, frame rate) may need another threshold.")
+    else:
+        parts.append("The tracking could not be corrected by hand in this version, and the immobility rule was not "
+                     "checked against scoring by hand in this study. On three videos of our own, with the rule set "
+                     "as above, it agreed with a blind labelling of 4-second moments by an AI model on 85-90% "
+                     "of them; another set-up (camera, lighting, frame rate) may need another threshold.")
     cites = _citations(records)
     if cites:
         parts.append("Measures follow " + "; ".join(cites) + ".")
@@ -208,7 +221,7 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
     if not records:
         return ""
     n = len(records)
-    if all((r.get("assay") or {}).get("id") == "tail_suspension" for r in records):
+    if all((r.get("assay") or {}).get("id") in ("tail_suspension", "forced_swim") for r in records):
         return _tail_suspension_text(records)
     parts: list[str] = [_intro(records)]
 
