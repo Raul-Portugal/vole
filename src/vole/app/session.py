@@ -368,21 +368,38 @@ class Session(QObject):
 
     def animal_groups(self, key: str) -> list[str]:
         """The group of each animal in a video: groups separated by commas, one per compartment,
-        or one group for all of them."""
-        entry = self.video(key)
-        if entry is None:
-            return []
-        n = self.compartment_count()
-        parts = [g.strip() for g in entry.group.split(",")] if entry.group else []
-        return parts if len(parts) == n else [entry.group.strip()] * n
+        or one group for all of them. A list of the wrong length gives no group at all (and
+        ``label_problems`` says so), never one group named after the whole list."""
+        return self._per_animal(key, "group")
 
     def animal_treatments(self, key: str) -> list[str]:
+        return self._per_animal(key, "treatment")
+
+    def _per_animal(self, key: str, what: str) -> list[str]:
         entry = self.video(key)
         if entry is None:
             return []
         n = self.compartment_count()
-        parts = [g.strip() for g in entry.treatment.split(",")] if entry.treatment else []
-        return parts if len(parts) == n else [entry.treatment.strip()] * n
+        text = getattr(entry, what).strip()
+        parts = [g.strip() for g in text.split(",")] if text else []
+        if len(parts) == n:
+            return parts
+        return [""] * n if len(parts) > 1 else [text] * n
+
+    def label_problems(self, key: str) -> list[str]:
+        """Plain words for a group or treatment list that does not match the number of animals."""
+        entry = self.video(key)
+        if entry is None or not self.has_compartments:
+            return []
+        n = self.compartment_count()
+        out = []
+        for what in ("group", "treatment"):
+            text = getattr(entry, what).strip()
+            k = len(text.split(",")) if text else 0
+            if k > 1 and k != n:
+                out.append(f"{k} {what}s typed for {n} mice, so no {what} was given; type one for all "
+                           f"or one per mouse, separated by commas")
+        return out
 
     def immobility_of(self, key: str, animal: int) -> Immobility | None:
         """When one animal of a finished tail-suspension video was immobile (for drawing)."""
@@ -487,6 +504,9 @@ class Session(QObject):
         r = self.results.get(key)
         if r is None or r.tracks is None:
             return
+        if self.has_compartments:
+            # one number would replace every mouse's own start; no screen offers this yet
+            raise ValueError("each mouse in a compartment has its own start; one start for all is not offered")
         r.start_s = float(start_s)
         self.remeasure(key)
 
@@ -748,6 +768,9 @@ class Session(QObject):
             for k, name in enumerate(names):
                 row: dict[str, Any] = {"video": v.name, "animal": name, "group": groups[k], "treatment": treatments[k],
                                        "status": status if status != "error" else "could not be analysed"}
+                problems = self.label_problems(v.key)
+                if problems:
+                    row["status"] = f"{row['status']}; " + "; ".join(problems)
                 if done and k < len(per_animal):
                     result = per_animal[k][1]
                     texts |= set(result.texts)

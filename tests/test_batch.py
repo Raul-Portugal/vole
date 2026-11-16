@@ -215,3 +215,26 @@ def test_group_summary_uses_only_each_videos_newest_analysis(two_videos, tmp_pat
         rows = list(csv.reader(f))
     assert rows[1][4] == "failed" and all(c == "" for c in rows[1][5:])
     project.close()
+
+
+def test_a_video_with_one_mouse_per_compartment_stores_every_mouse(tst_drawn_video, tmp_path):
+    from vole.measures import tail_suspension
+    from vole.measures.immobility import ImmobilityRule
+    from vole.tracking.compartments import even_compartments
+
+    arena = even_compartments(2, 2, 158, 118, 2, gap=8)
+    definition = replace(tail_suspension(), duration_s=6.0, immobility_rule=ImmobilityRule(threshold=2.5))
+    project = batch.create_batch(tmp_path / "study", [tst_drawn_video], arena, definition)
+    assert batch.run_worker(tmp_path / "study")["done"] == 1
+    run = project.list_runs()[0]
+    rows = project.get_results(run_id=run.id)
+    animals = sorted({r.individual for r in rows if r.measure == "immobile_time"})
+    assert len(animals) == 2 and "1" not in animals
+    assert {r.individual for r in rows if r.assay == batch.QUALITY_ASSAY} == set(animals) | {"all"}
+    assert batch.gallery(project)[0].found_share is not None
+    out = batch.write_group_summary(project, tmp_path / "summary.csv")
+    with open(out, newline="", encoding="utf-8-sig") as f:
+        table = [r for r in csv.DictReader(f) if r.get("video")]
+    per_mouse = [r for r in table if r["video"] == tst_drawn_video.name]
+    assert sorted(r["animal"] for r in per_mouse) == animals
+    project.close()

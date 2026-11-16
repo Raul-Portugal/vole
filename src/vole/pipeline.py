@@ -335,6 +335,29 @@ def params_from_dict(data: dict[str, Any]) -> ClassicalParams:
     return ClassicalParams(segment=segment, **data)
 
 
+def _reproduce_compartments(video: str | Path, record: dict[str, Any],
+                            progress: Callable[[float], bool | None] | None) -> Analysis:
+    """``reproduce`` for one animal per compartment: the compartment tracker with the recorded
+    settings, then each animal over its own recorded window (found again by the software where
+    the software had found it, else the recorded start)."""
+    from vole.tracking.compartments import CompartmentParams, track_compartments
+
+    params = record["tracker"].get("params")
+    animals = record.get("animals")
+    if params is None or not animals:
+        raise ReproduceError("this record was written by an older version and does not hold every "
+                             "tracker setting, so it cannot be run again exactly")
+    arena = Arena.from_dict(record["arena"])
+    definition = AssayDefinition.from_dict(record["assay"])
+    tracks = track_compartments(video, arena, CompartmentParams(**params), progress=progress)
+    starts = [None if a.get("start_source") in ("found by the software", "start of the video") else a["window_s"][0]
+              for a in animals]
+    corrections = [Correction.from_dict(c) for c in record.get("corrections") or []]
+    return measure(video, tracks, arena, definition, start_s=starts,
+                   duration_s=record["analysis"].get("duration_s"), corrections=corrections,
+                   validation=record.get("validation"))
+
+
 class ReproduceError(ValueError):
     """A run record that cannot be run again as it stands; the message is for the user."""
 
@@ -355,6 +378,8 @@ def reproduce(video: str | Path, record: dict[str, Any],
             f"{Path(video).name} is not the video this record was made from (the record is for "
             f"{record.get('video', {}).get('name', 'another file')}).")
     tracker = record.get("tracker", {})
+    if tracker.get("name") == "compartments":
+        return _reproduce_compartments(video, record, progress)
     if tracker.get("name") != "classical":
         raise ReproduceError(f"this record was made with the tracker {tracker.get('name')!r}, which "
                              "cannot be run again from a record")

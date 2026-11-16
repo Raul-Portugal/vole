@@ -69,6 +69,13 @@ def test_one_result_per_mouse_named_from_the_file_or_as_typed(qapp, tst_video, t
     assert rows[0]["immobile_time"] == first.values["immobile_time"]
     s.set_subject(key, group="all")  # one group for both
     assert s.animal_groups(key) == ["all", "all"]
+    assert s.label_problems(key) == []
+    s.set_subject(key, group="a, b, c")  # three groups for two mice: no group, and the table says why
+    assert s.animal_groups(key) == ["", ""]
+    assert s.label_problems(key) and "3 groups typed for 2 mice" in s.label_problems(key)[0]
+    rows, _, _ = s.group_rows()
+    assert all(r["group"] == "" and "3 groups typed for 2 mice" in r["status"] for r in rows)
+    s.set_subject(key, group="all")
     s.set_subject(key, animal="only one name")  # not one per compartment: back to the file name
     assert s.animal_names(key) == ["M01", "M02"]
 

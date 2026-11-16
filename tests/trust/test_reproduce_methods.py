@@ -167,3 +167,25 @@ def test_methods_text_for_tail_suspension_states_the_rule_the_windows_and_the_ch
     # a longer test than the video has: the windows are shorter and the text says so
     long_record = measure(tst_drawn_video, tracks, arena, replace(definition, duration_s=60.0)).record
     assert "where the video ended first the window was shorter" in methods_text(long_record)
+
+
+def test_a_tail_suspension_record_run_again_gives_the_same_measures_for_every_mouse(tst_drawn_video):
+    import json
+
+    from vole.measures import tail_suspension
+    from vole.measures.immobility import ImmobilityRule
+    from vole.pipeline import reproduce
+    from vole.tracking.compartments import even_compartments, track_compartments
+
+    arena = even_compartments(2, 2, 158, 118, 2, gap=8)
+    definition = replace(tail_suspension(), duration_s=6.0, immobility_rule=ImmobilityRule(threshold=2.5))
+    first = measure(tst_drawn_video, track_compartments(tst_drawn_video, arena), arena, definition)
+    again = reproduce(tst_drawn_video, json.loads(json.dumps(first.record)))
+    assert [n for n, _ in again.results_by_animal] == [n for n, _ in first.results_by_animal]
+    for (_, a), (_, b) in zip(first.results_by_animal, again.results_by_animal, strict=True):
+        assert a.window_s == b.window_s
+        assert a.values == b.values
+    # a start the user set for one mouse is kept
+    moved = measure(tst_drawn_video, first.tracks, arena, definition, start_s=[2.0, None])
+    again = reproduce(tst_drawn_video, json.loads(json.dumps(moved.record)))
+    assert [r.window_s[0] for _, r in again.results_by_animal] == pytest.approx([2.0, 3.0])

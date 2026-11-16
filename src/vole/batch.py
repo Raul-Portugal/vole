@@ -216,22 +216,33 @@ def camera_check(reference: str | Path | tuple[np.ndarray, float], video: str | 
 # ----------------------------------------------------------------------------- the worker
 
 def _rows(analysis: Any) -> list[dict[str, Any]]:
-    """The numeric measures and the quality of one analysis, as project results rows."""
-    result = analysis.result
-    assay = result.definition.id
+    """The numeric measures and the quality of one analysis, as project results rows: one set per
+    animal. A video with one animal keeps the individual ``"1"``; with one animal per compartment
+    each set carries that animal's name, and the quality of the whole video (its worst animal) is
+    stored under ``"all"`` beside each animal's own."""
+    pairs = analysis.results_by_animal
+    several = len(pairs) > 1
+    animals = analysis.record.get("animals") or []
     rows = []
-    for m in result.definition.measures:
-        if m.id in result.texts:
-            continue  # text measures (an order of arm entries) are in the files beside the tracks
-        v = result.values.get(m.id)
-        rows.append({"assay": assay, "measure": m.id, "individual": "1",
-                     "value": None if v is None or not math.isfinite(v) else float(v),
-                     "unit": m.unit, "definition": m.definition})
-    q = analysis.record.get("quality", {})
-    for k in ("found_share", "doubtful_share"):
-        if q.get(k) is not None:
-            rows.append({"assay": QUALITY_ASSAY, "measure": k, "individual": "1", "value": float(q[k]),
-                         "unit": "share", "definition": ""})
+
+    def quality(q: dict, who: str) -> None:
+        for k in ("found_share", "doubtful_share"):
+            if q.get(k) is not None:
+                rows.append({"assay": QUALITY_ASSAY, "measure": k, "individual": who, "value": float(q[k]),
+                             "unit": "share", "definition": ""})
+
+    for i, (name, result) in enumerate(pairs):
+        who = str(name) if several else "1"
+        for m in result.definition.measures:
+            if m.id in result.texts:
+                continue  # text measures (an order of arm entries) are in the files beside the tracks
+            v = result.values.get(m.id)
+            rows.append({"assay": result.definition.id, "measure": m.id, "individual": who,
+                         "value": None if v is None or not math.isfinite(v) else float(v),
+                         "unit": m.unit, "definition": m.definition})
+        if several and i < len(animals):
+            quality(animals[i].get("quality") or {}, who)
+    quality(analysis.record.get("quality", {}), "all" if several else "1")
     return rows
 
 
@@ -427,7 +438,8 @@ def gallery(project: Project) -> list[Card]:
         found = doubt = None
         folder = None
         if run is not None and run.status == "done":
-            q = {r.measure: r.value for r in project.get_results(run_id=run.id) if r.assay == QUALITY_ASSAY}
+            q = {r.measure: r.value for r in project.get_results(run_id=run.id)
+                 if r.assay == QUALITY_ASSAY and r.individual in ("1", "all")}
             found, doubt = q.get("found_share"), q.get("doubtful_share")
             folder = output_folder(project, v.id, run.id)
         cards.append(Card(v.id, Path(v.abs_path).name, run.status if run else "not queued",
@@ -457,19 +469,26 @@ def write_group_summary(project: Project, path: str | Path) -> Path:
     for v in project.list_videos():
         latest = _latest_run(project, v.id)
         run = latest if latest is not None and latest.status == "done" else None  # the newest analysis only
-        subjects = project.subjects_in_video(v.id)
-        subject = subjects[0][1] if subjects else None
-        row: dict[str, Any] = {"video": Path(v.abs_path).name, "animal": subject.name if subject else "",
-                               "group": (subject.group or "") if subject else "",
-                               "treatment": (subject.treatment or "") if subject else "",
-                               "status": latest.status if latest else "not queued"}
+        slots = dict(project.subjects_in_video(v.id))
+        by_animal: dict[str, dict[str, Any]] = {}
         if run is not None:
             for r in project.get_results(run_id=run.id):
+                if r.individual == "all":
+                    continue  # the whole video's quality; each animal has its own row
                 if r.measure not in titles:
                     measures.append(r.measure)
                     titles[r.measure] = f"{r.measure} ({r.unit})" if r.unit else r.measure
-                row[r.measure] = r.value
-        rows.append(row)
+                by_animal.setdefault(r.individual, {})[r.measure] = r.value
+        for who in by_animal or {"1": {}}:
+            subject = slots.get(who) or (next(iter(slots.values())) if len(slots) == 1 and len(by_animal) <= 1
+                                         else None)
+            name = subject.name if subject else ("" if who == "1" else who)
+            row: dict[str, Any] = {"video": Path(v.abs_path).name, "animal": name,
+                                   "group": (subject.group or "") if subject else "",
+                                   "treatment": (subject.treatment or "") if subject else "",
+                                   "status": latest.status if latest else "not queued"}
+            row.update(by_animal.get(who, {}))
+            rows.append(row)
     return write_group_table(path, rows, measures, titles)
 
 
