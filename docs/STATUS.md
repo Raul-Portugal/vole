@@ -272,9 +272,11 @@ Checked after the last change: harness `single` and `assay` (recorded) with ever
 identical to before; the real-frame nose test identical (162 numbers); the owner's plus-maze videos
 identical tracks except the test start, now ~0.7 s earlier on two videos (the hand leaving through
 the picture's corner, far from the maze), which moved MIR369's open-arm time 16.3 -> 18.4 s and
-MIR372's centre time by 0.7 s. The Y-maze and tail-suspension videos were not rerun (the change
-touches only the band beyond the floor; Y-maze arms end at the picture's border like Sturman's closed
-arms, so its found share may rise; not checked).
+MIR372's centre time by 0.7 s. The owner's Y-maze videos rerun: MIR369 unchanged, MIR370 by
+hundredths of a second; MIR372 starts 0.2 s earlier with the mouse in arm A (looked at: correct, no
+hand in view), its first second is no longer lost, so the A-to-B entry the old run missed is counted:
+43 arm entries instead of 42, alternation 56.1% instead of 57.5%. Tail suspension not rerun (its own
+tracker, unchanged).
 
 Not checked: any of the new tests on a real video; forced swim in the application (it is not
 there); the packaged build (not rebuilt); the real-frame nose test and the plus-maze videos (no

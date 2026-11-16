@@ -8,4 +8,6 @@ Summary: on Sturman's open field the mouse's reflections in glossy walls and gla
 
 **Plus maze: rearing at a closed arm's end (same session).** On Sturman's plus maze every missing frame (up to 14% of a test) was in a closed arm: the mouse rearing at the far end, its head beyond the arm's end right at the picture's border, which crosses the band. A crossing patch joined to the animal now counts as the animal leaning out when animal and patch together are within `max_area_ratio` (3x) of its size (`FrameScan.outside_beside_animal`); a hand holding the mouse is bigger than that. EPM_8 and EPM_21: found 86% and 88% -> 100%.
 
+**Owner's Y-maze.** MIR372's first second (mouse in arm A, no hand in view) had been lost to the trip-wire; now found, which adds the A-to-B entry the old run missed (42 -> 43 entries, alternation 57.5 -> 56.1%). `eval/results/ymaze_real/summary.json` still holds the old numbers.
+
 **How to apply.** A hand that appears inside the arena without an arm crossing the band (from above, the camera at an angle) is now caught only by the size check. The synthetic hand scenarios draw an arm and still pass; a real video with a hand from directly above has not been seen.
