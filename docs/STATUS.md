@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-16, eighth working session. Read this first when resuming.
+Last updated: 2026-11-16, ninth working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -179,7 +179,7 @@ software does not see; not checked.
 15. **Zero maze: body centre near walls and the ring's edge** (session 8): 95th-percentile error 10.02% of a body length on the drawn 5-minute zero maze against a bar of at most 10% (missed by a hair); times and entries are within their bars.
 16. **Forced swim's threshold rests on one set-up** (Sturman's beakers, top view, 25 fps); 1.75 against 3.5 for tail suspension, so each set-up needs its own check. Not in the application yet.
 17. **Synthetic mice used to get stuck at walls** (fixed for new scenarios only; see `docs/notes/synthetic-mouse-stuck-at-walls.md`). Probably the cause of gap 12 and of the resting plus-maze scenario.
-18. **Plus maze, open arms, against DeepLabCut** (session 8): on Sturman's 24 videos Vole has 1.4 fewer open-arm entries (of 16.5) and 6.3 s less open-arm time (of 116 s) on average; closed arms agree. Cause not looked into (where each puts the body centre when the mouse dips its head over an open arm's edge is the first suspect).
+18. **Plus maze, open arms, against DeepLabCut** (session 8; explained in session 9): on Sturman's 24 videos Vole has 1.4 fewer open-arm entries (of 16.5) and 6.3 s less open-arm time (of 116 s) on average; closed arms agree. Mostly a convention, not a tracking error: Vole's centre (outline centroid) sits 0.35 cm towards the tail of DeepLabCut's mid-back point when the mouse stretches on an open arm, which alone accounts for half the entry gap; 75% of the disputed seconds are rater-labelled head dips and stretches (protected stretches four times over-represented). No tracker change. See `docs/notes/open-arm-gap-is-where-the-centre-sits.md`.
 19. **Hand from straight above**: since session 8 a hand counts as "reaching in" only if it crosses the watched band from its outer line, or makes the animal's region more than 3 animals big. A hand dropped from above the camera's view onto the floor is caught only by the size check; no real video of that has been seen. See `docs/notes/reflections-tripped-the-hand-detector.md`.
 
 In the application:
@@ -230,7 +230,7 @@ In the application:
 
 1. **Milestone 4, real videos still missing:** the zero maze and the light/dark box (no real video at
    hand: ask the owner, or find an openly licensed one). Done in session 8: open field (20) and plus
-   maze (24) on Sturman's videos against DeepLabCut. Worth a look next: gap 18 (open arms), and the
+   maze (24) on Sturman's videos against DeepLabCut. Gap 18 (open arms) explained in session 9. Worth a look next: the
    Sturman plus maze for gap 2 (the arena fit moving the numbers) with DeepLabCut as the reference.
 1b. **Forced swim in the application:** a test choice using the compartment pages (one compartment
    per cylinder), with the words of tail suspension ("hung", "hanging") made per test (about 170

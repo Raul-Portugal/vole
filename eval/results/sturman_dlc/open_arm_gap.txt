@@ -1,0 +1,15 @@
+== eval/tools/epm_open_arm_gap/2_offset_by_body_axis.py
+open along body (+=toward nose) -0.35 | along travel (moving>5cm/s) -0.21 | outward when facing out -0.48, facing in +0.12 | DLC nose-tailbase 8.6 cm
+closed along body (+=toward nose) -0.08 | along travel (moving>5cm/s) -0.23 | outward when facing out -0.19, facing in +0.06 | DLC nose-tailbase 7.0 cm
+centre along body (+=toward nose) -0.14 | along travel (moving>5cm/s) -0.16 | outward when facing out -0.15, facing in +0.20 | DLC nose-tailbase 7.5 cm
+== eval/tools/epm_open_arm_gap/3_move_dlc_tailward.py
+DLC moved 0.00 of body length tailward: Vole-DLC mean open_time -6.30 s, open_entries -1.38, centre_time -0.18 s, closed_time +6.46 s; mean |open_time diff| 6.64
+DLC moved 0.04 of body length tailward: Vole-DLC mean open_time -4.68 s, open_entries -0.62, centre_time +2.79 s, closed_time +1.89 s; mean |open_time diff| 6.16
+DLC moved 0.06 of body length tailward: Vole-DLC mean open_time -4.41 s, open_entries -0.50, centre_time +6.57 s, closed_time -2.18 s; mean |open_time diff| 5.90
+== eval/tools/epm_open_arm_gap/4_rater_labels.py
+EPM_2 DLC-open-not-Vole s: 1.1  Vole-open-not-DLC s: 0.4
+EPM_6 DLC-open-not-Vole s: 2.4  Vole-open-not-DLC s: 5.4
+Unprotected Stretch : 0% of the DLC-only open time vs 11% of all DLC open time is under this label (any rater)
+Protected Stretch   : 25% of the DLC-only open time vs 6% of all DLC open time is under this label (any rater)
+Head Dip            : 59% of the DLC-only open time vs 43% of all DLC open time is under this label (any rater)
+ANY                 : 75% of the DLC-only open time vs 53% of all DLC open time is under this label (any rater)
