@@ -136,7 +136,7 @@ software does not see; not checked.
    up to 2.6 s and centre time by up to 5 s; making the arms 4 pixels narrower changes open-arm
    time from 16.3 to 21.2 s on one. Where the arms end makes no difference. The Results step
    now shows this for every video (for the first video, with the outline moved 3 pixels each
-   way: open-arm time 15.7-18.0 s around 16.3; centre 71.8-75.0 s; open-arm entries 3-5). See `docs/notes/arena-fit-moves-plus-maze-numbers.md`.
+   way: open-arm time 15.7-18.0 s around 16.3; centre 71.8-75.0 s; open-arm entries 3-5). Confirmed in session 9 on Sturman's 24 plus-maze videos: moving the outline 0.3 cm changes centre time by a median 17.6 s (worst 79 s) and open-arm entries by 2, more than Vole and DeepLabCut differ (4.3 s, 1). Snapping the outline to the maze's edges would be the remedy (not started). See `docs/notes/arena-fit-moves-plus-maze-numbers.md`.
 2b. **Head and tail on real frames** are the wrong way round in 1.9% of single frames, against a
    bar of 0.5%. The tracker's whole-video pass, which should fix most of these, has not been
    measured on real video (it needs labelled consecutive frames, which we do not have yet).
@@ -230,8 +230,8 @@ In the application:
 
 1. **Milestone 4, real videos still missing:** the zero maze and the light/dark box (no real video at
    hand: ask the owner, or find an openly licensed one). Done in session 8: open field (20) and plus
-   maze (24) on Sturman's videos against DeepLabCut. Gap 18 (open arms) explained in session 9. Worth a look next: the
-   Sturman plus maze for gap 2 (the arena fit moving the numbers) with DeepLabCut as the reference.
+   maze (24) on Sturman's videos against DeepLabCut. Gap 18 (open arms) explained in session 9. Gap 2 rechecked on the Sturman plus maze
+   (session 9): the outline matters more than the tracker; snapping it to the maze's edges is a candidate.
 1b. **Forced swim in the application:** a test choice using the compartment pages (one compartment
    per cylinder), with the words of tail suspension ("hung", "hanging") made per test (about 170
    places mention tail suspension or hanging; put them in `app/assays.py`). The definition and its
@@ -254,6 +254,15 @@ In the application:
    the "on a line" frames of the blind check remain unjudged.
 6. The smaller size limit (`min_area_ratio`) still uses the size expected from the settings;
    consider judging it against the animal's own size too, as was done for the larger one.
+
+## Session 9 (2026-11-16): what was checked and what was not
+
+A short session (the weekly allowance was at 89% at the start), analysis only, no product code changed.
+Checked by me, on the stored tracks of Sturman's 24 plus-maze videos: why Vole has fewer open-arm
+entries than DeepLabCut (gap 18: mostly where each puts the body centre on a stretched mouse; 75% of
+the disputed seconds are rater-labelled head dips and stretches), and how much moving the arena
+outline 0.3 cm moves the numbers there (gap 2: more than the tracker difference). Scripts in
+`eval/tools/epm_open_arm_gap/`. Not run: the harness, tests (no code under `src/` changed).
 
 ## Session 8 (2026-11-16): what was checked and what was not
 

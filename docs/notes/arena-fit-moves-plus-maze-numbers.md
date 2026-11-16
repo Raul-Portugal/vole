@@ -33,3 +33,22 @@ an arm too long costs nothing, while drawing it too short leaves floor outside t
   biases group means equally but still adds noise near thresholds (an entry count of 3, 4 or 5).
 - An independent reviewer once mistook a change of tracker version for an effect of arm length.
   When two result sets differ, check the code revision in their run records before explaining it.
+
+**Confirmed on 24 more videos (session 9, 2026-11-16, measured).** Sturman et al.'s plus maze,
+10 minutes each, 11.5 pixels per cm, arena from the median of DeepLabCut's arena points, body
+centre 2 cm in. Moving that outline 0.3 cm (3.5 px) in each of four directions gives these ranges
+(median over videos, worst video), against the gap between Vole and DeepLabCut on the same outline
+(`eval/tools/epm_open_arm_gap/5_arena_shift.py`, output `eval/results/sturman_dlc/arena_shift.txt`):
+
+| Measure | Range from moving the outline 0.3 cm | Vole against DeepLabCut |
+|---|---|---|
+| Open-arm time | 9.1 s (worst 28.2 s) | 5.8 s (worst 18.2 s) |
+| Centre time | 17.6 s (worst 78.8 s) | 4.3 s (worst 25.6 s) |
+| Closed-arm time | 8.2 s (worst 76.4 s) | 6.3 s (worst 27.2 s) |
+| Open-arm entries | 2 (worst 5) | 1 (worst 5) |
+| Closed-arm entries | 1 (worst 3) | 0 (worst 2) |
+
+So where the outline is drawn moves the numbers more than which of two good trackers is used,
+centre time by four times as much. The fix for this is not in the tracker: it is a more exact
+outline (snapping the drawn template to the maze's visible edges is the obvious candidate, not
+started) and reporting the range, which the Results step already does.

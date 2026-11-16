@@ -1,0 +1,7 @@
+EPM_24 open_time 192.8-202.0 (DLC 205.4) centre_time 80.7-89.2 (DLC 81.3) closed_time 308.5-311.2 (DLC 306.4) open_entries 25.0-25.0 (DLC 26.0) closed_entries 21.0-22.0 (DLC 22.0)
+pixels per cm: 11.49-11.60; outline moved 0.3 cm = 3.5 px
+open_time      : range with the outline moved 0.3 cm each way: median 9.08, max 28.24;  |Vole - DLC|: median 5.84, max 18.20
+centre_time    : range with the outline moved 0.3 cm each way: median 17.58, max 78.84;  |Vole - DLC|: median 4.30, max 25.60
+closed_time    : range with the outline moved 0.3 cm each way: median 8.22, max 76.36;  |Vole - DLC|: median 6.34, max 27.16
+open_entries   : range with the outline moved 0.3 cm each way: median 2.00, max 5.00;  |Vole - DLC|: median 1.00, max 5.00
+closed_entries : range with the outline moved 0.3 cm each way: median 1.00, max 3.00;  |Vole - DLC|: median 0.00, max 2.00
