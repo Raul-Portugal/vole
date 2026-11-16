@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-16, seventh session):** see `docs/STATUS.md`. Milestone 3 closed (review pass with fixes, acted on: batch database per mouse, group-list mismatch, tail-suspension records reproducible; harness and packaged build rerun). Milestone 4 started headless: open field, zero maze, light/dark box arenas and definitions (hidden dark compartment rule), tested only against hand-worked paths, not in the application yet. Open accuracy gaps from before unchanged (two floor colours, arena fit); nothing checked by a person yet.
+**Status (2026-11-16, eighth session):** see `docs/STATUS.md`. Milestone 4 under way: open field, zero maze, light/dark box in the application (every step, on drawn videos; harness on full-length drawn videos), not yet on a real video. Forced swim headless, first immobility comparison with people (Sturman videos, 4 people: 92.6% of seconds agree with the majority, people with each other 89.2%). Next: real open-field and plus-maze videos from the Sturman set; forced swim in the application.
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
@@ -30,14 +30,15 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Set up: `uv sync`
 - Tests: `uv run pytest -m "not samples"` (~25 s) · `uv run pytest -m samples` (needs `20261012/`, ~1 min)
 - Lint: `uv run ruff check src tests eval/tools`
-- Accuracy harness: `uv run vole-eval run --suite smoke|single|assay|all [--tracker naive|classical] [--no-record]` (`single` ~3 min, `assay` ~8 min with the two 8-minute Y-mazes; `all` includes a two-animal scenario the fast tracker cannot run yet, so use `single` and `assay`)
+- Accuracy harness: `uv run vole-eval run --suite smoke|single|assay|all [--tracker naive|classical] [--no-record]` (`single` ~3 min, `assay` ~25 min with the two 8-minute Y-mazes and the new open-field, zero-maze and light/dark scenarios; `all` includes a two-animal scenario the fast tracker cannot run yet, so use `single` and `assay`)
 - Real labelled frames (nose, heading): `uv run python eval/spikes/nose_feasibility/run.py` (needs `eval/data/dlc-openfield/`, Zenodo 4008504, CC-BY 4.0)
 - Owner's plus-maze videos: `uv run python eval/tools/epm_real.py`; then `uv run python eval/tools/reproduce_real.py --dir eval/out/epm` checks that the run record reproduces the run
 - Owner's Y-maze videos: `uv run python eval/tools/ymaze_real.py` (~6 min; `--reuse` measures again from the stored track files); blind check: `uv run python eval/tools/blind_arm_sequence.py make|score`
+- Forced swim against four people (Sturman videos, ~4 min; `--reuse`): `uv run python eval/tools/fst_sturman.py` → `eval/out/fst/summary.json`, recorded in `eval/results/fst_sturman/`
 - Owner's tail-suspension videos: `uv run python eval/tools/tst_real.py` (~7 min; `--reuse`); blind check: `uv run python eval/tools/blind_immobility.py make|score`
 - Look at failures: `uv run python eval/tools/debug_sheet.py SCENARIO out.jpg`
 - Run the application: `uv run vole` (or `uv run python -m vole.app`)
-- Screens of every step on a real video (~8 min for all three tests, needs `20261012/`): `uv run python eval/tools/app_screens.py [--maze both|y|plus|tst]` (Y-maze screens are prefixed `y_`, tail suspension `t_`) → `eval/out/app_screens/`; then look at the PNGs
+- Screens of every step on a real video (~8 min for all three tests, needs `20261012/`): `uv run python eval/tools/app_screens.py [--maze both|y|plus|tst]` (Y-maze screens are prefixed `y_`, tail suspension `t_`; `--maze new` runs the open field, zero maze and light/dark box on drawn videos, `of_`, `zm_`, `ld_`) → `eval/out/app_screens/`; then look at the PNGs
 - One-core speed: `uv run python eval/tools/speed_one_core.py [--free]` (idle machine)
 - Packaged build: `uv run python packaging/build_windows.py`; test it with `dist/Vole/Vole.exe --self-check VIDEO FIT.json OUT_DIR` (writes `self_check.json`)
 
