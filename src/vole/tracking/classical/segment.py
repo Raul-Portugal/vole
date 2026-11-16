@@ -13,7 +13,9 @@ its silhouette is accepted within a *tolerance* band around the floor. Beyond th
 *watched* band, where *any* change counts, darker or brighter, because a hand or sleeve may be
 either. The area of body-thick change in the watched band is reported for the whole frame as
 ``outside_area``: a large value means something is reaching in. Thin things there (a tail, an
-implant cable leaving the arena) are not counted.
+implant cable leaving the arena) are not counted, nor are patches that do not cross the band from
+its outer line to the tolerance zone as an arm reaching in does (the animal's reflection in a glossy
+wall or a glass door: Sturman's open field, 2026-11-16).
 
 Deciding which candidate is the animal is the tracker's job, not this module's.
 """
@@ -49,6 +51,7 @@ class SearchArea:
     tolerance: np.ndarray  # (H, W) bool: floor plus a band where the animal may lean over
     watched: np.ndarray  # (H, W) bool: tolerance plus the band watched for things reaching in
     edge: np.ndarray  # (H, W) bool: last line of the watched area; a shape touching it runs on
+    rim: np.ndarray  # (H, W) bool: the first pixels beyond the tolerance zone (where reaching in starts)
     thin_kernel: np.ndarray | None  # width filter: narrower parts do not count as "reaching in"
 
     @classmethod
@@ -71,7 +74,8 @@ class SearchArea:
         if thin_width >= 2:
             k = 2 * int(round(thin_width / 2)) + 1
             kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
-        return cls(floor=floor, tolerance=tolerance, watched=watched, edge=edge, thin_kernel=kernel)
+        rim = watched & ~tolerance & (cv2.dilate(tolerance.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0)
+        return cls(floor=floor, tolerance=tolerance, watched=watched, edge=edge, rim=rim, thin_kernel=kernel)
 
 
 @dataclass
@@ -96,6 +100,9 @@ class FrameScan:
 
     candidates: list[Candidate]  # animal-like regions on the floor, largest first
     outside_area: float  # pixels of body-thick change in the watched band around the arena
+    # the part of outside_area joined to an animal-like region: an animal leaning or rearing out
+    # beyond the tolerance zone, or a hand holding it (the tracker tells them apart by size)
+    outside_beside_animal: float = 0.0
 
 
 def difference(
@@ -134,13 +141,27 @@ def scan_frame(
     d = difference(frame, background, params, area.floor)
     limit = np.maximum(params.z_threshold * SMOOTHED_NOISE_SHARE * background.noise, params.min_difference)
     animal_like = (d > limit) & area.tolerance
-    band = (np.abs(d) > limit) & area.watched & ~area.tolerance  # here any change counts
-    outside_area = 0.0
+    band_limit = limit if background.usual_change is None else np.maximum(limit, background.usual_change)
+    band = (np.abs(d) > band_limit) & area.watched & ~area.tolerance  # here any unusual change counts
+    outside_area = beside = 0.0
     if band.any():
         thick = band.astype(np.uint8)
         if area.thin_kernel is not None:
             thick = cv2.morphologyEx(thick, cv2.MORPH_OPEN, area.thin_kernel)
-        outside_area = float(np.count_nonzero(thick))
+        # only what reaches in counts: change that crosses the watched band, from its outer line
+        # to the edge of the tolerance zone, as an arm does. Patches on the walls (the animal's
+        # reflection in a glossy wall or a glass door) do not cross it.
+        n_band, band_labels = cv2.connectedComponents(band.astype(np.uint8), connectivity=8)
+        touching = np.intersect1d(band_labels[band & area.rim], band_labels[band & area.edge])
+        touching = touching[touching > 0]
+        if len(touching):
+            crossing = thick.astype(bool) & np.isin(band_labels, touching)
+            outside_area = float(np.count_nonzero(crossing))
+            near_animal = cv2.dilate(animal_like.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+            joined = np.unique(band_labels[band & near_animal])
+            joined = np.intersect1d(joined[joined > 0], touching)
+            if len(joined):
+                beside = float(np.count_nonzero(crossing & np.isin(band_labels, joined)))
 
     changed = animal_like | band
     n, labels, stats, _ = cv2.connectedComponentsWithStats(changed.astype(np.uint8), connectivity=8)
@@ -179,7 +200,7 @@ def scan_frame(
             )
         )
     out.sort(key=lambda c: c.area, reverse=True)
-    return FrameScan(candidates=out, outside_area=outside_area)
+    return FrameScan(candidates=out, outside_area=outside_area, outside_beside_animal=beside)
 
 
 def find_candidates(

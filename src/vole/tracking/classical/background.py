@@ -35,6 +35,7 @@ Polarity = Literal["dark", "light"]
 
 NOISE_FLOOR = 1.0  # grey levels; 8-bit rounding and compression alone give about this much
 TWO_GROUPS_MIN_SPREAD = 12.0  # grey levels between the 5th and 95th percentile...
+WATCH_QUANTILE = 0.9  # change seen in more than 10% of sampled frames is usual (see usual_change)
 TWO_GROUPS_NOISE_MULTIPLE = 6.0  # ...and this many times the picture's typical pixel noise
 _GRID = 4  # brightness is compared on every 4th pixel in each direction
 
@@ -45,6 +46,10 @@ class BackgroundModel:
     noise: np.ndarray  # (H, W) float32, normal frame-to-frame variation (standard deviation)
     polarity: Polarity
     n_samples: int
+    # (H, W) float32 or None: how far a pixel strays from ``level`` in WATCH_QUANTILE of the
+    # sampled frames. The band watched for hands uses it, so that what happens there often (lights
+    # flickering on a wall, the animal's reflection in a glossy wall) is not taken for a hand.
+    usual_change: np.ndarray | None = None
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -118,10 +123,12 @@ def build_background(
 
     level = np.where(two_groups, group_level, plain_level)
     noise = np.maximum(np.where(two_groups, group_noise, plain_noise), NOISE_FLOOR)
+    usual_change = np.quantile(np.abs(data - level), WATCH_QUANTILE, axis=0)
     if polarity == "light":
         level = -level
     return BackgroundModel(
-        level=level.astype(np.float32), noise=noise.astype(np.float32), polarity=polarity, n_samples=n
+        level=level.astype(np.float32), noise=noise.astype(np.float32), polarity=polarity, n_samples=n,
+        usual_change=usual_change.astype(np.float32),
     )
 
 

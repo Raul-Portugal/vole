@@ -50,6 +50,7 @@ class ClassicalParams:
     max_area_ratio: float = 3.0
     max_outside_share: float = 0.4  # this much body-thick change (in animal areas) just outside the arena: something is reaching in
     lean_over: float = 0.5  # the animal may reach this many body lengths beyond the arena edge
+    watch_band: float = 1.5  # body lengths watched beyond that for something reaching in (see segment.py)
     max_speed_cm_s: float = 150.0  # faster than this between frames is treated as a jump
     lost_reset_s: float = 0.5  # after this long without the animal, look everywhere again
     doubtful_below: float = 0.5  # frames with confidence under this are marked doubtful
@@ -144,7 +145,7 @@ def _relearn_beyond_the_floor(
     # possibly few samples: never trust such a pixel more than a typical one
     noise[ys, xs] = np.maximum(spread, max(float(np.median(background.noise)), NOISE_FLOOR))
     return BackgroundModel(level=level, noise=noise, polarity=background.polarity,
-                           n_samples=background.n_samples)
+                           n_samples=background.n_samples, usual_change=background.usual_change)
 
 
 def _uncover_resting_animal(
@@ -163,7 +164,7 @@ def _uncover_resting_animal(
     """
     opposite = BackgroundModel(level=background.level, noise=background.noise,
                                polarity="light" if background.polarity == "dark" else "dark",
-                               n_samples=background.n_samples)
+                               n_samples=background.n_samples, usual_change=background.usual_change)
     lo, hi = params.min_area_ratio * expected_area, params.max_area_ratio * expected_area
     seen = np.zeros(stack.shape, bool)
     grow = np.ones((5, 5), np.uint8)  # the rim of an absorbed animal is faint: take a little more
@@ -196,7 +197,7 @@ def _uncover_resting_animal(
     level[ys, xs] = floor_level
     noise[ys, xs] = np.maximum(spread, typical)  # few samples: never trust it more than a typical pixel
     return BackgroundModel(level=level, noise=noise, polarity=background.polarity,
-                           n_samples=background.n_samples)
+                           n_samples=background.n_samples, usual_change=background.usual_change)
 
 
 def _foreign(scan: FrameScan, expected_area: float, params: ClassicalParams,
@@ -206,9 +207,16 @@ def _foreign(scan: FrameScan, expected_area: float, params: ClassicalParams,
     ``own_area`` is the animal's typical size measured so far in this video; "too big" is judged
     against it when it is larger than the size expected from the settings (see ``track_video``).
     """
-    if scan.outside_area > params.max_outside_share * expected_area:
-        return True
     size = max(expected_area, own_area or 0.0)
+    reaching = scan.outside_area
+    if scan.outside_beside_animal and scan.candidates:
+        # joined to the animal and, together with it, no bigger than an animal may be: the animal
+        # rearing or leaning out (Sturman's closed arms, its head beyond the arm's end), not a hand
+        whole = scan.outside_beside_animal + max(c.core_area for c in scan.candidates)
+        if whole <= params.max_area_ratio * size:
+            reaching -= scan.outside_beside_animal
+    if reaching > params.max_outside_share * expected_area:
+        return True
     return any(c.core_area > params.max_area_ratio * size for c in scan.candidates)
 
 
@@ -339,7 +347,7 @@ def _prepare(reader: VideoReader, context: TrackerContext, params: ClassicalPara
     expected_area = MOUSE_AREA_SHARE * body_px**2
     seg = SegmentParams(**{**asdict(params.segment), "min_area": 0.1 * expected_area})
     search = SearchArea.build(roi, (size[1], size[0]), tolerance_px=params.lean_over * body_px,
-                              watch_px=body_px, thin_width=0.2 * body_px)
+                              watch_px=params.watch_band * body_px, thin_width=0.2 * body_px)
     background = _learn_background(reader, size, context.polarity, params.n_background_frames,
                                    search, seg, expected_area, params)
     return _Setup(scale, body_px, size, sx, sy, expected_area, seg, search, background)

@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-16, eighth session):** see `docs/STATUS.md`. Milestone 4 under way: open field, zero maze, light/dark box in the application (every step, on drawn videos; harness on full-length drawn videos), not yet on a real video. Forced swim headless, first immobility comparison with people (Sturman videos, 4 people: 92.6% of seconds agree with the majority, people with each other 89.2%). Next: real open-field and plus-maze videos from the Sturman set; forced swim in the application.
+**Status (2026-11-16, eighth session):** see `docs/STATUS.md`. Milestone 4 under way: open field, zero maze, light/dark box in the application; open field (20) and plus maze (24) run on Sturman's real videos against their DeepLabCut tracking (body centres 0.4-0.5 cm apart); tracker fix for reflections taken as a hand. Forced swim headless against four people (92.6% of seconds agree with the majority). Zero maze and light/dark box untested on real video.
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
@@ -35,6 +35,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Owner's plus-maze videos: `uv run python eval/tools/epm_real.py`; then `uv run python eval/tools/reproduce_real.py --dir eval/out/epm` checks that the run record reproduces the run
 - Owner's Y-maze videos: `uv run python eval/tools/ymaze_real.py` (~6 min; `--reuse` measures again from the stored track files); blind check: `uv run python eval/tools/blind_arm_sequence.py make|score`
 - Forced swim against four people (Sturman videos, ~4 min; `--reuse`): `uv run python eval/tools/fst_sturman.py` → `eval/out/fst/summary.json`, recorded in `eval/results/fst_sturman/`
+- Sturman open field / plus maze against DeepLabCut (~20 min each, `--reuse`): `uv run python eval/tools/sturman_dlc.py --test oft|epm` (needs `eval/data/sturman_dlc/`, downloaded with the owner's yes) → recorded in `eval/results/sturman_dlc/`
 - Owner's tail-suspension videos: `uv run python eval/tools/tst_real.py` (~7 min; `--reuse`); blind check: `uv run python eval/tools/blind_immobility.py make|score`
 - Look at failures: `uv run python eval/tools/debug_sheet.py SCENARIO out.jpg`
 - Run the application: `uv run vole` (or `uv run python -m vole.app`)
@@ -54,7 +55,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - An arm entry in the Y-maze follows the assay's zone rule (since session 6: 85% of the body outline in the arm; the body-centre depth rule is the alternative); the zone the animal is in when the window opens is not an entry. Alternation is exported under four named conventions; never report one as validated until a person's scoring exists.
 - Assays are data (`AssayDefinition`); every measure carries a plain-language definition and citation. Where two conventions are common, export both under unambiguous names.
 - Licence boundaries: read `docs/notes/licence-boundaries.md` before adding a dependency or borrowing from another tool's code. Never call libx264/libx265.
-- **After any change to background, segmentation or shape code, run both the harness (`single` and `assay`) and the real-frame nose test, and for anything that can move the body centre also `eval/tools/epm_real.py --out eval/out/NEW` compared with `eval/results/epm_real/summary.json`.** Synthetic tests show intent and regressions; only real labelled data shows accuracy. Report the two separately. `m3s1, m3s2, m4s1` of the open-field set are an untouched check: do not look at their failure frames.
+- **After any change to background, segmentation or shape code, run both the harness (`single` and `assay`) and the real-frame nose test, and for anything that can move the body centre also `eval/tools/epm_real.py --out eval/out/NEW` compared with `eval/results/epm_real/summary.json`, and `eval/tools/sturman_dlc.py` compared with `eval/results/sturman_dlc/`.** Synthetic tests show intent and regressions; only real labelled data shows accuracy. Report the two separately. `m3s1, m3s2, m4s1` of the open-field set are an untouched check: do not look at their failure frames.
 - Bars on a measure compare like with like (the measure from tracking against the measure from truth). A perfect tracker must pass every bar. A bar about flagging needs a cap on how much is flagged. A value the tracker does not report fails its bar on a gated case (`Bar.required`); never let "not reported" mean "does not apply".
 - Test at full assay length as well as on 12-second scenarios: the resting-animal failure only showed at 5 minutes.
 - Track files are format 2 (dimensions `keypoint`, `individual`, as `movement` ≥ 0.17 expects); format 1 files still load.
