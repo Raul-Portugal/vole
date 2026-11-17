@@ -61,10 +61,11 @@ RULE_HEADERS = {"plus_maze": ["Entry rule", "Open-arm entries", "Closed-arm entr
                 "y_maze": ["Entry rule", "Arm entries", "Alternation (%)", "Order of arm entries"],
                 "open_field": ["Entry rule", "Centre entries", "Centre time (s)", "Latency to the centre (s)"],
                 "zero_maze": ["Entry rule", "Open-quarter entries", "Closed-quarter entries", "Open time (s)"],
-                "light_dark": ["Entry rule", "Dark entries", "Transitions", "Time in the light (s)"]}
+                "light_dark": ["Entry rule", "Dark entries", "Transitions", "Time in the light (s)"],
+                "water_maze": ["Entry rule", "Platform crossings", "Escape latency (s)", "Target quadrant time (s)"]}
 RULE_UNITS = {"plus_maze": ("count", "count", "s"), "y_maze": ("count", "%", ""),
               "open_field": ("count", "s", "s"), "zero_maze": ("count", "count", "s"),
-              "light_dark": ("count", "count", "s")}
+              "light_dark": ("count", "count", "s"), "water_maze": ("count", "s", "s")}
 _ASSAY_OF_KIND = {a.kind: a for a in reversed(ASSAYS.values())}  # the first test of each kind
 PATH_WORDS = {
     "plus_maze": "Left: the path of the body centre during the analysis window, coloured by zone (orange open, "
@@ -79,6 +80,10 @@ PATH_WORDS = {
     "light_dark": "Left: the path of the body centre during the analysis window, coloured by zone (orange "
                   "light, blue dark; a covered dark compartment shows no path). Right: where the animal "
                   "spent its time; brighter means longer.",
+    "water_maze": "Left: the path of the body centre during the analysis window, coloured by quadrant (green "
+                  "target, blue adjacent, orange opposite); the solid red circle is the platform, the dashed red "
+                  "one the zone around it, the dashed purple one the inner edge of the band along the wall. "
+                  "Right: where the animal spent its time; brighter means longer.",
     "compartments": "",
 }
 
@@ -188,13 +193,31 @@ def rule_comparison(tracks, arena, definition, start_s: float | None,  # noqa: A
     return out
 
 
+def chosen_rule_row(entry_rule: str, entry_depth_cm: float) -> int:
+    """Which row of :func:`rule_comparison` is the user's own rule: the share of the body (row 2),
+    the body centre crossing the line (row 0: a depth of 0, the water maze's default) or the body
+    centre some way in (row 1)."""
+    if entry_rule == "share":
+        return 2
+    return 0 if not entry_depth_cm else 1
+
+
 def scale_source(fit) -> str:  # noqa: ANN001
     """Where the scale came from, in words: "from 50 cm arms", "from a 40 cm side"."""
     size = getattr(fit, REAL_SIZE_FIELD.get(fit.kind, ""), None)
     if not size:
         return "no real size given"
     return {"open_field": f"from a {size:g} cm side", "light_dark": f"from a {size:g} cm long box",
-            "zero_maze": f"from a {size:g} cm outer diameter"}.get(fit.kind, f"from {size:g} cm arms")
+            "zero_maze": f"from a {size:g} cm outer diameter",
+            "water_maze": f"from a {size:g} cm pool"}.get(fit.kind, f"from {size:g} cm arms")
+
+
+def outline_sensitivity(tracks, arena, definition, start_s: float | None,  # noqa: ANN001
+                        measures: tuple[str, ...]) -> dict[str, dict[str, float]]:
+    """``vole.measures.sensitivity.shift_sensitivity`` with the arena moved ``SHIFT_PX`` pixels."""
+    from vole.measures.sensitivity import shift_sensitivity
+
+    return shift_sensitivity(tracks, arena, definition, start_s=start_s, shift_px=SHIFT_PX, measures=measures)
 
 
 def measure_text(result, m) -> str:  # noqa: ANN001
@@ -734,7 +757,7 @@ class ResultsPage(Page):
         warnings = list(result.warnings)
         if "arm_sequence" in result.texts:  # a Y-maze
             warnings.append(Y_NOT_VALIDATED)
-        if self.session.arena_kind in ("open_field", "zero_maze", "light_dark"):
+        if self.session.arena_kind in ("open_field", "zero_maze", "light_dark", "water_maze"):
             warnings.append(NOT_CHECKED_ON_VIDEO)
         if self.session.arena_kind == "light_dark":
             warnings.append(LD_HIDDEN)
@@ -1053,7 +1076,7 @@ class ResultsPage(Page):
         run_in_thread(lambda: rule_comparison(tracks, arena, definition, start, share), done, failed)
 
     def _fill_rules(self, rows) -> None:  # noqa: ANN001
-        chosen = 2 if self.session.entry_rule == "share" else 1
+        chosen = chosen_rule_row(self.session.entry_rule, self.session.entry_depth_cm)
         kind = self._rules_kind()
         for i, (name, values) in enumerate(rows):
             cells = [name + ("  (your choice)" if i == chosen else "")]
@@ -1125,15 +1148,12 @@ class ResultsPage(Page):
         if key in self._sensitivity_running:
             return
         self._sensitivity_running.add(key)
-        from vole.measures.sensitivity import shift_sensitivity
-
         arena, definition = self.session.arena(), self.session.definition()
         analysis = r.analysis
         start = analysis.result.window_s[0]
 
         def work():
-            return shift_sensitivity(analysis.tracks, arena, definition, start_s=start, shift_px=SHIFT_PX,
-                                     measures=ids)
+            return outline_sensitivity(analysis.tracks, arena, definition, start, ids)
 
         def done(values) -> None:  # noqa: ANN001
             self._sensitivity_running.discard(key)

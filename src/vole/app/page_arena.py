@@ -68,6 +68,13 @@ HOW_TO = {
         "edge<br>"
         "• the <b>diamond</b> at the bottom squashes the ring if the camera is a little off overhead<br>"
         "• the <b>ring handle</b> turns the boundaries between quarters onto the ends of the walls"),
+    "water_maze": (
+        "Drag the circle onto the edge of the water and the square onto the platform:<br>"
+        "• <b>drag inside the pool</b> (or the cross) to move it, platform and all<br>"
+        "• the <b>round handle</b> sets the edge of the water<br>"
+        "• the <b>square handle</b> is the middle of the platform; in a trial without the platform, put "
+        "it where the platform was<br>"
+        "The quadrants are laid out around the platform: the target quadrant is the one it sits in."),
 }
 INTRO = {
     "plus_maze": "Fit the plus maze to your video, say which arms are open, and enter the real arm length "
@@ -82,6 +89,8 @@ INTRO = {
                   "compartments in place, and enter the real length of the box.",
     "zero_maze": "Fit the ring to your video, say which quarters are open, and enter the real outer diameter "
                  "so distances are in centimetres.",
+    "water_maze": "Fit the circle to the pool, put the platform in place, and enter the real diameter of the "
+                  "pool so distances are in centimetres.",
 }
 LENGTH_HINT = {
     "plus_maze": "Measure one open arm from the edge of the centre square to its end.",
@@ -90,17 +99,29 @@ LENGTH_HINT = {
     "light_dark": "Measure the whole floor from left to right in the picture, both compartments together, "
                   "from wall to wall.",
     "zero_maze": "Measure the ring across, from the outer edge of the track to the outer edge opposite.",
+    "water_maze": "Measure across the middle of the pool at the height of the water, from the water's edge to "
+                  "the water's edge opposite.",
 }
 SIZE_TITLE = {"plus_maze": "Real arm length", "y_maze": "Real arm length", "open_field": "Real length of a side",
-              "light_dark": "Real length of the whole box", "zero_maze": "Real outer diameter"}
+              "light_dark": "Real length of the whole box", "zero_maze": "Real outer diameter",
+              "water_maze": "Real diameter of the pool (water's edge)"}
 SIZE_WORDS = {"plus_maze": "the real arm length", "y_maze": "the real arm length",
               "open_field": "the real length of a side", "light_dark": "the real length of the box",
-              "zero_maze": "the real outer diameter"}
+              "zero_maze": "the real outer diameter", "water_maze": "the real diameter of the pool"}
 SCALE_WORDS = {"plus_maze": "open arms {px:.0f} pixels long on screen",
                "y_maze": "arms on average {px:.0f} pixels long on screen",
                "open_field": "top and bottom edges on average {px:.0f} pixels on screen",
                "light_dark": "top and bottom edges on average {px:.0f} pixels on screen",
-               "zero_maze": "outer diameter {px:.0f} pixels across on screen"}
+               "zero_maze": "outer diameter {px:.0f} pixels across on screen",
+               "water_maze": "pool {px:.0f} pixels across on screen"}
+POOL_FIELDS = (  # the water maze's sizes in cm: field of the fit, title, range, hint
+    ("platform_diameter_cm", "Platform diameter", (2.0, 40.0),
+     "Reaching the platform ends the trial; crossing it counts in a trial without it."),
+    ("near_platform_cm", "Zone around the platform", (5.0, 60.0),
+     "Time within this distance of the platform's middle is reported (dashed circle)."),
+    ("wall_band_cm", "Band along the wall", (2.0, 60.0),
+     "Time within this distance of the water's edge is swimming along the wall (15 cm is common)."),
+)
 CENTRE_WORDS = ("Half the floor is the convention of the TSE system used by Sturman et al. (2020); a quarter "
                 "is also common. Centre measures change a great deal with this choice, so compare only "
                 "results made with the same centre. It is stored with every result.")
@@ -120,7 +141,8 @@ def same_place_words(n: int) -> str:
 
 FIT_FILE = {"plus_maze": "plus_maze_fit.json", "y_maze": "y_maze_fit.json",
             "compartments": "compartments_fit.json", "open_field": "open_field_fit.json",
-            "light_dark": "light_dark_fit.json", "zero_maze": "zero_maze_fit.json"}
+            "light_dark": "light_dark_fit.json", "zero_maze": "zero_maze_fit.json",
+            "water_maze": "water_maze_fit.json"}
 
 
 class VideoChooser(QWidget):
@@ -320,11 +342,32 @@ class ArenaPage(Page):
                             "these mean the quarters nearest to left and right, or to top and bottom.", "muted"))
         al.addWidget(self.quarters_box)
 
+        self.pool_box = QWidget()
+        pbl = QVBoxLayout(self.pool_box)
+        pbl.setContentsMargins(0, 0, 0, 0)
+        pbl.setSpacing(6)
+        self.pool_fields: dict[str, QDoubleSpinBox] = {}
+        for field, title, (low, high), hint in POOL_FIELDS:
+            pbl.addSpacing(6)
+            pbl.addWidget(label(title, "sectionTitle"))
+            box = QDoubleSpinBox()
+            box.setRange(low, high)
+            box.setDecimals(1)
+            box.setSingleStep(1.0)
+            box.setSuffix(" cm")
+            box.valueChanged.connect(lambda _: self._fields_changed())
+            prow = QHBoxLayout()
+            prow.addWidget(box)
+            prow.addStretch(1)
+            pbl.addLayout(prow)
+            pbl.addWidget(label(hint, "muted"))
+            self.pool_fields[field] = box
+
         self.size_title = label("Real arm length", "sectionTitle")
         al.addWidget(self.size_title)
         lr = QHBoxLayout()
         self.arm_cm = QDoubleSpinBox()
-        self.arm_cm.setRange(0.0, 200.0)
+        self.arm_cm.setRange(0.0, 400.0)
         self.arm_cm.setDecimals(1)
         self.arm_cm.setSingleStep(0.5)
         self.arm_cm.setSuffix(" cm")
@@ -336,6 +379,7 @@ class ArenaPage(Page):
         al.addWidget(self.length_hint)
         self.scale_label = label("", "")
         al.addWidget(self.scale_label)
+        al.addWidget(self.pool_box)
         side.addWidget(arms)
 
         files = QHBoxLayout()
@@ -515,6 +559,7 @@ class ArenaPage(Page):
         self.centre_box.setVisible(kind == "open_field")
         self.dark_box.setVisible(kind == "light_dark")
         self.quarters_box.setVisible(kind == "zero_maze")
+        self.pool_box.setVisible(kind == "water_maze")
         self.size_title.setText(SIZE_TITLE.get(kind, ""))
         if self._legend_kind != kind:
             while self.legend_box.count():
@@ -530,7 +575,7 @@ class ArenaPage(Page):
         if fit is None:
             return
         quiet = (self.open_h, self.open_v, self.arm_cm, self.count, self.quarters_h, self.quarters_v,
-                 self.centre_pct)
+                 self.centre_pct, *self.pool_fields.values())
         for w in quiet:
             w.blockSignals(True)
         if fit.kind == "plus_maze":
@@ -539,6 +584,9 @@ class ArenaPage(Page):
             (self.quarters_h if fit.open_axis == "horizontal" else self.quarters_v).setChecked(True)
         if fit.kind == "open_field":
             self.centre_pct.setValue(int(round(100 * fit.centre_share)))
+        if fit.kind == "water_maze":
+            for field, box in self.pool_fields.items():
+                box.setValue(getattr(fit, field))
         if fit.kind == "compartments":
             self.count.setValue(fit.n)
         else:
@@ -573,6 +621,9 @@ class ArenaPage(Page):
             fit.open_axis = "horizontal" if self.quarters_h.isChecked() else "vertical"
         if fit.kind == "open_field":
             fit.centre_share = self.centre_pct.value() / 100.0
+        if fit.kind == "water_maze":
+            for field, box in self.pool_fields.items():
+                setattr(fit, field, box.value())
         setattr(fit, REAL_SIZE_FIELD[fit.kind], self.arm_cm.value() or None)
         self.session.set_fit(fit)
         self.editor.update()

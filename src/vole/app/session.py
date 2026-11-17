@@ -329,6 +329,8 @@ class Session(QObject):
         place = self.assay.place
         if self.entry_rule == ENTRY_SHARE:
             return f"at least {100 * self.assay.share:.0f}% of the body is in {place}"
+        if self.entry_depth_cm <= 0:
+            return f"the body centre crosses into {place}"
         return f"the body centre is at least {self.entry_depth_cm:g} cm into {place}"
 
     def zone_words(self) -> dict[str, str]:

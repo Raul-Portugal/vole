@@ -150,3 +150,13 @@ def test_the_definition_survives_a_file_and_rejects_nonsense():
     with pytest.raises(ValueError):  # zones of different layers in one measure
         compute_assay(make_tracks(scripted_swim()), pool(),
                       replace(d, measures=[MeasureSpec("x", "x", "time_in", "s", "x", ("platform", "wall_band"))]))
+
+
+def test_moving_the_outline_moves_the_layers_too():
+    from vole.measures.sensitivity import shift_sensitivity, shifted
+
+    a = shifted(pool(), 3.0, -2.0)
+    np.testing.assert_allclose(a.layers["platform"]["platform"], pool().layers["platform"]["platform"] + [3.0, -2.0])
+    out = shift_sensitivity(make_tracks(scripted_swim()), pool(), exact(), measures=("escape_latency", "wall_time"))
+    assert out["escape_latency"]["value"] == pytest.approx(5.7)
+    assert out["escape_latency"]["min"] <= 5.7 <= out["escape_latency"]["max"]

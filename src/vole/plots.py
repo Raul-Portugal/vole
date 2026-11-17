@@ -24,6 +24,17 @@ GROUP_COLOURS_BGR: dict[str, tuple[int, int, int]] = {
     "wall": (178, 114, 0),  # blue: sheltered, as the closed arms
     "light": (0, 159, 230),  # orange: exposed, as the open arms
     "dark": (178, 114, 0),  # blue
+    # a water maze: the target quadrant has its own colour, the others are told apart as above
+    "target": (115, 158, 0),  # bluish green
+    "adjacent": (178, 114, 0),  # blue
+    "opposite": (0, 159, 230),  # orange
+}
+# Lines of the zones that overlap the main ones (``Arena.layers``): a water maze's platform, the
+# zone around it and the inner edge of the band along the wall. By the zone whose outline is drawn.
+LAYER_COLOURS_BGR: dict[str, tuple[int, int, int]] = {
+    "platform": (0, 94, 213),  # vermillion
+    "near_platform": (0, 94, 213),
+    "open_water": (167, 121, 204),  # reddish purple
 }
 # A Y-maze's arms are told apart, so each has its own colour (Okabe & Ito: orange, blue, bluish
 # green); its centre keeps the centre colour. The application uses the same colours.
@@ -60,6 +71,32 @@ def _as_bgr(frame: np.ndarray) -> np.ndarray:
     return img.astype(np.uint8).copy()
 
 
+def layer_outlines(arena: Arena) -> list[tuple[str, str, np.ndarray]]:
+    """The lines to draw for the layers of an arena, as ``(layer, zone, polygon)``.
+
+    A layer of two zones is usually a shape and the rest of the floor around it (a band made by
+    cutting the shape out of the floor along a cut of no width). Only the shape is drawn: the
+    band's outer edge is the floor's own edge, and its cut is not a real edge. A zone counts as
+    such a band when it ends with another zone of the layer, gone round the other way."""
+    out = []
+    for layer, zones in arena.layers.items():
+        for name, poly in zones.items():
+            band = any(other is not poly and len(poly) > len(other)
+                       and np.allclose(poly[-len(other):], other[::-1]) for other in zones.values())
+            if not band:
+                out.append((layer, name, poly))
+    return out
+
+
+def draw_layers(img: np.ndarray, arena: Arena, thickness: int = 1,
+                colour: tuple[int, int, int] | None = None) -> np.ndarray:
+    """Draw the outlines of an arena's layers (:func:`layer_outlines`) as thin lines. Returns ``img``."""
+    for _layer, name, poly in layer_outlines(arena):
+        c = colour or LAYER_COLOURS_BGR.get(name, OTHER_COLOUR_BGR)
+        cv2.polylines(img, [np.round(poly).astype(np.int32)], True, c, thickness, cv2.LINE_AA)
+    return img
+
+
 def draw_zones(img: np.ndarray, arena: Arena, fill_alpha: float = 0.18, thickness: int = 2) -> np.ndarray:
     """Draw every zone, outlined and lightly filled in its group colour. Returns ``img``."""
     if fill_alpha > 0:
@@ -70,6 +107,7 @@ def draw_zones(img: np.ndarray, arena: Arena, fill_alpha: float = 0.18, thicknes
     for name in arena.zones:
         lines = [np.round(line).astype(np.int32) for line in arena.outlines(name)]
         cv2.polylines(img, lines, True, zone_colour(arena, name), thickness, cv2.LINE_AA)
+    draw_layers(img, arena, max(thickness - 1, 1))
     return img
 
 
@@ -167,6 +205,7 @@ def heatmap_picture(
     for name in arena.zones:
         lines = [np.round(line).astype(np.int32) for line in arena.outlines(name)]
         cv2.polylines(out, lines, True, (200, 200, 200), 1, cv2.LINE_AA)
+    draw_layers(out, arena, 1, (200, 200, 200))
     _colour_bar(out)
     return out
 

@@ -19,7 +19,8 @@ def shifted(arena: Arena, dx: float, dy: float) -> Arena:
     """The same arena moved by ``(dx, dy)`` pixels."""
     return Arena(name=arena.name, zones={k: v + [dx, dy] for k, v in arena.zones.items()},
                  px_per_cm=arena.px_per_cm, groups={k: list(v) for k, v in arena.groups.items()},
-                 kind=arena.kind, notes=arena.notes)
+                 kind=arena.kind, notes=arena.notes,
+                 layers={layer: {k: v + [dx, dy] for k, v in zones.items()} for layer, zones in arena.layers.items()})
 
 
 def shift_sensitivity(

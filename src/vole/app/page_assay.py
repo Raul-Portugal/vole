@@ -190,6 +190,14 @@ class AssayPage(Page):
         self.duration.blockSignals(True)
         self.duration.setValue(s.duration_min)
         self.duration.blockSignals(False)
+        # the entry rule as the session has it: a test may start from its own depth (water maze: 0 cm)
+        for w in (self.depth, self.rule_group):
+            w.blockSignals(True)
+        self.depth.setValue(s.entry_depth_cm)
+        (self.rule_share if s.entry_rule == ENTRY_SHARE else self.rule_depth).setChecked(True)
+        self.depth.setEnabled(s.entry_rule != ENTRY_SHARE)
+        for w in (self.depth, self.rule_group):
+            w.blockSignals(False)
         place = s.assay.place
         self.rule_title.setText("An arm entry counts when:" if place == "the arm" else
                                 f"An entry into {place} counts when:")

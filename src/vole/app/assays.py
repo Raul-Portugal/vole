@@ -106,7 +106,7 @@ WATER_MAZE = AssayChoice(
     zone_words={"target": "target quadrant", "adjacent": "adjacent quadrants", "opposite": "opposite quadrant"},
     shift_measures=("target_time", "opposite_time", "adjacent_time", "platform_crossings", "escape_latency",
                     "mean_distance_platform"),
-    place="the quadrant",
+    place="the quadrant or platform",  # the entry rule decides platform crossings and escape too
     rule_measures=("platform_crossings", "escape_latency", "target_time"),
 )
 ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, FORCED_SWIM, OPEN_FIELD,

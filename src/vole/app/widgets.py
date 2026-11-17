@@ -139,6 +139,23 @@ def draw_arena(p: QPainter, arena, scale: float, fill_alpha: int = 50) -> None:
         p.setBrush(Qt.BrushStyle.NoBrush)
         for line in lines:
             p.drawPolygon(polygon(line))
+    if getattr(arena, "layers", None):
+        draw_layers(p, arena, scale)
+
+
+def draw_layers(p: QPainter, arena, scale: float) -> None:
+    """The zones that overlap the main ones (a water maze's platform, the zone around it, the inner
+    edge of the band along the wall) as thin lines with a dark edge, readable on any water. Only
+    the shapes are drawn, never the band around them or its cut (``vole.plots.layer_outlines``)."""
+    from vole.plots import layer_outlines
+
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    for _layer, name, poly in layer_outlines(arena):
+        style = Qt.PenStyle.DashLine if name in theme.LAYER_DASHED else Qt.PenStyle.SolidLine
+        for pen in (QPen(QColor(0, 0, 0, 150), 3.6 / scale, style),
+                    QPen(QColor(theme.LAYER_COLOURS.get(name, "#9E9E9E")), 1.8 / scale, style)):
+            p.setPen(pen)
+            p.drawPolygon(polygon(poly))
 
 
 def draw_animal(p: QPainter, scale: float, outline: np.ndarray | None, centre, nose) -> None:
@@ -425,6 +442,10 @@ class ArenaEditor(FrameView):
                     "squash": "Drag to squash or stretch the ring top to bottom",
                     "rotation": "Drag to turn the boundaries between quarters"}
             other = ""
+        elif kind == "water_maze":
+            tips = {"centre": "Drag to move the whole pool with its platform",
+                    "edge": "Drag to the edge of the water", "platform": "Drag onto the middle of the platform"}
+            other = ""
         self.setToolTip(tips.get(name or "", other))
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
@@ -450,7 +471,7 @@ class ArenaEditor(FrameView):
             r = 7.0 / s
             p.setPen(QPen(QColor("#FFFFFF"), 2.0 / s))
             p.setBrush(accent)
-            if name in ("width", "door", "inner"):
+            if name in ("width", "door", "inner", "platform"):
                 p.drawRect(QRectF(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6))
             elif name == "squash":
                 p.drawPolygon(QPolygonF([QPointF(x, y - r * 1.1), QPointF(x + r * 1.1, y),
