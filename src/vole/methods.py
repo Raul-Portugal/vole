@@ -192,6 +192,12 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
         window += (f"; where the video ended first the window was shorter ({_range(windows, '.0f')} s long "
                    "for the mice in these videos)")
     parts.append(window + ".")
+    later = sorted({m.get("from_s") for r in records for m in (r.get("assay") or {}).get("measures", [])
+                    if m.get("from_s")})
+    if later:
+        parts.append(f"Time {still} was also reported from {_range([x / 60.0 for x in later], 'g')} min after "
+                     "the start of each mouse's window to its end (\"the last 4 minutes\" of a 6-minute test), "
+                     "as a share of that part of the window.")
 
     found = [100 * a["quality"]["found_share"] for a in animals
              if a.get("quality", {}).get("found_share") is not None]

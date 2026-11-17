@@ -161,6 +161,7 @@ def test_methods_text_for_tail_suspension_states_the_rule_the_windows_and_the_ch
     assert "shorter (" not in text  # both windows fit in the 12 s video
     assert "could not be corrected by hand" in text and "not checked against scoring by hand" in text
     assert "The tail suspension test" in text
+    assert "also reported from 2 min after the start of each mouse's window" in text
     # nothing from the maze paragraph
     for maze_words in ("entry", "calibrated", "No position was corrected", "floor of the apparatus"):
         assert maze_words not in text

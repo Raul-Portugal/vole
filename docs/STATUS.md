@@ -282,9 +282,10 @@ changed spot after the mouse walked over it. A takeover rule fixed it (table abo
 change: all fast tests, the lint, harness `single` and `assay` (recorded, identical apart from timing),
 the real-frame nose test, the owner's plus-maze and Y-maze videos, Sturman's open field and plus maze
 against DeepLabCut, all identical. Then the "last 4 minutes" measures for forced swim and tail
-suspension, compared with the four people on Sturman's swim videos. Not checked: the application's
-screens with the two new measures (the Results table lists measures from the definition, so they
-appear without screen code; not looked at), the packaged build, anything by a person.
+suspension, compared with the four people on Sturman's swim videos; the forced swim pass of the
+application on Sturman's FST_1 (`app_screens.py --maze fst`), Results looked at: both rows there (45.5 s,
+18.9%), and the methods text now says the last 4 minutes are reported. Not checked: the packaged build,
+anything by a person.
 
 ## Session 9 (2026-11-16): what was checked and what was not
 
