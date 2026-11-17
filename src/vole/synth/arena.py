@@ -139,6 +139,19 @@ def _layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
         return list(arms.values()) + [centre], greys, zones, walls, {
             "surround": 45.0, "wall": 105.0}
 
+    if spec.kind == "t_maze":
+        hw = w / 2
+        centre = np.array([[-hw, -hw], [hw, -hw], [hw, hw], [-hw, hw]])
+        arms = {"arm_l": _rect(np.array([-hw, 0.0]), np.array([-1.0, 0.0]), length, w),
+                "arm_r": _rect(np.array([hw, 0.0]), np.array([1.0, 0.0]), length, w),
+                "start": _rect(np.array([0.0, hw]), np.array([0.0, 1.0]), length, w)}
+        walls = [(centre[0], centre[1])]  # the junction's far side, opposite the start arm
+        for r in arms.values():  # corners: start+n, end+n, end-n, start-n
+            walls += [(r[0], r[1]), (r[1], r[2]), (r[2], r[3])]
+        zones = dict(arms)
+        zones["centre"] = centre
+        return list(arms.values()) + [centre], [180.0] * 4, zones, walls, {"surround": 45.0, "wall": 105.0}
+
     # y maze: equilateral centre triangle of side w, one arm on each side
     r_c = w / np.sqrt(3)
     vert = np.array([[r_c * np.cos(a), r_c * np.sin(a)] for a in np.radians([-30, 90, 210])])

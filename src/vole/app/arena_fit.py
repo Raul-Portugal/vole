@@ -22,6 +22,7 @@ from vole.arena import (
     open_field,
     place_preference,
     plus_maze,
+    t_maze,
     water_maze,
     y_maze,
     zero_maze,
@@ -1111,29 +1112,88 @@ class BarnesFit:
             raise ValueError(f"unknown handle {handle!r}")
 
 
-MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit | WaterMazeFit | PlacePrefFit | BarnesFit
+# ---------------------------------------------------------------- T-maze
+T_FIT_FORMAT = "vole-t-maze-fit"
+T_HANDLES = ("centre", "left", "right", "down", "width", "rotation")
+
+
+@dataclass
+class TMazeFit(PlusMazeFit):
+    """A T-maze laid over the picture: the junction, the two goal arms (``left``, ``right``) and the
+    start arm (``down``) before rotation, the arm width and the rotation. The real length of a goal
+    arm sets the scale (the mean of the two in the picture)."""
+
+    kind: ClassVar[str] = "t_maze"
+    handle_names: ClassVar[tuple[str, ...]] = T_HANDLES
+
+    @classmethod
+    def default_for(cls, width: int, height: int) -> TMazeFit:
+        side = min(width, height)
+        return cls(centre=(width / 2.0, height * 0.3), arm_width_px=round(side * 0.08),
+                   arm_lengths_px={"left": round(side * 0.36), "right": round(side * 0.36),
+                                   "up": round(side * 0.36), "down": round(side * 0.5)})
+
+    @property
+    def open_arms(self) -> tuple[str, str]:
+        return ("left", "right")  # the goal arms: the scale is taken from them
+
+    def to_arena(self, name: str = "T-maze") -> Arena:
+        return t_maze(self.centre, {a: self.arm_lengths_px[a] for a in ("left", "right", "down")},
+                      self.arm_width_px, rotation_deg=self.rotation_deg,
+                      arm_length_cm=self.arm_length_cm or None, name=name)
+
+    def handles(self) -> dict[str, tuple[float, float]]:
+        out = super().handles()
+        out.pop("up", None)
+        return out
+
+    def drag(self, handle: str, x: float, y: float) -> None:
+        if handle == "up":
+            raise ValueError("a T-maze has no arm going up")
+        super().drag(handle, x, y)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"format": T_FIT_FORMAT, "format_version": 1, "kind": self.kind, "centre": list(self.centre),
+                "arm_width_px": self.arm_width_px, "arm_lengths_px": dict(self.arm_lengths_px),
+                "rotation_deg": self.rotation_deg, "arm_length_cm": self.arm_length_cm}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> TMazeFit:
+        if data.get("format") != T_FIT_FORMAT:
+            raise ValueError("this file is not a saved T-maze fit")
+        return cls(centre=tuple(data["centre"]), arm_width_px=float(data["arm_width_px"]),
+                   arm_lengths_px=dict(data["arm_lengths_px"]), rotation_deg=float(data.get("rotation_deg", 0.0)),
+                   arm_length_cm=data.get("arm_length_cm"))
+
+    @classmethod
+    def load(cls, path: str | Path) -> TMazeFit:
+        return cls.from_dict(_read_json(path))
+
+
+MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit | WaterMazeFit | PlacePrefFit | BarnesFit | TMazeFit
 FIT_CLASSES: dict[str, type] = {"plus_maze": PlusMazeFit, "y_maze": YMazeFit, "compartments": CompartmentsFit,
                                 "open_field": OpenFieldFit, "light_dark": LightDarkFit, "zero_maze": ZeroMazeFit,
                                 "water_maze": WaterMazeFit, "place_preference": PlacePrefFit,
-                                "barnes_maze": BarnesFit}
+                                "barnes_maze": BarnesFit, "t_maze": TMazeFit}
 FIT_FORMATS = {FIT_FORMAT: "plus_maze", Y_FIT_FORMAT: "y_maze", C_FIT_FORMAT: "compartments",
                OF_FIT_FORMAT: "open_field", LD_FIT_FORMAT: "light_dark", Z_FIT_FORMAT: "zero_maze",
                W_FIT_FORMAT: "water_maze", P_FIT_FORMAT: "place_preference",
-               B_FIT_FORMAT: "barnes_maze"}
+               B_FIT_FORMAT: "barnes_maze", T_FIT_FORMAT: "t_maze"}
 MAZE_WORDS = {"plus_maze": "plus-maze", "y_maze": "Y-maze", "compartments": "compartments",
               "open_field": "open-field", "light_dark": "light/dark box", "zero_maze": "zero-maze",
               "water_maze": "water-maze", "place_preference": "place-preference",
-              "barnes_maze": "Barnes maze"}
+              "barnes_maze": "Barnes maze", "t_maze": "T-maze"}
 TEST_WORDS = {"plus_maze": "elevated plus maze", "y_maze": "Y-maze", "compartments": "tail suspension",
               "open_field": "open field", "light_dark": "light/dark box", "zero_maze": "elevated zero maze",
               "water_maze": "water maze", "place_preference": "place-preference box",
-              "barnes_maze": "Barnes maze"}
+              "barnes_maze": "Barnes maze", "t_maze": "T-maze"}
 
 
 # the field holding the real size that sets the scale, and how the size is shown on screen
 REAL_SIZE_FIELD = {"plus_maze": "arm_length_cm", "y_maze": "arm_length_cm", "open_field": "side_cm",
                    "light_dark": "length_cm", "zero_maze": "diameter_cm", "water_maze": "diameter_cm",
-                   "place_preference": "length_cm", "barnes_maze": "diameter_cm"}
+                   "place_preference": "length_cm", "barnes_maze": "diameter_cm",
+                   "t_maze": "arm_length_cm"}
 
 
 def scale_px(fit: MazeFit) -> float:

@@ -47,6 +47,7 @@ from .widgets import (
 ZONE_WORDS = {"open": "open arm", "closed": "closed arm", "centre": "centre", "wall": "near the walls",
               "light": "light compartment", "dark": "dark compartment",
               "left": "left compartment", "right": "right compartment"}  # by zone group
+T_ZONE_WORDS = {"left": "left arm", "right": "right arm", "start": "start arm", "centre": "junction"}
 Y_ZONE_WORDS = {"arm_a": "arm A", "arm_b": "arm B", "arm_c": "arm C", "centre": "centre"}
 STATE_WORDS = {"good": "found", "doubtful": "worth a look", "not_found": "not found", "not_analysed": "not found",
                "corrected": "found", "interpolated": "found"}
@@ -61,6 +62,8 @@ def zone_words(arena, zone: str | None) -> str:  # noqa: ANN001
         return Y_ZONE_WORDS.get(zone, zone.replace("_", " "))
     if getattr(arena, "kind", "") == "zero_maze":
         return {"open": "open quarter", "closed": "closed quarter"}.get(zone_group(arena, zone), zone)
+    if getattr(arena, "kind", "") == "t_maze":
+        return T_ZONE_WORDS.get(zone_group(arena, zone), zone)
     if getattr(arena, "kind", "") in ("water_maze", "barnes_maze"):  # a quadrant; both adjacent ones read the same
         return {"target": "target quadrant", "adjacent": "adjacent quadrant",
                 "opposite": "opposite quadrant"}.get(zone_group(arena, zone), zone.replace("_", " "))
@@ -77,6 +80,8 @@ def place_words(arena, lab: str | None) -> str:  # noqa: ANN001
         return Y_ZONE_WORDS.get(lab, lab.replace("_", " "))
     if kind == "zero_maze":
         return {"open": "open quarter", "closed": "closed quarter"}.get(lab, lab)
+    if kind == "t_maze":
+        return T_ZONE_WORDS.get(lab, lab)
     if kind in ("water_maze", "barnes_maze"):
         return {"target": "target quadrant", "adjacent": "adjacent quadrant",
                 "opposite": "opposite quadrant"}.get(lab, lab.replace("_", " "))

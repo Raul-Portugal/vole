@@ -33,10 +33,12 @@ Source keys are listed at the end.
 - Citations: Prieur & Jadavji 2019 Bio-protocol doi:10.21769/BioProtoc.3162; Miedel et al. 2017 JoVE doi:10.3791/55523 (formula not seen).
 - Forced / novel-arm variant [M, all unverified]: % time in novel arm = novel / (novel + other) or novel / all three; % novel entries; first-choice arm.
 
-### T-maze [M]
+### T-maze [M; checked 2026-11-17 against d'Isa et al. 2021, see below]
+- [S: d'Isa 2021, Sci Rep 11:21177, PMC8551159] Arms 35 x 7 cm, guillotine doors; one sample run (T0) and six choice runs; a choice when all four paws and the whole tail are in a goal arm; confinement 30 s; limits 60 s (sample) and 180 s (choice); an alternation is choosing the arm not chosen on the previous trial; chance 50%, wild-type ~70-75%; a run over the limit invalidates the session. Implemented in `vole.measures.t_maze_alternation` and `vole.measures.trials` (session 11).
 - Spontaneous: % alternation = alternating trials / total trials × 100 over paired sample–choice runs; whole animal incl. tail tip in arm. Rewarded: % correct. Deacon & Rawlins 2006 Nat Protoc doi:10.1038/nprot.2006.2. Trial-based; video only detects the arm chosen.
 
 ### Barnes maze [M unless tagged]
+- [S: Pitts 2018, Bio-protocol e2744, PMC5891830, read in full] 122 cm table, 40 holes 5 cm; acquisition 3 min, probe 1 min; primary latency = to locate the tunnel, total latency = to enter it; primary/total errors = wrong holes checked before locating/entering; path length before locating; primary hole distance 0-20; strategy spatial (primary errors and hole distance both <= 3), serial, random. The tracker used a circle drawn around the target hole. Implemented (path measures only) in `vole.measures.barnes_maze` (session 11).
 - Primary latency and primary errors (to first contact with target hole), total latency and errors (to entry), path length, hole deviation, strategy (direct / serial / random).
 - BUNS strategy classifier: Illouz et al. 2016 Bioinformatics doi:10.1093/bioinformatics/btw376 (category list not verified).
 - Needs nose point for hole pokes; centre for path.

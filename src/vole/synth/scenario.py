@@ -22,7 +22,7 @@ Polygon = tuple[Point, ...]
 Segment = tuple[Point, Point]
 
 ARENA_KINDS = ("open_field", "plus_maze", "y_maze", "zero_maze", "light_dark", "water_maze", "place_preference",
-               "barnes_maze", "custom")
+               "barnes_maze", "t_maze", "custom")
 
 
 def _polygon(points: Any) -> Polygon:
@@ -97,6 +97,17 @@ class ArenaSpec:
         """Elevated plus maze: open arms north and south, walled (darker) arms east and west.
         Zones: ``open_north``, ``open_south``, ``closed_east``, ``closed_west``, ``centre``."""
         return cls(kind="plus_maze", px_per_cm=px_per_cm, arm_length_cm=arm_length_cm,
+                   arm_width_cm=arm_width_cm, wall_cm=wall_cm)
+
+    @classmethod
+    def t_maze(
+        cls, arm_length_cm: float = 35.0, arm_width_cm: float = 7.0, px_per_cm: float = 6.0,
+        wall_cm: float = 1.0,
+    ) -> ArenaSpec:
+        """T-maze of d'Isa et al. (2021)'s size: goal arms left and right and a start arm down,
+        all walled, joined by a square junction. Zones as :func:`vole.arena.t_maze`: ``arm_l``,
+        ``arm_r``, ``start``, ``centre``."""
+        return cls(kind="t_maze", px_per_cm=px_per_cm, arm_length_cm=arm_length_cm,
                    arm_width_cm=arm_width_cm, wall_cm=wall_cm)
 
     @classmethod

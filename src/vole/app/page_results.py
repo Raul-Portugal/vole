@@ -34,6 +34,7 @@ from .assays import (
     LD_HIDDEN,
     NOT_CHECKED_ON_VIDEO,
     PLUS_MAZE,
+    T_TRIALS,
     Y_NOT_VALIDATED,
     arm_letters,
     checked_words,
@@ -66,11 +67,13 @@ RULE_HEADERS = {"plus_maze": ["Entry rule", "Open-arm entries", "Closed-arm entr
                 "light_dark": ["Entry rule", "Dark entries", "Transitions", "Time in the light (s)"],
                 "water_maze": ["Entry rule", "Platform crossings", "Escape latency (s)", "Target quadrant time (s)"],
                 "place_preference": ["Entry rule", "Left entries", "Right entries", "Time on the left (s)"],
-                "barnes_maze": ["Entry rule", "Target hole visits", "Primary latency (s)", "Target quadrant time (s)"]}
+                "barnes_maze": ["Entry rule", "Target hole visits", "Primary latency (s)", "Target quadrant time (s)"],
+                "t_maze": ["Entry rule", "Goal-arm entries", "Latency to choose (s)", "Order of goal-arm entries"]}
 RULE_UNITS = {"plus_maze": ("count", "count", "s"), "y_maze": ("count", "%", ""),
               "open_field": ("count", "s", "s"), "zero_maze": ("count", "count", "s"),
               "light_dark": ("count", "count", "s"), "water_maze": ("count", "s", "s"),
-              "place_preference": ("count", "count", "s"), "barnes_maze": ("count", "s", "s")}
+              "place_preference": ("count", "count", "s"), "barnes_maze": ("count", "s", "s"),
+              "t_maze": ("count", "s", "")}
 _ASSAY_OF_KIND = {a.kind: a for a in reversed(ASSAYS.values())}  # the first test of each kind
 PATH_WORDS = {
     "plus_maze": "Left: the path of the body centre during the analysis window, coloured by zone (orange open, "
@@ -89,6 +92,9 @@ PATH_WORDS = {
                   "target, blue adjacent, orange opposite); the solid red circle is the platform, the dashed red "
                   "one the zone around it, the dashed purple one the inner edge of the band along the wall. "
                   "Right: where the animal spent its time; brighter means longer.",
+    "t_maze": "Left: the path of the body centre during the analysis window, coloured by arm (orange left, "
+              "blue right, grey start arm, purple junction). Right: where the animal spent its time; brighter "
+              "means longer.",
     "barnes_maze": "Left: the path of the body centre during the analysis window, coloured by quadrant (green "
                    "target, blue adjacent, orange opposite); the red circle is the zone around the target hole. "
                    "Right: where the animal spent its time; brighter means longer.",
@@ -103,6 +109,7 @@ TILE_WIDTH = 160  # the path picture on a gallery tile
 TILE_HEIGHT = 110
 TILE_SPACING = 12
 GROUP_TABLE_FILE = "group_table.csv"
+T_TRIALS_FILE = "t_maze_trials.csv"
 STATUS_WORDS = {"waiting": "Not analysed yet.", "running": "Being analysed…", "cancelled": "Stopped before it finished."}
 
 
@@ -427,6 +434,10 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
         target.write_text(json.dumps(json_safe(agreement), indent=1), encoding="utf-8")
         written.append(target)
     written.append(session.write_group_table(out_dir / GROUP_TABLE_FILE))
+    if session.arena_kind == "t_maze":
+        from vole.export import write_trials_csv
+
+        written.append(write_trials_csv(out_dir / T_TRIALS_FILE, session.trial_rows()))
     methods = out_dir / "methods.txt"
     methods.write_text(methods_text([r.analysis.record for _, r in done]) + "\n", encoding="utf-8")
     hand_rows: list[dict] = []
@@ -787,8 +798,10 @@ class ResultsPage(Page):
         if "arm_sequence" in result.texts:  # a Y-maze
             warnings.append(Y_NOT_VALIDATED)
         if self.session.arena_kind in ("open_field", "zero_maze", "light_dark", "water_maze", "place_preference",
-                                       "barnes_maze"):
+                                       "barnes_maze", "t_maze"):
             warnings.append(NOT_CHECKED_ON_VIDEO)
+        if self.session.arena_kind == "t_maze":
+            warnings.append(T_TRIALS)
         if self.session.arena_kind == "place_preference" and entry is not None and not entry.paired_side:
             warnings.insert(0, CPP_PAIRED_MISSING)
         if self.session.arena_kind == "light_dark":
@@ -1117,7 +1130,7 @@ class ResultsPage(Page):
                 cells.append((grouped(v) or NO_ENTRIES) if isinstance(v, str) else format_value(v, unit))
             for c, text in enumerate(cells):
                 item = QTableWidgetItem(text)
-                if c and not (kind == "y_maze" and c == 3):
+                if c and not (kind in ("y_maze", "t_maze") and c == 3):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
                 if i == chosen:
                     f = item.font()

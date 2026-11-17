@@ -31,6 +31,7 @@ GROUP_COLOURS_BGR: dict[str, tuple[int, int, int]] = {
     # a place-preference box: the two sides told apart (the centre keeps the centre colour)
     "left": (0, 159, 230),  # orange
     "right": (178, 114, 0),  # blue
+    "start": (153, 144, 138),  # a T-maze's start arm: neutral grey
 }
 # Lines of the zones that overlap the main ones (``Arena.layers``): a water maze's platform, the
 # zone around it and the inner edge of the band along the wall. By the zone whose outline is drawn.

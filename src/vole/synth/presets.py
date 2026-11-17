@@ -103,6 +103,10 @@ def assay_scenarios() -> dict[str, Scenario]:
         "standard_zero_maze_5min": Scenario(name="standard_zero_maze_5min", duration_s=300.0, seed=62,
                                             arena=ArenaSpec.zero_maze(), animals=(MouseSpec(unstick=True),)),
         "covered_light_dark_5min": light_dark_covered("covered_light_dark_5min", seed=63),
+        # a T-maze run longer than one trial (3 minutes, the choice-run cap of d'Isa et al. 2021), so that
+        # the animal goes in and out of the arms several times
+        "standard_t_maze_3min": Scenario(name="standard_t_maze_3min", duration_s=180.0, seed=68,
+                                         arena=ArenaSpec.t_maze(), animals=(MouseSpec(unstick=True),)),
         # a Barnes maze acquisition trial (3 minutes, Pitts 2018): forty dark holes the animal walks over
         "standard_barnes_maze_3min": Scenario(
             name="standard_barnes_maze_3min", duration_s=180.0, seed=67, arena=ArenaSpec.barnes_maze(),

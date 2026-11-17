@@ -7,9 +7,10 @@ from .model import (
     open_field,
     place_preference,
     plus_maze,
+    t_maze,
     water_maze,
     y_maze,
     zero_maze,
 )
 
-__all__ = ["Arena", "barnes_maze", "light_dark_box", "open_field", "place_preference", "plus_maze", "water_maze", "y_maze", "zero_maze"]
+__all__ = ["Arena", "barnes_maze", "light_dark_box", "open_field", "place_preference", "plus_maze", "t_maze", "water_maze", "y_maze", "zero_maze"]

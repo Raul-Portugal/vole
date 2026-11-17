@@ -150,6 +150,21 @@ def write_hand_measures_csv(path: str | Path, rows: list[dict[str, Any]]) -> Pat
     return path
 
 
+def write_trials_csv(path: str | Path, rows: list[dict[str, Any]]) -> Path:
+    """Alternation over trials (a T-maze), one row per animal: its videos in order, the arms chosen,
+    the runs scored, alternations and their percentage, runs without a choice."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    head = ["animal", "group", "treatment", "videos", "trials", "choices", "scored", "alternations",
+            "alternation_pct", "no_choice"]
+    with path.open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(head)
+        for row in rows:
+            w.writerow([_number(row.get(h)) if h in ("alternation_pct",) else row.get(h, "") for h in head])
+    return path
+
+
 def write_run_record(path: str | Path, record: dict[str, Any]) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

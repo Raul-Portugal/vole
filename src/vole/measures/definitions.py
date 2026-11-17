@@ -584,6 +584,68 @@ def barnes_maze() -> AssayDefinition:
     )
 
 
+DISA_2021 = ("d'Isa R, Comi G, Leocani L (2021). Apparatus design and behavioural testing protocol for the "
+             "evaluation of spatial working memory in mice through the spontaneous alternation T-maze. Sci Rep "
+             "11:21177. doi:10.1038/s41598-021-00402-7")
+DEACON_2006 = "Deacon RMJ, Rawlins JNP (2006). T-maze alternation in the rodent. Nat Protoc 1:7-12. doi:10.1038/nprot.2006.2"
+T_MAZE_SHARE = 0.95
+_T_ENTRY = ("An arm is entered when 95% of the body outline is in it: d'Isa et al. (2021) count a choice when all "
+            "four paws and the whole tail are in the arm; the tail is not part of the outline Vole measures.")
+
+
+def t_maze_alternation() -> AssayDefinition:
+    """T-maze, spontaneous alternation. One trial per video (a sample or a choice run): the goal arm
+    chosen and the latency to choose, 3 minutes from the trial start at most (d'Isa et al. 2021's
+    limit for a choice run). Alternation over trials (each choice against the previous trial's) is
+    worked out across one animal's videos (``vole.measures.trials``). For continuous alternation in
+    one video, the order of goal-arm entries and the alternation within it are given too."""
+    goals = ("arm_l", "arm_r")
+    return AssayDefinition(
+        id="t_maze_alternation",
+        name="T-maze, spontaneous alternation",
+        version=1,
+        arena_kind="t_maze",
+        duration_s=180.0,
+        zone_rule=ZoneRule(point="body_share", body_share=T_MAZE_SHARE, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        measures=[
+            MeasureSpec("choice", "Arm chosen", "first_entry", "",
+                        "The first goal arm entered: L (left) or R (right) as seen in the picture; empty if the "
+                        "animal entered neither. " + _T_ENTRY, goals, citation=DISA_2021),
+            MeasureSpec("choice_latency", "Latency to choose", "latency", "s",
+                        "Seconds from the start of the window to the first entry into a goal arm. Empty if "
+                        "there was none (d'Isa et al. 2021 count such a trial as invalid).", goals,
+                        citation=DISA_2021),
+            MeasureSpec("left_time", "Time in the left arm", "time_in", "s",
+                        "Seconds in the left goal arm (as seen in the picture).", ("arm_l",)),
+            MeasureSpec("right_time", "Time in the right arm", "time_in", "s",
+                        "Seconds in the right goal arm.", ("arm_r",)),
+            MeasureSpec("start_time", "Time in the start arm", "time_in", "s",
+                        "Seconds in the start arm (stem).", ("start",)),
+            MeasureSpec("centre_time", "Time at the junction", "time_in", "s",
+                        "Seconds in the choice square where the arms meet.", ("centre",)),
+            MeasureSpec("goal_entries", "Goal-arm entries", "sequence_length", "count",
+                        "Entries into the two goal arms during the window. Going back to the junction and into "
+                        "the same arm counts again. " + _T_ENTRY, goals),
+            MeasureSpec("goal_sequence", "Order of goal-arm entries", "sequence", "",
+                        "The goal arms in the order entered (L, R). For a protocol with several choices in one "
+                        "video (continuous alternation).", goals),
+            MeasureSpec("goal_alternations", "Alternations within the video", "alternations", "count",
+                        "Pairs of consecutive goal-arm entries into different arms (continuous alternation).",
+                        goals, citation=DEACON_2006),
+            MeasureSpec("goal_alternation_pct", "Alternation within the video", "alternation_pct", "%",
+                        "100 x alternations / (goal-arm entries - 1). Only for continuous alternation in one "
+                        "video; for one trial per video see the trials table.", goals, citation=DEACON_2006),
+            MeasureSpec("distance", "Distance travelled", "distance", "cm", _DISTANCE_DEF),
+            MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+        ],
+        notes="Usually one trial per video. Alternation across trials (sample run, then choice runs) is in "
+              "t_maze_trials.csv: each animal's videos in file-name order, a choice counted as an alternation "
+              "when it differs from the previous trial's (d'Isa et al. 2021: alternations / 6 x 100 over six "
+              "choice runs; 50% is chance).",
+    )
+
+
 CUNNINGHAM_2006 = ("Cunningham CL, Gremel CM, Groblewski PA (2006). Drug-induced conditioned place preference "
                    "and aversion in mice. Nat Protoc 1:1662-1670. doi:10.1038/nprot.2006.279")
 _PAIRED_EMPTY = (" Empty until the drug-paired side of this animal is given in the Videos step (it is usually "
@@ -652,4 +714,5 @@ def place_preference() -> AssayDefinition:
 BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_maze_alternation,
             "tail_suspension": tail_suspension, "forced_swim": forced_swim, "open_field": open_field, "zero_maze": zero_maze,
             "light_dark_box": light_dark_box, "water_maze": water_maze,
-            "place_preference": place_preference, "barnes_maze": barnes_maze}
+            "place_preference": place_preference, "barnes_maze": barnes_maze,
+            "t_maze_alternation": t_maze_alternation}

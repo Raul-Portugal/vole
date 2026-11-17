@@ -389,3 +389,60 @@ def test_barnes_session_keeps_the_tunnel_rule_whatever_the_entry_rule(session):
     assert session.definition().zone_rule.hidden_zone == "target_hole"
     session.set_assay(session.duration_min, "share", 2.0)
     assert session.definition().zone_rule.hidden_zone == "target_hole"
+
+
+# ---------------------------------------------------------------------------- T-maze
+def test_t_maze_fit_has_no_fourth_arm_and_round_trips(tmp_path):
+    from vole.app.arena_fit import TMazeFit
+
+    fit = TMazeFit.default_for(640, 480)
+    assert "up" not in fit.handles() and "up" not in fit.handle_names
+    with pytest.raises(ValueError):
+        fit.drag("up", 0, 0)
+    fit.arm_length_cm = 35.0
+    fit.drag("left", fit.centre[0] - 200, fit.centre[1])
+    arena = fit.to_arena()
+    assert set(arena.zone_names) == {"arm_l", "arm_r", "start", "centre"}
+    assert arena.px_per_cm == pytest.approx(fit.scale_arm_px / 35.0)
+    path = tmp_path / "t.json"
+    fit.save(path)
+    assert load_fit(path, "t_maze").to_dict() == fit.to_dict()
+    with pytest.raises(ValueError):
+        load_fit(path, "plus_maze")
+
+
+def test_t_maze_session_uses_the_whole_body_rule(session):
+    from vole.app.session import ENTRY_SHARE
+
+    session.set_assay_choice("t_maze_alternation")
+    assert session.entry_rule == ENTRY_SHARE
+    d = session.definition()
+    assert d.zone_rule.point == "body_share" and d.zone_rule.body_share == pytest.approx(0.95)
+    assert {b.label for b in session.scoring_scheme().behaviours} == set(session.zone_words())
+
+
+def test_trials_table_puts_each_animals_videos_in_order(session, tmp_path):
+    import csv
+
+    from vole.app.session import VideoEntry, VideoResult
+    from vole.export import write_trials_csv
+
+    class _R:  # the parts of a result the trials table reads
+        def __init__(self, choice):
+            self.result = type("X", (), {"texts": {"choice": choice}})()
+
+    session.set_assay_choice("t_maze_alternation")
+    pairs = []
+    for name, animal, choice in (("m1_T1.mp4", "m1", "R"), ("m1_T0.mp4", "m1", "L"), ("m1_T2.mp4", "m1", "R"),
+                                 ("m2_T0.mp4", "m2", "L"), ("m2_T1.mp4", "m2", "R")):
+        v = VideoEntry(path=tmp_path / name, animal=animal, group="wt")
+        r = VideoResult()
+        r.status, r.analysis = "done", _R(choice)
+        pairs.append((v, r))
+    session.done_results = lambda: pairs
+    rows = session.trial_rows()
+    assert [r["animal"] for r in rows] == ["m1", "m2"]
+    assert rows[0]["choices"] == "L R R" and rows[0]["alternations"] == 1 and rows[0]["scored"] == 2
+    assert rows[1]["alternation_pct"] == pytest.approx(100.0)
+    table = list(csv.reader(write_trials_csv(tmp_path / "t.csv", rows).open(encoding="utf-8-sig")))
+    assert table[0][:3] == ["animal", "group", "treatment"] and table[1][5] == "L R R" and table[1][8] == "50"

@@ -34,8 +34,8 @@ from .zones import UNKNOWN, ZoneOccupancy, ZoneRule, assign_zones
 
 DEFINITION_FORMAT_VERSION = 1
 SEQUENCE_KINDS = ("sequence", "sequence_length", "alternations", "alternation_pct", "same_returns",
-                  "alternate_returns", "start_zone")
-TEXT_KINDS = ("sequence", "start_zone")  # their value is text, kept in ``AssayResult.texts``
+                  "alternate_returns", "start_zone", "first_entry")
+TEXT_KINDS = ("sequence", "start_zone", "first_entry")  # their value is text, kept in ``AssayResult.texts``
 IMMOBILITY_KINDS = ("immobile_time", "mobile_time", "immobile_latency", "immobile_longest", "immobile_bouts")
 # distance from the animal to the middle of a zone (a water maze's platform): the time-weighted mean
 # over the window (Gallagher's proximity), and its sum over time (cumulative search error, cm x s)
@@ -506,6 +506,8 @@ def _sequence_measure(m: MeasureSpec, occ: ZoneOccupancy, zones: set[int], start
         return math.nan, sequence_text(seq)
     if m.kind == "start_zone":
         return math.nan, zone_letter(start_zone) if start_zone is not None else ""
+    if m.kind == "first_entry":  # the first of the zones entered (a T-maze's choice); "" if none
+        return math.nan, zone_letter(seq[0]) if seq else ""
     if m.kind == "sequence_length":
         return float(len(seq)), None
     if m.kind == "alternations":

@@ -38,6 +38,9 @@ HOW_TO = {
     "plus_maze": HOW_TO_START + (
         "Place the edges of the centre square with care: they decide when an entry counts. "
         "If the end of a walled arm is hard to see, make the arm a little too long, not too short."),
+    "t_maze": HOW_TO_START + (
+        "Place the edges of the junction square with care: they decide when an arm is entered. If the end of "
+        "an arm is hard to see, make the arm a little too long, not too short."),
     "y_maze": HOW_TO_START + (
         "Place the edges of the centre triangle with care: they decide when an entry counts. "
         "If the end of an arm is hard to see, make the arm a little too long, not too short."),
@@ -92,6 +95,8 @@ HOW_TO = {
 INTRO = {
     "plus_maze": "Fit the plus maze to your video, say which arms are open, and enter the real arm length "
                  "so distances are in centimetres.",
+    "t_maze": "Fit the T-maze to your video, with the start arm on the stem, and enter the real length of a "
+              "goal arm so distances are in centimetres.",
     "y_maze": "Fit the Y-maze to your video, put the letters A, B and C on the right arms, and enter the "
               "real arm length so distances are in centimetres.",
     "compartments": "Fit the compartments to your video, one for each hanging mouse. No real length is "
@@ -113,6 +118,7 @@ INTRO = {
 LENGTH_HINT = {
     "plus_maze": "Measure one open arm from the edge of the centre square to its end.",
     "y_maze": "Measure one arm from the edge of the centre triangle to its end.",
+    "t_maze": "Measure one goal arm from the edge of the junction to its end.",
     "open_field": "Measure the floor along its top edge in the picture, from wall to wall.",
     "light_dark": "Measure the whole floor from left to right in the picture, both compartments together, "
                   "from wall to wall.",
@@ -126,11 +132,13 @@ LENGTH_HINT = {
 SIZE_TITLE = {"plus_maze": "Real arm length", "y_maze": "Real arm length", "open_field": "Real length of a side",
               "light_dark": "Real length of the whole box", "zero_maze": "Real outer diameter",
               "water_maze": "Real diameter of the pool (water's edge)",
-              "place_preference": "Real length of the whole box", "barnes_maze": "Real diameter of the table"}
+              "place_preference": "Real length of the whole box", "barnes_maze": "Real diameter of the table",
+              "t_maze": "Real length of a goal arm"}
 SIZE_WORDS = {"plus_maze": "the real arm length", "y_maze": "the real arm length",
               "open_field": "the real length of a side", "light_dark": "the real length of the box",
               "zero_maze": "the real outer diameter", "water_maze": "the real diameter of the pool",
-              "place_preference": "the real length of the box", "barnes_maze": "the real diameter of the table"}
+              "place_preference": "the real length of the box", "barnes_maze": "the real diameter of the table",
+              "t_maze": "the real length of a goal arm"}
 SCALE_WORDS = {"plus_maze": "open arms {px:.0f} pixels long on screen",
                "y_maze": "arms on average {px:.0f} pixels long on screen",
                "open_field": "top and bottom edges on average {px:.0f} pixels on screen",
@@ -138,7 +146,8 @@ SCALE_WORDS = {"plus_maze": "open arms {px:.0f} pixels long on screen",
                "zero_maze": "outer diameter {px:.0f} pixels across on screen",
                "water_maze": "pool {px:.0f} pixels across on screen",
                "place_preference": "top and bottom edges on average {px:.0f} pixels on screen",
-               "barnes_maze": "table {px:.0f} pixels across on screen"}
+               "barnes_maze": "table {px:.0f} pixels across on screen",
+               "t_maze": "goal arms on average {px:.0f} pixels long on screen"}
 POOL_FIELDS = (  # the water maze's sizes in cm: field of the fit, title, range, hint
     ("platform_diameter_cm", "Platform diameter", (2.0, 40.0),
      "Reaching the platform ends the trial; crossing it counts in a trial without it."),
@@ -168,7 +177,7 @@ FIT_FILE = {"plus_maze": "plus_maze_fit.json", "y_maze": "y_maze_fit.json",
             "compartments": "compartments_fit.json", "open_field": "open_field_fit.json",
             "light_dark": "light_dark_fit.json", "zero_maze": "zero_maze_fit.json",
             "water_maze": "water_maze_fit.json", "place_preference": "place_preference_fit.json",
-            "barnes_maze": "barnes_maze_fit.json"}
+            "barnes_maze": "barnes_maze_fit.json", "t_maze": "t_maze_fit.json"}
 
 
 class VideoChooser(QWidget):

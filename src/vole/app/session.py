@@ -841,6 +841,24 @@ class Session(QObject):
         titles["found_share"] = "Share of the test with a position"
         return rows, measures, titles
 
+    def trial_rows(self) -> list[dict[str, Any]]:
+        """Alternation over trials, one row per animal (a T-maze): its finished videos in file-name
+        order, each the arm chosen (``vole.measures.trials``). Videos whose animal has no name stand
+        alone, so their alternation is empty."""
+        from vole.measures.trials import trial_alternation
+
+        by_animal: dict[str, list] = {}
+        for v, r in self.done_results():
+            by_animal.setdefault(v.animal or v.path.stem, []).append((v, r))
+        rows = []
+        for animal, items in sorted(by_animal.items(), key=lambda kv: kv[0].lower()):
+            items.sort(key=lambda vr: vr[0].name.lower())
+            choices = [str(r.analysis.result.texts.get("choice", "")) for _, r in items]
+            first = items[0][0]
+            rows.append({"animal": animal, "group": first.group, "treatment": first.treatment,
+                         "videos": " ".join(v.name for v, _ in items), **trial_alternation(choices)})
+        return rows
+
     def write_group_table(self, path: str | Path) -> Path:
         """One table for the study (``vole.export.write_group_table``): a row per video with its
         animal, group and treatment, then mean, SD and n per group."""

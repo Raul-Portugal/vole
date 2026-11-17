@@ -437,6 +437,11 @@ class ArenaEditor(FrameView):
                     "bl": "Drag to the bottom left corner of the floor",
                     "door": "Drag onto the wall between the light and dark compartments"}
             other = ""
+        elif kind == "t_maze":
+            tips = {"centre": "Drag to move the whole maze", "rotation": "Drag to turn the maze",
+                    "width": "Drag to change the arm width", "left": "Drag to where the left goal arm ends",
+                    "right": "Drag to where the right goal arm ends", "down": "Drag to where the start arm ends"}
+            other = ""
         elif kind == "barnes_maze":
             tips = {"centre": "Drag to move the whole table with its target hole",
                     "edge": "Drag to the outer edge of the table",

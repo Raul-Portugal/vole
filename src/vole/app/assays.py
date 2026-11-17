@@ -130,8 +130,24 @@ BARNES = AssayChoice(
     place="the quadrant or target hole",
     rule_measures=("target_hole_visits", "primary_latency", "target_time"),
 )
+T_MAZE = AssayChoice(
+    id="t_maze_alternation", kind="t_maze", title="T-maze, spontaneous alternation",
+    summary="A start arm and two goal arms; usually one trial per video. The arm chosen and the latency to "
+            "choose per video, and alternation over each animal's trials (name the animal in the Videos step).",
+    share=0.95,  # the whole body in the arm (d'Isa et al. 2021: four paws and the tail)
+    zone_words={"left": "left arm", "right": "right arm", "start": "start arm", "centre": "junction"},
+    shift_measures=("left_time", "right_time", "centre_time", "start_time", "choice_latency"),
+    rule_measures=("goal_entries", "choice_latency", "goal_sequence"),
+)
 ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, FORCED_SWIM, OPEN_FIELD,
-                                                    ZERO_MAZE, LIGHT_DARK, WATER_MAZE, PLACE_PREFERENCE, BARNES)}
+                                                    ZERO_MAZE, LIGHT_DARK, WATER_MAZE, PLACE_PREFERENCE, BARNES,
+                                                    T_MAZE)}
+T_TRIALS = (
+    "Each video is taken as one trial. Alternation over trials is in t_maze_trials.csv when you export: each "
+    "animal's videos in file-name order (name them so, e.g. T0, T1 ...), the first as the sample run, and each "
+    "later choice counted as an alternation when it differs from the trial before. Name the animal in the "
+    "Videos step so that its trials are put together."
+)
 
 NOT_CHECKED_ON_VIDEO = (
     "This test has not yet been run on a real recording in Vole's own checks: its zones and measures "

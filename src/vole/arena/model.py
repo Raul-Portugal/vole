@@ -215,6 +215,48 @@ def plus_maze(
     return arena
 
 
+T_ARMS = ("left", "right", "down")  # the goal arms and the start arm (stem) before rotation
+
+
+def t_maze(
+    centre: tuple[float, float],
+    arm_lengths_px: dict[str, float],
+    arm_width_px: float,
+    rotation_deg: float = 0.0,
+    arm_length_cm: float | None = None,
+    name: str = "T-maze",
+) -> Arena:
+    """A T-maze: a choice square at the junction, a start arm (stem) and two goal arms.
+
+    ``arm_lengths_px`` gives each arm's length from the edge of the choice square, keyed
+    ``"left"``, ``"right"`` (the goal arms) and ``"down"`` (the start arm), before rotation; with
+    no rotation the stem points down the picture. Zones ``arm_l``, ``arm_r`` (written L and R in a
+    sequence), ``start`` and ``centre``; groups ``left``, ``right``, ``start``, ``centre``. Give
+    ``arm_length_cm``, the real length of a goal arm, to set the scale from the two goal arms."""
+    missing = [a for a in T_ARMS if a not in arm_lengths_px]
+    if missing:
+        raise ValueError(f"the T-maze needs the length of every arm: {missing}")
+    lengths = {k: float(arm_lengths_px[k]) for k in T_ARMS}
+    if min(lengths.values()) <= 0 or arm_width_px <= 0:
+        raise ValueError("arm lengths and width must be positive")
+    c = np.asarray(centre, float)
+    h = arm_width_px / 2.0
+    square = np.array([[-h, -h], [h, -h], [h, h], [-h, h]])
+
+    def rightward(length: float) -> np.ndarray:
+        far = h + length
+        return np.array([[h, -h], [far, -h], [far, h], [h, h]])
+
+    zones = {"arm_l": -rightward(lengths["left"]), "arm_r": rightward(lengths["right"]),
+             "start": rightward(lengths["down"])[:, ::-1], "centre": square}
+    zones = {k: _rotated(v + c, c, rotation_deg) for k, v in zones.items()}
+    arena = Arena(name=name, zones=zones, kind="t_maze",
+                  groups={"left": ["arm_l"], "right": ["arm_r"], "start": ["start"], "centre": ["centre"]})
+    if arm_length_cm:
+        arena.calibrate((lengths["left"] + lengths["right"]) / 2.0, arm_length_cm)
+    return arena
+
+
 def _unit_square_to(corners: np.ndarray) -> np.ndarray:
     """Perspective transform taking the unit square (0,0)-(1,1) to four picture corners given
     as top-left, top-right, bottom-right, bottom-left of the floor."""

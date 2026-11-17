@@ -125,6 +125,16 @@ def barnes_scheme() -> ScoringScheme:
     ), exclusive=True)
 
 
+def t_maze_scheme() -> ScoringScheme:
+    """Where the animal is in a T-maze (left and right as seen in the picture)."""
+    return ScoringScheme("T-maze: where the animal is", (
+        Behaviour("L", "left", "In the left goal arm"),
+        Behaviour("R", "right", "In the right goal arm"),
+        Behaviour("S", "start", "In the start arm"),
+        Behaviour("C", "centre", "At the junction"),
+    ), exclusive=True)
+
+
 def place_preference_scheme() -> ScoringScheme:
     """Which compartment of a place-preference box the animal is in (left and right as seen in
     the picture). A box of two compartments has no centre: C is then never pressed."""
@@ -137,7 +147,8 @@ def place_preference_scheme() -> ScoringScheme:
 
 SCHEMES = {"plus_maze": plus_maze_scheme, "y_maze": y_maze_scheme, "open_field": open_field_scheme,
            "zero_maze": zero_maze_scheme, "light_dark": light_dark_scheme, "water_maze": water_maze_scheme,
-           "place_preference": place_preference_scheme, "barnes_maze": barnes_scheme}
+           "place_preference": place_preference_scheme, "barnes_maze": barnes_scheme,
+           "t_maze": t_maze_scheme}
 
 
 def scheme_for(arena_kind: str) -> ScoringScheme:

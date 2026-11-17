@@ -6,7 +6,7 @@ open field, zero maze, light/dark box, water maze and place preference on drawn 
 two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
 on how much the numbers rest on the maze outline, and the methods text.
 
-    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|bm|new] [--video PATH] [--y-video PATH]
+    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|bm|tm|new] [--video PATH] [--y-video PATH]
                                             [--out eval/out/app_screens]
 
 Really tracks the videos (about two minutes each). The arenas are the hand fits used by
@@ -97,7 +97,7 @@ def watch_screens(validate, s, key: str, grab, with_stand_in: bool) -> None:  # 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "of", "zm", "ld", "wm", "pp", "bm", "new"), default="both")
+    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "of", "zm", "ld", "wm", "pp", "bm", "tm", "new"), default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
     ap.add_argument("--tst-video", default=TST_VIDEO)
@@ -132,7 +132,7 @@ def main() -> int:
         theme.apply(app, "light")
         code |= tst_pass(Path("eval/data/sturman/FST_1.mp4"), out, "forced_swim", "f",
                          CompartmentsFit(left=90, top=215, right=285, bottom=405, n=1, gap_px=0))
-    for prefix in ("of", "zm", "ld", "wm", "pp", "bm"):  # drawn videos: the real ones are not in 20261012/
+    for prefix in ("of", "zm", "ld", "wm", "pp", "bm", "tm"):  # drawn videos: the real ones are not in 20261012/
         if args.maze in (prefix, "new"):
             theme.apply(app, "light")
             code |= position_pass(prefix, out)
@@ -697,6 +697,7 @@ POSITION_TESTS = {
     "wm": ("water_maze", "standard_water_maze_60s"),
     "pp": ("place_preference", "standard_place_preference_15min"),
     "bm": ("barnes_maze", "standard_barnes_maze_3min"),
+    "tm": ("t_maze_alternation", "standard_t_maze_3min"),
 }
 
 
@@ -710,6 +711,12 @@ def position_fit(assay_id: str):  # noqa: ANN201
     )
 
     cx, cy = 319.5, 239.5
+    if assay_id == "t_maze_alternation":  # 35 cm arms 7 cm wide at 6 px per cm, the junction near the top
+        from vole.app.arena_fit import TMazeFit
+
+        return TMazeFit(centre=(cx, 134.5), arm_width_px=42.0,
+                        arm_lengths_px={"left": 210.0, "right": 210.0, "up": 210.0, "down": 210.0},
+                        arm_length_cm=35.0)
     if assay_id == "barnes_maze":  # a 122 cm table at 3.5 px per cm, the target hole on the right
         from vole.app.arena_fit import BarnesFit
 
@@ -823,7 +830,7 @@ def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
             validate.click(xy[0] + 3.0, xy[1] - 2.0)
     wait_until(lambda: validate.shown_frame is not None, 30, "the result picture")
     grab("7_validate_result")
-    if prefix in ("pp", "bm"):
+    if prefix in ("pp", "bm", "tm"):
         watch_screens(validate, s, key, grab, with_stand_in=True)
     win.advance(6)
 

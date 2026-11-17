@@ -341,3 +341,65 @@ def test_barnes_reappearing_far_from_the_hole_is_no_escape():
     v = compute_assay(tr, barnes_table(), exact(barnes_definition())).values
     assert v["total_latency"] == pytest.approx(float(tr.time_s[-1]) - 0.0)  # capped at the window
     assert v["primary_latency"] == pytest.approx(4.0)
+
+
+# ---------------------------------------------------------------- T-maze
+def t_arena():
+    from vole.arena import t_maze
+
+    # junction square 40 px at (300, 200); goal arms 100 px left and right, stem 150 px down; 4 px/cm
+    return t_maze((300, 200), {"left": 100, "right": 100, "down": 150}, 40, arm_length_cm=25.0)
+
+
+def test_t_maze_zones():
+    a = t_arena()
+    assert a.px_per_cm == pytest.approx(4.0)
+    assert [zone_of(a, x, y) for x, y in ((300, 300), (300, 200), (230, 200), (370, 200))] == [
+        "start", "centre", "arm_l", "arm_r"]
+    from vole.arena import t_maze
+
+    turned = t_maze((300, 200), {"left": 100, "right": 100, "down": 150}, 40, rotation_deg=180.0)
+    assert zone_of(turned, 300, 100) == "start" and zone_of(turned, 370, 200) == "arm_l"
+
+
+def t_definition():
+    """The T-maze definition with the body-centre rule (no outline in these tracks)."""
+    from vole.measures import t_maze_alternation
+
+    d = exact(t_maze_alternation())
+    return replace(d, zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, max_gap_s=0.5))
+
+
+def t_path() -> np.ndarray:
+    """10 frames a second: 1 s in the start arm, 1 s at the junction, 2 s in the right arm, back through the
+    junction (1 s), 1 s in the left arm, 1 s at the junction, 1 s in the right arm."""
+    return np.array([(300, 300)] * 10 + [(300, 200)] * 10 + [(380, 200)] * 20 + [(300, 200)] * 10
+                    + [(220, 200)] * 10 + [(300, 200)] * 10 + [(380, 200)] * 10, float)
+
+
+def test_t_maze_measures_by_hand():
+    r = compute_assay(make_tracks(t_path()), t_arena(), t_definition())
+    v = r.values
+    assert r.texts["choice"] == "R" and r.texts["goal_sequence"] == "RLR"
+    assert v["choice_latency"] == pytest.approx(2.0)
+    assert v["goal_entries"] == 3 and v["goal_alternations"] == 2
+    assert v["goal_alternation_pct"] == pytest.approx(100.0)
+    assert (v["right_time"], v["left_time"], v["centre_time"], v["start_time"]) == pytest.approx((3.0, 1.0, 3.0, 1.0))
+
+
+def test_t_maze_without_a_choice_leaves_it_empty():
+    path = np.array([(300, 300)] * 10 + [(300, 200)] * 10, float)
+    r = compute_assay(make_tracks(path), t_arena(), t_definition())
+    assert r.texts["choice"] == "" and math.isnan(r.values["choice_latency"])
+
+
+def test_alternation_over_trials():
+    from vole.measures.trials import trial_alternation
+
+    # d'Isa et al. (2021): a sample run, then six choice runs
+    out = trial_alternation(["L", "R", "L", "L", "R", "L", "R"])
+    assert out["scored"] == 6 and out["alternations"] == 5
+    assert out["alternation_pct"] == pytest.approx(100 * 5 / 6) and out["choices"] == "L R L L R L R"
+    gap = trial_alternation(["L", "", "R", "L"])  # a run without a choice breaks the chain
+    assert gap["scored"] == 1 and gap["no_choice"] == 1 and gap["choices"] == "L - R L"
+    assert math.isnan(trial_alternation(["L"])["alternation_pct"])

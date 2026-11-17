@@ -15,7 +15,8 @@ GROUP_COLOURS = {"open": "#E69F00", "closed": "#0072B2", "centre": "#CC79A7",
                  # a water maze: the target quadrant in its own colour, the others as two
                  "target": "#009E73", "adjacent": "#0072B2", "opposite": "#E69F00",
                  # a place-preference box: the two sides told apart, the centre as elsewhere
-                 "left": "#E69F00", "right": "#0072B2"}
+                 "left": "#E69F00", "right": "#0072B2",
+                 "start": "#8A9099"}  # a T-maze's start arm: neutral grey
 GROUP_WORDS = {"open": "Open arms", "closed": "Closed arms", "centre": "Centre",
                "wall": "Near the walls", "light": "Light compartment", "dark": "Dark compartment",
                "target": "Target quadrant", "adjacent": "Adjacent quadrants", "opposite": "Opposite quadrant",
@@ -43,6 +44,8 @@ LEGENDS = {"plus_maze": [(GROUP_COLOURS[g], GROUP_WORDS[g]) for g in ("open", "c
                           (LAYER_COLOURS["open_water"], "Wall band")],
            "barnes_maze": [(GROUP_COLOURS["target"], "Target quadrant"), (GROUP_COLOURS["adjacent"], "Adjacent"),
                            (GROUP_COLOURS["opposite"], "Opposite"), (LAYER_COLOURS["target_hole"], "Target hole")],
+           "t_maze": [(GROUP_COLOURS["left"], "Left arm"), (GROUP_COLOURS["right"], "Right arm"),
+                      (GROUP_COLOURS["start"], "Start arm"), (GROUP_COLOURS["centre"], "Junction")],
            "place_preference": [(GROUP_COLOURS["left"], "Left compartment"), (GROUP_COLOURS["centre"], "Centre"),
                                 (GROUP_COLOURS["right"], "Right compartment")]}
 DARK_TEXT_ON = {"#E69F00"}  # fills light enough to need dark text on them
