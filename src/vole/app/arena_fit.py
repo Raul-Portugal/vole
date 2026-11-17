@@ -1170,30 +1170,197 @@ class TMazeFit(PlusMazeFit):
         return cls.from_dict(_read_json(path))
 
 
-MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit | WaterMazeFit | PlacePrefFit | BarnesFit | TMazeFit
+# ---------------------------------------------------------------- a test the user built
+C_DRAWN_FORMAT = "vole-drawn-zones-fit"
+FLOOR = "elsewhere"  # vole.measures.builder.FLOOR_ZONE: the whole floor, and the rest of it
+
+
+@dataclass
+class CustomFit:
+    """Zones drawn by the user for a test built in the test builder: the outline of the whole floor
+    (the zone ``elsewhere``, the rest of the floor), one polygon per named zone, clicked corner by
+    corner, and a scale line between two points whose real length is given. Every corner is a
+    handle; ``centre`` moves the whole drawing. ``selected`` is the zone a click adds a corner to."""
+
+    kind: ClassVar[str] = "custom"
+
+    floor: list[tuple[float, float]]
+    zone_names: list[str]
+    zones: dict[str, list[tuple[float, float]]] = field(default_factory=dict)
+    scale_a: tuple[float, float] = (0.0, 0.0)
+    scale_b: tuple[float, float] = (100.0, 0.0)
+    scale_cm: float | None = None
+    selected: str = ""
+
+    def __post_init__(self) -> None:
+        self.floor = [(float(x), float(y)) for x, y in self.floor]
+        self.zone_names = list(self.zone_names)
+        self.zones = {n: [(float(x), float(y)) for x, y in self.zones.get(n, [])] for n in self.zone_names}
+        self.scale_a = (float(self.scale_a[0]), float(self.scale_a[1]))
+        self.scale_b = (float(self.scale_b[0]), float(self.scale_b[1]))
+        if self.selected and self.selected not in (*self.zone_names, FLOOR):
+            self.selected = ""
+
+    @classmethod
+    def default_for(cls, width: int, height: int, zone_names: list[str] | None = None) -> CustomFit:
+        """The whole floor as a rectangle in the middle of the picture, no zone drawn yet, and the
+        scale line along the floor's top edge."""
+        w, h = 0.8 * width, 0.8 * height
+        x0, y0 = (width - w) / 2.0, (height - h) / 2.0
+        floor = [(x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h)]
+        names = list(zone_names or [])
+        return cls(floor=floor, zone_names=names, scale_a=(x0, y0 - 12.0), scale_b=(x0 + w, y0 - 12.0),
+                   selected=names[0] if names else "")
+
+    def for_zones(self, zone_names: list[str]) -> CustomFit:
+        """The same drawing for another list of zones: zones kept by name, new ones empty."""
+        return CustomFit(floor=list(self.floor), zone_names=list(zone_names),
+                         zones={n: list(self.zones.get(n, [])) for n in zone_names}, scale_a=self.scale_a,
+                         scale_b=self.scale_b, scale_cm=self.scale_cm,
+                         selected=self.selected if self.selected in zone_names else (zone_names[0] if zone_names else ""))
+
+    # ------------------------------------------------------------------ scale and state
+    @property
+    def scale_px(self) -> float:
+        return math.hypot(self.scale_b[0] - self.scale_a[0], self.scale_b[1] - self.scale_a[1])
+
+    @property
+    def px_per_cm(self) -> float | None:
+        if not self.scale_cm or self.scale_cm <= 0 or self.scale_px < 1.0:
+            return None
+        return self.scale_px / self.scale_cm
+
+    def missing(self) -> list[str]:
+        """Zones (and the floor) not drawn yet: fewer than three corners."""
+        out = [] if len(self.floor) >= 3 else [FLOOR]
+        return out + [n for n in self.zone_names if len(self.zones.get(n, [])) < 3]
+
+    def to_arena(self, name: str = "Drawn zones") -> Arena:
+        """The drawn zones as an arena; zones not drawn yet are left out (``missing`` says which)."""
+        zones = {n: self.zones[n] for n in self.zone_names if len(self.zones.get(n, [])) >= 3}
+        if len(self.floor) >= 3:
+            zones[FLOOR] = list(self.floor)
+        if not zones:  # nothing drawn: a stand-in so that the picture can still be drawn
+            zones = {FLOOR: [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)]}
+        return Arena(name=name, zones=zones, px_per_cm=self.px_per_cm, kind="custom",
+                     background=FLOOR if FLOOR in zones else "")
+
+    # ------------------------------------------------------------------ editing
+    def _points(self, zone: str) -> list[tuple[float, float]]:
+        if zone == FLOOR:
+            return self.floor
+        if zone not in self.zones:
+            raise ValueError(f"no zone called {zone!r}")
+        return self.zones[zone]
+
+    def click(self, x: float, y: float) -> bool:
+        """Add a corner to the selected zone. False if no zone is selected."""
+        if not self.selected:
+            return False
+        self._points(self.selected).append((float(x), float(y)))
+        return True
+
+    def undo_point(self, zone: str | None = None) -> None:
+        pts = self._points(zone or self.selected)
+        if pts:
+            pts.pop()
+
+    def clear(self, zone: str | None = None) -> None:
+        self._points(zone or self.selected).clear()
+
+    @property
+    def handle_names(self) -> tuple[str, ...]:
+        return tuple(self.handles())
+
+    def handles(self) -> dict[str, tuple[float, float]]:
+        out: dict[str, tuple[float, float]] = {}
+        if self.floor:
+            xs, ys = zip(*self.floor, strict=True)
+            out["centre"] = (sum(xs) / len(xs), sum(ys) / len(ys))
+        for i, p in enumerate(self.floor):
+            out[f"{FLOOR}:{i}"] = p
+        for n in self.zone_names:
+            for i, p in enumerate(self.zones.get(n, [])):
+                out[f"{n}:{i}"] = p
+        out["scale_a"], out["scale_b"] = self.scale_a, self.scale_b
+        return out
+
+    def drag(self, handle: str, x: float, y: float) -> None:
+        x, y = float(x), float(y)
+        if handle == "centre":
+            cx, cy = self.handles()["centre"]
+            dx, dy = x - cx, y - cy
+            move = lambda pts: [(px + dx, py + dy) for px, py in pts]  # noqa: E731
+            self.floor = move(self.floor)
+            self.zones = {n: move(p) for n, p in self.zones.items()}
+            self.scale_a, self.scale_b = (self.scale_a[0] + dx, self.scale_a[1] + dy), (self.scale_b[0] + dx,
+                                                                                        self.scale_b[1] + dy)
+        elif handle == "scale_a":
+            self.scale_a = (x, y)
+        elif handle == "scale_b":
+            self.scale_b = (x, y)
+        elif ":" in handle:
+            zone, _, k = handle.rpartition(":")
+            pts = self._points(zone)
+            i = int(k)
+            if not 0 <= i < len(pts):
+                raise ValueError(f"unknown handle {handle!r}")
+            pts[i] = (x, y)
+        else:
+            raise ValueError(f"unknown handle {handle!r}")
+
+    # ------------------------------------------------------------------ files
+    def to_dict(self) -> dict[str, Any]:
+        return {"format": C_DRAWN_FORMAT, "format_version": 1, "kind": self.kind,
+                "floor": [list(p) for p in self.floor], "zone_names": list(self.zone_names),
+                "zones": {n: [list(p) for p in pts] for n, pts in self.zones.items()},
+                "scale_a": list(self.scale_a), "scale_b": list(self.scale_b), "scale_cm": self.scale_cm}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> CustomFit:
+        if data.get("format") != C_DRAWN_FORMAT:
+            raise ValueError("this file is not a saved drawing of zones")
+        return cls(floor=[tuple(p) for p in data["floor"]], zone_names=list(data.get("zone_names", [])),
+                   zones={n: [tuple(p) for p in pts] for n, pts in data.get("zones", {}).items()},
+                   scale_a=tuple(data.get("scale_a", (0, 0))), scale_b=tuple(data.get("scale_b", (100, 0))),
+                   scale_cm=data.get("scale_cm"))
+
+    def save(self, path: str | Path) -> Path:
+        path = Path(path)
+        path.write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")
+        return path
+
+    @classmethod
+    def load(cls, path: str | Path) -> CustomFit:
+        return cls.from_dict(_read_json(path))
+
+
+MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit | WaterMazeFit | PlacePrefFit | BarnesFit | TMazeFit | CustomFit
 FIT_CLASSES: dict[str, type] = {"plus_maze": PlusMazeFit, "y_maze": YMazeFit, "compartments": CompartmentsFit,
                                 "open_field": OpenFieldFit, "light_dark": LightDarkFit, "zero_maze": ZeroMazeFit,
                                 "water_maze": WaterMazeFit, "place_preference": PlacePrefFit,
-                                "barnes_maze": BarnesFit, "t_maze": TMazeFit}
+                                "barnes_maze": BarnesFit, "t_maze": TMazeFit,
+                                "custom": CustomFit}
 FIT_FORMATS = {FIT_FORMAT: "plus_maze", Y_FIT_FORMAT: "y_maze", C_FIT_FORMAT: "compartments",
                OF_FIT_FORMAT: "open_field", LD_FIT_FORMAT: "light_dark", Z_FIT_FORMAT: "zero_maze",
                W_FIT_FORMAT: "water_maze", P_FIT_FORMAT: "place_preference",
-               B_FIT_FORMAT: "barnes_maze", T_FIT_FORMAT: "t_maze"}
+               B_FIT_FORMAT: "barnes_maze", T_FIT_FORMAT: "t_maze",
+               C_DRAWN_FORMAT: "custom"}
 MAZE_WORDS = {"plus_maze": "plus-maze", "y_maze": "Y-maze", "compartments": "compartments",
               "open_field": "open-field", "light_dark": "light/dark box", "zero_maze": "zero-maze",
               "water_maze": "water-maze", "place_preference": "place-preference",
-              "barnes_maze": "Barnes maze", "t_maze": "T-maze"}
+              "barnes_maze": "Barnes maze", "t_maze": "T-maze", "custom": "drawn zones"}
 TEST_WORDS = {"plus_maze": "elevated plus maze", "y_maze": "Y-maze", "compartments": "tail suspension",
               "open_field": "open field", "light_dark": "light/dark box", "zero_maze": "elevated zero maze",
               "water_maze": "water maze", "place_preference": "place-preference box",
-              "barnes_maze": "Barnes maze", "t_maze": "T-maze"}
+              "barnes_maze": "Barnes maze", "t_maze": "T-maze", "custom": "test you built"}
 
 
 # the field holding the real size that sets the scale, and how the size is shown on screen
 REAL_SIZE_FIELD = {"plus_maze": "arm_length_cm", "y_maze": "arm_length_cm", "open_field": "side_cm",
                    "light_dark": "length_cm", "zero_maze": "diameter_cm", "water_maze": "diameter_cm",
                    "place_preference": "length_cm", "barnes_maze": "diameter_cm",
-                   "t_maze": "arm_length_cm"}
+                   "t_maze": "arm_length_cm", "custom": "scale_cm"}
 
 
 def scale_px(fit: MazeFit) -> float:
@@ -1204,6 +1371,8 @@ def scale_px(fit: MazeFit) -> float:
         return fit.edge_px
     if isinstance(fit, ZeroMazeFit):
         return 2.0 * fit.outer_radius_px
+    if isinstance(fit, CustomFit):
+        return fit.scale_px
     if isinstance(fit, (WaterMazeFit, BarnesFit)):
         return 2.0 * fit.radius_px
     return 0.0

@@ -151,6 +151,19 @@ SCHEMES = {"plus_maze": plus_maze_scheme, "y_maze": y_maze_scheme, "open_field":
            "t_maze": t_maze_scheme}
 
 
+ZONE_KEYS = "1234567890ABCDEFGHIJKLMNOPQRSTUVWXY"  # a built test's zones, in the order they were named
+
+
+def zone_scheme(name: str, zones: list[str]) -> ScoringScheme:
+    """Keys for scoring by hand where the animal is in a test built in the builder: one per zone,
+    in the order named (1, 2, 3 ...), the rest of the floor last."""
+    if len(zones) > len(ZONE_KEYS):
+        raise ValueError(f"at most {len(ZONE_KEYS)} zones can be scored by hand")
+    return ScoringScheme(f"{name}: where the animal is", tuple(
+        Behaviour(k, z, "Elsewhere on the floor" if z == "elsewhere" else f"In {z.replace('_', ' ')}")
+        for k, z in zip(ZONE_KEYS, zones, strict=False)), exclusive=True)
+
+
 def scheme_for(arena_kind: str) -> ScoringScheme:
     """The scheme for scoring by hand where the animal is, for an arena made from a template."""
     return SCHEMES.get(arena_kind, plus_maze_scheme)()

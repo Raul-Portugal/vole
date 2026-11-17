@@ -96,6 +96,12 @@ def _raw_zone_by_point(points: np.ndarray, arena: Arena) -> tuple[np.ndarray, np
     names = arena.zone_names
     sd = np.stack([arena.signed_distance(n, points) for n in names], axis=1)
     inside = np.where(np.isfinite(sd), sd, -np.inf)
+    if arena.background:  # the background only where no other zone holds the point
+        b = names.index(arena.background)
+        others = inside.copy()
+        others[:, b] = -np.inf
+        raw = np.where(others.max(axis=1) >= 0, others.argmax(axis=1), np.where(inside[:, b] >= 0, b, UNKNOWN))
+        return raw, sd
     raw = np.where(inside.max(axis=1) >= 0, inside.argmax(axis=1), UNKNOWN)
     return raw, sd
 
@@ -103,6 +109,9 @@ def _raw_zone_by_point(points: np.ndarray, arena: Arena) -> tuple[np.ndarray, np
 def _raw_zone_by_share(tracks: Tracks, arena: Arena, share: float, individual: int) -> np.ndarray:
     """Zone holding at least ``share`` of the body outline, else UNKNOWN (straddling)."""
     names = arena.zone_names
+    order = [z for z, n in enumerate(names) if n != arena.background]
+    if arena.background:
+        order.append(names.index(arena.background))  # the rest of the floor, checked last
     raw = np.full(tracks.n_frames, UNKNOWN)
     for t in range(tracks.n_frames):
         poly = tracks.outlines.get(t, individual)
@@ -115,9 +124,14 @@ def _raw_zone_by_share(tracks: Tracks, arena: Arena, share: float, individual: i
         total = int(body.sum())
         if total == 0:
             continue
-        for z, name in enumerate(names):
+        for z in order:
+            name = names[z]
             zone = np.zeros_like(body)
             cv2.fillPoly(zone, [np.round(arena.zones[name] - [x0, y0]).astype(np.int32)], 1)
+            if name == arena.background:
+                for other in names:
+                    if other != name:
+                        cv2.fillPoly(zone, [np.round(arena.zones[other] - [x0, y0]).astype(np.int32)], 0)
             if int((body & zone).sum()) >= share * total:
                 raw[t] = z
                 break
@@ -162,6 +176,8 @@ def assign_zones(tracks: Tracks, arena: Arena, rule: ZoneRule | None = None, ind
             current = r
         elif by_share or depth_px <= 0 or -sd[t, current] >= depth_px:
             current = r  # far enough past the edge of the zone it is leaving
+        elif names[current] == arena.background and sd[t, r] >= depth_px:
+            current = r  # from the rest of the floor: far enough into the zone it is entering
         zone[t] = current
 
     if rule.hidden_zone:

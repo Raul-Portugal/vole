@@ -31,6 +31,10 @@ class Arena:
     # study: a place-preference box's drug-paired side. A role may name no zone (not given yet, or
     # a two-compartment box has no centre); measures of an empty role are then left empty.
     roles: dict[str, list[str]] = field(default_factory=dict)
+    # A zone that holds whatever the other zones do not: its polygon is the whole floor, and the
+    # animal is in it only when it is in no other zone (the rest of an open box around two objects
+    # a user has drawn). "" when the zones cover the floor between them, as in every template.
+    background: str = ""
 
     def __post_init__(self) -> None:
         self.zones = {k: np.asarray(v, float).reshape(-1, 2) for k, v in self.zones.items()}
@@ -41,6 +45,8 @@ class Arena:
             missing = [m for m in members if m not in self.zones]
             if missing:
                 raise ValueError(f"group {group!r} names zones that do not exist: {missing}")
+        if self.background and self.background not in self.zones:
+            raise ValueError(f"the background zone {self.background!r} is not a zone of this arena")
         self.roles = {k: list(v) for k, v in self.roles.items()}
         for role, members in self.roles.items():
             missing = [m for m in members if m not in self.zones]
@@ -94,8 +100,13 @@ class Arena:
         return mask > 0
 
     def zone_mask(self, name: str, width: int, height: int) -> np.ndarray:
+        """Where a zone is in the picture; for the background zone, the floor less the other zones."""
         mask = np.zeros((height, width), np.uint8)
         cv2.fillPoly(mask, [np.round(self.zones[name]).astype(np.int32)], 1)
+        if name == self.background:
+            for other, poly in self.zones.items():
+                if other != name:
+                    cv2.fillPoly(mask, [np.round(poly).astype(np.int32)], 0)
         return mask > 0
 
     def signed_distance(self, name: str, points: np.ndarray) -> np.ndarray:
@@ -134,6 +145,7 @@ class Arena:
             **({"layers": {layer: {k: np.round(v, 2).tolist() for k, v in zones.items()}
                            for layer, zones in self.layers.items()}} if self.layers else {}),
             **({"roles": {k: list(v) for k, v in self.roles.items()}} if self.roles else {}),
+            **({"background": self.background} if self.background else {}),
         }
 
     @classmethod
@@ -145,7 +157,7 @@ class Arena:
         return cls(
             name=data["name"], zones=data["zones"], px_per_cm=data.get("px_per_cm"),
             groups=data.get("groups", {}), kind=data.get("kind", "custom"), notes=data.get("notes", ""),
-            layers=data.get("layers", {}), roles=data.get("roles", {}),
+            layers=data.get("layers", {}), roles=data.get("roles", {}), background=data.get("background", ""),
         )
 
 

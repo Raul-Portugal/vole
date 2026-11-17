@@ -21,7 +21,7 @@ def shifted(arena: Arena, dx: float, dy: float) -> Arena:
                  px_per_cm=arena.px_per_cm, groups={k: list(v) for k, v in arena.groups.items()},
                  kind=arena.kind, notes=arena.notes,
                  layers={layer: {k: v + [dx, dy] for k, v in zones.items()} for layer, zones in arena.layers.items()},
-                 roles={k: list(v) for k, v in arena.roles.items()})
+                 roles={k: list(v) for k, v in arena.roles.items()}, background=arena.background)
 
 
 def shift_sensitivity(

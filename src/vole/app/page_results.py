@@ -75,6 +75,22 @@ RULE_UNITS = {"plus_maze": ("count", "count", "s"), "y_maze": ("count", "%", "")
               "place_preference": ("count", "count", "s"), "barnes_maze": ("count", "s", "s"),
               "t_maze": ("count", "s", "")}
 _ASSAY_OF_KIND = {a.kind: a for a in reversed(ASSAYS.values())}  # the first test of each kind
+RULE_KINDS = ("entries", "time_in", "latency")  # what a built test shows under each entry rule
+
+
+def rule_spec(kind: str, definition) -> tuple[tuple[str, ...], list[str], tuple[str, ...]]:  # noqa: ANN001
+    """The three measures compared under the entry rules, the table's headers and units. A test
+    built in the builder: its first measures about zones, entries first, then times, then
+    latencies (the time not accounted for fills a gap)."""
+    if kind != "custom":
+        kind = kind if kind in RULE_MEASURES else "plus_maze"
+        return RULE_MEASURES[kind], RULE_HEADERS[kind], RULE_UNITS[kind]
+    picked = [m for k in RULE_KINDS for m in definition.measures
+              if m.kind == k and m.zones and not m.id.endswith("__time")][:3]
+    while len(picked) < 3:
+        picked.append(next(m for m in definition.measures if m.id == "unknown_time"))
+    headers = ["Entry rule", *(f"{m.label} ({m.unit})" if m.unit else m.label for m in picked)]
+    return tuple(m.id for m in picked), headers, tuple(m.unit for m in picked)
 PATH_WORDS = {
     "plus_maze": "Left: the path of the body centre during the analysis window, coloured by zone (orange open, "
                  "blue closed, purple centre). Right: where the animal spent its time; brighter means longer.",
@@ -101,6 +117,8 @@ PATH_WORDS = {
     "place_preference": "Left: the path of the body centre during the analysis window, coloured by compartment "
                         "(orange left, purple centre, blue right). Right: where the animal spent its time; "
                         "brighter means longer.",
+    "custom": "Left: the path of the body centre during the analysis window, coloured by zone. Right: where "
+              "the animal spent its time; brighter means longer.",
     "compartments": "",
 }
 
@@ -189,7 +207,8 @@ def rule_comparison(tracks, arena, definition, start_s: float | None,  # noqa: A
     for a plus maze, 85% for a Y-maze)."""
     from vole.measures import ZoneRule, compute_assay
 
-    kind = arena.kind if arena.kind in RULE_MEASURES else "plus_maze"
+    kind = arena.kind if arena.kind in RULE_MEASURES or arena.kind == "custom" else "plus_maze"
+    ids, _, _ = rule_spec(kind, definition)
     place = _ASSAY_OF_KIND[kind].place
     if share is None:
         share = _ASSAY_OF_KIND[kind].share
@@ -207,7 +226,7 @@ def rule_comparison(tracks, arena, definition, start_s: float | None,  # noqa: A
         rule = replace(rule, hidden_zone=base.hidden_zone, hidden_door_cm=base.hidden_door_cm,
                        max_gap_s=base.max_gap_s)
         r = compute_assay(tracks, arena, replace(definition, zone_rule=rule), start_s=start_s)
-        out.append((name, {k: r.value(k) for k in RULE_MEASURES[kind]}))
+        out.append((name, {k: r.value(k) for k in ids}))
     return out
 
 
@@ -1078,7 +1097,7 @@ class ResultsPage(Page):
 
     def _rules_kind(self) -> str:
         kind = self.session.arena_kind
-        headers = RULE_HEADERS[kind]
+        _, headers, _ = rule_spec(kind, self.session.definition())
         if [self.rules_table.horizontalHeaderItem(c).text() for c in range(4)] != headers:
             self.rules_table.setHorizontalHeaderLabels(headers)
             rh = self.rules_table.horizontalHeader()
@@ -1125,7 +1144,8 @@ class ResultsPage(Page):
         kind = self._rules_kind()
         for i, (name, values) in enumerate(rows):
             cells = [name + ("  (your choice)" if i == chosen else "")]
-            for mid, unit in zip(RULE_MEASURES[kind], RULE_UNITS[kind], strict=True):
+            ids, _, units = rule_spec(kind, self.session.definition())
+            for mid, unit in zip(ids, units, strict=True):
                 v = values.get(mid)
                 cells.append((grouped(v) or NO_ENTRIES) if isinstance(v, str) else format_value(v, unit))
             for c, text in enumerate(cells):

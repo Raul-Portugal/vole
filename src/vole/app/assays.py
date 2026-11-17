@@ -154,10 +154,35 @@ T_MAZE = AssayChoice(
     shift_measures=("left_time", "right_time", "centre_time", "start_time", "choice_latency"),
     rule_measures=("goal_entries", "choice_latency", "goal_sequence"),
 )
+CUSTOM = AssayChoice(
+    id="custom", kind="custom", title="Your own test",
+    summary="Build a test of your own: name its zones, pick its measures from a list and combine them with "
+            "formulas, then draw the zones on the Arena step. Save it to a file to use again or share.",
+    share=0.8,
+    zone_words={},
+    shift_measures=(),
+    place="the zone",
+)
 ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, FORCED_SWIM, FREEZING,
                                                     OPEN_FIELD,
                                                     ZERO_MAZE, LIGHT_DARK, WATER_MAZE, PLACE_PREFERENCE, BARNES,
-                                                    T_MAZE)}
+                                                    T_MAZE, CUSTOM)}
+
+
+def custom_choice(test) -> AssayChoice:  # noqa: ANN001 - vole.measures.builder.BuiltTest
+    """The test choice for a test built in the builder: its name, its zones' words, the measures shown
+    when the outline is moved a few pixels and under each entry rule."""
+    from dataclasses import replace
+
+    from vole.measures.builder import FLOOR_ZONE
+
+    d = test.definition()
+    zoned = [m for m in d.measures if m.zones and m.kind not in ("sequence", "first_entry", "start_zone")
+             and not m.id.endswith("__time")]
+    words = {z: z.replace("_", " ") for z in test.zones}
+    words[FLOOR_ZONE] = "elsewhere on the floor"
+    return replace(CUSTOM, title=d.name, zone_words=words,
+                   shift_measures=tuple(m.id for m in zoned[:6]))
 T_TRIALS = (
     "Each video is taken as one trial. Alternation over trials is in t_maze_trials.csv when you export: each "
     "animal's videos in file-name order (name them so, e.g. T0, T1 ...), the first as the sample run, and each "

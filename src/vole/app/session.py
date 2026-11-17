@@ -156,6 +156,7 @@ class Session(QObject):
         super().__init__()
         self.videos: list[VideoEntry] = []
         self.assay_id: str = DEFAULT_ASSAY
+        self.custom_test = None  # vole.measures.builder.BuiltTest: the test built or opened in the builder
         self.duration_min: float = self._default_duration()
         self.entry_rule: str = self._default_entry_rule()
         self.entry_depth_cm: float = 2.0
@@ -267,7 +268,46 @@ class Session(QObject):
     # ------------------------------------------------------------------ assay
     @property
     def assay(self) -> AssayChoice:
+        if self.assay_id == "custom" and self.custom_test is not None:
+            from .assays import custom_choice
+
+            return custom_choice(self.custom_test)
         return ASSAYS[self.assay_id]
+
+    def _base(self) -> AssayDefinition:
+        """The chosen test's own definition: a built-in one, or the one built in the builder (a
+        stand-in with one zone until a test is built)."""
+        from vole.measures import BUILT_IN
+
+        if self.assay_id == "custom":
+            from vole.measures.builder import BuiltTest
+
+            test = self.custom_test or BuiltTest("Your own test", ["zone_1"], [("time_in", {"zones": ("zone_1",)})])
+            return test.definition()
+        return BUILT_IN[self.assay_id]()
+
+    def set_custom_test(self, test) -> None:  # noqa: ANN001 - vole.measures.builder.BuiltTest
+        """Use a test built (or opened) in the builder. Raises ``BuilderError`` with words if it
+        cannot be used. Zones already drawn are kept by name; results are reset."""
+        definition = test.definition()
+        self.custom_test = test
+        self.assay_id = "custom"
+        self.duration_min = (definition.duration_s or 300.0) / 60.0
+        self.immobility_rule = self._default_immobility_rule()
+        self.entry_rule = ENTRY_DEPTH
+        self.entry_depth_cm = float(test.entry_depth_cm)
+        first = next((v.index for v in self.good_videos), None)
+        from .arena_fit import CustomFit
+
+        if isinstance(self.fit, CustomFit):
+            self.fit = self.fit.for_zones(list(test.zones))
+        elif first is not None:
+            self.fit = CustomFit.default_for(first.width, first.height, list(test.zones))
+        else:
+            self.fit = None
+        self._reset_from(ARENA, results=True)
+        self.changed.emit("assay")
+        self.changed.emit("fit")
 
     @property
     def arena_kind(self) -> str:
@@ -275,26 +315,20 @@ class Session(QObject):
         return self.assay.kind
 
     def _default_duration(self) -> float:
-        from vole.measures import BUILT_IN
-
-        return float(BUILT_IN[self.assay_id]().duration_s) / 60.0
+        return float(self._base().duration_s or 300.0) / 60.0
 
     def _default_immobility_rule(self):  # noqa: ANN202
         """The test's own rule for when an animal is still (forced swim and tail suspension differ)."""
-        from vole.measures import BUILT_IN, ImmobilityRule
+        from vole.measures import ImmobilityRule
 
-        return BUILT_IN[self.assay_id]().immobility_rule or ImmobilityRule()
+        return self._base().immobility_rule or ImmobilityRule()
 
     def _default_entry_depth(self) -> float:
-        from vole.measures import BUILT_IN
-
-        rule = BUILT_IN[self.assay_id]().zone_rule
+        rule = self._base().zone_rule
         return float(rule.entry_depth_cm) if rule.point == "body_centre" else 2.0
 
     def _default_entry_rule(self) -> str:
-        from vole.measures import BUILT_IN
-
-        return ENTRY_SHARE if BUILT_IN[self.assay_id]().zone_rule.point == "body_share" else ENTRY_DEPTH
+        return ENTRY_SHARE if self._base().zone_rule.point == "body_share" else ENTRY_DEPTH
 
     def set_assay_choice(self, assay_id: str) -> None:
         """Choose the test. The maze fit starts again from that maze's default, the length of the
@@ -310,14 +344,17 @@ class Session(QObject):
         self.entry_depth_cm = self._default_entry_depth()
         first = next((v.index for v in self.good_videos), None)
         self.fit = default_fit(self.arena_kind, first.width, first.height) if first is not None else None
+        if self.arena_kind == "custom" and first is not None:
+            from .arena_fit import CustomFit
+
+            zones = list(self.custom_test.zones) if self.custom_test is not None else ["zone_1"]
+            self.fit = CustomFit.default_for(first.width, first.height, zones)
         self._reset_from(ARENA, results=True)
         self.changed.emit("assay")
         self.changed.emit("fit")
 
     def definition(self) -> AssayDefinition:
-        from vole.measures import BUILT_IN
-
-        base = BUILT_IN[self.assay_id]()
+        base = self._base()
         if self.assay_id == "freezing":  # a measure for each minute of the window the user set
             from vole.measures import freezing
 
@@ -345,8 +382,10 @@ class Session(QObject):
 
     def scoring_scheme(self):  # noqa: ANN201
         """The keys for scoring by hand where the animal is, for the chosen maze."""
-        from vole.scoring import scheme_for
+        from vole.scoring import scheme_for, zone_scheme
 
+        if self.arena_kind == "custom" and self.custom_test is not None:
+            return zone_scheme(self.assay.title, [*self.custom_test.zones, "elsewhere"])
         return scheme_for(self.arena_kind)
 
     @property
@@ -892,7 +931,7 @@ class Session(QObject):
             return ASSAY in self.confirmed
         if step == ARENA:
             return ARENA in self.confirmed and self.fit is not None and (
-                bool(self.fit.px_per_cm) or self.has_compartments)
+                bool(self.fit.px_per_cm) or self.has_compartments) and not getattr(self.fit, "missing", list)()
         if step == CHECK:
             return self.check_done
         if step == RUN:

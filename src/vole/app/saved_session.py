@@ -98,6 +98,7 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
                      for v in session.videos if v.animal or v.group or v.treatment or v.paired_side},
         "camera_reference": session.camera_reference,
         "assay_id": session.assay_id, "duration_min": session.duration_min,
+        **({"custom_test": session.custom_test.to_dict()} if session.custom_test is not None else {}),
         "entry_rule": session.entry_rule, "entry_depth_cm": session.entry_depth_cm,
         "fit": session.fit.to_dict() if session.fit is not None else None,
         "polarity": session.polarity, "animal_length_cm": session.animal_length_cm,
@@ -149,6 +150,10 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
     folder = Path(folder)
     problems: list[str] = []
     session.assay_id = state["assay_id"]
+    if state.get("custom_test"):
+        from vole.measures.builder import BuiltTest
+
+        session.custom_test = BuiltTest.from_dict(state["custom_test"])
     session.duration_min = float(state["duration_min"])
     session.entry_rule, session.entry_depth_cm = state["entry_rule"], float(state["entry_depth_cm"])
     if (int(state.get("format_version", 1)) < 2 and state["assay_id"] == "y_maze_alternation"
