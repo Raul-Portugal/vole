@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 from .arena_fit import REAL_SIZE_FIELD
 from .assays import (
     ASSAYS,
+    CPP_PAIRED_MISSING,
     LD_HIDDEN,
     NOT_CHECKED_ON_VIDEO,
     PLUS_MAZE,
@@ -63,10 +64,12 @@ RULE_HEADERS = {"plus_maze": ["Entry rule", "Open-arm entries", "Closed-arm entr
                 "open_field": ["Entry rule", "Centre entries", "Centre time (s)", "Latency to the centre (s)"],
                 "zero_maze": ["Entry rule", "Open-quarter entries", "Closed-quarter entries", "Open time (s)"],
                 "light_dark": ["Entry rule", "Dark entries", "Transitions", "Time in the light (s)"],
-                "water_maze": ["Entry rule", "Platform crossings", "Escape latency (s)", "Target quadrant time (s)"]}
+                "water_maze": ["Entry rule", "Platform crossings", "Escape latency (s)", "Target quadrant time (s)"],
+                "place_preference": ["Entry rule", "Left entries", "Right entries", "Time on the left (s)"]}
 RULE_UNITS = {"plus_maze": ("count", "count", "s"), "y_maze": ("count", "%", ""),
               "open_field": ("count", "s", "s"), "zero_maze": ("count", "count", "s"),
-              "light_dark": ("count", "count", "s"), "water_maze": ("count", "s", "s")}
+              "light_dark": ("count", "count", "s"), "water_maze": ("count", "s", "s"),
+              "place_preference": ("count", "count", "s")}
 _ASSAY_OF_KIND = {a.kind: a for a in reversed(ASSAYS.values())}  # the first test of each kind
 PATH_WORDS = {
     "plus_maze": "Left: the path of the body centre during the analysis window, coloured by zone (orange open, "
@@ -85,6 +88,9 @@ PATH_WORDS = {
                   "target, blue adjacent, orange opposite); the solid red circle is the platform, the dashed red "
                   "one the zone around it, the dashed purple one the inner edge of the band along the wall. "
                   "Right: where the animal spent its time; brighter means longer.",
+    "place_preference": "Left: the path of the body centre during the analysis window, coloured by compartment "
+                        "(orange left, purple centre, blue right). Right: where the animal spent its time; "
+                        "brighter means longer.",
     "compartments": "",
 }
 
@@ -209,6 +215,7 @@ def scale_source(fit) -> str:  # noqa: ANN001
     if not size:
         return "no real size given"
     return {"open_field": f"from a {size:g} cm side", "light_dark": f"from a {size:g} cm long box",
+            "place_preference": f"from a {size:g} cm long box",
             "zero_maze": f"from a {size:g} cm outer diameter",
             "water_maze": f"from a {size:g} cm pool"}.get(fit.kind, f"from {size:g} cm arms")
 
@@ -775,8 +782,10 @@ class ResultsPage(Page):
         warnings = list(result.warnings)
         if "arm_sequence" in result.texts:  # a Y-maze
             warnings.append(Y_NOT_VALIDATED)
-        if self.session.arena_kind in ("open_field", "zero_maze", "light_dark", "water_maze"):
+        if self.session.arena_kind in ("open_field", "zero_maze", "light_dark", "water_maze", "place_preference"):
             warnings.append(NOT_CHECKED_ON_VIDEO)
+        if self.session.arena_kind == "place_preference" and entry is not None and not entry.paired_side:
+            warnings.insert(0, CPP_PAIRED_MISSING)
         if self.session.arena_kind == "light_dark":
             warnings.append(LD_HIDDEN)
         missing, _ = window_quality(r)
@@ -1073,7 +1082,7 @@ class ResultsPage(Page):
         if key in self._comparisons_running:
             return
         self._comparisons_running.add(key)
-        arena, definition, start = self.session.arena(), self.session.definition(), r.analysis.result.window_s[0]
+        arena, definition, start = self.session.arena(key), self.session.definition(), r.analysis.result.window_s[0]
         share = self.session.assay.share
         analysis = r.analysis
         tracks = analysis.tracks
@@ -1166,7 +1175,7 @@ class ResultsPage(Page):
         if key in self._sensitivity_running:
             return
         self._sensitivity_running.add(key)
-        arena, definition = self.session.arena(), self.session.definition()
+        arena, definition = self.session.arena(key), self.session.definition()
         analysis = r.analysis
         start = analysis.result.window_s[0]
 

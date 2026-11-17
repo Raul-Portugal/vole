@@ -45,7 +45,8 @@ from .widgets import (
 )
 
 ZONE_WORDS = {"open": "open arm", "closed": "closed arm", "centre": "centre", "wall": "near the walls",
-              "light": "light compartment", "dark": "dark compartment"}  # by zone group
+              "light": "light compartment", "dark": "dark compartment",
+              "left": "left compartment", "right": "right compartment"}  # by zone group
 Y_ZONE_WORDS = {"arm_a": "arm A", "arm_b": "arm B", "arm_c": "arm C", "centre": "centre"}
 STATE_WORDS = {"good": "found", "doubtful": "worth a look", "not_found": "not found", "not_analysed": "not found",
                "corrected": "found", "interpolated": "found"}

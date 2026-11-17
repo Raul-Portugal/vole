@@ -98,6 +98,15 @@ def _layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
         return _zero_maze_layout(spec)
     if spec.kind == "water_maze":
         return _water_maze_layout(spec)
+    if spec.kind == "place_preference":
+        a, b = spec.size_cm * s / 2, spec.arm_width_cm * s / 2
+        c1, c2 = -a + 0.4 * 2 * a, -a + 0.6 * 2 * a
+        parts = {"left": np.array([[-a, -b], [c1, -b], [c1, b], [-a, b]]),
+                 "centre": np.array([[c1, -b], [c2, -b], [c2, b], [c1, b]]),
+                 "right": np.array([[c2, -b], [a, -b], [a, b], [c2, b]])}
+        outer = np.array([[-a, -b], [a, -b], [a, b], [-a, b]])
+        walls = [(outer[i], outer[(i + 1) % 4]) for i in range(4)]
+        return list(parts.values()), [210.0, 160.0, 120.0], dict(parts), walls, {"surround": 50.0, "wall": 85.0}
     if spec.kind == "light_dark":
         a, b = spec.size_cm * s / 2, spec.arm_width_cm * s / 2
         cut = a - 2 * a / 3  # the dark compartment is the right third
@@ -215,7 +224,7 @@ def build_arena(spec: ArenaSpec, width: int, height: int, rng: np.random.Generat
         mask0 = np.zeros((height, width), np.uint8)
         _fill(mask0, floor, 1)
         t = spec.wall_cm * spec.px_per_cm
-        if spec.kind in ("open_field", "light_dark"):
+        if spec.kind in ("open_field", "light_dark", "place_preference"):
             lo, hi = np.min(np.vstack(floor), axis=0), np.max(np.vstack(floor), axis=0)
             o = np.array([[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]])
             _fill(background, [o + np.sign(o - o.mean(axis=0)) * t], look["wall"])

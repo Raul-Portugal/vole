@@ -437,6 +437,15 @@ class ArenaEditor(FrameView):
                     "bl": "Drag to the bottom left corner of the floor",
                     "door": "Drag onto the wall between the light and dark compartments"}
             other = ""
+        elif kind == "place_preference":
+            tips = {"centre": "Drag to move the whole box", "tl": "Drag to the top left corner of the floor",
+                    "tr": "Drag to the top right corner of the floor",
+                    "br": "Drag to the bottom right corner of the floor",
+                    "bl": "Drag to the bottom left corner of the floor",
+                    "door": "Drag onto the wall between the two compartments",
+                    "door_l": "Drag onto the wall between the left compartment and the centre",
+                    "door_r": "Drag onto the wall between the centre and the right compartment"}
+            other = ""
         elif kind == "zero_maze":
             tips = {"centre": "Drag to move the whole ring", "outer": "Drag to the outer edge of the track",
                     "inner": "Drag to the inner edge of the track",
@@ -472,7 +481,7 @@ class ArenaEditor(FrameView):
             r = 7.0 / s
             p.setPen(QPen(QColor("#FFFFFF"), 2.0 / s))
             p.setBrush(accent)
-            if name in ("width", "door", "inner", "platform"):
+            if name in ("width", "door", "door_l", "door_r", "inner", "platform"):
                 p.drawRect(QRectF(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6))
             elif name == "squash":
                 p.drawPolygon(QPolygonF([QPointF(x, y - r * 1.1), QPointF(x + r * 1.1, y),

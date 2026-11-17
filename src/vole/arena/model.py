@@ -27,6 +27,10 @@ class Arena:
     # zones of its own: a water maze's platform (and the water away from it), or a band along its
     # wall, cut across the four quadrants. The animal is in one zone of every layer at once.
     layers: dict[str, dict[str, np.ndarray]] = field(default_factory=dict)
+    # Names the test gives to zones for this one animal, which may differ between animals of one
+    # study: a place-preference box's drug-paired side. A role may name no zone (not given yet, or
+    # a two-compartment box has no centre); measures of an empty role are then left empty.
+    roles: dict[str, list[str]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.zones = {k: np.asarray(v, float).reshape(-1, 2) for k, v in self.zones.items()}
@@ -37,6 +41,13 @@ class Arena:
             missing = [m for m in members if m not in self.zones]
             if missing:
                 raise ValueError(f"group {group!r} names zones that do not exist: {missing}")
+        self.roles = {k: list(v) for k, v in self.roles.items()}
+        for role, members in self.roles.items():
+            missing = [m for m in members if m not in self.zones]
+            if missing:
+                raise ValueError(f"role {role!r} names zones that do not exist: {missing}")
+            if role in self.zones or role in self.groups:
+                raise ValueError(f"role {role!r} has the name of a zone or group")
         self.layers = {layer: {k: np.asarray(v, float).reshape(-1, 2) for k, v in zones.items()}
                        for layer, zones in self.layers.items()}
         seen = set(self.zones) | set(self.groups)
@@ -122,6 +133,7 @@ class Arena:
             "notes": self.notes,
             **({"layers": {layer: {k: np.round(v, 2).tolist() for k, v in zones.items()}
                            for layer, zones in self.layers.items()}} if self.layers else {}),
+            **({"roles": {k: list(v) for k, v in self.roles.items()}} if self.roles else {}),
         }
 
     @classmethod
@@ -133,7 +145,7 @@ class Arena:
         return cls(
             name=data["name"], zones=data["zones"], px_per_cm=data.get("px_per_cm"),
             groups=data.get("groups", {}), kind=data.get("kind", "custom"), notes=data.get("notes", ""),
-            layers=data.get("layers", {}),
+            layers=data.get("layers", {}), roles=data.get("roles", {}),
         )
 
 
@@ -287,6 +299,48 @@ def light_dark_box(
     arena = Arena(name=name, zones={"light": light, "dark": dark}, kind="light_dark",
                   groups={"light": ["light"], "dark": ["dark"]},
                   notes=f"dark_share={dark_share:g}; dark_side={dark_side}")
+    if length_cm:
+        top = np.hypot(*(corners[1] - corners[0]))
+        bottom = np.hypot(*(corners[2] - corners[3]))
+        arena.calibrate((top + bottom) / 2.0, length_cm)
+    return arena
+
+
+CPP_SIDES = ("left", "right")
+
+
+def place_preference(
+    corners: np.ndarray | list,
+    cuts: tuple[float, float] = (0.4, 0.6),
+    length_cm: float | None = None,
+    paired_side: str | None = None,
+    name: str = "Place-preference box",
+) -> Arena:
+    """A conditioned place-preference box from the four corners of the whole floor in the
+    picture (top-left, top-right, bottom-right, bottom-left). ``cuts`` are where the walls between
+    compartments stand, as shares of the floor's length from the left: two different cuts make a
+    three-compartment box (``left``, ``centre``, ``right``), two equal cuts a two-compartment box
+    (``left``, ``right``). ``paired_side`` (``"left"`` or ``"right"``, or None if not given) is
+    the side paired with the drug for this animal; it sets the roles ``paired`` and ``unpaired``.
+    The role ``neutral`` is the centre, and names no zone in a two-compartment box. Give
+    ``length_cm``, the real length of the whole floor, to set the scale."""
+    a, b = (float(cuts[0]), float(cuts[1]))
+    if not 0.0 < a <= b < 1.0:
+        raise ValueError("the walls between compartments must stand inside the box, left one first")
+    if paired_side not in (None, "", *CPP_SIDES):
+        raise ValueError("paired_side must be 'left', 'right' or None")
+    corners = np.asarray(corners, float).reshape(4, 2)
+    h = _unit_square_to(corners)
+    zones = {"left": _map(h, np.array([[0, 0], [a, 0], [a, 1], [0, 1]]))}
+    three = b - a > 1e-6
+    if three:
+        zones["centre"] = _map(h, np.array([[a, 0], [b, 0], [b, 1], [a, 1]]))
+    zones["right"] = _map(h, np.array([[b, 0], [1, 0], [1, 1], [b, 1]]))
+    paired = [paired_side] if paired_side else []
+    unpaired = [s for s in CPP_SIDES if s != paired_side] if paired_side else []
+    arena = Arena(name=name, zones=zones, kind="place_preference", groups={z: [z] for z in zones},
+                  roles={"paired": paired, "unpaired": unpaired, "neutral": ["centre"] if three else []},
+                  notes=f"cuts={a:g},{b:g}; compartments={3 if three else 2}; paired_side={paired_side or 'not given'}")
     if length_cm:
         top = np.hypot(*(corners[1] - corners[0]))
         bottom = np.hypot(*(corners[2] - corners[3]))

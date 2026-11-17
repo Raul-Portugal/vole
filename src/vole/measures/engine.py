@@ -214,6 +214,8 @@ def _members(arena: Arena, names: tuple[str, ...]) -> set[int]:
     for name in names:
         if name in arena.groups:
             out.update(arena.zone_names.index(z) for z in arena.groups[name])
+        elif name in arena.roles:
+            out.update(arena.zone_names.index(z) for z in arena.roles[name])
         elif name in arena.zones:
             out.add(arena.zone_names.index(name))
         else:
@@ -315,6 +317,9 @@ def compute_assay(
                 values[m.id] = to_len(total)
             continue
         zone_occ, zones = partition(m.zones) if m.zones else (occ, set())
+        if m.zones and not zones:  # a role naming no zone: not given, or not in this box
+            values[m.id] = math.nan
+            continue
         if m.kind == "path_to_entry":
             first = _first_entry(zone_occ, zones, start_s, end_s)
             stop = first if first is not None else end_s

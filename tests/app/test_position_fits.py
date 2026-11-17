@@ -24,7 +24,7 @@ from vole.measures import BUILT_IN
 SKEWED = [(110.0, 80.0), (520.0, 95.0), (560.0, 430.0), (90.0, 410.0)]
 
 
-@pytest.mark.parametrize("kind", ["open_field", "light_dark", "zero_maze", "water_maze"])
+@pytest.mark.parametrize("kind", ["open_field", "light_dark", "zero_maze", "water_maze", "place_preference"])
 def test_default_fit_is_inside_the_picture_and_has_no_scale(kind):
     fit = default_fit(kind, 640, 480)
     arena = fit.to_arena()
@@ -34,7 +34,7 @@ def test_default_fit_is_inside_the_picture_and_has_no_scale(kind):
     assert fit.px_per_cm is None
 
 
-@pytest.mark.parametrize("kind", ["open_field", "light_dark", "zero_maze", "water_maze"])
+@pytest.mark.parametrize("kind", ["open_field", "light_dark", "zero_maze", "water_maze", "place_preference"])
 def test_every_new_test_is_offered_with_a_fit_of_its_kind(kind):
     assay = next(a for a in ASSAYS.values() if a.kind == kind)
     assert BUILT_IN[assay.id]().arena_kind == kind
@@ -181,7 +181,8 @@ def session(qapp):  # noqa: ARG001
     return Session()
 
 
-@pytest.mark.parametrize("assay_id", ["open_field", "zero_maze", "light_dark_box", "water_maze"])
+@pytest.mark.parametrize("assay_id", ["open_field", "zero_maze", "light_dark_box", "water_maze",
+                                      "place_preference"])
 def test_session_with_each_new_test(session, assay_id):
     from vole.app.session import ARENA, ENTRY_DEPTH
 
@@ -199,7 +200,7 @@ def test_session_with_each_new_test(session, assay_id):
     assert not session.is_complete(ARENA)  # no real size yet
     if assay_id == "open_field":
         fit.side_cm = 40.0
-    elif assay_id == "light_dark_box":
+    elif assay_id in ("light_dark_box", "place_preference"):
         fit.length_cm = 45.0
     else:
         fit.diameter_cm = 50.0
@@ -277,3 +278,88 @@ def test_water_maze_fit_gives_the_template_arena_and_keeps_the_platform_in_the_p
     assert load_fit(fit.save(tmp_path / "w.json")) == fit
     fit.diameter_cm = None  # no real size yet: drawn, but no scale
     assert fit.px_per_cm is None and fit.to_arena().px_per_cm is None
+
+
+# ---------------------------------------------------------------------------- place preference
+def test_place_preference_fit_walls_and_compartments(tmp_path):
+    from vole.app.arena_fit import PlacePrefFit
+
+    fit = PlacePrefFit(corners=[(0, 0), (300, 0), (300, 100), (0, 100)], length_cm=60.0)
+    assert fit.compartments == 3 and fit.px_per_cm == pytest.approx(5.0)
+    assert set(fit.handle_names) >= {"door_l", "door_r"}
+    fit.drag("door_l", 60.0, 50.0)
+    assert fit.left_cut == pytest.approx(0.2)
+    fit.drag("door_r", 30.0, 50.0)  # past the other wall: stops just right of it
+    assert fit.right_cut > fit.left_cut
+    fit.set_compartments(2)
+    assert fit.compartments == 2 and "door" in fit.handle_names
+    arena = fit.to_arena(paired_side="left")
+    assert arena.zone_names == ["left", "right"] and arena.roles["paired"] == ["left"]
+    fit.drag("door", 150.0, 50.0)
+    assert fit.left_cut == fit.right_cut == pytest.approx(0.5)
+    fit.set_compartments(3)
+    assert fit.compartments == 3 and fit.left_cut == pytest.approx(0.4)
+    path = tmp_path / "f.json"
+    fit.save(path)
+    back = load_fit(path, "place_preference")
+    assert (back.left_cut, back.right_cut, back.length_cm) == (fit.left_cut, fit.right_cut, 60.0)
+    with pytest.raises(ValueError):
+        load_fit(path, "light_dark")
+
+
+def test_paired_side_is_per_video_and_only_remeasures(session, tmp_path):
+    from vole.app.arena_fit import PlacePrefFit
+    from vole.app.session import VideoEntry
+    from vole.tracks import FrameState, Tracks
+
+    session.set_assay_choice("place_preference")
+    session.set_fit(PlacePrefFit(corners=[(0, 0), (300, 0), (300, 100), (0, 100)], length_cm=30.0))
+    a, b = VideoEntry(path=tmp_path / "a.mp4"), VideoEntry(path=tmp_path / "b.mp4")
+    session.videos += [a, b]
+    xy = np.array([(60, 50)] * 20 + [(150, 50)] * 10 + [(250, 50)] * 40 + [(60, 50)] * 10, float)
+    tracks = Tracks.empty(np.arange(len(xy)) / 10.0)
+    tracks.position[:, 0, 0] = xy
+    tracks.state[:, 0] = FrameState.GOOD
+    session.set_tracks(a.key, tracks)
+    assert math.isnan(session.results[a.key].analysis.result.values["paired_time"])
+    tracks_before = session.results[a.key].tracks
+    session.set_paired_side(a.key, "right")
+    v = session.results[a.key].analysis.result.values
+    assert v["paired_time"] == pytest.approx(4.0) and v["unpaired_time"] == pytest.approx(3.0)
+    assert session.results[a.key].tracks is tracks_before  # the tracking is kept
+    assert session.arena(b.key).roles["paired"] == []  # the other video has none yet
+    assert session.results[a.key].analysis.record["arena"]["roles"]["paired"] == ["right"]
+    with pytest.raises(ValueError):
+        session.set_paired_side(a.key, "middle")
+
+
+def test_methods_text_says_the_compartments_and_the_paired_sides():
+    from vole.app.arena_fit import PlacePrefFit
+    from vole.methods import _place_preference_words
+
+    fit = PlacePrefFit(corners=[(0, 0), (300, 0), (300, 100), (0, 100)], length_cm=30.0)
+    recs = [{"arena": fit.to_arena(paired_side=s).to_dict()} for s in ("left", "right", "left")]
+    words = _place_preference_words(recs)
+    assert "3 compartments" in words and "2 left, 1 right" in words
+    recs[1] = {"arena": fit.to_arena().to_dict()}
+    assert "given for 2 of 3 animals" in _place_preference_words(recs)
+    one = _place_preference_words([{"arena": fit.to_arena(paired_side="right").to_dict()}])
+    assert "(1 right," in one and "0 left" not in one
+    assert "No drug-paired side" in _place_preference_words([{"arena": fit.to_arena().to_dict()}])
+
+
+def test_group_table_carries_the_paired_side_as_text(tmp_path):
+    import csv
+
+    from vole.export import write_group_table
+
+    rows = [{"video": "a.mp4", "animal": "a", "group": "drug", "treatment": "", "status": "done",
+             "paired_side": "left", "paired_time": 10.0},
+            {"video": "b.mp4", "animal": "b", "group": "drug", "treatment": "", "status": "done",
+             "paired_side": "right", "paired_time": 20.0}]
+    path = write_group_table(tmp_path / "g.csv", rows, ["paired_time"], {"paired_time": "Paired (s)"},
+                             {"paired_side": "Drug-paired side"})
+    table = list(csv.reader(path.open(encoding="utf-8-sig")))
+    assert table[0][5:] == ["Drug-paired side", "Paired (s)"]
+    assert table[1][5:] == ["left", "10"] and table[2][5:] == ["right", "20"]
+    assert table[3][5:] == ["", "15"]  # the mean of the group: no side

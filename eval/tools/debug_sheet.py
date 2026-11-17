@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 
 from vole.evaluation.harness import context_for, prepare_case
-from vole.synth import standard_scenarios
+from vole.synth import assay_scenarios, standard_scenarios
 from vole.tracking.classical.tracker import track_video
 from vole.tracks import FrameState
 from vole.video import VideoReader
@@ -36,7 +36,7 @@ def main() -> None:
     ap.add_argument("--even", action="store_true")
     args = ap.parse_args()
 
-    result = prepare_case(standard_scenarios()[args.scenario])
+    result = prepare_case({**standard_scenarios(), **assay_scenarios()}[args.scenario])
     pred = track_video(result.video_path, context_for(result))
     truth = result.truth
     tc, pc = truth.point("body_centre"), pred.point("body_centre")

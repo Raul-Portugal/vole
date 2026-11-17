@@ -6,6 +6,7 @@ from .definitions import (
     forced_swim,
     light_dark_box,
     open_field,
+    place_preference,
     tail_suspension,
     water_maze,
     y_maze_alternation,
@@ -43,4 +44,5 @@ __all__ = [
     "water_maze",
     "zero_maze",
     "light_dark_box",
+    "place_preference",
 ]

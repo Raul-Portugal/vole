@@ -300,6 +300,8 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
                          "from its four corners in the picture; the rest of the floor was counted as near the walls.")
         else:
             parts.append("The size of the centre differed between videos; see the run records.")
+    if all((r.get("arena") or {}).get("kind") == "place_preference" for r in records):
+        parts.append(_place_preference_words(records))
     same_motion, motion = _same(records, "assay", "motion_rule")
     if same_motion and motion:
         parts.append(_motion_words(motion))
@@ -349,3 +351,22 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
     if cites:
         parts.append("Measures follow " + "; ".join(cites) + ".")
     return " ".join(parts)
+
+
+def _place_preference_words(records: list[dict[str, Any]]) -> str:
+    """How many compartments the box had and how the paired side was given."""
+    counts = {_note(r["arena"].get("notes", ""), "compartments") for r in records}
+    box = (f"The box was divided into {counts.pop()} compartments along its length, laid out on the plane of "
+           "the floor from its four corners in the picture." if len(counts) == 1 and None not in counts
+           else "The number of compartments differed between videos; see the run records.")
+    sides = [((r["arena"].get("roles") or {}).get("paired") or [None])[0] for r in records]
+    given = sum(1 for s in sides if s)
+    if given == len(records):
+        counts = ", ".join(f"{sides.count(side)} {side}" for side in ("left", "right") if sides.count(side))
+        paired = f"The drug-paired side was given for each animal ({counts}, as seen in the picture)."
+    elif given:
+        paired = (f"The drug-paired side was given for {given} of {len(records)} animals; the others have no "
+                  "paired-side measures.")
+    else:
+        paired = "No drug-paired side was given, so only time in each compartment was measured."
+    return f"{box} {paired}"

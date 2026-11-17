@@ -1,11 +1,12 @@
 """Drive the real application offscreen through the whole flow and save a picture of every step,
 in the light and the dark theme: first on a Y-maze video (pictures prefixed ``y_``), then on a
 plus-maze video, then on a tail-suspension video (pictures prefixed ``t_``); ``--maze new`` runs the
-open field, zero maze, light/dark box and water maze on drawn videos (``of_``, ``zm_``, ``ld_``, ``wm_``). Also shows the trust tools: a corrected stretch on the Review page, the
+open field, zero maze, light/dark box, water maze and place preference on drawn videos (``of_``, ``zm_``,
+``ld_``, ``wm_``, ``pp_``). Also shows the trust tools: a corrected stretch on the Review page, the
 two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
 on how much the numbers rest on the maze outline, and the methods text.
 
-    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|new] [--video PATH] [--y-video PATH]
+    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|new] [--video PATH] [--y-video PATH]
                                             [--out eval/out/app_screens]
 
 Really tracks the videos (about two minutes each). The arenas are the hand fits used by
@@ -96,7 +97,7 @@ def watch_screens(validate, s, key: str, grab, with_stand_in: bool) -> None:  # 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "of", "zm", "ld", "wm", "new"), default="both")
+    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "of", "zm", "ld", "wm", "pp", "new"), default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
     ap.add_argument("--tst-video", default=TST_VIDEO)
@@ -131,7 +132,7 @@ def main() -> int:
         theme.apply(app, "light")
         code |= tst_pass(Path("eval/data/sturman/FST_1.mp4"), out, "forced_swim", "f",
                          CompartmentsFit(left=90, top=215, right=285, bottom=405, n=1, gap_px=0))
-    for prefix in ("of", "zm", "ld", "wm"):  # drawn videos: the real ones are not in 20261012/
+    for prefix in ("of", "zm", "ld", "wm", "pp"):  # drawn videos: the real ones are not in 20261012/
         if args.maze in (prefix, "new"):
             theme.apply(app, "light")
             code |= position_pass(prefix, out)
@@ -694,13 +695,24 @@ POSITION_TESTS = {
     "zm": ("zero_maze", "standard_zero_maze_5min"),
     "ld": ("light_dark_box", "covered_light_dark_5min"),
     "wm": ("water_maze", "standard_water_maze_60s"),
+    "pp": ("place_preference", "standard_place_preference_15min"),
 }
 
 
 def position_fit(assay_id: str):  # noqa: ANN201
-    from vole.app.arena_fit import LightDarkFit, OpenFieldFit, WaterMazeFit, ZeroMazeFit
+    from vole.app.arena_fit import (
+        LightDarkFit,
+        OpenFieldFit,
+        PlacePrefFit,
+        WaterMazeFit,
+        ZeroMazeFit,
+    )
 
     cx, cy = 319.5, 239.5
+    if assay_id == "place_preference":  # 50 x 20 cm at 10 px per cm, walls at 40% and 60%
+        a, b = 250.0, 100.0
+        return PlacePrefFit(corners=[(cx - a, cy - b), (cx + a, cy - b), (cx + a, cy + b), (cx - a, cy + b)],
+                            length_cm=50.0)
     if assay_id == "water_maze":  # a 120 cm pool at 3.6 px per cm, the platform half a radius to the right
         r = 60.0 * 3.6
         return WaterMazeFit(centre=(cx, cy), radius_px=r, platform=(cx + r / 2, cy), diameter_cm=120.0)
@@ -764,6 +776,10 @@ def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
         side.verticalScrollBar().setValue(side.verticalScrollBar().maximum())
         grab("3_arena_sizes")
         side.verticalScrollBar().setValue(0)
+    if prefix == "pp":  # the drug-paired side of this video, said on the Arena step
+        arena_page.cpp_right.click()
+        assert s.good_videos[0].paired_side == "right"
+        grab("3_arena_paired")
     win.advance(2)
     check.start_check()
     wait_until(lambda: s.check_done, 300, "the tracking check")
@@ -801,6 +817,8 @@ def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
             validate.click(xy[0] + 3.0, xy[1] - 2.0)
     wait_until(lambda: validate.shown_frame is not None, 30, "the result picture")
     grab("7_validate_result")
+    if prefix == "pp":
+        watch_screens(validate, s, key, grab, with_stand_in=True)
     win.advance(6)
 
     def results_ready() -> bool:

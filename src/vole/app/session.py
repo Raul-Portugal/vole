@@ -62,6 +62,7 @@ class VideoEntry:
     animal: str = ""  # the user's name for the animal (empty: the video's file name is used)
     group: str = ""  # e.g. "control", "knock-out"
     treatment: str = ""
+    paired_side: str = ""  # place preference: the side paired with the drug ("left", "right", "" not given)
 
     @property
     def key(self) -> str:
@@ -435,8 +436,33 @@ class Session(QObject):
         self.changed.emit("assay")
 
     # ------------------------------------------------------------------ arena and tracking
-    def arena(self) -> Arena | None:
-        return self.fit.to_arena() if self.fit is not None else None
+    def arena(self, key: str | None = None) -> Arena | None:
+        """The arena of the fit. With ``key``, that video's own: a place-preference box knows which
+        side was paired with the drug for the animal in it."""
+        if self.fit is None:
+            return None
+        if self.fit.kind == "place_preference" and key is not None:
+            entry = self.video(key)
+            return self.fit.to_arena(paired_side=entry.paired_side if entry is not None else None)
+        return self.fit.to_arena()
+
+    def set_paired_side(self, key: str, side: str) -> None:
+        """The side paired with the drug for the animal in one video (``"left"``, ``"right"`` or
+        ``""``, not given). Only the measures change; the tracking is kept."""
+        if side not in ("", "left", "right"):
+            raise ValueError("the paired side is 'left', 'right' or '' (not given)")
+        entry = self.video(key)
+        if entry is None or entry.paired_side == side:
+            return
+        entry.paired_side = side
+        r = self.results.get(key)
+        if r is not None and r.tracks is not None and self.arena_kind == "place_preference":
+            self.remeasure(key, emit=False)
+            self.changed.emit("measures")
+        self.changed.emit("subjects")
+
+    def paired_sides_given(self) -> int:
+        return sum(1 for v in self.good_videos if v.paired_side)
 
     def set_fit(self, fit: MazeFit) -> None:
         if fit.kind != self.arena_kind:
@@ -492,7 +518,7 @@ class Session(QObject):
         from vole.pipeline import measure
 
         r = self.results.get(key)
-        arena = self.arena()
+        arena = self.arena(key)
         if r is None or r.tracks is None or arena is None:
             return
         tracks = r.tracks
@@ -796,6 +822,8 @@ class Session(QObject):
             for k, name in enumerate(names):
                 row: dict[str, Any] = {"video": v.name, "animal": name, "group": groups[k], "treatment": treatments[k],
                                        "status": status if status != "error" else "could not be analysed"}
+                if self.arena_kind == "place_preference":
+                    row["paired_side"] = v.paired_side or "not given"
                 problems = self.label_problems(v.key)
                 if problems:
                     row["status"] = f"{row['status']}; " + "; ".join(problems)
@@ -819,7 +847,8 @@ class Session(QObject):
         from vole.export import write_group_table
 
         rows, measures, titles = self.group_rows()
-        return write_group_table(path, rows, measures, titles)
+        labels = {"paired_side": "Drug-paired side"} if self.arena_kind == "place_preference" else None
+        return write_group_table(path, rows, measures, titles, labels)
 
     def run_finished(self) -> bool:
         good = self.good_videos

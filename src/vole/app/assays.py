@@ -109,13 +109,28 @@ WATER_MAZE = AssayChoice(
     place="the quadrant or platform",  # the entry rule decides platform crossings and escape too
     rule_measures=("platform_crossings", "escape_latency", "target_time"),
 )
+PLACE_PREFERENCE = AssayChoice(
+    id="place_preference", kind="place_preference", title="Conditioned place preference",
+    summary="The test session of place conditioning: a box of two or three compartments, one side paired "
+            "with a drug. Time on the paired and unpaired sides and their difference, per animal.",
+    share=0.8,
+    zone_words={"left": "left compartment", "right": "right compartment", "centre": "centre"},
+    shift_measures=("left_time", "right_time", "centre_time", "left_entries", "right_entries"),
+    place="the compartment",
+    rule_measures=("left_entries", "right_entries", "left_time"),
+)
 ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, FORCED_SWIM, OPEN_FIELD,
-                                                    ZERO_MAZE, LIGHT_DARK, WATER_MAZE)}
+                                                    ZERO_MAZE, LIGHT_DARK, WATER_MAZE, PLACE_PREFERENCE)}
 
 NOT_CHECKED_ON_VIDEO = (
     "This test has not yet been run on a real recording in Vole's own checks: its zones and measures "
     "were tested only on worked examples and drawn videos. Do the two-minute check and look at the "
     "path picture before relying on the numbers."
+)
+PAIRED_SIDE_WORDS = {"left": "left", "right": "right", "": "not given"}
+CPP_PAIRED_MISSING = (
+    "The drug-paired side is not given for this video, so the paired and unpaired measures are empty. "
+    "Give it in the Arena step (it is said per video, because it is usually counterbalanced)."
 )
 LD_HIDDEN = (
     "If the dark compartment is covered, the animal cannot be seen there. Time out of sight counts "

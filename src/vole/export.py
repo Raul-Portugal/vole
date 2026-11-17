@@ -161,20 +161,24 @@ GROUP_HEAD = ["video", "animal", "group", "treatment", "status"]
 
 
 def write_group_table(path: str | Path, rows: list[dict[str, Any]], measures: list[str],
-                      titles: dict[str, str] | None = None) -> Path:
+                      titles: dict[str, str] | None = None, labels: dict[str, str] | None = None) -> Path:
     """One table for a study. ``rows`` hold ``video``, ``animal``, ``group``, ``treatment`` and
     ``status`` ("done" or why not), and a value for each id in ``measures`` (None when missing).
     Below the videos, for every group with at least one finished video: its mean, standard
     deviation (n - 1) and number of videos with a value, per measure. Videos without a group are
-    summarised together as "(no group)". ``titles`` gives each measure's column title."""
+    summarised together as "(no group)". ``titles`` gives each measure's column title. ``labels``
+    (id -> column title) are text columns after the status, such as the drug-paired side of a
+    place-preference test; they are left empty in the group summaries."""
     path = Path(path)
     titles = titles or {}
+    labels = labels or {}
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(GROUP_HEAD + [titles.get(m, m) for m in measures])
+        w.writerow(GROUP_HEAD + list(labels.values()) + [titles.get(m, m) for m in measures])
         for row in rows:
-            w.writerow([row.get(h, "") for h in GROUP_HEAD] + [_number(row.get(m)) for m in measures])
+            w.writerow([row.get(h, "") for h in GROUP_HEAD] + [row.get(k, "") for k in labels]
+                       + [_number(row.get(m)) for m in measures])
         done = [r for r in rows if r.get("status") == "done"]
         for g in sorted({r.get("group") or "" for r in done}):
             members = [r for r in done if (r.get("group") or "") == g]
@@ -188,7 +192,7 @@ def write_group_table(path: str | Path, rows: list[dict[str, Any]], measures: li
                         cells.append(_number(float(vals.mean())) if len(vals) else "")
                     else:
                         cells.append(_number(float(vals.std(ddof=1))) if len(vals) > 1 else "")
-                w.writerow([f"{stat} of group", "", g or "(no group)", "", ""] + cells)
+                w.writerow([f"{stat} of group", "", g or "(no group)", "", ""] + [""] * len(labels) + cells)
     return path
 
 

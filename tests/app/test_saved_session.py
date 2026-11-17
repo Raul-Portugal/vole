@@ -51,6 +51,7 @@ def worked_session(qapp, synth_maze, synth_tracks, tmp_path):
 
 def test_a_saved_session_opens_with_everything_the_user_did(qapp, worked_session):
     s, key = worked_session
+    s.video(key).paired_side = "left"  # a place-preference setting, kept whatever the test
     path = save_session(s)
     assert path == session_path(s) and path.exists()
     json.loads(path.read_text(encoding="utf-8"))  # strict JSON (no NaN)
@@ -69,6 +70,7 @@ def test_a_saved_session_opens_with_everything_the_user_did(qapp, worked_session
     assert b.score_comparison and same(b.score_comparison, a.score_comparison)
     assert b.track_comparison and same(b.track_comparison, a.track_comparison)
     assert t.confirmed == s.confirmed
+    assert t.video(key).paired_side == "left"
     # what the tracker found is read from its own file, never rewritten
     assert (b.tracks.position == a.tracks.position).sum() == (a.tracks.position == a.tracks.position).sum()
 

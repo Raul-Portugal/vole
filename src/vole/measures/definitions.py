@@ -516,6 +516,72 @@ def water_maze() -> AssayDefinition:
     )
 
 
+CUNNINGHAM_2006 = ("Cunningham CL, Gremel CM, Groblewski PA (2006). Drug-induced conditioned place preference "
+                   "and aversion in mice. Nat Protoc 1:1662-1670. doi:10.1038/nprot.2006.279")
+_PAIRED_EMPTY = (" Empty until the drug-paired side of this animal is given in the Videos step (it is usually "
+                 "counterbalanced, so it can differ between animals).")
+_CPP_SIDE = ("Left and right are as seen in the picture. ")
+
+
+def place_preference() -> AssayDefinition:
+    """Conditioned place preference test session, 15 minutes from the trial start: time in each
+    compartment, and once the drug-paired side of an animal is given, time on the paired and
+    unpaired sides and their difference. Preference over a pre-test (post minus pre) needs two
+    videos of the same animal and is left to the group table."""
+    return AssayDefinition(
+        id="place_preference",
+        name="Conditioned place preference",
+        version=1,
+        arena_kind="place_preference",
+        duration_s=900.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        measures=[
+            MeasureSpec("paired_time", "Time on the drug-paired side", "time_in", "s",
+                        "Seconds in the compartment paired with the drug during the window." + _PAIRED_EMPTY,
+                        ("paired",), citation=CUNNINGHAM_2006),
+            MeasureSpec("unpaired_time", "Time on the unpaired side", "time_in", "s",
+                        "Seconds in the other side compartment (paired with saline or nothing) during the "
+                        "window." + _PAIRED_EMPTY, ("unpaired",), citation=CUNNINGHAM_2006),
+            MeasureSpec("paired_minus_unpaired", "Paired minus unpaired", "formula", "s",
+                        "Time on the drug-paired side minus time on the unpaired side, in seconds: above zero "
+                        "is a preference, below zero an aversion. Another common score, the test minus a "
+                        "pre-test, needs two videos of the animal: subtract this video's 'Time on the "
+                        "drug-paired side' from the pre-test's.",
+                        expression="paired_time - unpaired_time", citation=CUNNINGHAM_2006),
+            MeasureSpec("paired_pct", "Paired side (% of time on the two sides)", "formula", "%",
+                        "100 x time on the drug-paired side / (time on the paired side + time on the unpaired "
+                        "side). Time in the centre is left out, so 50% is no preference.",
+                        expression="100 * paired_time / (paired_time + unpaired_time)"),
+            MeasureSpec("left_time", "Time in the left compartment", "time_in", "s",
+                        _CPP_SIDE + "Seconds in the left compartment during the window.", ("left",)),
+            MeasureSpec("right_time", "Time in the right compartment", "time_in", "s",
+                        _CPP_SIDE + "Seconds in the right compartment during the window.", ("right",)),
+            MeasureSpec("centre_time", "Time in the centre", "time_in", "s",
+                        "Seconds in the centre compartment between the two sides. Empty for a box with two "
+                        "compartments and no centre.", ("neutral",)),
+            MeasureSpec("left_entries", "Entries into the left compartment", "entries", "count",
+                        "Number of entries into the left compartment: the body centre 2 cm past the doorway. "
+                        "The compartment the animal is placed in is not an entry.", ("left",)),
+            MeasureSpec("right_entries", "Entries into the right compartment", "entries", "count",
+                        "Number of entries into the right compartment, counted the same way.", ("right",)),
+            MeasureSpec("paired_entries", "Entries into the drug-paired side", "entries", "count",
+                        "Number of entries into the drug-paired compartment, counted the same way."
+                        + _PAIRED_EMPTY, ("paired",)),
+            MeasureSpec("latency_paired", "Latency to the drug-paired side", "latency", "s",
+                        "Seconds from the start of the window to the first entry into the drug-paired side. "
+                        "Empty if the animal never went in (or started there and never left)." + _PAIRED_EMPTY,
+                        ("paired",)),
+            MeasureSpec("distance", "Distance travelled", "distance", "cm", _DISTANCE_DEF),
+            MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+        ],
+        notes="Test session of a place-conditioning study (drug-free, all compartments open). Cunningham et al. "
+              "(2006) use 30-minute tests; 15 minutes is common too: set the length in the Assay step. Time in "
+              "a doorway counts in the compartment last entered.",
+    )
+
+
 BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_maze_alternation,
             "tail_suspension": tail_suspension, "forced_swim": forced_swim, "open_field": open_field, "zero_maze": zero_maze,
-            "light_dark_box": light_dark_box, "water_maze": water_maze}
+            "light_dark_box": light_dark_box, "water_maze": water_maze,
+            "place_preference": place_preference}

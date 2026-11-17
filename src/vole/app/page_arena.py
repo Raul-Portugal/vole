@@ -61,6 +61,12 @@ HOW_TO = {
         "• <b>drag inside the box</b> (or the cross) to move it<br>"
         "• each <b>round handle</b> is one corner<br>"
         "• the <b>square handle</b> moves the wall between the compartments onto the real wall"),
+    "place_preference": (
+        "Drag the four corners onto the corners of the whole floor, all compartments together, where the "
+        "walls meet it:<br>"
+        "• <b>drag inside the box</b> (or the cross) to move it<br>"
+        "• each <b>round handle</b> is one corner<br>"
+        "• each <b>square handle</b> moves a wall between compartments onto the real wall"),
     "zero_maze": (
         "Drag the ring so it covers the track of the maze:<br>"
         "• <b>drag on the ring</b> (or the cross) to move it<br>"
@@ -89,6 +95,9 @@ INTRO = {
                   "compartments in place, and enter the real length of the box.",
     "zero_maze": "Fit the ring to your video, say which quarters are open, and enter the real outer diameter "
                  "so distances are in centimetres.",
+    "place_preference": "Fit the box to the floor of your video, put the walls between compartments in place, "
+                        "say which side was paired with the drug in each video, and enter the real length of "
+                        "the box.",
     "water_maze": "Fit the circle to the pool, put the platform in place, and enter the real diameter of the "
                   "pool so distances are in centimetres.",
 }
@@ -99,21 +108,26 @@ LENGTH_HINT = {
     "light_dark": "Measure the whole floor from left to right in the picture, both compartments together, "
                   "from wall to wall.",
     "zero_maze": "Measure the ring across, from the outer edge of the track to the outer edge opposite.",
+    "place_preference": "Measure the whole floor from left to right in the picture, all compartments together, "
+                        "from wall to wall.",
     "water_maze": "Measure across the middle of the pool at the height of the water, from the water's edge to "
                   "the water's edge opposite.",
 }
 SIZE_TITLE = {"plus_maze": "Real arm length", "y_maze": "Real arm length", "open_field": "Real length of a side",
               "light_dark": "Real length of the whole box", "zero_maze": "Real outer diameter",
-              "water_maze": "Real diameter of the pool (water's edge)"}
+              "water_maze": "Real diameter of the pool (water's edge)",
+              "place_preference": "Real length of the whole box"}
 SIZE_WORDS = {"plus_maze": "the real arm length", "y_maze": "the real arm length",
               "open_field": "the real length of a side", "light_dark": "the real length of the box",
-              "zero_maze": "the real outer diameter", "water_maze": "the real diameter of the pool"}
+              "zero_maze": "the real outer diameter", "water_maze": "the real diameter of the pool",
+              "place_preference": "the real length of the box"}
 SCALE_WORDS = {"plus_maze": "open arms {px:.0f} pixels long on screen",
                "y_maze": "arms on average {px:.0f} pixels long on screen",
                "open_field": "top and bottom edges on average {px:.0f} pixels on screen",
                "light_dark": "top and bottom edges on average {px:.0f} pixels on screen",
                "zero_maze": "outer diameter {px:.0f} pixels across on screen",
-               "water_maze": "pool {px:.0f} pixels across on screen"}
+               "water_maze": "pool {px:.0f} pixels across on screen",
+               "place_preference": "top and bottom edges on average {px:.0f} pixels on screen"}
 POOL_FIELDS = (  # the water maze's sizes in cm: field of the fit, title, range, hint
     ("platform_diameter_cm", "Platform diameter", (2.0, 40.0),
      "Reaching the platform ends the trial; crossing it counts in a trial without it."),
@@ -142,7 +156,7 @@ def same_place_words(n: int) -> str:
 FIT_FILE = {"plus_maze": "plus_maze_fit.json", "y_maze": "y_maze_fit.json",
             "compartments": "compartments_fit.json", "open_field": "open_field_fit.json",
             "light_dark": "light_dark_fit.json", "zero_maze": "zero_maze_fit.json",
-            "water_maze": "water_maze_fit.json"}
+            "water_maze": "water_maze_fit.json", "place_preference": "place_preference_fit.json"}
 
 
 class VideoChooser(QWidget):
@@ -326,6 +340,41 @@ class ArenaPage(Page):
         dbl.addWidget(label("The light compartment is drawn orange, the dark one blue. " + LD_HIDDEN, "muted"))
         al.addWidget(self.dark_box)
 
+        self.cpp_box = QWidget()
+        pcl = QVBoxLayout(self.cpp_box)
+        pcl.setContentsMargins(0, 0, 0, 0)
+        pcl.setSpacing(8)
+        pcl.addWidget(label("How many compartments?", "sectionTitle"))
+        self.cpp_count_group = QButtonGroup(self)
+        self.cpp_three = QRadioButton("Three: two sides and a centre between them")
+        self.cpp_two = QRadioButton("Two sides, no centre")
+        for b in (self.cpp_three, self.cpp_two):
+            self.cpp_count_group.addButton(b)
+            pcl.addWidget(b)
+        self.cpp_three.setChecked(True)
+        self.cpp_count_group.buttonToggled.connect(lambda _b, on: on and self._cpp_count_changed())
+        pcl.addSpacing(6)
+        pcl.addWidget(label("Which side was paired with the drug in this video?", "sectionTitle"))
+        self.cpp_side_group = QButtonGroup(self)
+        self.cpp_left = QRadioButton("The left side")
+        self.cpp_right = QRadioButton("The right side")
+        self.cpp_none = QRadioButton("Not given")
+        srow = QHBoxLayout()
+        for b in (self.cpp_left, self.cpp_right, self.cpp_none):
+            self.cpp_side_group.addButton(b)
+            srow.addWidget(b)
+        srow.addStretch(1)
+        pcl.addLayout(srow)
+        self.cpp_none.setChecked(True)
+        self.cpp_side_group.buttonToggled.connect(lambda _b, on: on and self._paired_side_changed())
+        self.cpp_words = label("", "muted")
+        pcl.addWidget(self.cpp_words)
+        pcl.addWidget(label("Left and right as seen in the picture. The paired side is usually counterbalanced, "
+                            "so it is said for each video: flip through them with the selector above. Without "
+                            "it, time in each compartment is still measured. The left side is drawn orange, "
+                            "the centre purple, the right side blue.", "muted"))
+        al.addWidget(self.cpp_box)
+
         self.quarters_box = QWidget()
         qbl = QVBoxLayout(self.quarters_box)
         qbl.setContentsMargins(0, 0, 0, 0)
@@ -430,6 +479,7 @@ class ArenaPage(Page):
         if entry is None or entry.index is None or key == self._key:
             return
         self._key = key
+        self._show_paired_side()
         if self.decoder is not None:
             self.decoder.stop()
         self.decoder = FrameDecoder(entry.path, entry.index, self)
@@ -559,6 +609,7 @@ class ArenaPage(Page):
         self.centre_box.setVisible(kind == "open_field")
         self.dark_box.setVisible(kind == "light_dark")
         self.quarters_box.setVisible(kind == "zero_maze")
+        self.cpp_box.setVisible(kind == "place_preference")
         self.pool_box.setVisible(kind == "water_maze")
         self.size_title.setText(SIZE_TITLE.get(kind, ""))
         if self._legend_kind != kind:
@@ -587,6 +638,10 @@ class ArenaPage(Page):
         if fit.kind == "water_maze":
             for field, box in self.pool_fields.items():
                 box.setValue(getattr(fit, field))
+        if fit.kind == "place_preference":
+            self.cpp_count_group.blockSignals(True)
+            (self.cpp_three if fit.compartments == 3 else self.cpp_two).setChecked(True)
+            self.cpp_count_group.blockSignals(False)
         if fit.kind == "compartments":
             self.count.setValue(fit.n)
         else:
@@ -594,6 +649,7 @@ class ArenaPage(Page):
         for w in quiet:
             w.blockSignals(False)
         self._show_dark_side()
+        self._show_paired_side()
         self._update_status()
 
     def _fit_dragged(self) -> None:
@@ -645,6 +701,40 @@ class ArenaPage(Page):
             self.scale_label.setText(f"Enter {words} to set the scale.")
             self.status.setText(f"Enter {words} to continue.")
         self.next_button.setEnabled(bool(ppc))
+
+    def _cpp_count_changed(self) -> None:
+        fit = self.session.fit
+        if fit is None or fit.kind != "place_preference":
+            return
+        n = 3 if self.cpp_three.isChecked() else 2
+        if fit.compartments != n:
+            fit.set_compartments(n)
+            self.session.set_fit(fit)
+            self.editor.update()
+            self._update_status()
+
+    def _paired_side_changed(self) -> None:
+        if not self._key or self.session.arena_kind != "place_preference":
+            return
+        side = "left" if self.cpp_left.isChecked() else "right" if self.cpp_right.isChecked() else ""
+        self.session.set_paired_side(self._key, side)
+        self._show_paired_side()
+
+    def _show_paired_side(self) -> None:
+        """The paired side of the video on screen, and for how many videos one is given."""
+        if self.session.arena_kind != "place_preference":
+            return
+        entry = self.session.video(self._key) if self._key else None
+        side = entry.paired_side if entry is not None else ""
+        self.cpp_side_group.blockSignals(True)
+        {"left": self.cpp_left, "right": self.cpp_right}.get(side, self.cpp_none).setChecked(True)
+        self.cpp_side_group.blockSignals(False)
+        n, given = len(self.session.good_videos), self.session.paired_sides_given()
+        if n == 1:
+            self.cpp_words.setText("Given for this video." if given else "Not given yet.")
+        else:
+            self.cpp_words.setText(f"Given for {given} of {n} videos." if given else
+                                   f"Not given yet for any of the {n} videos.")
 
     def _show_dark_side(self) -> None:
         fit = self.session.fit

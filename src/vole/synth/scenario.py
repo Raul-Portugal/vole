@@ -21,7 +21,8 @@ Point = tuple[float, float]
 Polygon = tuple[Point, ...]
 Segment = tuple[Point, Point]
 
-ARENA_KINDS = ("open_field", "plus_maze", "y_maze", "zero_maze", "light_dark", "water_maze", "custom")
+ARENA_KINDS = ("open_field", "plus_maze", "y_maze", "zero_maze", "light_dark", "water_maze", "place_preference",
+               "custom")
 
 
 def _polygon(points: Any) -> Polygon:
@@ -128,6 +129,18 @@ class ArenaSpec:
         ``dark``. A cover over the dark compartment is an :class:`Occluder` (see
         :func:`light_dark_cover`)."""
         return cls(kind="light_dark", px_per_cm=px_per_cm, size_cm=length_cm, arm_width_cm=width_cm,
+                   wall_cm=wall_cm)
+
+    @classmethod
+    def place_preference(
+        cls, length_cm: float = 50.0, width_cm: float = 20.0, px_per_cm: float = 10.0, wall_cm: float = 2.0,
+    ) -> ArenaSpec:
+        """Conditioned place-preference box of three compartments along its length, as
+        :func:`vole.arena.place_preference` with its defaults (walls at 40% and 60% of the length):
+        a light floor on the left, a mid-grey centre and a darker floor on the right, the usual way
+        the two sides are made to look different. Zones ``left``, ``centre`` and ``right``. The
+        doorways are as wide as the box (no inner walls are drawn)."""
+        return cls(kind="place_preference", px_per_cm=px_per_cm, size_cm=length_cm, arm_width_cm=width_cm,
                    wall_cm=wall_cm)
 
     @classmethod

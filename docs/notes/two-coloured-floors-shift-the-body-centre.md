@@ -49,3 +49,10 @@ it, because those are exactly the frames the labeller called "on a line".
 - The synthetic generator should get a two-coloured floor *with* a shadow, or it will keep
   rewarding the wrong fix.
 - State this uncertainty wherever plus-maze centre time is reported.
+
+**Seen again (2026-11-17, place-preference box, drawn).** A three-compartment box with floors of 210,
+160 and 95 grey and a mouse 90 grey levels darker than each floor: the outline stopped at the edge of
+the darkest floor, worst compartment time 1.2% of 15 minutes off (bar 1%), centre error 12% of body
+length at the 95th percentile. With the darkest floor at 120 every bar passed (0.33%). The harness keeps
+the 120 version; the tracker was not changed, as above. Place-preference boxes with a black and a white
+side are common, so this limit applies to them: say so when a lab's box has very different floors.

@@ -13,10 +13,13 @@ from PySide6.QtWidgets import QApplication
 GROUP_COLOURS = {"open": "#E69F00", "closed": "#0072B2", "centre": "#CC79A7",
                  "wall": "#0072B2", "light": "#E69F00", "dark": "#0072B2",
                  # a water maze: the target quadrant in its own colour, the others as two
-                 "target": "#009E73", "adjacent": "#0072B2", "opposite": "#E69F00"}
+                 "target": "#009E73", "adjacent": "#0072B2", "opposite": "#E69F00",
+                 # a place-preference box: the two sides told apart, the centre as elsewhere
+                 "left": "#E69F00", "right": "#0072B2"}
 GROUP_WORDS = {"open": "Open arms", "closed": "Closed arms", "centre": "Centre",
                "wall": "Near the walls", "light": "Light compartment", "dark": "Dark compartment",
-               "target": "Target quadrant", "adjacent": "Adjacent quadrants", "opposite": "Opposite quadrant"}
+               "target": "Target quadrant", "adjacent": "Adjacent quadrants", "opposite": "Opposite quadrant",
+               "left": "Left compartment", "right": "Right compartment"}
 # Thin lines of the zones that overlap the main ones (a water maze's platform, the zone around it
 # and the inner edge of the band along the wall), by the zone whose outline is drawn; the same
 # colours as vole.plots.LAYER_COLOURS_BGR.
@@ -36,7 +39,9 @@ LEGENDS = {"plus_maze": [(GROUP_COLOURS[g], GROUP_WORDS[g]) for g in ("open", "c
                           (GROUP_COLOURS["dark"], "Dark compartment")],
            "water_maze": [(GROUP_COLOURS["target"], "Target quadrant"), (GROUP_COLOURS["adjacent"], "Adjacent"),
                           (GROUP_COLOURS["opposite"], "Opposite"), (LAYER_COLOURS["platform"], "Platform"),
-                          (LAYER_COLOURS["open_water"], "Wall band")]}
+                          (LAYER_COLOURS["open_water"], "Wall band")],
+           "place_preference": [(GROUP_COLOURS["left"], "Left compartment"), (GROUP_COLOURS["centre"], "Centre"),
+                                (GROUP_COLOURS["right"], "Right compartment")]}
 DARK_TEXT_ON = {"#E69F00"}  # fills light enough to need dark text on them
 
 

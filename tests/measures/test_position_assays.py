@@ -222,3 +222,69 @@ def test_light_dark_mostly_hidden_at_the_door_counts_as_dark():
     tr.area[53:55, 0] = 600.0
     r = compute_assay(tr, box(), exact(ldb_definition()))
     assert r.values["dark_time"] == pytest.approx(2.0)
+
+
+# ---------------------------------------------------------------- place preference
+def cpp_box(paired: str | None = "right", cuts: tuple[float, float] = (0.4, 0.6)) -> Arena:
+    from vole.arena import place_preference
+
+    return place_preference([(0, 0), (300, 0), (300, 100), (0, 100)], cuts=cuts, length_cm=30.0,
+                            paired_side=paired)
+
+
+def cpp_path() -> np.ndarray:
+    """10 frames a second: 2 s in the left compartment (placed there), 1 s in the centre, 4 s in
+    the right, 1 s back in the left."""
+    return np.array([(60, 50)] * 20 + [(150, 50)] * 10 + [(250, 50)] * 40 + [(60, 50)] * 10, float)
+
+
+def test_place_preference_zones_and_roles():
+    a = cpp_box()
+    assert a.px_per_cm == pytest.approx(10.0)
+    assert [zone_of(a, x, 50) for x in (60, 150, 250)] == ["left", "centre", "right"]
+    assert a.roles == {"paired": ["right"], "unpaired": ["left"], "neutral": ["centre"]}
+    two = cpp_box(cuts=(0.5, 0.5))
+    assert two.zone_names == ["left", "right"] and two.roles["neutral"] == []
+    assert Arena.from_dict(a.to_dict()).roles == a.roles
+    with pytest.raises(ValueError):
+        Arena(name="x", zones=a.zones, roles={"paired": ["kitchen"]})
+    with pytest.raises(ValueError):
+        cpp_box(cuts=(0.7, 0.3))
+
+
+def test_place_preference_measures_by_hand():
+    from vole.measures import place_preference as cpp_definition
+
+    v = compute_assay(make_tracks(cpp_path()), cpp_box("right"), exact(cpp_definition())).values
+    assert (v["left_time"], v["centre_time"], v["right_time"]) == pytest.approx((3.0, 1.0, 4.0))
+    assert (v["paired_time"], v["unpaired_time"]) == pytest.approx((4.0, 3.0))
+    assert v["paired_minus_unpaired"] == pytest.approx(1.0)
+    assert v["paired_pct"] == pytest.approx(400.0 / 7.0)
+    assert v["left_entries"] == 1 and v["right_entries"] == 1 and v["paired_entries"] == 1
+    assert v["latency_paired"] == pytest.approx(3.0)
+    # the other side paired: the same times, the score turned round
+    w = compute_assay(make_tracks(cpp_path()), cpp_box("left"), exact(cpp_definition())).values
+    assert w["paired_minus_unpaired"] == pytest.approx(-1.0) and w["latency_paired"] == pytest.approx(7.0)
+
+
+def test_place_preference_without_a_paired_side_or_a_centre_leaves_those_empty():
+    from vole.measures import place_preference as cpp_definition
+
+    v = compute_assay(make_tracks(cpp_path()), cpp_box(None), exact(cpp_definition())).values
+    for m in ("paired_time", "unpaired_time", "paired_minus_unpaired", "paired_pct", "paired_entries",
+              "latency_paired"):
+        assert math.isnan(v[m]), m
+    assert v["left_time"] == pytest.approx(3.0)
+    two = compute_assay(make_tracks(cpp_path()), cpp_box("right", cuts=(0.5, 0.5)), exact(cpp_definition())).values
+    assert math.isnan(two["centre_time"])
+    assert two["left_time"] + two["right_time"] == pytest.approx(8.0)
+
+
+def test_moving_the_outline_keeps_the_paired_side():
+    from vole.measures import place_preference as cpp_definition
+    from vole.measures.sensitivity import shift_sensitivity, shifted
+
+    a = cpp_box("left")
+    assert shifted(a, 3, 0).roles == a.roles
+    out = shift_sensitivity(make_tracks(cpp_path()), a, exact(cpp_definition()), measures=("paired_time",))
+    assert out["paired_time"]["value"] == pytest.approx(3.0)

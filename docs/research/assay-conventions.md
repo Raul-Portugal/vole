@@ -91,7 +91,7 @@ Source keys are listed at the end.
 ### Others [M unless tagged]
 - Marble burying: count of marbles ≥ 2/3 buried after 30 min (Deacon 2006 Nat Protoc). Endpoint photo count, not tracking.
 - Hole-board: head-dip count and duration (File & Wardill 1975); nose point.
-- Conditioned place preference: time in paired side post − pre, or paired − unpaired (Cunningham 2006 Nat Protoc). ezTrack ROI time R² = 0.99 [S: ezP].
+- Conditioned place preference: time in paired side post − pre, or paired − unpaired (Cunningham 2006 Nat Protoc). ezTrack ROI time R² = 0.99 [S: ezP]. Checked 2026-11-17 against protocol pages on the web (not the paper's full text): both scores are used; post − pre needs the pre-test video of the same animal; the paired side is either counterbalanced or the initially non-preferred side ("biased design"). Implemented in `vole.measures.place_preference` (session 11).
 - Resident-intruder: attack latency, bouts; needs multi-animal pose and classifiers.
 - Rotarod, nest building: not video.
 

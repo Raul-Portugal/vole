@@ -15,7 +15,16 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
-from vole.arena import Arena, light_dark_box, open_field, plus_maze, water_maze, y_maze, zero_maze
+from vole.arena import (
+    Arena,
+    light_dark_box,
+    open_field,
+    place_preference,
+    plus_maze,
+    water_maze,
+    y_maze,
+    zero_maze,
+)
 
 ARMS = ("left", "right", "up", "down")
 _DIRECTION = {"left": (-1.0, 0.0), "right": (1.0, 0.0), "up": (0.0, -1.0), "down": (0.0, 1.0)}
@@ -888,24 +897,143 @@ class WaterMazeFit:
             raise ValueError(f"unknown handle {handle!r}")
 
 
-MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit | WaterMazeFit
+# ---------------------------------------------------------------- place preference
+P_FIT_FORMAT = "vole-place-preference-fit"
+MIN_CENTRE_SHARE = 0.04  # a narrower centre is taken as no centre: a box of two compartments
+
+
+@dataclass
+class PlacePrefFit(_FloorFit):
+    """A conditioned place-preference box: the four corners of the whole floor, where the walls
+    between the compartments stand (shares of the floor's length from the left; equal for a box of
+    two compartments), and the real length of the whole floor, which sets the scale. The ``door``
+    handles move the walls. Which side is paired with the drug is said per video, not here."""
+
+    kind: ClassVar[str] = "place_preference"
+
+    left_cut: float = 0.4
+    right_cut: float = 0.6
+    length_cm: float | None = None
+
+    def __post_init__(self) -> None:
+        self.corners = _corners(self.corners)
+        a, b = sorted((float(self.left_cut), float(self.right_cut)))
+        a, b = min(max(a, 0.05), 0.95), min(max(b, 0.05), 0.95)
+        if b - a < MIN_CENTRE_SHARE:
+            a = b = (a + b) / 2.0
+        self.left_cut, self.right_cut = a, b
+
+    @property
+    def compartments(self) -> int:
+        return 3 if self.right_cut > self.left_cut else 2
+
+    @property
+    def handle_names(self) -> tuple[str, ...]:  # type: ignore[override]
+        return (*F_HANDLES, "door_l", "door_r") if self.compartments == 3 else (*F_HANDLES, "door")
+
+    def set_compartments(self, n: int) -> None:
+        """Two compartments (one wall, in the middle of the centre there was) or three (a centre
+        a fifth of the length, around the wall there was)."""
+        mid = (self.left_cut + self.right_cut) / 2.0
+        if n == 2:
+            self.left_cut = self.right_cut = mid
+        elif n == 3 and self.compartments == 2:
+            mid = min(max(mid, 0.15), 0.85)
+            self.left_cut, self.right_cut = mid - 0.1, mid + 0.1
+        elif n not in (2, 3):
+            raise ValueError("a place-preference box has two or three compartments")
+
+    @classmethod
+    def default_for(cls, width: int, height: int) -> PlacePrefFit:
+        long_side = 0.85 * width  # a three-compartment box is usually two to three times as long as wide
+        return cls(corners=cls._rectangle(width, height, long_side, min(long_side / 2.2, 0.8 * height)))
+
+    @property
+    def px_per_cm(self) -> float | None:
+        if not self.length_cm or self.length_cm <= 0:
+            return None
+        return self.edge_px / self.length_cm
+
+    def _at(self, u: float, v: float) -> tuple[float, float]:
+        from vole.arena.model import _map, _unit_square_to
+
+        x, y = _map(_unit_square_to(self.corners), [[u, v]])[0]
+        return float(x), float(y)
+
+    def wall_lines(self) -> list[tuple[tuple[float, float], tuple[float, float]]]:
+        """The walls between compartments in the picture, top end first."""
+        cuts = sorted({self.left_cut, self.right_cut})
+        return [(self._at(c, 0.0), self._at(c, 1.0)) for c in cuts]
+
+    def handles(self) -> dict[str, tuple[float, float]]:
+        out = super().handles()
+        if self.compartments == 3:
+            out["door_l"] = self._at(self.left_cut, 0.5)
+            out["door_r"] = self._at(self.right_cut, 0.5)
+        else:
+            out["door"] = self._at(self.left_cut, 0.5)
+        return out
+
+    def drag(self, handle: str, x: float, y: float) -> None:
+        if handle not in ("door", "door_l", "door_r"):
+            super().drag(handle, x, y)
+            return
+        import cv2
+        import numpy as np
+
+        from vole.arena.model import _unit_square_to
+
+        inv = np.linalg.inv(_unit_square_to(self.corners))
+        u = float(cv2.perspectiveTransform(np.array([[[float(x), float(y)]]], np.float64), inv)[0, 0, 0])
+        u = min(max(u, 0.05), 0.95)
+        if handle == "door":
+            self.left_cut = self.right_cut = u
+        elif handle == "door_l":
+            self.left_cut = min(u, self.right_cut - MIN_CENTRE_SHARE)
+        else:
+            self.right_cut = max(u, self.left_cut + MIN_CENTRE_SHARE)
+        self.left_cut, self.right_cut = max(self.left_cut, 0.05), min(self.right_cut, 0.95)
+
+    def to_arena(self, name: str = "Place-preference box", paired_side: str | None = None) -> Arena:
+        return place_preference(self.corners, cuts=(self.left_cut, self.right_cut),
+                                length_cm=self.length_cm or None, paired_side=paired_side or None, name=name)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"format": P_FIT_FORMAT, "format_version": 1, "kind": self.kind,
+                "corners": [list(c) for c in self.corners], "left_cut": self.left_cut,
+                "right_cut": self.right_cut, "length_cm": self.length_cm}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> PlacePrefFit:
+        if data.get("format") != P_FIT_FORMAT:
+            raise ValueError("this file is not a saved place-preference fit")
+        return cls(corners=data["corners"], left_cut=float(data.get("left_cut", 0.4)),
+                   right_cut=float(data.get("right_cut", 0.6)), length_cm=data.get("length_cm"))
+
+    @classmethod
+    def load(cls, path: str | Path) -> PlacePrefFit:
+        return cls.from_dict(_read_json(path))
+
+
+MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit | WaterMazeFit | PlacePrefFit
 FIT_CLASSES: dict[str, type] = {"plus_maze": PlusMazeFit, "y_maze": YMazeFit, "compartments": CompartmentsFit,
                                 "open_field": OpenFieldFit, "light_dark": LightDarkFit, "zero_maze": ZeroMazeFit,
-                                "water_maze": WaterMazeFit}
+                                "water_maze": WaterMazeFit, "place_preference": PlacePrefFit}
 FIT_FORMATS = {FIT_FORMAT: "plus_maze", Y_FIT_FORMAT: "y_maze", C_FIT_FORMAT: "compartments",
                OF_FIT_FORMAT: "open_field", LD_FIT_FORMAT: "light_dark", Z_FIT_FORMAT: "zero_maze",
-               W_FIT_FORMAT: "water_maze"}
+               W_FIT_FORMAT: "water_maze", P_FIT_FORMAT: "place_preference"}
 MAZE_WORDS = {"plus_maze": "plus-maze", "y_maze": "Y-maze", "compartments": "compartments",
               "open_field": "open-field", "light_dark": "light/dark box", "zero_maze": "zero-maze",
-              "water_maze": "water-maze"}
+              "water_maze": "water-maze", "place_preference": "place-preference"}
 TEST_WORDS = {"plus_maze": "elevated plus maze", "y_maze": "Y-maze", "compartments": "tail suspension",
               "open_field": "open field", "light_dark": "light/dark box", "zero_maze": "elevated zero maze",
-              "water_maze": "water maze"}
+              "water_maze": "water maze", "place_preference": "place-preference box"}
 
 
 # the field holding the real size that sets the scale, and how the size is shown on screen
 REAL_SIZE_FIELD = {"plus_maze": "arm_length_cm", "y_maze": "arm_length_cm", "open_field": "side_cm",
-                   "light_dark": "length_cm", "zero_maze": "diameter_cm", "water_maze": "diameter_cm"}
+                   "light_dark": "length_cm", "zero_maze": "diameter_cm", "water_maze": "diameter_cm",
+                   "place_preference": "length_cm"}
 
 
 def scale_px(fit: MazeFit) -> float:
