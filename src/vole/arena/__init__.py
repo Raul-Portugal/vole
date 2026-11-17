@@ -1,5 +1,5 @@
 """Arenas: named zones on the floor and the pixel-to-centimetre scale."""
 
-from .model import Arena, light_dark_box, open_field, plus_maze, y_maze, zero_maze
+from .model import Arena, light_dark_box, open_field, plus_maze, water_maze, y_maze, zero_maze
 
-__all__ = ["Arena", "light_dark_box", "open_field", "plus_maze", "y_maze", "zero_maze"]
+__all__ = ["Arena", "light_dark_box", "open_field", "plus_maze", "water_maze", "y_maze", "zero_maze"]

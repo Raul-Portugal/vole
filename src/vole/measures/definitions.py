@@ -437,6 +437,85 @@ def light_dark_box() -> AssayDefinition:
     )
 
 
+VORHEES_2006 = ("Vorhees CV, Williams MT (2006). Morris water maze: procedures for assessing spatial and "
+                "related forms of learning and memory. Nat Protoc 1:848-858. doi:10.1038/nprot.2006.116")
+MAEI_2009 = ("Maei HR, Zaslavsky K, Teixeira CM, Frankland PW (2009). What is the most sensitive measure of "
+             "water maze probe test performance? Front Integr Neurosci 3:4. doi:10.3389/neuro.07.004.2009")
+GALLAGHER_1993 = ("Gallagher M, Burwell R, Burchinal M (1993). Severity of spatial learning impairment in aging: "
+                  "development of a learning index for performance in the Morris water maze. Behav Neurosci "
+                  "107:618-626. doi:10.1037/0735-7044.107.4.618")
+COOKE_2020 = ("Cooke MB, O'Leary TP, Harris P, Ma R, Brown RE, Snyder JS (2020). Pathfinder: open source "
+              "software for analyzing spatial navigation search strategies. F1000Research 8:1521. "
+              "doi:10.12688/f1000research.20352.2")
+
+
+def water_maze() -> AssayDefinition:
+    """Morris water maze, one trial per video (acquisition or probe): 60 s from when the mouse is
+    in the water (the usual cap for mice, Vorhees & Williams 2006; set the window to 30 s for a
+    short probe). The arena is :func:`vole.arena.water_maze`: quadrants centred on the platform,
+    and layers for the platform, a zone around it and the band along the wall."""
+    where = ("The body centre counts, with no entry depth: a 10 cm platform is crossed in a fraction of "
+             "a second.")
+    q = "a quarter of the pool centred on the platform (Maei et al. 2009)"
+    return AssayDefinition(
+        id="water_maze",
+        name="Water maze",
+        version=1,
+        arena_kind="water_maze",
+        duration_s=60.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        measures=[
+            MeasureSpec("escape_latency", "Escape latency", "latency", "s",
+                        "Seconds from the start of the window until the body centre first reached the platform's "
+                        "area. A mouse that never reached it is given the length of the window (the trial's cap), "
+                        "as is usual; the platform crossings (0) show which mice those are. In a probe trial "
+                        "this is the latency to the first crossing of where the platform was. " + where,
+                        ("platform",), options=("capped",), citation=VORHEES_2006),
+            MeasureSpec("path_to_platform", "Path length to the platform", "path_to_entry", "cm",
+                        "Distance swum from the start of the window until the platform was first reached (the "
+                        "whole window if it never was). " + _DISTANCE_DEF, ("platform",), citation=VORHEES_2006),
+            MeasureSpec("distance_total", "Distance swum", "distance", "cm", _DISTANCE_DEF, citation=VORHEES_2006),
+            MeasureSpec("mean_speed", "Mean swim speed", "speed", "cm/s", _SPEED_DEF, citation=VORHEES_2006),
+            MeasureSpec("mean_distance_platform", "Mean distance to the platform", "mean_distance", "cm",
+                        "Average distance from the body centre to the platform's centre over the window "
+                        "(time-weighted; Gallagher's proximity measure, the most sensitive probe measure in "
+                        "Maei et al. 2009).", ("platform",), citation=MAEI_2009),
+            MeasureSpec("cumulative_distance_platform", "Cumulative distance to the platform",
+                        "cumulative_distance", "cm x s",
+                        "Distance to the platform's centre added up over the window, each second counting once "
+                        "(Gallagher's cumulative search error, without subtracting the ideal path).",
+                        ("platform",), citation=GALLAGHER_1993),
+            MeasureSpec("target_time", "Time in the target quadrant", "time_in", "s",
+                        "Seconds in the target quadrant, " + q + ".", ("target",), citation=VORHEES_2006),
+            MeasureSpec("target_pct", "Time in the target quadrant, % of the window", "formula", "%",
+                        "Time in the target quadrant as a share of the window (25% is chance).",
+                        expression="100 * target_time / window_duration", citation=VORHEES_2006),
+            MeasureSpec("opposite_time", "Time in the opposite quadrant", "time_in", "s",
+                        "Seconds in the quadrant opposite the target.", ("opposite",)),
+            MeasureSpec("adjacent_time", "Time in the two adjacent quadrants", "time_in", "s",
+                        "Seconds in the two quadrants beside the target, together.", ("adjacent",)),
+            MeasureSpec("platform_crossings", "Platform crossings", "entries", "count",
+                        "How often the body centre came into the platform's area from outside it during the "
+                        "window. " + where, ("platform",), citation=VORHEES_2006),
+            MeasureSpec("near_platform_time", "Time near the platform", "time_in", "s",
+                        "Seconds with the body centre within the set distance of the platform's centre "
+                        "(20 cm by default, the largest of Maei et al.'s zones).", ("near_platform",),
+                        citation=MAEI_2009),
+            MeasureSpec("wall_time", "Time along the wall", "time_in", "s",
+                        "Seconds with the body centre within the set distance of the pool's edge (15 cm by "
+                        "default, Pathfinder's), where a mouse that has not learned swims round the wall.",
+                        ("wall_band",), citation=COOKE_2020),
+            MeasureSpec("wall_pct", "Time along the wall, % of the window", "formula", "%",
+                        "Time along the wall as a share of the window.",
+                        expression="100 * wall_time / window_duration", citation=COOKE_2020),
+            MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+        ],
+        notes="One trial per video. Acquisition and probe use the same measures; in a probe the platform "
+              "zone is where the platform was.",
+    )
+
+
 BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_maze_alternation,
             "tail_suspension": tail_suspension, "forced_swim": forced_swim, "open_field": open_field, "zero_maze": zero_maze,
-            "light_dark_box": light_dark_box}
+            "light_dark_box": light_dark_box, "water_maze": water_maze}

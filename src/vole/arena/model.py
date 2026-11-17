@@ -23,6 +23,10 @@ class Arena:
     groups: dict[str, list[str]] = field(default_factory=dict)  # e.g. "open" -> two arm zones
     kind: str = "custom"  # which template it came from, e.g. "plus_maze"
     notes: str = ""
+    # Further divisions of the same floor that may overlap the zones above, each a complete set of
+    # zones of its own: a water maze's platform (and the water away from it), or a band along its
+    # wall, cut across the four quadrants. The animal is in one zone of every layer at once.
+    layers: dict[str, dict[str, np.ndarray]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.zones = {k: np.asarray(v, float).reshape(-1, 2) for k, v in self.zones.items()}
@@ -33,6 +37,29 @@ class Arena:
             missing = [m for m in members if m not in self.zones]
             if missing:
                 raise ValueError(f"group {group!r} names zones that do not exist: {missing}")
+        self.layers = {layer: {k: np.asarray(v, float).reshape(-1, 2) for k, v in zones.items()}
+                       for layer, zones in self.layers.items()}
+        seen = set(self.zones) | set(self.groups)
+        for layer, zones in self.layers.items():
+            for name, poly in zones.items():
+                if name in seen:
+                    raise ValueError(f"zone {name!r} of layer {layer!r} has the name of another zone or group")
+                if len(poly) < 3:
+                    raise ValueError(f"zone {name!r} needs at least three corners")
+                seen.add(name)
+
+    def layer_arena(self, layer: str) -> Arena:
+        """One layer as an arena of its own (same scale), for working out which of its zones the
+        animal is in."""
+        return Arena(name=f"{self.name}: {layer}", zones=self.layers[layer], px_per_cm=self.px_per_cm,
+                     kind=f"{self.kind}:{layer}")
+
+    def layer_of(self, name: str) -> str | None:
+        """The layer a zone belongs to, or None for a zone or group of the arena itself."""
+        for layer, zones in self.layers.items():
+            if name in zones:
+                return layer
+        return None
 
     # ------------------------------------------------------------------ geometry
     @property
@@ -93,6 +120,8 @@ class Arena:
             "zones": {k: np.round(v, 2).tolist() for k, v in self.zones.items()},
             "groups": {k: list(v) for k, v in self.groups.items()},
             "notes": self.notes,
+            **({"layers": {layer: {k: np.round(v, 2).tolist() for k, v in zones.items()}
+                           for layer, zones in self.layers.items()}} if self.layers else {}),
         }
 
     @classmethod
@@ -104,6 +133,7 @@ class Arena:
         return cls(
             name=data["name"], zones=data["zones"], px_per_cm=data.get("px_per_cm"),
             groups=data.get("groups", {}), kind=data.get("kind", "custom"), notes=data.get("notes", ""),
+            layers=data.get("layers", {}),
         )
 
 
@@ -299,6 +329,81 @@ def zero_maze(
     if outer_diameter_cm:
         arena.calibrate(2.0 * r_out, outer_diameter_cm)
     return arena
+
+
+def _circle(centre: np.ndarray, radius: float, n: int) -> np.ndarray:
+    a = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
+    return np.stack([np.cos(a), np.sin(a)], axis=1) * radius + centre
+
+
+def _inside_pool(points: np.ndarray, centre: np.ndarray, radius: float) -> np.ndarray:
+    """Points beyond the pool's edge moved onto it (towards the centre): a disc around a platform
+    near the wall, cut to the water."""
+    d = points - centre
+    r = np.hypot(d[:, 0], d[:, 1])
+    k = np.minimum(1.0, radius / np.maximum(r, 1e-9))
+    return centre + d * k[:, None]
+
+
+WATER_MAZE_QUADRANTS = ("target", "adjacent_1", "opposite", "adjacent_2")
+
+
+def water_maze(
+    centre: tuple[float, float],
+    radius_px: float,
+    platform: tuple[float, float],
+    pool_diameter_cm: float,
+    platform_diameter_cm: float = 10.0,
+    near_platform_cm: float = 20.0,
+    wall_band_cm: float = 15.0,
+    name: str = "Water maze",
+    points: int = 144,
+) -> Arena:
+    """A Morris water maze from the pool's centre and radius in the picture (the water's edge) and
+    the platform's centre (where it is, or was before a probe trial).
+
+    Zones: four quadrants, each a quarter of the pool, the target quadrant centred on the platform
+    (Maei et al. 2009): ``target``, ``adjacent_1`` (next clockwise on screen), ``opposite``,
+    ``adjacent_2``; group ``adjacent``. Layers that overlap the quadrants:
+
+    * ``platform``: zones ``platform`` (the platform's own area, ``platform_diameter_cm``) and
+      ``away_from_platform``; reaching it ends an acquisition trial, crossing it counts in a probe.
+    * ``near_platform``: ``near_platform`` (within ``near_platform_cm`` of the platform's centre,
+      cut to the pool; the largest of Maei et al.'s zones) and ``far_from_platform``.
+    * ``wall``: ``wall_band`` (within ``wall_band_cm`` of the edge, where a mouse swims along the
+      wall; 15 cm is Pathfinder's default, Cooke et al. 2020) and ``open_water``.
+
+    The real pool diameter sets the scale; the sizes in cm need it.
+    """
+    c = np.asarray(centre, float)
+    pf = np.asarray(platform, float)
+    r = float(radius_px)
+    if r <= 0 or pool_diameter_cm <= 0:
+        raise ValueError("the pool needs a size in the picture and a real diameter")
+    if np.hypot(*(pf - c)) >= r:
+        raise ValueError("the platform must be inside the pool")
+    px_per_cm = 2.0 * r / pool_diameter_cm
+    if wall_band_cm * px_per_cm >= r:
+        raise ValueError("the band along the wall must be narrower than the pool's radius")
+    target = np.degrees(np.arctan2(pf[1] - c[1], pf[0] - c[0]))  # clockwise on screen from the right
+    zones: dict[str, np.ndarray] = {}
+    n = max(8, points // 4)
+    for q, zname in enumerate(WATER_MAZE_QUADRANTS):
+        mid = target + 90.0 * q
+        a = np.radians(np.linspace(mid - 45.0, mid + 45.0, n + 1))
+        zones[zname] = np.vstack([c, np.stack([np.cos(a), np.sin(a)], axis=1) * r + c])
+    pool = _circle(c, r, points)
+    disc = _inside_pool(_circle(pf, platform_diameter_cm / 2.0 * px_per_cm, 48), c, r)
+    near = _inside_pool(_circle(pf, near_platform_cm * px_per_cm, 96), c, r)
+    inner = _circle(c, r - wall_band_cm * px_per_cm, points)
+    return Arena(
+        name=name, zones=zones, px_per_cm=px_per_cm, kind="water_maze",
+        groups={"adjacent": ["adjacent_1", "adjacent_2"]},
+        layers={"platform": {"platform": disc, "away_from_platform": _band(pool, disc)},
+                "near_platform": {"near_platform": near, "far_from_platform": _band(pool, near)},
+                "wall": {"wall_band": _band(pool, inner), "open_water": inner}},
+        notes=(f"platform_diameter_cm={platform_diameter_cm:g}; near_platform_cm={near_platform_cm:g}; "
+               f"wall_band_cm={wall_band_cm:g}"))
 
 
 Y_ARMS = ("a", "b", "c")

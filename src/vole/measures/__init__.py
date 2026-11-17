@@ -7,6 +7,7 @@ from .definitions import (
     light_dark_box,
     open_field,
     tail_suspension,
+    water_maze,
     y_maze_alternation,
     zero_maze,
 )
@@ -39,6 +40,7 @@ __all__ = [
     "motion",
     "y_maze_alternation",
     "open_field",
+    "water_maze",
     "zero_maze",
     "light_dark_box",
 ]

@@ -22,6 +22,7 @@ import operator
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+import cv2
 import numpy as np
 
 from vole.arena import Arena
@@ -36,13 +37,19 @@ SEQUENCE_KINDS = ("sequence", "sequence_length", "alternations", "alternation_pc
                   "alternate_returns", "start_zone")
 TEXT_KINDS = ("sequence", "start_zone")  # their value is text, kept in ``AssayResult.texts``
 IMMOBILITY_KINDS = ("immobile_time", "mobile_time", "immobile_latency", "immobile_longest", "immobile_bouts")
-KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", *SEQUENCE_KINDS,
-         *IMMOBILITY_KINDS)
+# distance from the animal to the middle of a zone (a water maze's platform): the time-weighted mean
+# over the window (Gallagher's proximity), and its sum over time (cumulative search error, cm x s)
+PLACE_KINDS = ("mean_distance", "cumulative_distance")
+KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", "path_to_entry",
+         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS)
 # options of the sequence kinds
 WITH_START = "with_start"  # the zone the animal was in when the window opened counts as the first entry
 NO_REPEATS = "no_repeats"  # leaving a zone and coming back into it is not a new entry
 PER_ENTRY = "per_entry"  # alternation %: divide by all entries, not by the number of possible alternations
-OPTIONS = (WITH_START, NO_REPEATS, PER_ENTRY)
+# latency: an animal that never got there is given the length of the window (a water maze's escape
+# latency, by convention the trial's cap), not "not defined"
+CAPPED = "capped"
+OPTIONS = (WITH_START, NO_REPEATS, PER_ENTRY, CAPPED)
 
 
 @dataclass(frozen=True)
@@ -73,6 +80,10 @@ class MeasureSpec:
             raise ValueError(f"measure {self.id!r}: name the zones whose order of entry is meant")
         if self.kind == "formula" and not self.expression:
             raise ValueError(f"measure {self.id!r}: a formula needs an expression")
+        if self.kind in (*PLACE_KINDS, "path_to_entry") and not self.zones:
+            raise ValueError(f"measure {self.id!r}: name the zone it is about")
+        if CAPPED in self.options and self.kind != "latency":
+            raise ValueError(f"measure {self.id!r}: only a latency can be capped")
         if self.from_s and self.kind not in IMMOBILITY_KINDS:
             raise ValueError(f"measure {self.id!r}: only immobility measures can start later in the window")
 
@@ -180,6 +191,23 @@ def evaluate_formula(expression: str, values: dict[str, float]) -> float:
 
 
 # ---------------------------------------------------------------------------- computing
+def _centre_of(polygon: np.ndarray) -> np.ndarray:
+    """The middle (centroid) of a zone's area."""
+    m = cv2.moments(np.asarray(polygon, np.float32).reshape(-1, 1, 2))
+    if abs(m["m00"]) < 1e-9:
+        return np.asarray(polygon, float).mean(axis=0)
+    return np.array([m["m10"] / m["m00"], m["m01"] / m["m00"]])
+
+
+def _zone_polygon(arena: Arena, name: str) -> np.ndarray:
+    layer = arena.layer_of(name)
+    if layer is not None:
+        return arena.layers[layer][name]
+    if name in arena.zones:
+        return arena.zones[name]
+    raise ValueError(f"the arena has no zone called {name!r}")
+
+
 def _members(arena: Arena, names: tuple[str, ...]) -> set[int]:
     """Zone indices for a mix of zone names and group names."""
     out: set[int] = set()
@@ -220,6 +248,21 @@ def compute_assay(
 
     occ = assign_zones(tracks, arena, definition.zone_rule, individual)
     mot = motion(tracks, arena.px_per_cm, definition.motion_rule, individual)
+    layer_occ: dict[str, tuple[ZoneOccupancy, Arena]] = {}
+
+    def partition(names: tuple[str, ...]) -> tuple[ZoneOccupancy, set[int]]:
+        """The zone assignment the named zones belong to (the arena's own, or one of its layers)."""
+        layers = {arena.layer_of(n) for n in names}
+        if len(layers) > 1:
+            raise ValueError(f"the zones {list(names)} belong to different layers of the arena")
+        layer = layers.pop()
+        if layer is None:
+            return occ, _members(arena, names)
+        if layer not in layer_occ:
+            sub = arena.layer_arena(layer)
+            layer_occ[layer] = (assign_zones(tracks, sub, definition.zone_rule, individual), sub)
+        o, sub = layer_occ[layer]
+        return o, {sub.zone_names.index(n) for n in names}
     warnings: list[str] = []
 
     # seconds of each frame that fall inside the window
@@ -258,23 +301,44 @@ def compute_assay(
             continue
         if m.kind == "formula":
             continue
-        zones = _members(arena, m.zones) if m.zones else set()
+        if m.kind in PLACE_KINDS:
+            point = definition.zone_rule.point if definition.zone_rule.point in tracks.keypoints else "body_centre"
+            xy = tracks.point(point, individual)
+            goal = _centre_of(_zone_polygon(arena, m.zones[0]))
+            d = np.hypot(xy[:, 0] - goal[0], xy[:, 1] - goal[1])
+            seen = np.isfinite(d) & (inside > 0)
+            total = float((d[seen] * inside[seen]).sum())
+            if m.kind == "mean_distance":
+                weight = float(inside[seen].sum())
+                values[m.id] = to_len(total / weight) if weight > 0 else math.nan
+            else:
+                values[m.id] = to_len(total)
+            continue
+        zone_occ, zones = partition(m.zones) if m.zones else (occ, set())
+        if m.kind == "path_to_entry":
+            first = _first_entry(zone_occ, zones, start_s, end_s)
+            stop = first if first is not None else end_s
+            values[m.id] = to_len(mot.distance_px(in_window & (time_s <= stop)))  # incl. the step onto it
+            continue
         if m.kind in SEQUENCE_KINDS:
-            number, text = _sequence_measure(m, occ, zones, start_s, end_s)
+            number, text = _sequence_measure(m, zone_occ, zones, start_s, end_s)
             values[m.id] = number
             if text is not None:
                 texts[m.id] = text
             continue
-        in_zone = np.isin(occ.zone, list(zones)) if zones else np.ones(len(time_s), bool)
+        in_zone = np.isin(zone_occ.zone, list(zones)) if zones else np.ones(len(time_s), bool)
         if m.kind == "time_in":
             values[m.id] = float(inside[in_zone].sum())
         elif m.kind == "time_unknown":
             values[m.id] = float(inside[occ.zone == UNKNOWN].sum())
         elif m.kind == "entries":
-            values[m.id] = float(_count_entries(occ, zones, start_s, end_s))
+            values[m.id] = float(_count_entries(zone_occ, zones, start_s, end_s))
         elif m.kind == "latency":
-            first = _first_entry(occ, zones, start_s, end_s)
-            values[m.id] = first - start_s if first is not None else math.nan
+            first = _first_entry(zone_occ, zones, start_s, end_s)
+            if first is not None:
+                values[m.id] = first - start_s
+            else:
+                values[m.id] = min(end_s, video_end) - start_s if CAPPED in m.options else math.nan
         elif m.kind == "distance":
             values[m.id] = to_len(mot.distance_px(in_window & in_zone))
         elif m.kind == "speed":
