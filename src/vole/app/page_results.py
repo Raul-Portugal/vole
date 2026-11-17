@@ -474,6 +474,11 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
             written.append(write_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks, arena, a.result,
                                             manual=r.manual_score))
         written.append(write_run_record(out_dir / f"{stem}_run.json", a.record))
+        # the measures as they are now (corrections, a paired side given after the run)
+        per_video = ({f"{v.name} {name}": res for name, res in a.results_by_animal} if arena.kind == "compartments"
+                     else {v.name: a.result})
+        written.append(write_long_csv(out_dir / f"{stem}_measures_long.csv", per_video))
+        written.append(write_wide_csv(out_dir / f"{stem}_measures_wide.csv", per_video))
         if a.corrections:
             written.append(save_tracks(a.tracks, out_dir / f"{stem}_tracks_corrected.h5"))
             written.append(write_run_record(

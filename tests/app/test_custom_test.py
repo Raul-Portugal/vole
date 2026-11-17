@@ -119,3 +119,25 @@ def test_the_whole_video_and_the_settings_reach_the_built_test(qapp):
     assert s.definition().duration_s == 240.0
     assert s.custom_test.duration_s == 240.0 and s.custom_test.entry_depth_cm == 1.5
     assert "4 min" in s.duration_words()
+
+
+def test_review_fixes_for_built_tests(qapp):
+    from vole.app.session import ENTRY_SHARE
+    from vole.measures.builder import BuiltTest
+
+    # a name Vole uses itself is refused
+    t = objects()
+    t.measures.append(("time_in", {"zones": ("novel",), "label": "Unknown time"}))
+    with pytest.raises(BuilderError, match="Vole uses itself"):
+        t.definition()
+    # the share-of-body rule chosen on the Assay step goes into the test (and its file)
+    s = Session()
+    s.set_custom_test(objects())
+    s.set_assay(5.0, ENTRY_SHARE, 0.0)
+    assert s.custom_test.entry_share == pytest.approx(0.8)
+    back = BuiltTest.from_dict(s.custom_test.to_dict())
+    assert back.definition().zone_rule.point == "body_share"
+    s2 = Session()
+    s2.set_custom_test(back)
+    assert s2.entry_rule == ENTRY_SHARE
+    assert BuiltTest("x", ["a"], [("time_in", {"zones": ("a",)})]).entry_depth_cm == 0.0

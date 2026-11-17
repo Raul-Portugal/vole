@@ -35,3 +35,12 @@ def test_methods_text_says_freezing_and_that_the_threshold_was_not_checked(tst_d
     text = methods_text(a.record)
     assert "conditioning chambers" in text and "put in the chamber" in text and "provisional" in text
     assert "each minute" in text and "hung" not in text and "last 4 minutes" not in text
+
+
+def test_the_whole_video_gives_thirty_minute_bins_and_no_window(qapp):
+    s = Session()
+    s.set_assay_choice("freezing")
+    s.set_assay(0.0, s.entry_rule, s.entry_depth_cm)
+    d = s.definition()
+    ids = [m.id for m in d.measures]
+    assert d.duration_s is None and "freezing_pct_min_30" in ids and "freezing_pct_min_31" not in ids

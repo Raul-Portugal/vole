@@ -24,6 +24,7 @@ ASSAY_FILE_FORMAT = "vole-assay"
 ASSAY_FILE_VERSION = 1
 CUSTOM_PREFIX = "custom:"
 MAX_ZONES = 20
+RESERVED_IDS = ("unknown_time", "window_duration")  # names Vole uses itself
 # the rest of the floor: drawn as the outline of the whole apparatus on the Arena step, and the zone
 # the animal is in when it is in none of the user's zones (``Arena.background``)
 FLOOR_ZONE = "elsewhere"
@@ -170,8 +171,9 @@ class BuiltTest:
     zones: list[str]
     measures: list[tuple[str, dict[str, Any]]]  # (builder kind or "formula", arguments)
     duration_s: float | None = 300.0
-    entry_depth_cm: float = 2.0
+    entry_depth_cm: float = 0.0  # small zones (objects): a depth eats into them from both sides
     notes: str = ""
+    entry_share: float | None = None  # the share-of-body rule (e.g. 0.8) instead of the entry depth
 
     def definition(self) -> AssayDefinition:
         """The test as an assay definition. Raises :class:`BuilderError` with words for the user."""
@@ -208,6 +210,9 @@ class BuiltTest:
                 specs.append(hidden_time(m, tuple(args.get("zones", ()))))
             specs.append(m)
         ids = [m.id for m in specs]
+        taken = sorted(set(ids) & set(RESERVED_IDS))
+        if taken:
+            raise BuilderError(f"'{taken[0]}' is a name Vole uses itself: rename that measure.")
         if len(set(ids)) != len(ids):
             dup = sorted({i for i in ids if ids.count(i) > 1})
             raise BuilderError(f"Two measures have the same name ({', '.join(dup)}): rename one.")
@@ -215,8 +220,10 @@ class BuiltTest:
         check_formulas(specs)
         return AssayDefinition(
             id=CUSTOM_PREFIX + slug(name), name=name, version=1, arena_kind="custom", duration_s=self.duration_s,
-            zone_rule=ZoneRule(point="body_centre", entry_depth_cm=float(self.entry_depth_cm), min_visit_s=0.0,
-                               max_gap_s=0.5),
+            zone_rule=(ZoneRule(point="body_share", body_share=float(self.entry_share), min_visit_s=0.0,
+                                max_gap_s=0.5) if self.entry_share else
+                       ZoneRule(point="body_centre", entry_depth_cm=float(self.entry_depth_cm), min_visit_s=0.0,
+                                max_gap_s=0.5)),
             motion_rule=MotionRule(), measures=specs,
             notes=(self.notes.strip() + " " if self.notes.strip() else "")
             + f"Built in Vole's test builder. Zones: {', '.join(zones)}; '{FLOOR_ZONE}' is the rest of the floor.",
@@ -224,7 +231,7 @@ class BuiltTest:
 
     def to_dict(self) -> dict[str, Any]:
         return {"name": self.name, "zones": list(self.zones), "duration_s": self.duration_s,
-                "entry_depth_cm": self.entry_depth_cm, "notes": self.notes,
+                "entry_depth_cm": self.entry_depth_cm, "notes": self.notes, "entry_share": self.entry_share,
                 "measures": [{"kind": k, **a} for k, a in self.measures]}
 
     @classmethod
@@ -237,8 +244,8 @@ class BuiltTest:
                 m["zones"] = tuple(m["zones"])
             measures.append((kind, m))
         return cls(name=data.get("name", ""), zones=list(data.get("zones", [])), measures=measures,
-                   duration_s=data.get("duration_s", 300.0), entry_depth_cm=float(data.get("entry_depth_cm", 2.0)),
-                   notes=data.get("notes", ""))
+                   duration_s=data.get("duration_s", 300.0), entry_depth_cm=float(data.get("entry_depth_cm", 0.0)),
+                   notes=data.get("notes", ""), entry_share=data.get("entry_share"))
 
 
 def check_formulas(specs: list[MeasureSpec]) -> None:

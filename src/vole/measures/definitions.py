@@ -328,7 +328,8 @@ def freezing(duration_s: float = 300.0) -> AssayDefinition:
         immobility_rule=ImmobilityRule(threshold=FREEZING_THRESHOLD, min_bout_s=1.0),
         notes="One animal per chamber; the window starts when the mouse is in the chamber (present for 5 s "
               "without a break), which is usually the start of the test. Freezing per minute is given for "
-              "every minute of the window. The threshold is provisional: check it against your own scoring.",
+              "every minute of the window (for the first 30 minutes when the whole video is measured). The "
+              "threshold is provisional: check it against your own scoring.",
     )
 
 
@@ -633,8 +634,9 @@ def barnes_maze() -> AssayDefinition:
             MeasureSpec("opposite_time", "Time in the opposite quadrant", "time_in", "s",
                         "Seconds in the quadrant opposite the target.", ("opposite",)),
             MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s",
-                        _UNKNOWN_DEF + " Time in the escape tunnel is counted here as well, since the animal "
-                                       "is in no quadrant then."),
+                        _UNKNOWN_DEF + " Time in the escape tunnel is counted here as well (after the first "
+                                       "0.5 s out of sight, which stays in the last quadrant), since the animal is in no "
+                                       "quadrant then."),
         ],
         notes="One trial per video. Not measured: errors (holes checked), primary hole distance and the "
               "search strategy; they need where the nose is, which comes with pose mode. Acquisition trials "
@@ -669,14 +671,14 @@ def t_maze_alternation() -> AssayDefinition:
         motion_rule=MotionRule(),
         measures=[
             MeasureSpec("choice", "Arm chosen", "first_entry", "",
-                        "The first goal arm entered: L (left) or R (right) as seen in the picture; empty if the "
-                        "animal entered neither. " + _T_ENTRY, goals, citation=DISA_2021),
+                        "The first goal arm entered: L or R, the animal's left or right as it comes up the start "
+                        "arm (whatever way the maze is turned in the picture); empty if it entered neither. " + _T_ENTRY, goals, citation=DISA_2021),
             MeasureSpec("choice_latency", "Latency to choose", "latency", "s",
                         "Seconds from the start of the window to the first entry into a goal arm. Empty if "
                         "there was none (d'Isa et al. 2021 count such a trial as invalid).", goals,
                         citation=DISA_2021),
             MeasureSpec("left_time", "Time in the left arm", "time_in", "s",
-                        "Seconds in the left goal arm (as seen in the picture).", ("arm_l",)),
+                        "Seconds in the left goal arm (the animal's left coming up the start arm).", ("arm_l",)),
             MeasureSpec("right_time", "Time in the right arm", "time_in", "s",
                         "Seconds in the right goal arm.", ("arm_r",)),
             MeasureSpec("start_time", "Time in the start arm", "time_in", "s",
@@ -699,9 +701,12 @@ def t_maze_alternation() -> AssayDefinition:
             MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
         ],
         notes="Usually one trial per video. Alternation across trials (sample run, then choice runs) is in "
-              "t_maze_trials.csv: each animal's videos in file-name order, a choice counted as an alternation "
-              "when it differs from the previous trial's (d'Isa et al. 2021: alternations / 6 x 100 over six "
-              "choice runs; 50% is chance).",
+              "t_maze_trials.csv: each animal's videos in file-name order (T2 before T10), a choice counted as "
+              "an alternation when it differs from the previous trial's. Two scores: over the runs that could "
+              "be compared, and only for sessions where every run has a choice (d'Isa et al. 2021, where a run "
+              "over the time limit invalidates the session: alternations / 6 x 100 over six choice runs; 50% "
+              "is chance). Their 60 s limit on the sample run is not applied: every run is measured for the "
+              "length set.",
     )
 
 

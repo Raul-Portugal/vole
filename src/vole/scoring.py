@@ -126,7 +126,7 @@ def barnes_scheme() -> ScoringScheme:
 
 
 def t_maze_scheme() -> ScoringScheme:
-    """Where the animal is in a T-maze (left and right as seen in the picture)."""
+    """Where the animal is in a T-maze (left and right are the animal's, coming up the start arm)."""
     return ScoringScheme("T-maze: where the animal is", (
         Behaviour("L", "left", "In the left goal arm"),
         Behaviour("R", "right", "In the right goal arm"),

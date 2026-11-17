@@ -185,9 +185,11 @@ def custom_choice(test) -> AssayChoice:  # noqa: ANN001 - vole.measures.builder.
                    shift_measures=tuple(m.id for m in zoned[:6]))
 T_TRIALS = (
     "Each video is taken as one trial. Alternation over trials is in t_maze_trials.csv when you export: each "
-    "animal's videos in file-name order (name them so, e.g. T0, T1 ...), the first as the sample run, and each "
-    "later choice counted as an alternation when it differs from the trial before. Name the animal in the "
-    "Videos step so that its trials are put together."
+    "animal's videos in file-name order (name them so, e.g. T0, T1 ... T10), the first as the sample run, and "
+    "each later choice counted as an alternation when it differs from the trial before. A trial without a "
+    "choice, or not analysed, breaks the chain; the second score is given only when every trial has a choice. "
+    "Left and right are the animal's, coming up the start arm. Name the animal in the Videos step so that its "
+    "trials are put together."
 )
 
 NOT_CHECKED_ON_VIDEO = (

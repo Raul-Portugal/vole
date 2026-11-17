@@ -197,7 +197,10 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
     later = sorted({m.get("from_s") for r in records for m in (r.get("assay") or {}).get("measures", [])
                     if m.get("from_s")})
     if freeze:
-        parts.append("Freezing was also reported for each minute of the window, as a share of that minute.")
+        minutes = sorted({m.get("to_s") for r in records for m in (r.get("assay") or {}).get("measures", [])
+                          if m.get("to_s")})
+        upto = f" (up to minute {minutes[-1] / 60.0:g})" if minutes else ""
+        parts.append(f"Freezing was also reported for each minute of the window{upto}, as a share of that minute.")
     elif later:
         parts.append(f"Time {still} was also reported from {_range([x / 60.0 for x in later], 'g')} min after "
                      "the start of each mouse's window to its end (\"the last 4 minutes\" of a 6-minute test), "
@@ -208,8 +211,8 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
     if found:
         parts.append(f"A mouse was found in {_range(found, '.1f', '%')} of its window.")
     if freeze:
-        parts.append("The tracking could not be corrected by hand in this version. The freezing threshold was "
-                     "provisional: it was not checked against scoring by hand, in this study or before.")
+        parts.append("The tracking could not be corrected by hand in this version. The freezing threshold was not "
+                     "checked against scoring by hand, in this study or before (Vole's default, 0.5, is provisional).")
     elif swim:
         parts.append("The tracking could not be corrected by hand in this version, and the rule was not checked "
                      "against scoring by hand in this study. With a threshold of 1.75 it agreed with the majority "

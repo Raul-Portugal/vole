@@ -219,7 +219,9 @@ class RunPage(Page):
         jobs = []
         for v in videos:
             self.session.result(v.key).status = "waiting"
-            jobs.append(Job(key=v.key, video=str(v.path), arena=arena.to_dict(), definition=definition,
+            # each video's own arena: a place-preference box knows its animal's drug-paired side
+            jobs.append(Job(key=v.key, video=str(v.path), arena=self.session.arena(v.key).to_dict(),
+                            definition=definition,
                             polarity=self.session.polarity, animal_length_cm=self.session.animal_length_cm,
                             out_dir=str(out)))
         self.session.confirmed.discard(REVIEW)

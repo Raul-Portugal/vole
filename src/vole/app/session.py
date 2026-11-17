@@ -54,6 +54,9 @@ def timing_note(missing_fraction: float, n_gaps: int) -> str:
             "so results are not affected.")
 
 
+FREEZING_WHOLE_VIDEO_BINS_S = 1800.0  # freezing over the whole video: a bin for each of the first 30 minutes
+
+
 @dataclass
 class VideoEntry:
     path: Path
@@ -294,7 +297,7 @@ class Session(QObject):
         self.assay_id = "custom"
         self.duration_min = (definition.duration_s or 0.0) / 60.0  # 0: the whole video
         self.immobility_rule = self._default_immobility_rule()
-        self.entry_rule = ENTRY_DEPTH
+        self.entry_rule = ENTRY_SHARE if test.entry_share else ENTRY_DEPTH
         self.entry_depth_cm = float(test.entry_depth_cm)
         first = next((v.index for v in self.good_videos), None)
         from .arena_fit import CustomFit
@@ -370,7 +373,7 @@ class Session(QObject):
         if self.assay_id == "freezing":  # a measure for each minute of the window the user set
             from vole.measures import freezing
 
-            base = freezing(duration_s=self.duration_s or 600.0)  # whole video: the first 10 minutes in bins
+            base = freezing(duration_s=self.duration_s or FREEZING_WHOLE_VIDEO_BINS_S)  # whole video: 30 minutes in bins
         if base.immobility_rule is not None:  # tail suspension: no zone entries
             return replace(base, duration_s=self.duration_s, immobility_rule=self.immobility_rule)
         if self.entry_rule == ENTRY_SHARE:
@@ -490,8 +493,8 @@ class Session(QObject):
         if self.custom_test is not None and self.assay_id == "custom":  # a saved test file says what was run
             from dataclasses import replace as _replace
 
-            self.custom_test = _replace(self.custom_test, duration_s=self.duration_s,
-                                        entry_depth_cm=float(depth_cm))
+            self.custom_test = _replace(self.custom_test, duration_s=self.duration_s, entry_depth_cm=float(depth_cm),
+                                        entry_share=self.assay.share if entry_rule == ENTRY_SHARE else None)
         self.remeasure_all()
         self.changed.emit("assay")
 
@@ -905,18 +908,21 @@ class Session(QObject):
         """Alternation over trials, one row per animal (a T-maze): its finished videos in file-name
         order, each the arm chosen (``vole.measures.trials``). Videos whose animal has no name stand
         alone, so their alternation is empty."""
-        from vole.measures.trials import trial_alternation
+        from vole.measures.trials import natural_key, trial_alternation
 
+        done = {v.key: r for v, r in self.done_results()}
         by_animal: dict[str, list] = {}
-        for v, r in self.done_results():
-            by_animal.setdefault(v.animal or v.path.stem, []).append((v, r))
+        for v in self.good_videos:  # a trial that failed or is not analysed stays in the chain, as a gap
+            by_animal.setdefault(v.animal or v.path.stem, []).append(v)
         rows = []
-        for animal, items in sorted(by_animal.items(), key=lambda kv: kv[0].lower()):
-            items.sort(key=lambda vr: vr[0].name.lower())
-            choices = [str(r.analysis.result.texts.get("choice", "")) for _, r in items]
-            first = items[0][0]
+        for animal, items in sorted(by_animal.items(), key=lambda kv: natural_key(kv[0])):
+            items.sort(key=lambda v: natural_key(v.name))
+            choices = [str(done[v.key].analysis.result.texts.get("choice", "")) if v.key in done else ""
+                       for v in items]
+            first = items[0]
             rows.append({"animal": animal, "group": first.group, "treatment": first.treatment,
-                         "videos": " ".join(v.name for v, _ in items), **trial_alternation(choices)})
+                         "videos": " ".join(v.name for v in items),
+                         "not_analysed": sum(1 for v in items if v.key not in done), **trial_alternation(choices)})
         return rows
 
     def write_group_table(self, path: str | Path) -> Path:

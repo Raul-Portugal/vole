@@ -421,10 +421,11 @@ def test_t_maze_session_uses_the_whole_body_rule(session):
     assert {b.label for b in session.scoring_scheme().behaviours} == set(session.zone_words())
 
 
-def test_trials_table_puts_each_animals_videos_in_order(session, tmp_path):
+def test_trials_table_puts_each_animals_videos_in_order(session, tmp_path, monkeypatch):
     import csv
+    import math
 
-    from vole.app.session import VideoEntry, VideoResult
+    from vole.app.session import Session, VideoEntry, VideoResult
     from vole.export import write_trials_csv
 
     class _R:  # the parts of a result the trials table reads
@@ -432,17 +433,27 @@ def test_trials_table_puts_each_animals_videos_in_order(session, tmp_path):
             self.result = type("X", (), {"texts": {"choice": choice}})()
 
     session.set_assay_choice("t_maze_alternation")
-    pairs = []
+    pairs, videos = [], []
     for name, animal, choice in (("m1_T1.mp4", "m1", "R"), ("m1_T0.mp4", "m1", "L"), ("m1_T2.mp4", "m1", "R"),
-                                 ("m2_T0.mp4", "m2", "L"), ("m2_T1.mp4", "m2", "R")):
+                                 ("m1_T10.mp4", "m1", "L"),
+                                 ("m2_T0.mp4", "m2", "L"), ("m2_T1.mp4", "m2", "R"), ("m2_T2.mp4", "m2", None),
+                                 ("m2_T3.mp4", "m2", "L")):
         v = VideoEntry(path=tmp_path / name, animal=animal, group="wt")
-        r = VideoResult()
-        r.status, r.analysis = "done", _R(choice)
-        pairs.append((v, r))
+        videos.append(v)
+        if choice is not None:  # m2's third trial failed: it stays in the chain as a gap
+            r = VideoResult()
+            r.status, r.analysis = "done", _R(choice)
+            pairs.append((v, r))
     session.done_results = lambda: pairs
+    monkeypatch.setattr(Session, "good_videos", property(lambda self: videos))
     rows = session.trial_rows()
     assert [r["animal"] for r in rows] == ["m1", "m2"]
-    assert rows[0]["choices"] == "L R R" and rows[0]["alternations"] == 1 and rows[0]["scored"] == 2
-    assert rows[1]["alternation_pct"] == pytest.approx(100.0)
+    # T10 comes after T2, not after T1
+    assert rows[0]["videos"].split() == ["m1_T0.mp4", "m1_T1.mp4", "m1_T2.mp4", "m1_T10.mp4"]
+    assert rows[0]["choices"] == "L R R L" and rows[0]["alternations"] == 2 and rows[0]["scored"] == 3
+    assert rows[0]["alternation_pct_complete"] == pytest.approx(100 * 2 / 3)
+    assert rows[1]["choices"] == "L R - L" and rows[1]["scored"] == 1 and rows[1]["not_analysed"] == 1
+    assert rows[1]["alternation_pct"] == pytest.approx(100.0) and math.isnan(rows[1]["alternation_pct_complete"])
     table = list(csv.reader(write_trials_csv(tmp_path / "t.csv", rows).open(encoding="utf-8-sig")))
-    assert table[0][:3] == ["animal", "group", "treatment"] and table[1][5] == "L R R" and table[1][8] == "50"
+    assert table[0][8:12] == ["alternation_pct", "alternation_pct_complete", "no_choice", "not_analysed"]
+    assert table[1][5] == "L R R L" and table[2][9] == ""

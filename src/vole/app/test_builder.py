@@ -47,9 +47,11 @@ from .widgets import card, label
 ZONE_NAME_WORDS = ("Zone names are kept in lower case with _ for spaces, so that formulas can use them: "
                    "“Novel object” becomes novel_object. The rest of the floor, outside every zone, is "
                    "already there as “Elsewhere on the floor”.")
-DEPTH_WORDS = ("An entry into a zone counts once the body centre is this far inside it; at 0 it counts as soon "
-               "as the body centre crosses the line. A little depth stops an animal sitting on the edge from "
-               "making many entries.")
+DEPTH_WORDS = ("The body centre must be this far inside a zone to enter it, and this far outside to leave it; at 0 "
+               "the line itself decides. A little depth stops an animal sitting on an edge from making many "
+               "entries, but in a small zone (an object a few cm across) it makes the zone hard to enter and slow "
+               "to leave: keep it at 0 there, or under a quarter of the zone's width. Where zones overlap, the "
+               "animal is in the one its body centre is deepest in.")
 ZONES_NEEDED = {"none": "This measure is about the whole test: no zones.",
                 "one or more": "Tick one zone, or several to count them together.",
                 "two or more": "Tick two or more zones: the order of entries among them is used."}
@@ -309,6 +311,7 @@ class TestBuilderDialog(QDialog):
         if test.duration_s is not None:
             self.length.setValue(test.duration_s / 60.0)
         self.depth.setValue(float(test.entry_depth_cm))
+        self._entry_share = test.entry_share  # the share-of-body rule, chosen on the Assay step: kept as it is
         for w in (self.name_edit, self.notes, self.length, self.depth, self.whole_video):
             w.blockSignals(False)
         self.zones = list(test.zones)
@@ -321,7 +324,8 @@ class TestBuilderDialog(QDialog):
         return BuiltTest(name=self.name_edit.text().strip(), zones=list(self.zones),
                          measures=[(k, dict(a)) for k, a in self.measures],
                          duration_s=None if self.whole_video.isChecked() else round(self.length.value() * 60.0, 3),
-                         entry_depth_cm=float(self.depth.value()), notes=self.notes.text().strip())
+                         entry_depth_cm=float(self.depth.value()), notes=self.notes.text().strip(),
+                         entry_share=getattr(self, "_entry_share", None))
 
     def error(self) -> str | None:
         """Why the test cannot be used yet, in words, or ``None`` if it can."""

@@ -156,12 +156,12 @@ def write_trials_csv(path: str | Path, rows: list[dict[str, Any]]) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     head = ["animal", "group", "treatment", "videos", "trials", "choices", "scored", "alternations",
-            "alternation_pct", "no_choice"]
+            "alternation_pct", "alternation_pct_complete", "no_choice", "not_analysed"]
     with path.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(head)
         for row in rows:
-            w.writerow([_number(row.get(h)) if h in ("alternation_pct",) else row.get(h, "") for h in head])
+            w.writerow([_number(row.get(h)) if h.startswith("alternation_pct") else row.get(h, "") for h in head])
     return path
 
 
