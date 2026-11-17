@@ -232,6 +232,13 @@ In the application:
 
 ## Next steps, in order
 
+0. **Agreed with the owner (2026-11-17), do first next session:** fix the false spot in the light/dark box
+   (box A of `eval/tools/ldb_openbehavior.py`: the track sits on a fold of the dark floor for about 89 s,
+   probably the resting-animal ghost at a mouse size of ~16 pixels; see
+   `docs/notes/light-dark-box-first-real-video.md` and `docs/notes/resting-animal-and-the-learned-background.md`).
+   Success: box A's misses gone without losing the other boxes' agreement (`run` then `score`; labels are fixed).
+   Then the full checks the tracker rule requires: harness `single` and `assay`, the real-frame nose test,
+   `epm_real.py` and `sturman_dlc.py` against their recorded results. Check the weekly allowance first.
 1. **Milestone 4, real videos still missing:** the zero maze (no openly licensed video found; ask the lab). The
    light/dark box was checked on one real video in session 9 (`docs/notes/light-dark-box-first-real-video.md`);
    its false spot belongs with gap 9. Done in session 8: open field (20) and plus
