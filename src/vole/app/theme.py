@@ -48,12 +48,47 @@ LEGENDS = {"plus_maze": [(GROUP_COLOURS[g], GROUP_WORDS[g]) for g in ("open", "c
                       (GROUP_COLOURS["start"], "Start arm"), (GROUP_COLOURS["centre"], "Junction")],
            "place_preference": [(GROUP_COLOURS["left"], "Left compartment"), (GROUP_COLOURS["centre"], "Centre"),
                                 (GROUP_COLOURS["right"], "Right compartment")]}
-DARK_TEXT_ON = {"#E69F00"}  # fills light enough to need dark text on them
+DARK_TEXT_ON = {"#E69F00", "#F0E442", "#56B4E9"}  # fills light enough to need dark text on them
 
 
 def label_colour(lab: str, default: str = "#9E9E9E") -> str:
     """The colour of a zone group (``open``), a Y-maze zone (``arm_a``) or a scoring label."""
     return ZONE_COLOURS.get(lab) or GROUP_COLOURS.get(lab) or default
+
+
+# A test built in the test builder: its zones take these colours in the order the test names them
+# (Okabe & Ito, cycling), and the rest of the floor ("elsewhere") is neutral grey. The same colours
+# as vole.plots.CUSTOM_COLOURS_BGR, so the pictures match the screens.
+CUSTOM_PALETTE = ("#E69F00", "#0072B2", "#009E73", "#CC79A7", "#D55E00", "#56B4E9", "#F0E442")
+ELSEWHERE_COLOUR = "#8A9099"
+ELSEWHERE = "elsewhere"  # vole.measures.builder.FLOOR_ZONE
+
+
+def custom_zone_colours(zone_names) -> dict[str, str]:  # noqa: ANN001 - any iterable of names
+    """The colour of each zone of a built test, by its place in the test's list of zones."""
+    names = [z for z in zone_names if z != ELSEWHERE]
+    out = {z: CUSTOM_PALETTE[i % len(CUSTOM_PALETTE)] for i, z in enumerate(names)}
+    out[ELSEWHERE] = ELSEWHERE_COLOUR
+    return out
+
+
+def zone_words(zone: str) -> str:
+    """A built test's zone in words: ``novel_object`` -> "novel object"."""
+    return "Elsewhere on the floor" if zone == ELSEWHERE else zone.replace("_", " ")
+
+
+def custom_legend(zone_names) -> list[tuple[str, str]]:  # noqa: ANN001
+    """The colour key of a built test's zones, the rest of the floor last."""
+    colours = custom_zone_colours(zone_names)
+    return [(colours[z], zone_words(z)) for z in [*[z for z in zone_names if z != ELSEWHERE], ELSEWHERE]]
+
+
+def zone_colours_for(arena) -> dict[str, str] | None:  # noqa: ANN001 - vole.arena.Arena
+    """Colours by zone name for an arena whose zones are coloured by their own names (a built
+    test), else ``None`` (use :func:`label_colour`)."""
+    if arena is None or getattr(arena, "kind", "") != "custom":
+        return None
+    return custom_zone_colours(arena.zone_names)
 STATE_COLOURS = {"good": "#3A9E7A", "doubtful": "#E2B33C", "not_found": "#D55E00", "none": "#8A9099",
                  "corrected": "#56B4E9"}  # corrected by the user, or filled in between corrections
 

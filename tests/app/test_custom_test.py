@@ -101,3 +101,21 @@ def test_the_built_test_and_its_drawing_are_saved_with_the_session(qapp, tmp_pat
     open_session(t, path)
     assert t.assay_id == "custom" and t.custom_test.to_dict() == objects().to_dict()
     assert t.fit.to_dict() == drawn().to_dict()
+
+
+def test_the_whole_video_and_the_settings_reach_the_built_test(qapp):
+    from vole.app.session import ASSAY, ENTRY_DEPTH
+
+    s = Session()
+    s.set_assay_choice("custom")
+    s.confirm(ASSAY)
+    assert not s.is_complete(ASSAY)  # nothing built yet
+    s.set_custom_test(objects())  # duration_s None: the whole video
+    assert s.duration_min == 0 and s.duration_s is None and s.definition().duration_s is None
+    assert "whole video" in s.duration_words()
+    s.confirm(ASSAY)
+    assert s.is_complete(ASSAY)
+    s.set_assay(4.0, ENTRY_DEPTH, 1.5)
+    assert s.definition().duration_s == 240.0
+    assert s.custom_test.duration_s == 240.0 and s.custom_test.entry_depth_cm == 1.5
+    assert "4 min" in s.duration_words()

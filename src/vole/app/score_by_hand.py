@@ -34,8 +34,10 @@ TALLY_NAMES = {"open": "open arms", "closed": "closed arms", "centre": "centre",
 
 class ScoreByHandDialog(QDialog):
     def __init__(self, video_path: Path, index, window_s: tuple[float, float],  # noqa: ANN001
-                 scheme: ScoringScheme | None = None, scorer: str = "", parent=None) -> None:  # noqa: ANN001
+                 scheme: ScoringScheme | None = None, scorer: str = "", parent=None,  # noqa: ANN001
+                 colours: dict[str, str] | None = None) -> None:
         super().__init__(parent)
+        self.colours = dict(colours or {})  # label -> colour where not the usual (a built test's zones)
         self.setWindowTitle("Score by hand")
         self.resize(1100, 720)
         self.index = index
@@ -298,6 +300,9 @@ class ScoreByHandDialog(QDialog):
         self.decoder.stop()
 
     # ------------------------------------------------------------------ drawing
+    def _colour(self, lab: str, default: str) -> str:
+        return self.colours.get(lab) or theme.label_colour(lab, default)
+
     def _refresh(self) -> None:
         t0, t1 = self.window_s
         th = theme.current()
@@ -308,7 +313,7 @@ class ScoreByHandDialog(QDialog):
         self.done_button.setText(CONFIRM_TEXT if self._confirming and not self.reached_end else DONE_TEXT)
         cur = self.score.current()
         for b in self.scheme.behaviours:
-            colour = theme.label_colour(b.label, th.accent)
+            colour = self._colour(b.label, th.accent)
             weight = "700" if b.label == cur else "400"
             self.legend_labels[b.label].setText(
                 f'<span style="color:{colour}; font-size:16pt;">&#9632;</span> '
@@ -319,7 +324,7 @@ class ScoreByHandDialog(QDialog):
                                            " padding: 8px; font-size: 11pt;")
         else:
             words = next(b.words for b in self.scheme.behaviours if b.label == cur)
-            colour = theme.label_colour(cur, th.accent)
+            colour = self._colour(cur, th.accent)
             text = "#1C2026" if colour in theme.DARK_TEXT_ON else "#FFFFFF"
             self.state_label.setText(words)
             self.state_label.setStyleSheet(f"color: {text}; background: {colour}; border-radius: 8px;"
@@ -327,7 +332,7 @@ class ScoreByHandDialog(QDialog):
         secs = layer_seconds(self.score.to_layer(self._t), t0, self._t)
         lines = []
         for b in self.scheme.behaviours:
-            colour = theme.label_colour(b.label, th.accent)
+            colour = self._colour(b.label, th.accent)
             name = TALLY_NAMES.get(b.label, b.label.replace("_", " "))
             lines.append(f'<span style="color:{colour};">&#9632;</span> {name}: '
                          f'<b>{secs.get(b.label, 0.0):.1f} s</b>')

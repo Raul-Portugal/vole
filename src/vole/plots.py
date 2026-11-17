@@ -48,7 +48,23 @@ Y_ZONE_COLOURS_BGR: dict[str, tuple[int, int, int]] = {
     "arm_b": (178, 114, 0),  # blue
     "arm_c": (115, 158, 0),  # bluish green
 }
+# A test built in the test builder: its zones in the order the test names them, cycling through
+# these (Okabe & Ito: orange, blue, bluish green, reddish purple, vermillion, sky blue, yellow); the
+# rest of the floor neutral grey. The application uses the same colours (vole.app.theme.CUSTOM_PALETTE).
+CUSTOM_COLOURS_BGR: tuple[tuple[int, int, int], ...] = (
+    (0, 159, 230), (178, 114, 0), (115, 158, 0), (167, 121, 204), (0, 94, 213), (233, 180, 86), (66, 228, 240))
+ELSEWHERE_COLOUR_BGR = (153, 144, 138)
 OTHER_COLOUR_BGR = (160, 160, 160)
+
+
+def custom_zone_colours_bgr(arena: Arena) -> dict[str, tuple[int, int, int]]:
+    """The colour of each zone of a built test, by its place among the arena's zones; the rest of
+    the floor (the background zone) grey."""
+    names = [z for z in arena.zone_names if z != arena.background]
+    out = {z: CUSTOM_COLOURS_BGR[i % len(CUSTOM_COLOURS_BGR)] for i, z in enumerate(names)}
+    if arena.background:
+        out[arena.background] = ELSEWHERE_COLOUR_BGR
+    return out
 PATH_COLOUR_BGR = (235, 235, 235)  # a path outside every zone, or not coloured by zone
 
 
@@ -63,7 +79,10 @@ def group_of_zone(arena: Arena, zone: str | None) -> str | None:
 
 
 def zone_colour(arena: Arena, zone: str, other: tuple[int, int, int] = OTHER_COLOUR_BGR) -> tuple[int, int, int]:
-    """A zone's colour: by its own name in a Y-maze (each arm its own), else by its group."""
+    """A zone's colour: by its own name in a Y-maze (each arm its own) and in a built test (by its
+    place in the test's list), else by its group."""
+    if arena.kind == "custom" and not arena.groups:
+        return custom_zone_colours_bgr(arena).get(zone, other)
     if arena.kind == "y_maze" and zone in Y_ZONE_COLOURS_BGR:
         return Y_ZONE_COLOURS_BGR[zone]
     return GROUP_COLOURS_BGR.get(group_of_zone(arena, zone) or "", other)
@@ -104,12 +123,15 @@ def draw_layers(img: np.ndarray, arena: Arena, thickness: int = 1,
 
 def draw_zones(img: np.ndarray, arena: Arena, fill_alpha: float = 0.18, thickness: int = 2) -> np.ndarray:
     """Draw every zone, outlined and lightly filled in its group colour. Returns ``img``."""
+    # the background zone (the whole floor around drawn zones) first, so the zones show on top of it
+    order = sorted(arena.zones, key=lambda n: n != arena.background)
     if fill_alpha > 0:
         layer = img.copy()
-        for name, poly in arena.zones.items():
-            cv2.fillPoly(layer, [np.round(poly).astype(np.int32)], zone_colour(arena, name), cv2.LINE_AA)
+        for name in order:
+            cv2.fillPoly(layer, [np.round(arena.zones[name]).astype(np.int32)], zone_colour(arena, name),
+                         cv2.LINE_AA)
         cv2.addWeighted(layer, fill_alpha, img, 1 - fill_alpha, 0, dst=img)
-    for name in arena.zones:
+    for name in order:
         lines = [np.round(line).astype(np.int32) for line in arena.outlines(name)]
         cv2.polylines(img, lines, True, zone_colour(arena, name), thickness, cv2.LINE_AA)
     draw_layers(img, arena, max(thickness - 1, 1))
@@ -148,6 +170,8 @@ def path_picture(
         if not (keep[t] and keep[t - 1]):
             continue
         zone = zones[t] if zones is not None else None
+        if zone is not None and zone == arena.background:  # the rest of the floor: outside every drawn zone
+            zone = None
         colour = zone_colour(arena, zone, PATH_COLOUR_BGR) if zone is not None else PATH_COLOUR_BGR
         cv2.line(img, tuple(int(v) for v in pts[t - 1]), tuple(int(v) for v in pts[t]), colour, thickness,
                  cv2.LINE_AA)

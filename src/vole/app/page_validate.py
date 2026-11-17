@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from . import theme
 from .assays import arm_letters, group_sequences
 from .page_arena import VideoChooser
 from .session import Session, VideoResult, format_duration
@@ -324,7 +325,8 @@ class ValidatePage(Page):
         if r is None or entry is None or r.analysis is None:
             return
         dialog = ScoreByHandDialog(entry.path, entry.index, tuple(r.analysis.result.window_s),
-                                   scheme=self.session.scoring_scheme(), parent=self)
+                                   scheme=self.session.scoring_scheme(), parent=self,
+                                   colours=theme.zone_colours_for(self.session.arena()))
         if dialog.exec() == QDialog.DialogCode.Accepted and dialog.layer is not None:
             self.set_score(dialog.layer)
         self.setFocus()
@@ -471,8 +473,6 @@ class ValidatePage(Page):
     def watch(self) -> None:
         """Show the whole video with the tracking and the software's zone on every frame, and,
         if the video was scored by hand, where the person and the software differ."""
-        from . import theme
-
         r = self._result()
         if r is None or r.analysis is None or self.key is None:
             return
@@ -487,6 +487,8 @@ class ValidatePage(Page):
         arena = self.session.arena()
         if arena is not None and arena.kind in theme.LEGENDS:
             self.legend_box.addWidget(zone_legend(arena.kind))
+        elif arena is not None and arena.kind == "custom":  # a built test: its own zones in its own colours
+            self.legend_box.addWidget(zone_legend("custom", arena.zone_names))
         index = self._index()
         self.slider.blockSignals(True)
         self.slider.setRange(0, index.n_frames - 1 if index is not None else 0)
@@ -497,7 +499,7 @@ class ValidatePage(Page):
 
     def _refresh_timeline(self) -> None:
         self.timeline = self.session.zone_timeline(self.key) if self.key else None
-        self.lanes.set_timeline(self.timeline)
+        self.lanes.set_timeline(self.timeline, colours=theme.zone_colours_for(self.session.arena()))
         tl = self.timeline
         scored = tl is not None and tl.hand is not None
         self.diff_box.setVisible(scored)

@@ -5,12 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
     QDoubleSpinBox,
     QFileDialog,
     QHBoxLayout,
+    QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QPushButton,
     QRadioButton,
@@ -21,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from . import theme
 from .arena_fit import REAL_SIZE_FIELD, load_fit, scale_px
 from .assays import LD_HIDDEN
 from .session import Session, format_duration
@@ -91,6 +95,15 @@ HOW_TO = {
         "• the <b>square handle</b> is the middle of the platform; in a trial without the platform, put "
         "it where the platform was<br>"
         "The quadrants are laid out around the platform: the target quadrant is the one it sits in."),
+    "custom": (
+        "Draw each zone corner by corner:<br>"
+        "• pick a row in <b>What to draw</b>, then <b>click on the picture</b> to add its corners in order "
+        "around it<br>"
+        "• <b>drag a corner</b> to move it<br>"
+        "• drag the <b>cross</b> to move everything at once<br>"
+        "• drag the two <b>square ends</b> of the dashed scale line onto two marks a known distance apart, "
+        "such as the two ends of a wall<br>"
+        "Draw the whole floor where the walls meet it."),
 }
 INTRO = {
     "plus_maze": "Fit the plus maze to your video, say which arms are open, and enter the real arm length "
@@ -114,6 +127,8 @@ INTRO = {
                         "the box.",
     "water_maze": "Fit the circle to the pool, put the platform in place, and enter the real diameter of the "
                   "pool so distances are in centimetres.",
+    "custom": "Draw the zones of your test on the floor: first the outline of the whole floor, then each zone, "
+              "corner by corner. Then give the real length of the scale line.",
 }
 LENGTH_HINT = {
     "plus_maze": "Measure one open arm from the edge of the centre square to its end.",
@@ -128,17 +143,19 @@ LENGTH_HINT = {
                         "from wall to wall.",
     "water_maze": "Measure across the middle of the pool at the height of the water, from the water's edge to "
                   "the water's edge opposite.",
+    "custom": "Put the ends of the dashed scale line on two marks you can measure in the real box, such as the "
+              "two ends of one wall at floor level, and enter the distance between them.",
 }
 SIZE_TITLE = {"plus_maze": "Real arm length", "y_maze": "Real arm length", "open_field": "Real length of a side",
               "light_dark": "Real length of the whole box", "zero_maze": "Real outer diameter",
               "water_maze": "Real diameter of the pool (water's edge)",
               "place_preference": "Real length of the whole box", "barnes_maze": "Real diameter of the table",
-              "t_maze": "Real length of a goal arm"}
+              "t_maze": "Real length of a goal arm", "custom": "Real length of the scale line"}
 SIZE_WORDS = {"plus_maze": "the real arm length", "y_maze": "the real arm length",
               "open_field": "the real length of a side", "light_dark": "the real length of the box",
               "zero_maze": "the real outer diameter", "water_maze": "the real diameter of the pool",
               "place_preference": "the real length of the box", "barnes_maze": "the real diameter of the table",
-              "t_maze": "the real length of a goal arm"}
+              "t_maze": "the real length of a goal arm", "custom": "the real length of the scale line"}
 SCALE_WORDS = {"plus_maze": "open arms {px:.0f} pixels long on screen",
                "y_maze": "arms on average {px:.0f} pixels long on screen",
                "open_field": "top and bottom edges on average {px:.0f} pixels on screen",
@@ -147,7 +164,8 @@ SCALE_WORDS = {"plus_maze": "open arms {px:.0f} pixels long on screen",
                "water_maze": "pool {px:.0f} pixels across on screen",
                "place_preference": "top and bottom edges on average {px:.0f} pixels on screen",
                "barnes_maze": "table {px:.0f} pixels across on screen",
-               "t_maze": "goal arms on average {px:.0f} pixels long on screen"}
+               "t_maze": "goal arms on average {px:.0f} pixels long on screen",
+               "custom": "scale line {px:.0f} pixels long on screen"}
 POOL_FIELDS = (  # the water maze's sizes in cm: field of the fit, title, range, hint
     ("platform_diameter_cm", "Platform diameter", (2.0, 40.0),
      "Reaching the platform ends the trial; crossing it counts in a trial without it."),
@@ -177,7 +195,7 @@ FIT_FILE = {"plus_maze": "plus_maze_fit.json", "y_maze": "y_maze_fit.json",
             "compartments": "compartments_fit.json", "open_field": "open_field_fit.json",
             "light_dark": "light_dark_fit.json", "zero_maze": "zero_maze_fit.json",
             "water_maze": "water_maze_fit.json", "place_preference": "place_preference_fit.json",
-            "barnes_maze": "barnes_maze_fit.json", "t_maze": "t_maze_fit.json"}
+            "barnes_maze": "barnes_maze_fit.json", "t_maze": "t_maze_fit.json", "custom": "drawn_zones_fit.json"}
 
 
 class VideoChooser(QWidget):
@@ -417,6 +435,29 @@ class ArenaPage(Page):
                             "not counted.", "muted"))
         al.addWidget(self.barnes_box)
 
+        # a test built in the test builder: the zones to draw, one by one
+        self.drawn_box = QWidget()
+        dzl = QVBoxLayout(self.drawn_box)
+        dzl.setContentsMargins(0, 0, 0, 0)
+        dzl.setSpacing(8)
+        dzl.addWidget(label("What to draw", "sectionTitle"))
+        dzl.addWidget(label("Pick a row, then click on the picture to add its corners in order around it.", "muted"))
+        self.drawn_list = QListWidget()
+        self.drawn_list.currentRowChanged.connect(self._drawn_row_changed)
+        dzl.addWidget(self.drawn_list)
+        drow = QHBoxLayout()
+        self.undo_corner_button = QPushButton("Undo last corner")
+        self.clear_zone_button = QPushButton("Clear this zone")
+        self.undo_corner_button.clicked.connect(self.undo_corner)
+        self.clear_zone_button.clicked.connect(self.clear_zone)
+        drow.addWidget(self.undo_corner_button)
+        drow.addWidget(self.clear_zone_button)
+        drow.addStretch(1)
+        dzl.addLayout(drow)
+        self.drawn_words = label("", "muted")
+        dzl.addWidget(self.drawn_words)
+        al.addWidget(self.drawn_box)
+
         self.quarters_box = QWidget()
         qbl = QVBoxLayout(self.quarters_box)
         qbl.setContentsMargins(0, 0, 0, 0)
@@ -653,15 +694,19 @@ class ArenaPage(Page):
         self.quarters_box.setVisible(kind == "zero_maze")
         self.cpp_box.setVisible(kind == "place_preference")
         self.barnes_box.setVisible(kind == "barnes_maze")
+        self.drawn_box.setVisible(kind == "custom")
         self.pool_box.setVisible(kind == "water_maze")
         self.size_title.setText(SIZE_TITLE.get(kind, ""))
-        if self._legend_kind != kind:
+        fit = self.session.fit
+        zones = tuple(fit.zone_names) if kind == "custom" and getattr(fit, "kind", "") == "custom" else ()
+        if self._legend_kind != (kind, zones):
             while self.legend_box.count():
                 w = self.legend_box.takeAt(0).widget()
                 if w is not None:
                     w.deleteLater()
-            self.legend_box.addWidget(zone_legend(kind))
-            self._legend_kind = kind
+            self.legend_box.addWidget(zone_legend(kind, [*zones, "elsewhere"]) if kind == "custom"
+                                      else zone_legend(kind))
+            self._legend_kind = (kind, zones)
 
     def _show_fit(self) -> None:
         fit = self.session.fit
@@ -739,6 +784,9 @@ class ArenaPage(Page):
             self.status.setText("When each compartment holds one mouse in every video, continue.")
             self.next_button.setEnabled(True)
             return
+        if fit is not None and fit.kind == "custom":
+            self._update_custom_status(fit, ppc)
+            return
         words = SIZE_WORDS.get(fit.kind, "the real size") if fit is not None else "the real size"
         if ppc:
             on_screen = SCALE_WORDS[fit.kind].format(px=scale_px(fit))
@@ -748,6 +796,96 @@ class ArenaPage(Page):
             self.scale_label.setText(f"Enter {words} to set the scale.")
             self.status.setText(f"Enter {words} to continue.")
         self.next_button.setEnabled(bool(ppc))
+
+    # ------------------------------------------------------------------ drawn zones
+    @staticmethod
+    def _drawn_rows(fit) -> list[tuple[str, str]]:  # noqa: ANN001 - a CustomFit
+        """(zone, words) for each row of What to draw: the whole floor first, then each zone."""
+        return [("elsewhere", "Whole floor"), *((z, theme.zone_words(z)) for z in fit.zone_names)]
+
+    def _show_drawn(self) -> None:
+        """The list of what to draw, each row marked drawn or not, the selected zone's row current."""
+        fit = self.session.fit
+        if fit is None or fit.kind != "custom":
+            return
+        colours = theme.custom_zone_colours(fit.zone_names)
+        rows = self._drawn_rows(fit)
+        self.drawn_list.blockSignals(True)
+        self.drawn_list.clear()
+        for zone, words in rows:
+            n = len(fit.floor if zone == "elsewhere" else fit.zones.get(zone, []))
+            if n >= 3:
+                text = f"✓  {words}: drawn, {n} corners"
+            elif n == 0:
+                text = f"○  {words}: not drawn yet"
+            else:
+                text = f"○  {words}: {n} corner{'s' * (n > 1)}, needs at least 3"
+            pix = QPixmap(14, 14)
+            pix.fill(QColor(colours[zone]))
+            item = QListWidgetItem(QIcon(pix), text)
+            item.setToolTip("The outline of the whole floor, where the walls meet it" if zone == "elsewhere" else
+                            f"The zone {words}")
+            self.drawn_list.addItem(item)
+        names = [z for z, _ in rows]
+        if fit.selected in names:
+            self.drawn_list.setCurrentRow(names.index(fit.selected))
+        self.drawn_list.blockSignals(False)
+        self.drawn_list.setFixedHeight(min(len(rows), 8) * 24 + 8)
+        sel = fit.selected
+        n_sel = len(fit.floor if sel == "elsewhere" else fit.zones.get(sel, [])) if sel else 0
+        self.undo_corner_button.setEnabled(n_sel > 0)
+        self.clear_zone_button.setEnabled(n_sel > 0)
+        if not sel:
+            self.drawn_words.setText("Pick a row to draw it.")
+        else:
+            what = "the whole floor" if sel == "elsewhere" else theme.zone_words(sel)
+            self.drawn_words.setText(f"Clicks on the picture add corners to <b>{what}</b>.")
+
+    def _drawn_row_changed(self, row: int) -> None:
+        fit = self.session.fit
+        if fit is None or fit.kind != "custom" or row < 0:
+            return
+        rows = self._drawn_rows(fit)
+        if row < len(rows):
+            fit.selected = rows[row][0]
+            self.editor.update()
+            self._show_drawn()
+
+    def undo_corner(self) -> None:
+        """Take away the last corner of the selected zone."""
+        fit = self.session.fit
+        if fit is not None and fit.kind == "custom" and fit.selected:
+            fit.undo_point()
+            self.session.set_fit(fit)
+            self.editor.update()
+            self._update_status()
+
+    def clear_zone(self) -> None:
+        """Take away every corner of the selected zone, to draw it again."""
+        fit = self.session.fit
+        if fit is not None and fit.kind == "custom" and fit.selected:
+            fit.clear()
+            self.session.set_fit(fit)
+            self.editor.update()
+            self._update_status()
+
+    def _update_custom_status(self, fit, ppc) -> None:  # noqa: ANN001
+        self._show_drawn()
+        missing = fit.missing()
+        if ppc:
+            on_screen = SCALE_WORDS["custom"].format(px=scale_px(fit))
+            self.scale_label.setText(f"Scale: <b>{ppc:.2f} pixels per cm</b> ({on_screen})")
+        else:
+            self.scale_label.setText(f"Enter {SIZE_WORDS['custom']} to set the scale.")
+        if missing:
+            words = ["the whole floor" if z == "elsewhere" else theme.zone_words(z) for z in missing]
+            self.status.setText("Still to draw: " + ", ".join(words) + "." + ("" if ppc else
+                                f" Then enter {SIZE_WORDS['custom']}."))
+        elif not ppc:
+            self.status.setText(f"Enter {SIZE_WORDS['custom']} to continue.")
+        else:
+            self.status.setText("When the zones sit where they should in every video, continue.")
+        self.next_button.setEnabled(not missing and bool(ppc))
 
     def _cpp_count_changed(self) -> None:
         fit = self.session.fit

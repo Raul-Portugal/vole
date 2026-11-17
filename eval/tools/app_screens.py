@@ -2,11 +2,12 @@
 in the light and the dark theme: first on a Y-maze video (pictures prefixed ``y_``), then on a
 plus-maze video, then on a tail-suspension video (pictures prefixed ``t_``); ``--maze new`` runs the
 open field, zero maze, light/dark box, water maze and place preference on drawn videos (``of_``, ``zm_``,
-``ld_``, ``wm_``, ``pp_``). Also shows the trust tools: a corrected stretch on the Review page, the
+``ld_``, ``wm_``, ``pp_``); ``--maze cu`` builds a test of its own in the test builder (two corners of a
+drawn open field, ``cu_``). Also shows the trust tools: a corrected stretch on the Review page, the
 two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
 on how much the numbers rest on the maze outline, and the methods text.
 
-    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|bm|tm|new] [--video PATH] [--y-video PATH]
+    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|bm|tm|cu|new] [--video PATH] [--y-video PATH]
                                             [--out eval/out/app_screens]
 
 Really tracks the videos (about two minutes each). The arenas are the hand fits used by
@@ -97,7 +98,8 @@ def watch_screens(validate, s, key: str, grab, with_stand_in: bool) -> None:  # 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "fz", "of", "zm", "ld", "wm", "pp", "bm", "tm", "new"), default="both")
+    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "fz", "of", "zm", "ld", "wm", "pp", "bm", "tm", "cu", "new"),
+                    default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
     ap.add_argument("--tst-video", default=TST_VIDEO)
@@ -136,7 +138,7 @@ def main() -> int:
         # video is at hand): the interface only, not a test of freezing
         theme.apply(app, "light")
         code |= tst_pass(Path(args.tst_video), out, "freezing", "fz")
-    for prefix in ("of", "zm", "ld", "wm", "pp", "bm", "tm"):  # drawn videos: the real ones are not in 20261012/
+    for prefix in ("of", "zm", "ld", "wm", "pp", "bm", "tm", "cu"):  # drawn videos: the real ones are not in 20261012/
         if args.maze in (prefix, "new"):
             theme.apply(app, "light")
             code |= position_pass(prefix, out)
@@ -702,7 +704,39 @@ POSITION_TESTS = {
     "pp": ("place_preference", "standard_place_preference_15min"),
     "bm": ("barnes_maze", "standard_barnes_maze_3min"),
     "tm": ("t_maze_alternation", "standard_t_maze_3min"),
+    "cu": ("custom", "standard_open_field_10min"),  # a test built in the builder, on the drawn open field
 }
+
+
+def corners_test():  # noqa: ANN201 - vole.measures.builder.BuiltTest
+    """A test as a user would build it: two 10 cm squares in opposite corners of the open field."""
+    from vole.measures.builder import BuiltTest
+
+    return BuiltTest(
+        name="Corner preference", zones=["corner_a", "corner_b"], duration_s=None, entry_depth_cm=1.0,
+        notes="Drawn open field, 40 cm; corners of 10 cm.",
+        measures=[("time_in", {"zones": ("corner_a",), "label": "Time in corner A", "id": "corner_a_time"}),
+                  ("time_in", {"zones": ("corner_b",), "label": "Time in corner B", "id": "corner_b_time"}),
+                  ("entries", {"zones": ("corner_a",), "label": "Entries into corner A", "id": "corner_a_entries"}),
+                  ("entries", {"zones": ("corner_b",), "label": "Entries into corner B", "id": "corner_b_entries"}),
+                  ("latency", {"zones": ("corner_b",), "label": "Latency to corner B", "capped": True}),
+                  ("formula", {"label": "Corner A minus corner B", "expression": "corner_a_time - corner_b_time",
+                               "unit": "s"}),
+                  ("distance_total", {"label": "Distance travelled"})])
+
+
+def corners_fit(drawn_b: int = 4):  # noqa: ANN201 - vole.app.arena_fit.CustomFit
+    """The drawing of :func:`corners_test` over the drawn open field (10 px per cm, 40 cm side),
+    with ``drawn_b`` corners of corner B clicked so far."""
+    from vole.app.arena_fit import CustomFit
+
+    cx, cy, h, a = 319.5, 239.5, 200.0, 100.0
+    x0, y0, x1, y1 = cx - h, cy - h, cx + h, cy + h
+    sq = lambda x, y: [(x, y), (x + a, y), (x + a, y + a), (x, y + a)]  # noqa: E731
+    return CustomFit(floor=[(x0, y0), (x1, y0), (x1, y1), (x0, y1)], zone_names=["corner_a", "corner_b"],
+                     zones={"corner_a": sq(x0, y0), "corner_b": sq(x1 - a, y1 - a)[:drawn_b]},
+                     scale_a=(x0, y0 - 8.0), scale_b=(x1, y0 - 8.0), scale_cm=40.0 if drawn_b == 4 else None,
+                     selected="corner_b")
 
 
 def position_fit(assay_id: str):  # noqa: ANN201
@@ -715,6 +749,8 @@ def position_fit(assay_id: str):  # noqa: ANN201
     )
 
     cx, cy = 319.5, 239.5
+    if assay_id == "custom":
+        return corners_fit()
     if assay_id == "t_maze_alternation":  # 35 cm arms 7 cm wide at 6 px per cm, the junction near the top
         from vole.app.arena_fit import TMazeFit
 
@@ -780,11 +816,39 @@ def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
     wait_until(lambda: s.is_complete(0), 60, "the video to be read")
     win.advance(0)
     assay.assay_buttons[assay_id].click()
+    if prefix == "cu":  # a test built in the builder: the card before and after, and the builder itself
+        from vole.app.test_builder import TestBuilderDialog
+
+        grab("2_assay_empty")
+        assert not assay.next_button.isEnabled()
+        dialog = TestBuilderDialog(corners_test(), win)
+        dialog.resize(1100, 700)
+        dialog.show()
+        wait_until(lambda: dialog.isVisible(), 10, "the builder")
+        dialog.grab().save(str(out / f"cu_2_builder_{theme.current().name}.png"))
+        area = dialog.findChild(QScrollArea)
+        area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+        dialog.grab().save(str(out / f"cu_2_builder_end_{theme.current().name}.png"))
+        dialog.name_edit.setText("")
+        dialog.grab().save(str(out / f"cu_2_builder_invalid_{theme.current().name}.png"))
+        dialog.set_test(corners_test())
+        dialog.close()
+        empty = TestBuilderDialog(None, win)
+        empty.resize(1100, 700)
+        empty.show()
+        wait_until(lambda: empty.isVisible(), 10, "the empty builder")
+        empty.grab().save(str(out / f"cu_2_builder_new_{theme.current().name}.png"))
+        empty.close()
+        assert assay.use_test(corners_test())
     grab("2_assay")
     win.advance(1)
     arena_page.refresh()
     wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
     grab("3_arena_default")
+    if prefix == "cu":  # half way through drawing corner B, no scale yet
+        s.set_fit(corners_fit(drawn_b=2))
+        arena_page.refresh()
+        grab("3_arena_drawing")
     s.set_fit(position_fit(assay_id))
     arena_page.refresh()
     grab("3_arena")
@@ -834,7 +898,7 @@ def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
             validate.click(xy[0] + 3.0, xy[1] - 2.0)
     wait_until(lambda: validate.shown_frame is not None, 30, "the result picture")
     grab("7_validate_result")
-    if prefix in ("pp", "bm", "tm"):
+    if prefix in ("pp", "bm", "tm", "cu"):
         watch_screens(validate, s, key, grab, with_stand_in=True)
     win.advance(6)
 

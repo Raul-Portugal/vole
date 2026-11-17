@@ -292,7 +292,7 @@ class Session(QObject):
         definition = test.definition()
         self.custom_test = test
         self.assay_id = "custom"
-        self.duration_min = (definition.duration_s or 300.0) / 60.0
+        self.duration_min = (definition.duration_s or 0.0) / 60.0  # 0: the whole video
         self.immobility_rule = self._default_immobility_rule()
         self.entry_rule = ENTRY_DEPTH
         self.entry_depth_cm = float(test.entry_depth_cm)
@@ -315,7 +315,19 @@ class Session(QObject):
         return self.assay.kind
 
     def _default_duration(self) -> float:
-        return float(self._base().duration_s or 300.0) / 60.0
+        return float(self._base().duration_s or 0.0) / 60.0  # 0: the whole video
+
+    @property
+    def duration_s(self) -> float | None:
+        """The analysis window's length in seconds; None for the whole video (a length of 0)."""
+        return float(self.duration_min) * 60.0 if self.duration_min and self.duration_min > 0 else None
+
+    def duration_words(self, placed: str = "") -> str:
+        """'5 min from the start of the test', or 'the whole video from ...'."""
+        start = f"from the moment each mouse is {placed}" if placed else "from the start of the test"
+        if self.duration_s is None:
+            return f"the whole video {start}"
+        return f"{self.duration_min:g} min {start}"
 
     def _default_immobility_rule(self):  # noqa: ANN202
         """The test's own rule for when an animal is still (forced swim and tail suspension differ)."""
@@ -358,14 +370,14 @@ class Session(QObject):
         if self.assay_id == "freezing":  # a measure for each minute of the window the user set
             from vole.measures import freezing
 
-            base = freezing(duration_s=float(self.duration_min) * 60.0)
+            base = freezing(duration_s=self.duration_s or 600.0)  # whole video: the first 10 minutes in bins
         if base.immobility_rule is not None:  # tail suspension: no zone entries
-            return replace(base, duration_s=float(self.duration_min) * 60.0, immobility_rule=self.immobility_rule)
+            return replace(base, duration_s=self.duration_s, immobility_rule=self.immobility_rule)
         if self.entry_rule == ENTRY_SHARE:
             rule = replace(base.zone_rule, point="body_share", body_share=self.assay.share)
         else:
             rule = replace(base.zone_rule, point="body_centre", entry_depth_cm=float(self.entry_depth_cm))
-        return replace(base, duration_s=float(self.duration_min) * 60.0, zone_rule=rule)
+        return replace(base, duration_s=self.duration_s, zone_rule=rule)
 
     def entry_rule_words(self) -> str:
         place = self.assay.place
@@ -475,6 +487,11 @@ class Session(QObject):
         if (duration_min, entry_rule, depth_cm) == (self.duration_min, self.entry_rule, self.entry_depth_cm):
             return
         self.duration_min, self.entry_rule, self.entry_depth_cm = duration_min, entry_rule, depth_cm
+        if self.custom_test is not None and self.assay_id == "custom":  # a saved test file says what was run
+            from dataclasses import replace as _replace
+
+            self.custom_test = _replace(self.custom_test, duration_s=self.duration_s,
+                                        entry_depth_cm=float(depth_cm))
         self.remeasure_all()
         self.changed.emit("assay")
 
@@ -927,8 +944,8 @@ class Session(QObject):
     def is_complete(self, step: int) -> bool:
         if step == VIDEOS:
             return bool(self.good_videos) and not any(v.loading for v in self.videos)
-        if step == ASSAY:
-            return ASSAY in self.confirmed
+        if step == ASSAY:  # a test of one's own needs to be built first
+            return ASSAY in self.confirmed and (self.assay_id != "custom" or self.custom_test is not None)
         if step == ARENA:
             return ARENA in self.confirmed and self.fit is not None and (
                 bool(self.fit.px_per_cm) or self.has_compartments) and not getattr(self.fit, "missing", list)()

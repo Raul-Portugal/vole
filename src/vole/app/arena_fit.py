@@ -1314,7 +1314,8 @@ class CustomFit:
         return {"format": C_DRAWN_FORMAT, "format_version": 1, "kind": self.kind,
                 "floor": [list(p) for p in self.floor], "zone_names": list(self.zone_names),
                 "zones": {n: [list(p) for p in pts] for n, pts in self.zones.items()},
-                "scale_a": list(self.scale_a), "scale_b": list(self.scale_b), "scale_cm": self.scale_cm}
+                "scale_a": list(self.scale_a), "scale_b": list(self.scale_b), "scale_cm": self.scale_cm,
+                "selected": self.selected}
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CustomFit:
@@ -1323,7 +1324,7 @@ class CustomFit:
         return cls(floor=[tuple(p) for p in data["floor"]], zone_names=list(data.get("zone_names", [])),
                    zones={n: [tuple(p) for p in pts] for n, pts in data.get("zones", {}).items()},
                    scale_a=tuple(data.get("scale_a", (0, 0))), scale_b=tuple(data.get("scale_b", (100, 0))),
-                   scale_cm=data.get("scale_cm"))
+                   scale_cm=data.get("scale_cm"), selected=data.get("selected", ""))
 
     def save(self, path: str | Path) -> Path:
         path = Path(path)

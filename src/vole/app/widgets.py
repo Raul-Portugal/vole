@@ -117,14 +117,21 @@ def zone_group(arena, zone: str) -> str:
 
 
 def zone_colour(arena, zone: str) -> str:
-    """A zone's colour: by its own name in a Y-maze (each arm its own), else by its group."""
+    """A zone's colour: by its own name in a Y-maze (each arm its own) and in a built test (by its
+    place in the test's list of zones), else by its group."""
+    custom = theme.zone_colours_for(arena)
+    if custom is not None:
+        return custom.get(zone, "#9E9E9E")
     if getattr(arena, "kind", "") == "y_maze" and zone in theme.ZONE_COLOURS:
         return theme.ZONE_COLOURS[zone]
     return theme.GROUP_COLOURS.get(zone_group(arena, zone), "#9E9E9E")
 
 
 def draw_arena(p: QPainter, arena, scale: float, fill_alpha: int = 50) -> None:
-    for name, poly in arena.zones.items():
+    background = getattr(arena, "background", "")
+    # the background zone (the whole floor around drawn zones) first, so the zones show on top of it
+    for name in sorted(arena.zones, key=lambda n: n != background):
+        poly = arena.zones[name]
         colour = zone_colour(arena, name)
         p.setBrush(QBrush(qcolor(colour, fill_alpha)))
         pen = QPen(qcolor(colour, 235), 2.0 / scale)
@@ -230,8 +237,11 @@ class Legend(QWidget):
         lay.addStretch(1)
 
 
-def zone_legend(kind: str = "plus_maze") -> Legend:
-    """What the zone colours mean, for a ``"plus_maze"`` or a ``"y_maze"``."""
+def zone_legend(kind: str = "plus_maze", zone_names: list[str] | None = None) -> Legend:
+    """What the zone colours mean, for a template (``"plus_maze"``, ``"y_maze"`` ...) or, for a
+    test built in the builder (``"custom"``), for its ``zone_names`` in the test's order."""
+    if kind == "custom":
+        return Legend(theme.custom_legend(list(zone_names or [])))
     return Legend(theme.LEGENDS[kind])
 
 
@@ -380,6 +390,8 @@ class ArenaEditor(FrameView):
         if best is not None:
             return best
         px, py = self.to_picture(pos)
+        if self.fit.kind == "custom":  # drawn zones: a click elsewhere adds a corner; only the cross moves all
+            return None
         if self.fit.kind == "compartments":  # anywhere in the box moves it
             inside = self.fit.left <= px <= self.fit.right and self.fit.top <= py <= self.fit.bottom
             return "centre" if inside else None
@@ -391,11 +403,31 @@ class ArenaEditor(FrameView):
 
     def press(self, pos: QPointF) -> bool:
         name = self.handle_at(pos)
+        if name is None and self.fit is not None and self.fit.kind == "custom":
+            return self._add_corner(pos)
         if name is None or self.fit is None:
             return False
         hx, hy = self.fit.handles()[name]
         px, py = self.to_picture(pos)
         self._drag, self._offset = name, (hx - px, hy - py)
+        return True
+
+    def _add_corner(self, pos: QPointF) -> bool:
+        """Drawn zones: a click on the picture away from every handle adds a corner to the selected
+        zone, and holding the button down drags that new corner."""
+        if self._image is None or not self.fit.selected:
+            return False
+        px, py = self.to_picture(pos)
+        src = self._source()
+        if not (src.left() <= px <= src.right() and src.top() <= py <= src.bottom()):
+            return False
+        zone = self.fit.selected
+        if not self.fit.click(px, py):
+            return False
+        n = len(self.fit.floor) if zone == "elsewhere" else len(self.fit.zones[zone])
+        self._drag, self._offset = f"{zone}:{n - 1}", (0.0, 0.0)
+        self.update()
+        self.fit_changed.emit()
         return True
 
     def move(self, pos: QPointF) -> None:
@@ -466,6 +498,19 @@ class ArenaEditor(FrameView):
             tips = {"centre": "Drag to move the whole pool with its platform",
                     "edge": "Drag to the edge of the water", "platform": "Drag onto the middle of the platform"}
             other = ""
+        elif kind == "custom":
+            tips = {"centre": "Drag to move the whole drawing, every zone and the scale line",
+                    "scale_a": "Drag onto one end of something whose real length you know",
+                    "scale_b": "Drag onto the other end of something whose real length you know"}
+            if name and ":" in name:
+                zone = name.rpartition(":")[0]
+                other = ("Drag to move this corner of the whole floor" if zone == "elsewhere" else
+                         f"Drag to move this corner of {theme.zone_words(zone)}")
+            elif name is None and self.fit.selected:
+                sel = self.fit.selected
+                other = ("Click to add a corner to the whole floor" if sel == "elsewhere" else
+                         f"Click to add a corner to {theme.zone_words(sel)}")
+                self.setCursor(Qt.CursorShape.CrossCursor)
         self.setToolTip(tips.get(name or "", other))
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
@@ -478,6 +523,9 @@ class ArenaEditor(FrameView):
         handles = self.fit.handles()
         if self.fit.kind == "compartments":
             self._draw_compartments(p, s, accent, handles)
+            return
+        if self.fit.kind == "custom":
+            self._draw_custom(p, s, accent, handles)
             return
         draw_arena(p, self.fit.to_arena(), s, fill_alpha=45)
         if "rotation" in handles:
@@ -551,6 +599,89 @@ class ArenaEditor(FrameView):
                 p.drawLine(QPointF(x - r * 0.7, y), QPointF(x + r * 0.7, y))
                 p.drawLine(QPointF(x, y - r * 0.7), QPointF(x, y + r * 0.7))
             else:
+                p.drawEllipse(QPointF(x, y), r, r)
+
+    def _draw_custom(self, p: QPainter, s: float, accent: QColor, handles: dict) -> None:
+        """Drawn zones: the outline of the whole floor, each zone in its own colour (a zone with one
+        or two corners as a dashed line), the selected zone thicker, every corner as a small handle,
+        the cross that moves everything, and the dashed scale line with its real length."""
+        fit = self.fit
+        colours = theme.custom_zone_colours(fit.zone_names)
+        selected = fit.selected
+        names = ["elsewhere", *fit.zone_names]
+
+        def points(zone: str) -> list[tuple[float, float]]:
+            return fit.floor if zone == "elsewhere" else fit.zones.get(zone, [])
+
+        f = QFont(self.font())
+        f.setBold(True)
+        f.setPixelSize(max(int(round(15 / s)), 4))
+        m = QFontMetricsF(f)
+        for zone in names:
+            pts = points(zone)
+            if not pts:
+                continue
+            floor = zone == "elsewhere"
+            colour = QColor("#FFFFFF") if floor else QColor(colours[zone])
+            width = (3.6 if zone == selected else 2.0) / s
+            poly = QPolygonF([QPointF(x, y) for x, y in pts])
+            if len(pts) >= 3:
+                if zone == selected:  # a dark edge under the selected zone: it reads on any floor
+                    p.setBrush(Qt.BrushStyle.NoBrush)
+                    p.setPen(QPen(QColor(0, 0, 0, 140), width + 2.5 / s))
+                    p.drawPolygon(poly)
+                p.setBrush(Qt.BrushStyle.NoBrush if floor else QBrush(qcolor(colours[zone], 70)))
+                pen = QPen(colour, width)
+                pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+                p.setPen(pen)
+                p.drawPolygon(poly)
+            elif len(pts) == 2:
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.setPen(QPen(colour, width, Qt.PenStyle.DashLine))
+                p.drawPolyline(poly)
+            if len(pts) >= 3 and not floor:  # the zone's name in its middle
+                xs, ys = zip(*pts, strict=True)
+                text = theme.zone_words(zone)
+                path = QPainterPath()
+                path.addText(QPointF(sum(xs) / len(xs) - m.horizontalAdvance(text) / 2,
+                                     sum(ys) / len(ys) + m.capHeight() / 2), f, text)
+                edge = QPen(QColor(0, 0, 0, 220), 3.5 / s)
+                edge.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+                p.strokePath(path, edge)
+                p.fillPath(path, QColor("#FFFFFF"))
+        # the scale line: dashed, white over a dark edge, its real length beside it
+        a, b = QPointF(*fit.scale_a), QPointF(*fit.scale_b)
+        p.setPen(QPen(QColor(0, 0, 0, 170), 4.0 / s))
+        p.drawLine(a, b)
+        p.setPen(QPen(QColor("#FFFFFF"), 2.0 / s, Qt.PenStyle.DashLine))
+        p.drawLine(a, b)
+        if fit.scale_cm:
+            text = f"{fit.scale_cm:g} cm"
+            mid = QPointF((a.x() + b.x()) / 2, (a.y() + b.y()) / 2)
+            path = QPainterPath()
+            path.addText(QPointF(mid.x() - m.horizontalAdvance(text) / 2, mid.y() - 8 / s), f, text)
+            edge = QPen(QColor(0, 0, 0, 220), 3.5 / s)
+            p.strokePath(path, edge)
+            p.fillPath(path, QColor("#FFFFFF"))
+        for name in fit.handle_names:
+            x, y = handles[name]
+            p.setPen(QPen(QColor("#FFFFFF"), 1.6 / s))
+            if name == "centre":
+                r = 7.0 / s
+                p.setBrush(accent)
+                p.drawEllipse(QPointF(x, y), r * 1.2, r * 1.2)
+                p.setPen(QPen(QColor("#FFFFFF"), 1.5 / s))
+                p.drawLine(QPointF(x - r * 0.7, y), QPointF(x + r * 0.7, y))
+                p.drawLine(QPointF(x, y - r * 0.7), QPointF(x, y + r * 0.7))
+            elif name in ("scale_a", "scale_b"):
+                r = 5.5 / s
+                p.setBrush(accent)
+                p.drawRect(QRectF(x - r, y - r, 2 * r, 2 * r))
+            else:
+                zone = name.rpartition(":")[0]
+                r = (5.5 if zone == selected else 4.0) / s
+                p.setBrush(QColor("#FFFFFF") if zone == "elsewhere" else QColor(colours.get(zone, "#9E9E9E")))
+                p.setPen(QPen(QColor(0, 0, 0, 200) if zone == "elsewhere" else QColor("#FFFFFF"), 1.6 / s))
                 p.drawEllipse(QPointF(x, y), r, r)
 
     def _draw_letters(self, p: QPainter, s: float) -> None:
@@ -759,8 +890,12 @@ class ZoneLanes(QWidget):
                 runs.append((i, i, k))
         return runs
 
-    def set_timeline(self, timeline, titles: tuple[str, str, str] = ("Software", "You", "Differ")) -> None:  # noqa: ANN001
-        """Show a :class:`vole.scoring.ZoneTimeline` (None clears the strips)."""
+    def set_timeline(self, timeline, titles: tuple[str, str, str] = ("Software", "You", "Differ"),  # noqa: ANN001
+                     colours: dict[str, str] | None = None) -> None:
+        """Show a :class:`vole.scoring.ZoneTimeline` (None clears the strips). ``colours`` gives
+        the colour of each label where it is not the usual one (the zones of a built test:
+        :func:`theme.zone_colours_for`)."""
+        colours = colours or {}
         self.lanes = []
         if timeline is None:
             self.time_s = np.zeros(0)
@@ -770,7 +905,7 @@ class ZoneLanes(QWidget):
             none = theme.STATE_COLOURS["none"]
 
             def colour(lab, found=True) -> str:  # noqa: ANN001
-                c = QColor(theme.label_colour(lab, none) if lab is not None else none)
+                c = QColor((colours.get(lab) or theme.label_colour(lab, none)) if lab is not None else none)
                 if not found:
                     c = QColor(c.red() // 2 + 64, c.green() // 2 + 64, c.blue() // 2 + 64)
                 return c.name()

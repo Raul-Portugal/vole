@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from html import escape
+from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QDialog,
     QDoubleSpinBox,
+    QFileDialog,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -64,6 +68,31 @@ class AssayPage(Page):
         tl.addStretch(1)
         top.addWidget(test, 2)
 
+        right = QVBoxLayout()
+        right.setSpacing(14)
+        # a test built in the test builder: what it is, and the buttons to build, change or open one
+        self.custom_card, ccl = card()
+        ccl.addWidget(label("Your test", "sectionTitle"))
+        self.custom_summary = label("", "")
+        self.custom_summary.setTextFormat(Qt.TextFormat.RichText)
+        ccl.addWidget(self.custom_summary)
+        self.custom_error = label("", "error")
+        self.custom_error.setVisible(False)
+        ccl.addWidget(self.custom_error)
+        cbr = QHBoxLayout()
+        self.build_button = QPushButton("Build a test…")
+        self.build_button.setObjectName("primary")
+        self.open_test_button = QPushButton("Open a test file…")
+        cbr.addWidget(self.build_button)
+        cbr.addWidget(self.open_test_button)
+        cbr.addStretch(1)
+        ccl.addLayout(cbr)
+        ccl.addWidget(label("A test file holds the zones' names and the measures. The zones themselves are drawn "
+                            "on your video in the Arena step.", "muted"))
+        self.build_button.clicked.connect(self.build_test)
+        self.open_test_button.clicked.connect(self.open_test_file)
+        right.addWidget(self.custom_card)
+
         settings, sl = card()
         sl.addWidget(label("Settings", "sectionTitle"))
         grid = QGridLayout()
@@ -71,7 +100,8 @@ class AssayPage(Page):
         grid.setVerticalSpacing(8)
         grid.addWidget(QLabel("Length of the test"), 0, 0)
         self.duration = QDoubleSpinBox()
-        self.duration.setRange(0.5, 120.0)
+        self.duration.setRange(0.0, 120.0)
+        self.duration.setSpecialValueText("the whole video")  # 0: no window, the whole video is measured
         self.duration.setSingleStep(0.5)
         self.duration.setDecimals(1)
         self.duration.setSuffix(" min")
@@ -149,7 +179,8 @@ class AssayPage(Page):
         ibl.addWidget(self.defaults_words)
         sl.addWidget(self.immo_box)
         sl.addStretch(1)
-        top.addWidget(settings, 3)
+        right.addWidget(settings, 1)
+        top.addLayout(right, 3)
         self.body_layout.addLayout(top)
 
         measures, ml = card()
@@ -157,6 +188,7 @@ class AssayPage(Page):
         ml.addWidget(label("Every number in the results comes with these definitions, in the exported "
                            "tables too.", "muted"))
         self.measures_label = label("", "")
+        self.measures_label.setMinimumWidth(200)
         self.measures_label.setTextFormat(Qt.TextFormat.RichText)
         ml.addWidget(self.measures_label)
         self.body_layout.addWidget(measures)
@@ -217,7 +249,78 @@ class AssayPage(Page):
             spin.blockSignals(True)
             spin.setValue(value)
             spin.blockSignals(False)
+        self._show_custom()
         self._show_measures()
+
+    # ------------------------------------------------------------------ a test of your own
+    def _show_custom(self) -> None:
+        s = self.session
+        custom = s.assay_id == "custom"
+        self.custom_card.setVisible(custom)
+        test = s.custom_test
+        self.next_button.setEnabled(not custom or test is not None)
+        self.next_button.setToolTip("Build a test, or open one, to continue" if custom and test is None else "")
+        if not custom:
+            return
+        if test is None:
+            self.custom_summary.setText("No test built yet. Build one here, or open a test file saved before "
+                                        "(yours or another lab's).")
+            self.build_button.setText("Build a test…")
+            return
+        self.build_button.setText("Change this test…")
+        d = s.definition()
+        shown = [m.label for m in d.measures if not m.id.endswith("__time") and m.id != "unknown_time"]
+        self.custom_summary.setText(
+            f"<b>{escape(test.name)}</b><br>"
+            f"<span style='color:gray'>Zones:</span> {escape(', '.join(z.replace('_', ' ') for z in test.zones))}"
+            f" (and the rest of the floor)<br>"
+            f"<span style='color:gray'>Measures:</span> {escape(', '.join(shown))}")
+
+    def _test_for_dialog(self):  # noqa: ANN202 - the built test as the session has it now
+        test = self.session.custom_test
+        if test is None:
+            return None
+        duration = self.session.duration_s
+        return replace(test, duration_s=duration, entry_depth_cm=self.session.entry_depth_cm)
+
+    def build_test(self) -> None:
+        """Open the test builder on the current test (or an empty one) and use what it gives."""
+        from .test_builder import TestBuilderDialog
+
+        dialog = TestBuilderDialog(self._test_for_dialog(), self)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self.use_test(dialog.result_test())
+
+    def open_test_file(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "Open a test", "", "Vole test (*.vole-assay.json *.json)")
+        if path:
+            self.open_test_path(Path(path))
+
+    def open_test_path(self, path: Path) -> bool:
+        """Use the test saved in ``path``; False (and why, on the card) if it cannot be read."""
+        from vole.measures.builder import BuilderError, load_test
+
+        try:
+            test = load_test(path)
+        except BuilderError as e:
+            self.custom_error.setText(f"Not opened: {e}")
+            self.custom_error.setVisible(True)
+            return False
+        return self.use_test(test)
+
+    def use_test(self, test) -> bool:  # noqa: ANN001 - vole.measures.builder.BuiltTest
+        """Make ``test`` the session's test; False (and why, on the card) if it cannot be used."""
+        from vole.measures.builder import BuilderError
+
+        try:
+            self.session.set_custom_test(test)
+        except BuilderError as e:
+            self.custom_error.setText(f"This test cannot be used: {e}")
+            self.custom_error.setVisible(True)
+            return False
+        self.custom_error.setVisible(False)
+        self._show_choice()
+        return True
 
     def _immobility_changed(self) -> None:
         self.session.set_immobility(self.threshold.value(), self.smooth.value(), self.min_bout.value())
@@ -226,8 +329,12 @@ class AssayPage(Page):
         rule = ENTRY_SHARE if self.rule_share.isChecked() else ENTRY_DEPTH
         self.depth.setEnabled(rule == ENTRY_DEPTH)
         self.session.set_assay(self.duration.value(), rule, self.depth.value())
+        self._show_custom()
 
     def _show_measures(self) -> None:
+        if self.session.assay_id == "custom" and self.session.custom_test is None:
+            self.measures_label.setText("Build a test, or open a test file, to see what it will measure.")
+            return
         definition = self.session.definition()
         parts = []
         for m in definition.measures:

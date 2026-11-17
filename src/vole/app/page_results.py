@@ -247,7 +247,8 @@ def scale_source(fit) -> str:  # noqa: ANN001
     return {"open_field": f"from a {size:g} cm side", "light_dark": f"from a {size:g} cm long box",
             "place_preference": f"from a {size:g} cm long box",
             "zero_maze": f"from a {size:g} cm outer diameter",
-            "water_maze": f"from a {size:g} cm pool", "barnes_maze": f"from a {size:g} cm table"}.get(fit.kind, f"from {size:g} cm arms")
+            "water_maze": f"from a {size:g} cm pool", "barnes_maze": f"from a {size:g} cm table",
+            "custom": f"from a {size:g} cm scale line"}.get(fit.kind, f"from {size:g} cm arms")
 
 
 def outline_sensitivity(tracks, arena, definition, start_s: float | None,  # noqa: ANN001
@@ -716,10 +717,10 @@ class ResultsPage(Page):
 
     def _shift_card(self) -> QWidget:
         box, sl = card()
-        sl.addWidget(label("How much the numbers depend on where the maze was drawn", "sectionTitle"))
+        sl.addWidget(label("How much the numbers depend on where the outline was drawn", "sectionTitle"))
         self.shift_table = QTableWidget(len(SHIFT_MEASURES), 3)
         self.shift_table.setHorizontalHeaderLabels(
-            ["Measure", "As drawn", f"If the maze were {SHIFT_PX:g} pixels off (smallest – largest)"])
+            ["Measure", "As drawn", f"If the outline were {SHIFT_PX:g} pixels off (smallest – largest)"])
         self.shift_table.verticalHeader().setVisible(False)
         self.shift_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.shift_table.setShowGrid(False)
@@ -730,7 +731,7 @@ class ResultsPage(Page):
         for c in (1, 2):
             sh.setSectionResizeMode(c, QHeaderView.ResizeMode.ResizeToContents)
         sl.addWidget(self.shift_table)
-        sl.addWidget(label(f"Nobody places the maze outline to the pixel. The same tracking was scored again "
+        sl.addWidget(label(f"Nobody places an outline to the pixel. The same tracking was scored again "
                            f"with the outline moved {SHIFT_PX:g} pixels left, right, up and down: the range "
                            "shows how much of each number rests on where the outline was drawn.", "muted"))
         return box
@@ -834,8 +835,8 @@ class ResultsPage(Page):
         w0, w1 = result.window_s
         s = self.session
         self.notes.setText(
-            f"Analysis window: {w0:.2f} s to {w1:.2f} s of the video ({s.duration_min:g} min from the start "
-            f"of the test).\nAn entry counts when {s.entry_rule_words()}.\n"
+            f"Analysis window: {w0:.2f} s to {w1:.2f} s of the video ({s.duration_words()}).\n"
+            f"An entry counts when {s.entry_rule_words()}.\n"
             f"Scale: {s.fit.px_per_cm:.2f} pixels per cm, {scale_source(s.fit)}.\n"
             f"{result.definition.notes}")
         self.path_words.setText(PATH_WORDS[s.arena_kind])
@@ -943,7 +944,7 @@ class ResultsPage(Page):
         s = self.session
         rule = s.immobility_rule
         self.notes.setText(
-            f"Each mouse is measured for {s.duration_min:g} min from the moment it was {s.assay.placed} (it had "
+            f"Each mouse is measured for {s.duration_words(s.assay.placed).replace('is ', 'was ')} (it had "
             "been in view for 5 s without a break), or to the end of the video if that comes first.\n"
             f"{s.assay.still.capitalize()}: less than {rule.threshold:g} of the body changes per second, averaged over "
             f"{rule.smooth_s:g} s; stretches shorter than {rule.min_bout_s:g} s count as movement.")
