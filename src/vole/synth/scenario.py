@@ -21,7 +21,7 @@ Point = tuple[float, float]
 Polygon = tuple[Point, ...]
 Segment = tuple[Point, Point]
 
-ARENA_KINDS = ("open_field", "plus_maze", "y_maze", "zero_maze", "light_dark", "custom")
+ARENA_KINDS = ("open_field", "plus_maze", "y_maze", "zero_maze", "light_dark", "water_maze", "custom")
 
 
 def _polygon(points: Any) -> Polygon:
@@ -129,6 +129,14 @@ class ArenaSpec:
         :func:`light_dark_cover`)."""
         return cls(kind="light_dark", px_per_cm=px_per_cm, size_cm=length_cm, arm_width_cm=width_cm,
                    wall_cm=wall_cm)
+
+    @classmethod
+    def water_maze(cls, diameter_cm: float = 120.0, px_per_cm: float = 3.6, wall_cm: float = 3.0) -> ArenaSpec:
+        """Morris water maze: a round pool of opaque white water with a grey rim. Zones are its four
+        quadrants as :func:`vole.arena.water_maze` makes them for a platform to the right of the
+        centre: ``target`` (right), ``adjacent_1`` (bottom), ``opposite`` (left), ``adjacent_2``
+        (top). The platform is under the water and not drawn."""
+        return cls(kind="water_maze", px_per_cm=px_per_cm, size_cm=diameter_cm, wall_cm=wall_cm)
 
     @classmethod
     def custom(

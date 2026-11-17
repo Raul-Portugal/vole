@@ -96,6 +96,8 @@ def _layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
 
     if spec.kind == "zero_maze":
         return _zero_maze_layout(spec)
+    if spec.kind == "water_maze":
+        return _water_maze_layout(spec)
     if spec.kind == "light_dark":
         a, b = spec.size_cm * s / 2, spec.arm_width_cm * s / 2
         cut = a - 2 * a / 3  # the dark compartment is the right third
@@ -160,6 +162,18 @@ def _zero_maze_layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
             walls += [(inner[i], inner[i + 1]) for i in range(len(inner) - 1)]
     greys = [200.0, 150.0, 200.0, 150.0]
     return list(zones.values()), greys, zones, walls, {"surround": 45.0, "wall": 100.0}
+
+
+def _water_maze_layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
+    """A round pool; zones are the four quadrants with the target on the right."""
+    from vole.arena import water_maze
+
+    r = spec.size_cm * spec.px_per_cm / 2
+    pool = water_maze((0.0, 0.0), r, (r / 2, 0.0), spec.size_cm)
+    a = np.linspace(0.0, 2.0 * np.pi, 144, endpoint=False)
+    rim = np.stack([np.cos(a), np.sin(a)], axis=1) * r
+    walls = [(rim[i], rim[(i + 1) % len(rim)]) for i in range(len(rim))]
+    return [rim], [205.0], dict(pool.zones), walls, {"surround": 60.0, "wall": 125.0}
 
 
 def _keyhole(outer: np.ndarray, inner: np.ndarray) -> np.ndarray:

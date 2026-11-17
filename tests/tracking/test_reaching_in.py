@@ -57,3 +57,21 @@ def test_an_animal_leaning_out_is_not_a_hand_but_a_hand_holding_it_is():
     assert _foreign(holding, expected, params)  # 1850 px: more than 3 animals, a hand
     apart = FrameScan(candidates=[animal], outside_area=300.0, outside_beside_animal=0.0)
     assert _foreign(apart, expected, params)  # crossing the band away from the animal
+
+
+def test_a_large_faint_patch_beside_the_animal_is_lighting_but_a_dark_one_is_a_hand():
+    from vole.tracking.classical.segment import Candidate, FrameScan
+    from vole.tracking.classical.tracker import ClassicalParams, _foreign
+
+    params, expected = ClassicalParams(), 300.0
+
+    def cand(area: float, strength: float) -> Candidate:
+        c = Candidate.__new__(Candidate)
+        c.core_area, c.strength = area, strength
+        return c
+
+    mouse = cand(300.0, 86.0)
+    assert not _foreign(FrameScan(candidates=[cand(1500.0, 15.0), mouse], outside_area=0.0), expected, params)
+    assert _foreign(FrameScan(candidates=[cand(1500.0, 70.0), mouse], outside_area=0.0), expected, params)
+    # with no animal in view to compare with, anything that large still counts
+    assert _foreign(FrameScan(candidates=[cand(1500.0, 15.0)], outside_area=0.0), expected, params)

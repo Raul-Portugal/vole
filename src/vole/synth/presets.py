@@ -103,6 +103,15 @@ def assay_scenarios() -> dict[str, Scenario]:
         "standard_zero_maze_5min": Scenario(name="standard_zero_maze_5min", duration_s=300.0, seed=62,
                                             arena=ArenaSpec.zero_maze(), animals=(MouseSpec(unstick=True),)),
         "covered_light_dark_5min": light_dark_covered("covered_light_dark_5min", seed=63),
+        # a water-maze trial (60 s, the usual cap for mice): a mouse swims nearly all the time
+        "standard_water_maze_60s": Scenario(
+            name="standard_water_maze_60s", duration_s=60.0, seed=64, arena=ArenaSpec.water_maze(),
+            animals=(MouseSpec(unstick=True, speed_cm_s=(12.0, 25.0), motionless_fraction=0.05),)),
+        # the same with a ceiling light reflected on the water, the usual nuisance of a pool
+        "glare_water_maze_60s": Scenario(
+            name="glare_water_maze_60s", duration_s=60.0, seed=65, arena=ArenaSpec.water_maze(),
+            animals=(MouseSpec(unstick=True, speed_cm_s=(12.0, 25.0), motionless_fraction=0.05),),
+            conditions=Conditions(glare=Glare(centre_px=(260.0, 200.0), radius_px=35.0, peak=60.0))),
     }
     return out
 

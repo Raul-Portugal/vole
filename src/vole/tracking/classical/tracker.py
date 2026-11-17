@@ -29,6 +29,7 @@ from .segment import Candidate, FrameScan, SearchArea, SegmentParams, scan_frame
 from .shape import BodyShape, analyse_shape
 
 MOUSE_AREA_SHARE = 0.27  # body area as a share of (nose-to-tail-base length) squared
+FAINT_SHARE = 1 / 3  # a region too big for an animal and fainter than this share of one is lighting
 GHOST_MIN_FRAMES = 2  # an absorbed animal must show up as a 'ghost' in at least this many sampled frames
 GHOST_ON_FLOOR_SHARE = 0.8  # ...and at least this share of the ghost must lie on the floor
 NEAR_ANIMAL_BODY_LENGTHS = 0.75  # beyond the floor edge, frames with the animal this close are not used
@@ -223,7 +224,17 @@ def _foreign(scan: FrameScan, expected_area: float, params: ClassicalParams,
             reaching -= scan.outside_beside_animal
     if reaching > params.max_outside_share * expected_area:
         return True
-    return any(c.core_area > params.max_area_ratio * size for c in scan.candidates)
+    too_big = [c for c in scan.candidates if c.core_area > params.max_area_ratio * size]
+    # A light flickering dimmer (a lamp reflected on a water maze) makes a large patch that is very
+    # faint beside the animal; a hand is about as dark as the animal. So a large region much fainter
+    # than an animal-sized one in the same frame is lighting, not something reaching in.
+    if not too_big:
+        return False
+    animal = [c.strength for c in scan.candidates if params.min_area_ratio * expected_area <= c.core_area
+              <= params.max_area_ratio * size]
+    if animal:
+        too_big = [c for c in too_big if c.strength >= FAINT_SHARE * max(animal)]
+    return bool(too_big)
 
 
 def _pick(
