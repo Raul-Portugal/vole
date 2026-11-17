@@ -284,6 +284,12 @@ class Session(QObject):
 
         return BUILT_IN[self.assay_id]().immobility_rule or ImmobilityRule()
 
+    def _default_entry_depth(self) -> float:
+        from vole.measures import BUILT_IN
+
+        rule = BUILT_IN[self.assay_id]().zone_rule
+        return float(rule.entry_depth_cm) if rule.point == "body_centre" else 2.0
+
     def _default_entry_rule(self) -> str:
         from vole.measures import BUILT_IN
 
@@ -300,6 +306,7 @@ class Session(QObject):
         self.duration_min = self._default_duration()
         self.immobility_rule = self._default_immobility_rule()
         self.entry_rule = self._default_entry_rule()
+        self.entry_depth_cm = self._default_entry_depth()
         first = next((v.index for v in self.good_videos), None)
         self.fit = default_fit(self.arena_kind, first.width, first.height) if first is not None else None
         self._reset_from(ARENA, results=True)

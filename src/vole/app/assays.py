@@ -98,8 +98,19 @@ LIGHT_DARK = AssayChoice(
     place="the compartment",
     rule_measures=("dark_entries", "transitions", "light_time"),
 )
+WATER_MAZE = AssayChoice(
+    id="water_maze", kind="water_maze", title="Water maze",
+    summary="A round pool with a hidden platform, one trial per video. Escape latency, path length, time "
+            "in the target quadrant, platform crossings and the mean distance to the platform.",
+    share=0.8,
+    zone_words={"target": "target quadrant", "adjacent": "adjacent quadrants", "opposite": "opposite quadrant"},
+    shift_measures=("target_time", "opposite_time", "adjacent_time", "platform_crossings", "escape_latency",
+                    "mean_distance_platform"),
+    place="the quadrant",
+    rule_measures=("platform_crossings", "escape_latency", "target_time"),
+)
 ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, FORCED_SWIM, OPEN_FIELD,
-                                                    ZERO_MAZE, LIGHT_DARK)}
+                                                    ZERO_MAZE, LIGHT_DARK, WATER_MAZE)}
 
 NOT_CHECKED_ON_VIDEO = (
     "This test has not yet been run on a real recording in Vole's own checks: its zones and measures "

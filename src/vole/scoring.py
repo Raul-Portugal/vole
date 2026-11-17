@@ -107,8 +107,17 @@ def light_dark_scheme() -> ScoringScheme:
     ), exclusive=True)
 
 
+def water_maze_scheme() -> ScoringScheme:
+    """Which quadrant of a water maze the animal is in."""
+    return ScoringScheme("Water maze: which quadrant", (
+        Behaviour("T", "target", "In the target quadrant (where the platform is)"),
+        Behaviour("A", "adjacent", "In a quadrant beside the target"),
+        Behaviour("O", "opposite", "In the quadrant opposite the target"),
+    ), exclusive=True)
+
+
 SCHEMES = {"plus_maze": plus_maze_scheme, "y_maze": y_maze_scheme, "open_field": open_field_scheme,
-           "zero_maze": zero_maze_scheme, "light_dark": light_dark_scheme}
+           "zero_maze": zero_maze_scheme, "light_dark": light_dark_scheme, "water_maze": water_maze_scheme}
 
 
 def scheme_for(arena_kind: str) -> ScoringScheme:

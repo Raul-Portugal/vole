@@ -11,19 +11,20 @@ from vole.app.arena_fit import (
     FIT_CLASSES,
     LightDarkFit,
     OpenFieldFit,
+    WaterMazeFit,
     ZeroMazeFit,
     default_fit,
     fit_from_dict,
     load_fit,
 )
 from vole.app.assays import ASSAYS
-from vole.arena import light_dark_box, open_field, zero_maze
+from vole.arena import light_dark_box, open_field, water_maze, zero_maze
 from vole.measures import BUILT_IN
 
 SKEWED = [(110.0, 80.0), (520.0, 95.0), (560.0, 430.0), (90.0, 410.0)]
 
 
-@pytest.mark.parametrize("kind", ["open_field", "light_dark", "zero_maze"])
+@pytest.mark.parametrize("kind", ["open_field", "light_dark", "zero_maze", "water_maze"])
 def test_default_fit_is_inside_the_picture_and_has_no_scale(kind):
     fit = default_fit(kind, 640, 480)
     arena = fit.to_arena()
@@ -33,7 +34,7 @@ def test_default_fit_is_inside_the_picture_and_has_no_scale(kind):
     assert fit.px_per_cm is None
 
 
-@pytest.mark.parametrize("kind", ["open_field", "light_dark", "zero_maze"])
+@pytest.mark.parametrize("kind", ["open_field", "light_dark", "zero_maze", "water_maze"])
 def test_every_new_test_is_offered_with_a_fit_of_its_kind(kind):
     assay = next(a for a in ASSAYS.values() if a.kind == kind)
     assert BUILT_IN[assay.id]().arena_kind == kind
@@ -180,13 +181,14 @@ def session(qapp):  # noqa: ARG001
     return Session()
 
 
-@pytest.mark.parametrize("assay_id", ["open_field", "zero_maze", "light_dark_box"])
+@pytest.mark.parametrize("assay_id", ["open_field", "zero_maze", "light_dark_box", "water_maze"])
 def test_session_with_each_new_test(session, assay_id):
     from vole.app.session import ARENA, ENTRY_DEPTH
 
     session.set_assay_choice(assay_id)
     assert session.arena_kind == ASSAYS[assay_id].kind
     assert session.entry_rule == ENTRY_DEPTH  # these tests count entries by the body centre
+    assert session.entry_depth_cm == (0.0 if assay_id == "water_maze" else 2.0)
     assert session.duration_min == pytest.approx(BUILT_IN[assay_id]().duration_s / 60.0)
     assert {b.label for b in session.scoring_scheme().behaviours} == set(session.zone_words())
     assert ASSAYS[assay_id].place in session.entry_rule_words()
@@ -258,3 +260,20 @@ def test_methods_text_says_how_the_covered_compartment_and_the_centre_were_count
     assert _note("centre_share=0.25", "centre_share") == "0.25"
     assert _note("dark_share=0.333; dark_side=right", "dark_side") == "right"
     assert _note("", "centre_share") is None
+
+
+def test_water_maze_fit_gives_the_template_arena_and_keeps_the_platform_in_the_pool(tmp_path):
+    fit = WaterMazeFit(centre=(320, 240), radius_px=200, platform=(420, 240), diameter_cm=120.0)
+    a, b = fit.to_arena(), water_maze((320, 240), 200, (420, 240), pool_diameter_cm=120.0)
+    assert a.px_per_cm == pytest.approx(b.px_per_cm) and set(a.layers) == set(b.layers)
+    for name in b.zones:
+        np.testing.assert_allclose(a.zones[name], b.zones[name])
+    fit.drag("centre", 330, 250)  # the platform moves with the pool
+    assert fit.platform == pytest.approx((430, 250))
+    fit.drag("platform", 2000, 250)  # not beyond the edge
+    assert math.hypot(fit.platform[0] - 330, fit.platform[1] - 250) <= 0.95 * 200 + 1e-6
+    fit.drag("edge", 330 + 100, 250)  # a smaller pool pulls the platform in
+    assert math.hypot(fit.platform[0] - 330, fit.platform[1] - 250) <= 0.95 * 100 + 1e-6
+    assert load_fit(fit.save(tmp_path / "w.json")) == fit
+    fit.diameter_cm = None  # no real size yet: drawn, but no scale
+    assert fit.px_per_cm is None and fit.to_arena().px_per_cm is None

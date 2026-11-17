@@ -364,7 +364,7 @@ def water_maze(
 
     Zones: four quadrants, each a quarter of the pool, the target quadrant centred on the platform
     (Maei et al. 2009): ``target``, ``adjacent_1`` (next clockwise on screen), ``opposite``,
-    ``adjacent_2``; group ``adjacent``. Layers that overlap the quadrants:
+    ``adjacent_2``; groups ``target``, ``adjacent`` (both) and ``opposite``. Layers that overlap the quadrants:
 
     * ``platform``: zones ``platform`` (the platform's own area, ``platform_diameter_cm``) and
       ``away_from_platform``; reaching it ends an acquisition trial, crossing it counts in a probe.
@@ -398,7 +398,7 @@ def water_maze(
     inner = _circle(c, r - wall_band_cm * px_per_cm, points)
     return Arena(
         name=name, zones=zones, px_per_cm=px_per_cm, kind="water_maze",
-        groups={"adjacent": ["adjacent_1", "adjacent_2"]},
+        groups={"target": ["target"], "adjacent": ["adjacent_1", "adjacent_2"], "opposite": ["opposite"]},
         layers={"platform": {"platform": disc, "away_from_platform": _band(pool, disc)},
                 "near_platform": {"near_platform": near, "far_from_platform": _band(pool, near)},
                 "wall": {"wall_band": _band(pool, inner), "open_water": inner}},

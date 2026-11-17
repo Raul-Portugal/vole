@@ -15,7 +15,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
-from vole.arena import Arena, light_dark_box, open_field, plus_maze, y_maze, zero_maze
+from vole.arena import Arena, light_dark_box, open_field, plus_maze, water_maze, y_maze, zero_maze
 
 ARMS = ("left", "right", "up", "down")
 _DIRECTION = {"left": (-1.0, 0.0), "right": (1.0, 0.0), "up": (0.0, -1.0), "down": (0.0, 1.0)}
@@ -784,20 +784,128 @@ class ZeroMazeFit:
             raise ValueError(f"unknown handle {handle!r}")
 
 
-MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit
+# ---------------------------------------------------------------------------- water maze
+W_FIT_FORMAT = "vole-water-maze-fit"
+W_HANDLES = ("centre", "edge", "platform")
+PROVISIONAL_POOL_CM = 120.0  # only to draw the platform's zones before the real diameter is entered
+
+
+@dataclass
+class WaterMazeFit:
+    """A water maze: the pool's middle and its radius (to the water's edge), and where the platform
+    is (or was, for a probe trial). Moving the middle moves the whole pool with its platform. The
+    real diameter sets the scale; the platform's size, the zone around it and the band along the
+    wall are in cm. Until the diameter is entered the zones are drawn for a 120 cm pool and the
+    arena has no scale (running needs one)."""
+
+    kind: ClassVar[str] = "water_maze"
+    handle_names: ClassVar[tuple[str, ...]] = W_HANDLES
+
+    centre: tuple[float, float]
+    radius_px: float
+    platform: tuple[float, float]
+    diameter_cm: float | None = None
+    platform_diameter_cm: float = 10.0
+    near_platform_cm: float = 20.0
+    wall_band_cm: float = 15.0
+
+    def __post_init__(self) -> None:
+        self.centre = (float(self.centre[0]), float(self.centre[1]))
+        self.radius_px = max(float(self.radius_px), 4.0 * MIN_WIDTH_PX)
+        self.platform = self._inside(float(self.platform[0]), float(self.platform[1]))
+
+    def _inside(self, x: float, y: float) -> tuple[float, float]:
+        """A point kept inside the pool (the platform cannot be at or beyond the edge)."""
+        dx, dy = x - self.centre[0], y - self.centre[1]
+        r = math.hypot(dx, dy)
+        limit = 0.95 * self.radius_px
+        if r > limit:
+            dx, dy = dx * limit / r, dy * limit / r
+        return (self.centre[0] + dx, self.centre[1] + dy)
+
+    @classmethod
+    def default_for(cls, width: int, height: int) -> WaterMazeFit:
+        r = 0.45 * min(width, height)
+        c = (width / 2.0, height / 2.0)
+        return cls(centre=c, radius_px=round(r), platform=(c[0] + 0.5 * r, c[1]))
+
+    @property
+    def px_per_cm(self) -> float | None:
+        if not self.diameter_cm or self.diameter_cm <= 0:
+            return None
+        return 2.0 * self.radius_px / self.diameter_cm
+
+    def to_arena(self, name: str = "Water maze") -> Arena:
+        diameter = self.diameter_cm if self.diameter_cm and self.diameter_cm > 0 else PROVISIONAL_POOL_CM
+        band = min(self.wall_band_cm, 0.45 * diameter)  # never wider than the pool allows
+        arena = water_maze(self.centre, self.radius_px, self.platform, pool_diameter_cm=diameter,
+                           platform_diameter_cm=self.platform_diameter_cm, near_platform_cm=self.near_platform_cm,
+                           wall_band_cm=band, name=name)
+        if not (self.diameter_cm and self.diameter_cm > 0):
+            arena.px_per_cm = None
+        return arena
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["centre"], d["platform"] = list(self.centre), list(self.platform)
+        return {"format": W_FIT_FORMAT, "format_version": 1, "kind": self.kind, **d}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> WaterMazeFit:
+        if data.get("format") != W_FIT_FORMAT:
+            raise ValueError("this file is not a saved water-maze fit")
+        return cls(centre=tuple(data["centre"]), radius_px=float(data["radius_px"]),
+                   platform=tuple(data["platform"]), diameter_cm=data.get("diameter_cm"),
+                   platform_diameter_cm=float(data.get("platform_diameter_cm", 10.0)),
+                   near_platform_cm=float(data.get("near_platform_cm", 20.0)),
+                   wall_band_cm=float(data.get("wall_band_cm", 15.0)))
+
+    def save(self, path: str | Path) -> Path:
+        path = Path(path)
+        path.write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")
+        return path
+
+    @classmethod
+    def load(cls, path: str | Path) -> WaterMazeFit:
+        return cls.from_dict(_read_json(path))
+
+    def handles(self) -> dict[str, tuple[float, float]]:
+        return {"centre": self.centre, "edge": (self.centre[0] + self.radius_px, self.centre[1]),
+                "platform": self.platform}
+
+    def drag(self, handle: str, x: float, y: float) -> None:
+        if handle == "centre":
+            dx, dy = float(x) - self.centre[0], float(y) - self.centre[1]
+            self.centre = (float(x), float(y))
+            self.platform = (self.platform[0] + dx, self.platform[1] + dy)
+        elif handle == "edge":
+            self.radius_px = float(max(math.hypot(float(x) - self.centre[0], float(y) - self.centre[1]),
+                                       4.0 * MIN_WIDTH_PX))
+            self.platform = self._inside(*self.platform)
+        elif handle == "platform":
+            self.platform = self._inside(float(x), float(y))
+        else:
+            raise ValueError(f"unknown handle {handle!r}")
+
+
+MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit | WaterMazeFit
 FIT_CLASSES: dict[str, type] = {"plus_maze": PlusMazeFit, "y_maze": YMazeFit, "compartments": CompartmentsFit,
-                                "open_field": OpenFieldFit, "light_dark": LightDarkFit, "zero_maze": ZeroMazeFit}
+                                "open_field": OpenFieldFit, "light_dark": LightDarkFit, "zero_maze": ZeroMazeFit,
+                                "water_maze": WaterMazeFit}
 FIT_FORMATS = {FIT_FORMAT: "plus_maze", Y_FIT_FORMAT: "y_maze", C_FIT_FORMAT: "compartments",
-               OF_FIT_FORMAT: "open_field", LD_FIT_FORMAT: "light_dark", Z_FIT_FORMAT: "zero_maze"}
+               OF_FIT_FORMAT: "open_field", LD_FIT_FORMAT: "light_dark", Z_FIT_FORMAT: "zero_maze",
+               W_FIT_FORMAT: "water_maze"}
 MAZE_WORDS = {"plus_maze": "plus-maze", "y_maze": "Y-maze", "compartments": "compartments",
-              "open_field": "open-field", "light_dark": "light/dark box", "zero_maze": "zero-maze"}
+              "open_field": "open-field", "light_dark": "light/dark box", "zero_maze": "zero-maze",
+              "water_maze": "water-maze"}
 TEST_WORDS = {"plus_maze": "elevated plus maze", "y_maze": "Y-maze", "compartments": "tail suspension",
-              "open_field": "open field", "light_dark": "light/dark box", "zero_maze": "elevated zero maze"}
+              "open_field": "open field", "light_dark": "light/dark box", "zero_maze": "elevated zero maze",
+              "water_maze": "water maze"}
 
 
 # the field holding the real size that sets the scale, and how the size is shown on screen
 REAL_SIZE_FIELD = {"plus_maze": "arm_length_cm", "y_maze": "arm_length_cm", "open_field": "side_cm",
-                   "light_dark": "length_cm", "zero_maze": "diameter_cm"}
+                   "light_dark": "length_cm", "zero_maze": "diameter_cm", "water_maze": "diameter_cm"}
 
 
 def scale_px(fit: MazeFit) -> float:
@@ -808,6 +916,8 @@ def scale_px(fit: MazeFit) -> float:
         return fit.edge_px
     if isinstance(fit, ZeroMazeFit):
         return 2.0 * fit.outer_radius_px
+    if isinstance(fit, WaterMazeFit):
+        return 2.0 * fit.radius_px
     return 0.0
 
 
