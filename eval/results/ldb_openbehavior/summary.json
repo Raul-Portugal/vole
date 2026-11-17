@@ -5,22 +5,22 @@
    0.0,
    600.0
   ],
-  "found_share": 0.9888,
+  "found_share": 0.9897,
   "zones": [
    "light",
    "dark"
   ],
   "measures": {
-   "light_time": 130.6,
-   "dark_time": 465.4,
-   "dark_entries": 6.0,
-   "light_entries": 7.0,
+   "light_time": 205.8,
+   "dark_time": 390.2,
+   "dark_entries": 8.0,
+   "light_entries": 9.0,
    "latency_dark": 133.04,
-   "distance_light": 417.66,
+   "distance_light": 632.4,
    "unknown_time": 4.0,
    "window_duration": 600.0,
-   "light_time_pct": 21.77,
-   "transitions": 13.0
+   "light_time_pct": 34.3,
+   "transitions": 17.0
   },
   "warnings": []
  },
@@ -55,7 +55,7 @@
    0.96,
    600.96
   ],
-  "found_share": 0.9533,
+  "found_share": 0.9534,
   "zones": [
    "light",
    "dark"

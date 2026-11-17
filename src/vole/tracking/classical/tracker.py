@@ -37,6 +37,12 @@ MIN_FRAMES_WITHOUT_ANIMAL = 2  # ...and a pixel needs at least this many frames 
 
 OWN_SIZE_MIN_FRAMES = 100  # frames with the animal found before its own size is trusted
 OWN_SIZE_WINDOW = 3000  # its typical size is the median core area over the last this many
+# Leaving a false spot behind (see _Takeover): the followed region has stayed within this many body
+# lengths for TAKEOVER_S seconds while another animal-sized region, at least TAKEOVER_RATIO times as
+# strong and out of reach of one frame's movement, was in view the whole time and moved continuously.
+TAKEOVER_S = 1.0
+TAKEOVER_RATIO = 2.0
+TAKEOVER_STILL = 0.1
 
 
 @dataclass
@@ -242,6 +248,50 @@ def _pick(
     return plausible[k], len(plausible), dist[k] > max_jump, False
 
 
+class _Takeover:
+    """Notice when the tracker is following something that stays put while the animal is elsewhere.
+
+    Frame to frame the tracker follows the region nearest the animal's last position. When the
+    animal walks off a spot the learned background gets wrong (a fold of floor cloth it moved, a
+    spot where it rested), that spot can stay animal-sized and the nearest, and the tracker stays
+    on it while the animal runs about elsewhere (a real light/dark box video: 89 s of 600). Only
+    one animal is in the arena, so a still, fainter region with a much stronger region moving
+    continuously elsewhere for a whole second is the wrong one. Then the stronger one is taken.
+    See docs/notes/light-dark-box-first-real-video.md.
+    """
+
+    def __init__(self, body_px: float) -> None:
+        self.body_px = body_px
+        self.history: list[tuple[float, tuple[float, float], tuple[float, float]]] = []
+
+    def check(self, t: float, chosen: Candidate, plausible: list[Candidate], max_jump: float) -> Candidate | None:
+        """The region to take instead of ``chosen`` at time ``t``, or None."""
+        cx, cy = chosen.centroid
+        far = [c for c in plausible if c is not chosen
+               and np.hypot(c.centroid[0] - cx, c.centroid[1] - cy) > max_jump
+               and c.core_area * c.strength >= TAKEOVER_RATIO * chosen.core_area * chosen.strength]
+        if not far:
+            self.history.clear()
+            return None
+        rival = max(far, key=lambda c: c.core_area * c.strength)
+        if self.history:
+            _, _, (rx, ry) = self.history[-1]
+            if np.hypot(rival.centroid[0] - rx, rival.centroid[1] - ry) > max(max_jump, 1.5 * self.body_px):
+                self.history.clear()  # not the same region as before: start again
+        self.history.append((t, chosen.centroid, rival.centroid))
+        if t - self.history[0][0] < TAKEOVER_S:
+            return None
+        still = np.array([h[1] for h in self.history])
+        moving = np.array([h[2] for h in self.history])
+        if np.ptp(still, axis=0).max() > TAKEOVER_STILL * self.body_px:
+            self.history = [h for h in self.history if t - h[0] < TAKEOVER_S]
+            return None
+        if np.ptp(moving, axis=0).max() <= TAKEOVER_STILL * self.body_px:
+            return None  # two still regions: nothing says which is the animal
+        self.history.clear()
+        return rival
+
+
 def _resolve_head_tail(
     time_s: np.ndarray, shapes: list[BodyShape | None], body_px: float
 ) -> np.ndarray:
@@ -434,6 +484,7 @@ def track_video(
         # So "too big" is judged against the animal's own typical size once enough is seen of it.
         own_cores: list[float] = []
         own_area: float | None = None
+        takeover = _Takeover(body_px)
         for i, frame in reader.frames():
             small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
             scan = scan_frame(small, background, seg, search)
@@ -442,6 +493,14 @@ def track_video(
             max_jump = max(1.5 * body_px, max_speed_px * dt) if predicted is not None else np.inf
             cand, n_plausible, jumped, foreign[i] = _pick(scan, expected_area, predicted, max_jump, params,
                                                           own_area)
+            if cand is not None and predicted is not None and n_plausible > 1:
+                hi = params.max_area_ratio * max(expected_area, own_area or 0.0)
+                plausible = [c for c in scan.candidates if params.min_area_ratio * expected_area <= c.core_area <= hi]
+                better = takeover.check(float(time_s[i]), cand, plausible, max_jump)
+                if better is not None:
+                    cand, jumped = better, True
+            else:
+                takeover.history.clear()
             analysed[i] = True
             if cand is not None:
                 shape = analyse_shape(cand.core, cand.loose, offset=(cand.x0, cand.y0),

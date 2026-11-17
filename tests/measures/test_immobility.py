@@ -4,6 +4,7 @@ against hand-worked answers on scripted signals, and the compartment tracker on 
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from fractions import Fraction
 
 import av
@@ -162,3 +163,32 @@ def test_the_compartment_tracker_finds_each_mouse_and_how_much_it_moves(tmp_path
     # the swing moves the whole body without changing its shape: lined up, almost nothing changes
     assert np.nanmedian(tracks.signals["shape_change"][12:, 0]) < 0.02
     assert tracks.attrs["trial_starts_s"] == [pytest.approx(1.0), pytest.approx(3.0)]
+
+
+def test_the_last_four_minutes_are_measured_from_two_minutes_after_the_window_opens():
+    # 1 frame per second for 7 minutes; hung at 10 s; still from 60 to 200 s and from 300 to 330 s
+    rates = [2.0] * 420
+    for a, b in ((60, 200), (300, 330)):
+        rates[a:b] = [0.1] * (b - a)
+    t = scripted(rates, fps=1.0)
+    t.attrs["trial_starts_s"] = [10.0]
+    from vole.measures import forced_swim
+
+    for d in (tail_suspension(), forced_swim()):
+        rule = replace(d, immobility_rule=ImmobilityRule(threshold=0.5, smooth_s=0.0, min_bout_s=1.0))
+        assert AssayDefinition.from_dict(rule.to_dict()) == rule
+        r = compute_assay(t, even_compartments(0, 0, 10, 10, 1), rule)
+        assert r.window_s == (10.0, 370.0)
+        assert r.values["immobile_time"] == pytest.approx(140 + 30)
+        assert r.values["immobile_time_last4"] == pytest.approx((200 - 130) + 30)  # from 130 s
+        assert r.values["immobile_pct_last4"] == pytest.approx(100 * 100 / 240)
+        # a window cut short by the end of the video: the share is of what is there
+        r = compute_assay(t, even_compartments(0, 0, 10, 10, 1), rule, duration_s=300.0)
+        assert r.values["immobile_pct_last4"] == pytest.approx(100 * (70 + 10) / 180)  # window 10-310 s
+
+
+def test_only_immobility_measures_can_start_later():
+    from vole.measures.engine import MeasureSpec
+
+    with pytest.raises(ValueError):
+        MeasureSpec("x", "x", "time_in", "s", "x", zones=("a",), from_s=120.0)

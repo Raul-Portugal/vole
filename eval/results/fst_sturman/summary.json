@@ -24,6 +24,17 @@
     "Jin": 0.937,
     "Schlappi": 0.918,
     "Rebecca": 0.931
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 62.4,
+    "immobile_s_software": 45.6,
+    "error_s": -16.8,
+    "seconds_agree_with_majority": 0.934,
+    "people_deviation_from_other_three_s": [
+     -8.2,
+     13.3,
+     -5.1
+    ]
    }
   },
   {
@@ -50,6 +61,17 @@
     "Jin": 0.839,
     "Schlappi": 0.742,
     "Rebecca": 0.769
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 94.8,
+    "immobile_s_software": 120.8,
+    "error_s": 26.0,
+    "seconds_agree_with_majority": 0.892,
+    "people_deviation_from_other_three_s": [
+     -64.0,
+     46.9,
+     17.0
+    ]
    }
   },
   {
@@ -76,6 +98,18 @@
     "Oliver": 0.961,
     "Schlappi": 0.833,
     "Rebecca": 0.914
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 46.8,
+    "immobile_s_software": 41.7,
+    "error_s": -5.1,
+    "seconds_agree_with_majority": 0.921,
+    "people_deviation_from_other_three_s": [
+     -31.2,
+     -13.8,
+     44.1,
+     0.9
+    ]
    }
   },
   {
@@ -102,6 +136,18 @@
     "Oliver": 0.986,
     "Schlappi": 0.981,
     "Rebecca": 0.983
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 14.7,
+    "immobile_s_software": 11.9,
+    "error_s": -2.8,
+    "seconds_agree_with_majority": 0.959,
+    "people_deviation_from_other_three_s": [
+     24.9,
+     -13.6,
+     -10.3,
+     -1.1
+    ]
    }
   },
   {
@@ -128,6 +174,18 @@
     "Oliver": 0.953,
     "Schlappi": 0.909,
     "Rebecca": 0.92
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 90.9,
+    "immobile_s_software": 121.6,
+    "error_s": 30.7,
+    "seconds_agree_with_majority": 0.868,
+    "people_deviation_from_other_three_s": [
+     -49.3,
+     5.7,
+     38.4,
+     5.2
+    ]
    }
   },
   {
@@ -154,6 +212,18 @@
     "Oliver": 0.906,
     "Schlappi": 0.931,
     "Rebecca": 0.92
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 39.3,
+    "immobile_s_software": 32.4,
+    "error_s": -6.9,
+    "seconds_agree_with_majority": 0.93,
+    "people_deviation_from_other_three_s": [
+     61.7,
+     -36.6,
+     -9.6,
+     -15.5
+    ]
    }
   },
   {
@@ -180,6 +250,18 @@
     "Oliver": 0.883,
     "Schlappi": 0.808,
     "Rebecca": 0.811
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 63.2,
+    "immobile_s_software": 96.8,
+    "error_s": 33.6,
+    "seconds_agree_with_majority": 0.758,
+    "people_deviation_from_other_three_s": [
+     -67.5,
+     -11.1,
+     38.0,
+     40.6
+    ]
    }
   },
   {
@@ -206,6 +288,18 @@
     "Oliver": 0.951,
     "Schlappi": 0.937,
     "Rebecca": 0.921
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 38.4,
+    "immobile_s_software": 16.0,
+    "error_s": -22.4,
+    "seconds_agree_with_majority": 0.951,
+    "people_deviation_from_other_three_s": [
+     27.2,
+     -19.3,
+     -1.2,
+     -6.8
+    ]
    }
   },
   {
@@ -232,6 +326,18 @@
     "Oliver": 0.854,
     "Schlappi": 0.882,
     "Rebecca": 0.884
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 39.7,
+    "immobile_s_software": 41.5,
+    "error_s": 1.8,
+    "seconds_agree_with_majority": 0.877,
+    "people_deviation_from_other_three_s": [
+     52.1,
+     -41.8,
+     19.3,
+     -29.6
+    ]
    }
   },
   {
@@ -258,6 +364,18 @@
     "Oliver": 0.953,
     "Schlappi": 0.931,
     "Rebecca": 0.947
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 15.4,
+    "immobile_s_software": 3.3,
+    "error_s": -12.1,
+    "seconds_agree_with_majority": 0.988,
+    "people_deviation_from_other_three_s": [
+     26.6,
+     -18.2,
+     10.7,
+     -19.1
+    ]
    }
   }
  ],
@@ -272,6 +390,14 @@
   "mean_abs_deviation_from_other_three_s": 29.0,
   "largest_abs_deviation_s": 91.4,
   "seconds_agree_with_other_three_mean": 0.892
+ },
+ "last_4_minutes": {
+  "mean_abs_error_s": 15.8,
+  "mean_error_s": 2.6,
+  "largest_abs_error_s": 33.6,
+  "pearson_r_software_vs_people_mean": 0.944,
+  "seconds_agree_with_majority_mean": 0.908,
+  "people_mean_abs_deviation_from_other_three_s": 24.9
  },
  "threshold_error_on_all_ten": {
   "0.25": 59.5,

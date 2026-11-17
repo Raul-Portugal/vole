@@ -189,6 +189,12 @@ def tail_suspension() -> AssayDefinition:
         MeasureSpec("immobile_pct", "Time immobile, % of the window", "formula", "%",
                     "Time immobile as a share of the analysis window.",
                     expression="100 * immobile_time / window_duration", citation=CAN_2012),
+        MeasureSpec("immobile_time_last4", "Time immobile, last 4 minutes", "immobile_time", "s",
+                    "Seconds the animal was immobile from 2 minutes after the window opens to its end (minutes 2-6 of a "
+                    "6-minute test), the part many labs score.", citation=CAN_2012, from_s=120.0),
+        MeasureSpec("immobile_pct_last4", "Time immobile, % of the last 4 minutes", "formula", "%",
+                    "Time immobile in the last 4 minutes as a share of that part of the window.",
+                    expression="100 * immobile_time_last4 / window_duration_from_120", citation=CAN_2012),
         MeasureSpec("immobile_latency", "Latency to the first immobility", "immobile_latency", "s",
                     "Seconds from the start of the window to the first immobile stretch.", citation=CAN_2012),
         MeasureSpec("immobile_longest", "Longest immobile stretch", "immobile_longest", "s",
@@ -205,7 +211,7 @@ def tail_suspension() -> AssayDefinition:
     return AssayDefinition(
         id="tail_suspension",
         name="Tail suspension",
-        version=1,
+        version=2,  # 2: the last 4 minutes added
         arena_kind="compartments",
         duration_s=360.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),
@@ -224,7 +230,7 @@ FST_THRESHOLD = 1.75  # chosen on the 10 Sturman et al. (2020) videos against fo
 def forced_swim() -> AssayDefinition:
     """Forced swim, filmed from above: one mouse per cylinder (one compartment each); the whole
     6 minutes from when the mouse is in the water are scored, as by the four scorers of Sturman
-    et al. (2020). Many labs score only the last 4 minutes: set the window accordingly."""
+    et al. (2020). Many labs score only the last 4 minutes: exported as well."""
     rule = ("Immobile (floating): less than the threshold share of the body outline changes per second, "
             "averaged over 1 s; stretches shorter than 1 s count as movement. The threshold (1.75) was "
             "chosen on 10 videos against four people's floating labels (Sturman et al. 2020); another "
@@ -235,6 +241,12 @@ def forced_swim() -> AssayDefinition:
         MeasureSpec("immobile_pct", "Time floating, % of the window", "formula", "%",
                     "Time floating as a share of the analysis window.",
                     expression="100 * immobile_time / window_duration"),
+        MeasureSpec("immobile_time_last4", "Time floating, last 4 minutes", "immobile_time", "s",
+                    "Seconds the animal floated from 2 minutes after the window opens to its end (minutes 2-6 of a "
+                    "6-minute test), the part many labs score.", citation=STURMAN_2020, from_s=120.0),
+        MeasureSpec("immobile_pct_last4", "Time floating, % of the last 4 minutes", "formula", "%",
+                    "Time floating in the last 4 minutes as a share of that part of the window.",
+                    expression="100 * immobile_time_last4 / window_duration_from_120", citation=STURMAN_2020),
         MeasureSpec("immobile_latency", "Latency to the first floating", "immobile_latency", "s",
                     "Seconds from the start of the window to the first floating stretch."),
         MeasureSpec("immobile_longest", "Longest floating stretch", "immobile_longest", "s",
@@ -249,7 +261,7 @@ def forced_swim() -> AssayDefinition:
     return AssayDefinition(
         id="forced_swim",
         name="Forced swim",
-        version=1,
+        version=2,  # 2: the last 4 minutes added
         arena_kind="compartments",
         duration_s=360.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),

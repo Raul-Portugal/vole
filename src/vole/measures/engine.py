@@ -58,6 +58,10 @@ class MeasureSpec:
     options: tuple[str, ...] = ()  # for the sequence kinds: see OPTIONS
     warn_below: float | None = None  # a value under this adds a warning to the result
     warn_text: str = ""  # what the warning says after the value
+    # immobility kinds only: measured from this many seconds after the window opens (many labs score
+    # only the last 4 minutes of a 6-minute swim or suspension: 120). Formulas then have
+    # ``window_duration_from_<seconds>``, the seconds of the window covered from there.
+    from_s: float = 0.0
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -69,6 +73,8 @@ class MeasureSpec:
             raise ValueError(f"measure {self.id!r}: name the zones whose order of entry is meant")
         if self.kind == "formula" and not self.expression:
             raise ValueError(f"measure {self.id!r}: a formula needs an expression")
+        if self.from_s and self.kind not in IMMOBILITY_KINDS:
+            raise ValueError(f"measure {self.id!r}: only immobility measures can start later in the window")
 
 
 @dataclass
@@ -241,9 +247,14 @@ def compute_assay(
             raise ValueError(f"assay {definition.id!r} has immobility measures but no immobility rule")
         imm = immobility(tracks, definition.immobility_rule, individual)
         values.update(immobility_measures(imm, time_s, start_s, end_s))
+        for later in sorted({m.from_s for m in definition.measures if m.from_s}):
+            part = immobility_measures(imm, time_s, start_s + later, end_s)
+            values.update({f"{k}_from_{later:g}": v for k, v in part.items()})
+            sub = np.clip(np.minimum(frame_end, end_s) - np.maximum(frame_start, start_s + later), 0.0, None)
+            values[f"window_duration_from_{later:g}"] = float(sub.sum())
     for m in definition.measures:
         if m.kind in IMMOBILITY_KINDS:
-            values[m.id] = values[m.kind]
+            values[m.id] = values[f"{m.kind}_from_{m.from_s:g}" if m.from_s else m.kind]
             continue
         if m.kind == "formula":
             continue

@@ -1,4 +1,4 @@
-On the first real light/dark box video (four tiny boxes, 320 x 180) Vole puts the mouse in the right compartment at 97% of clearly placed moments, but in one box it took a fixed spot of the dark floor cloth for the mouse for about 89 s, halving that box's light time.
+On the first real light/dark box video (four tiny boxes, 320 x 180) Vole puts the mouse in the right compartment at 97% of clearly placed moments; in one box it stayed on a fixed spot of the dark floor cloth for about 80 s while the mouse was elsewhere. Fixed in session 10 (the tracker gives up a still, faint spot for a much stronger region moving elsewhere): 147 of 149 moments (98.7%).
 
 Session 9 (2026-11-17). Video: OpenBehavior's "Pennington_mouse_light dark box_exploration_01"
 (Zachary Pennington and Denise Cai, CC BY 4.0), downloaded with the owner's yes to
@@ -34,6 +34,21 @@ on the border (11 of 160). Not a person.
   mouse is already in the dark half, and the compartment an animal starts in is not an entry. This
   recording does not start when the mice are put in the light compartment, so that measure means
   nothing here.
+
+**Cause and fix (session 10, 2026-11-17).** Not the resting-animal ghost. The cloth under the spot
+changed its folds partway through the test (about 270 s), so from then on the learned background is
+wrong there and the spot is a faint animal-sized region (core about 50 px, contrast about 22 grey
+levels; the mouse in the light is about 100 px and 100 levels, in the dark about 130 px and 27). The
+mouse had walked over the spot; the tracker follows the region nearest its last position, so when the
+mouse walked away it stayed on the spot. Fix (`_Takeover` in `tracker.py`): if the followed region has
+stayed within 0.1 body lengths for 1 s while another animal-sized region, at least twice as strong
+(core area x contrast) and beyond one frame's reach, was in view the whole time and moved, the tracker
+takes the other one. Two still regions: nothing changes (a resting mouse and a still spot cannot be
+told apart that way). Box A: time on the spot 101 s -> 22 s (what remains is the mouse really resting
+there, four stretches checked on candidate size), agreement 35 -> 38 of 39, light time 21.8% -> 34.3%;
+boxes B-D identical. The one remaining box A miss is the 1 s the rule waits as the mouse leaves.
+A background that follows a floor that changes (bedding moved, cloth dragged) would be the root fix;
+not attempted.
 
 **How to apply.** The light/dark box works on a real video with a visible dark compartment; a
 fixed false spot in a dark, textured compartment is the failure to look for. The Review step's

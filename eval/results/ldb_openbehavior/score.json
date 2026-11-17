@@ -2,26 +2,8 @@
  "A": {
   "labelled": 40,
   "clear": 39,
-  "agree": 35,
+  "agree": 38,
   "disagree": [
-   {
-    "k": 14,
-    "label": "light",
-    "vole": "dark",
-    "in_window": true
-   },
-   {
-    "k": 19,
-    "label": "light",
-    "vole": "dark",
-    "in_window": true
-   },
-   {
-    "k": 21,
-    "label": "light",
-    "vole": "dark",
-    "in_window": true
-   },
    {
     "k": 25,
     "label": "light",
@@ -131,7 +113,7 @@
  },
  "all": {
   "clear": 149,
-  "agree": 144,
-  "share": 0.9664
+  "agree": 147,
+  "share": 0.9866
  }
 }

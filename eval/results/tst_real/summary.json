@@ -23,12 +23,19 @@
      "immobile_latency": 72.2,
      "immobile_longest": 43.73,
      "immobile_bouts": 22.0,
+     "immobile_time_from_120": 163.3,
+     "mobile_time_from_120": 71.47,
+     "immobile_latency_from_120": 11.4,
+     "immobile_longest_from_120": 43.73,
+     "immobile_bouts_from_120": 12.0,
+     "window_duration_from_120": 234.77,
+     "immobile_time_last4": 163.3,
      "unknown_time": 0.0,
      "window_duration": 354.77,
      "immobile_pct": 49.34,
+     "immobile_pct_last4": 69.56,
      "warnings": [
-      "The video ends 5.2 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 5.2 s before the end of the 360 s analysis window."
      ]
     },
     "MIR358": {
@@ -45,12 +52,19 @@
      "immobile_latency": 1.3,
      "immobile_longest": 38.1,
      "immobile_bouts": 12.0,
+     "immobile_time_from_120": 121.47,
+     "mobile_time_from_120": 100.8,
+     "immobile_latency_from_120": 0.0,
+     "immobile_longest_from_120": 34.27,
+     "immobile_bouts_from_120": 9.0,
+     "window_duration_from_120": 222.27,
+     "immobile_time_last4": 121.47,
      "unknown_time": 0.0,
      "window_duration": 342.27,
      "immobile_pct": 47.44,
+     "immobile_pct_last4": 54.65,
      "warnings": [
-      "The video ends 17.7 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 17.7 s before the end of the 360 s analysis window."
      ]
     },
     "MIR359": {
@@ -67,12 +81,19 @@
      "immobile_latency": 1.8,
      "immobile_longest": 56.47,
      "immobile_bouts": 15.0,
+     "immobile_time_from_120": 132.47,
+     "mobile_time_from_120": 77.7,
+     "immobile_latency_from_120": 0.0,
+     "immobile_longest_from_120": 48.83,
+     "immobile_bouts_from_120": 8.0,
+     "window_duration_from_120": 210.17,
+     "immobile_time_last4": 132.47,
      "unknown_time": 0.0,
      "window_duration": 330.17,
      "immobile_pct": 50.13,
+     "immobile_pct_last4": 63.03,
      "warnings": [
-      "The video ends 29.8 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 29.8 s before the end of the 360 s analysis window."
      ]
     },
     "MIR360": {
@@ -89,12 +110,19 @@
      "immobile_latency": 0.0,
      "immobile_longest": 63.23,
      "immobile_bouts": 24.0,
+     "immobile_time_from_120": 136.17,
+     "mobile_time_from_120": 73.1,
+     "immobile_latency_from_120": 0.23,
+     "immobile_longest_from_120": 63.23,
+     "immobile_bouts_from_120": 15.0,
+     "window_duration_from_120": 209.27,
+     "immobile_time_last4": 136.17,
      "unknown_time": 6.43,
      "window_duration": 329.27,
      "immobile_pct": 46.03,
+     "immobile_pct_last4": 65.07,
      "warnings": [
-      "The video ends 30.7 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 30.7 s before the end of the 360 s analysis window."
      ]
     }
    }
@@ -116,12 +144,19 @@
      "immobile_latency": 1.07,
      "immobile_longest": 31.73,
      "immobile_bouts": 14.0,
+     "immobile_time_from_120": 188.47,
+     "mobile_time_from_120": 43.77,
+     "immobile_latency_from_120": 1.83,
+     "immobile_longest_from_120": 30.67,
+     "immobile_bouts_from_120": 12.0,
+     "window_duration_from_120": 232.23,
+     "immobile_time_last4": 188.47,
      "unknown_time": 0.0,
      "window_duration": 352.23,
      "immobile_pct": 63.05,
+     "immobile_pct_last4": 81.15,
      "warnings": [
-      "The video ends 7.8 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 7.8 s before the end of the 360 s analysis window."
      ]
     },
     "MIR362": {
@@ -138,12 +173,19 @@
      "immobile_latency": 41.17,
      "immobile_longest": 29.53,
      "immobile_bouts": 15.0,
+     "immobile_time_from_120": 131.5,
+     "mobile_time_from_120": 91.67,
+     "immobile_latency_from_120": 0.0,
+     "immobile_longest_from_120": 29.53,
+     "immobile_bouts_from_120": 9.0,
+     "window_duration_from_120": 223.17,
+     "immobile_time_last4": 131.5,
      "unknown_time": 0.0,
      "window_duration": 343.17,
      "immobile_pct": 48.84,
+     "immobile_pct_last4": 58.92,
      "warnings": [
-      "The video ends 16.8 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 16.8 s before the end of the 360 s analysis window."
      ]
     },
     "MIR363": {
@@ -160,12 +202,19 @@
      "immobile_latency": 1.73,
      "immobile_longest": 23.63,
      "immobile_bouts": 13.0,
+     "immobile_time_from_120": 125.9,
+     "mobile_time_from_120": 87.33,
+     "immobile_latency_from_120": 1.07,
+     "immobile_longest_from_120": 23.63,
+     "immobile_bouts_from_120": 10.0,
+     "window_duration_from_120": 213.23,
+     "immobile_time_last4": 125.9,
      "unknown_time": 0.0,
      "window_duration": 333.23,
      "immobile_pct": 44.73,
+     "immobile_pct_last4": 59.04,
      "warnings": [
-      "The video ends 26.8 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 26.8 s before the end of the 360 s analysis window."
      ]
     },
     "MIR364": {
@@ -182,12 +231,19 @@
      "immobile_latency": 83.37,
      "immobile_longest": 22.7,
      "immobile_bouts": 16.0,
+     "immobile_time_from_120": 134.83,
+     "mobile_time_from_120": 68.87,
+     "immobile_latency_from_120": 15.47,
+     "immobile_longest_from_120": 22.7,
+     "immobile_bouts_from_120": 12.0,
+     "window_duration_from_120": 203.7,
+     "immobile_time_last4": 134.83,
      "unknown_time": 0.0,
      "window_duration": 323.7,
      "immobile_pct": 44.52,
+     "immobile_pct_last4": 66.19,
      "warnings": [
-      "The video ends 36.3 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 36.3 s before the end of the 360 s analysis window."
      ]
     }
    }
@@ -209,12 +265,19 @@
      "immobile_latency": 65.03,
      "immobile_longest": 46.3,
      "immobile_bouts": 20.0,
+     "immobile_time_from_120": 130.03,
+     "mobile_time_from_120": 100.23,
+     "immobile_latency_from_120": 0.0,
+     "immobile_longest_from_120": 36.7,
+     "immobile_bouts_from_120": 12.0,
+     "window_duration_from_120": 230.27,
+     "immobile_time_last4": 130.03,
      "unknown_time": 0.0,
      "window_duration": 350.27,
      "immobile_pct": 47.89,
+     "immobile_pct_last4": 56.47,
      "warnings": [
-      "The video ends 9.7 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 9.7 s before the end of the 360 s analysis window."
      ]
     },
     "MIR366": {
@@ -231,12 +294,19 @@
      "immobile_latency": 80.63,
      "immobile_longest": 58.83,
      "immobile_bouts": 8.0,
+     "immobile_time_from_120": 132.6,
+     "mobile_time_from_120": 87.03,
+     "immobile_latency_from_120": 0.0,
+     "immobile_longest_from_120": 58.83,
+     "immobile_bouts_from_120": 6.0,
+     "window_duration_from_120": 219.63,
+     "immobile_time_last4": 132.6,
      "unknown_time": 0.0,
      "window_duration": 339.63,
      "immobile_pct": 49.69,
+     "immobile_pct_last4": 60.37,
      "warnings": [
-      "The video ends 20.4 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 20.4 s before the end of the 360 s analysis window."
      ]
     },
     "MIR367": {
@@ -253,12 +323,19 @@
      "immobile_latency": 90.03,
      "immobile_longest": 53.93,
      "immobile_bouts": 11.0,
+     "immobile_time_from_120": 189.23,
+     "mobile_time_from_120": 21.33,
+     "immobile_latency_from_120": 13.47,
+     "immobile_longest_from_120": 53.93,
+     "immobile_bouts_from_120": 10.0,
+     "window_duration_from_120": 210.57,
+     "immobile_time_last4": 189.23,
      "unknown_time": 0.0,
      "window_duration": 330.57,
      "immobile_pct": 58.88,
+     "immobile_pct_last4": 89.87,
      "warnings": [
-      "The video ends 29.4 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 29.4 s before the end of the 360 s analysis window."
      ]
     },
     "MIR368": {
@@ -275,12 +352,19 @@
      "immobile_latency": 66.97,
      "immobile_longest": 43.0,
      "immobile_bouts": 14.0,
+     "immobile_time_from_120": 153.27,
+     "mobile_time_from_120": 45.33,
+     "immobile_latency_from_120": 0.7,
+     "immobile_longest_from_120": 43.0,
+     "immobile_bouts_from_120": 10.0,
+     "window_duration_from_120": 198.6,
+     "immobile_time_last4": 153.27,
      "unknown_time": 0.0,
      "window_duration": 318.6,
      "immobile_pct": 52.29,
+     "immobile_pct_last4": 77.17,
      "warnings": [
-      "The video ends 41.4 s before the end of the 360 s analysis window.",
-      "The arena has no scale, so distances and speeds are in pixels."
+      "The video ends 41.4 s before the end of the 360 s analysis window."
      ]
     }
    }
