@@ -55,12 +55,13 @@ VIEW_MARGIN_PX = 24  # picture pixels around the maze in the check view
 
 def zone_words(arena, zone: str | None) -> str:  # noqa: ANN001
     if zone is None:
-        return "outside the pool" if getattr(arena, "kind", "") == "water_maze" else "outside the maze"
+        return {"water_maze": "outside the pool", "barnes_maze": "off the table"}.get(
+            getattr(arena, "kind", ""), "outside the maze")
     if getattr(arena, "kind", "") == "y_maze":  # the arms are told apart
         return Y_ZONE_WORDS.get(zone, zone.replace("_", " "))
     if getattr(arena, "kind", "") == "zero_maze":
         return {"open": "open quarter", "closed": "closed quarter"}.get(zone_group(arena, zone), zone)
-    if getattr(arena, "kind", "") == "water_maze":  # a quadrant; both adjacent ones read the same
+    if getattr(arena, "kind", "") in ("water_maze", "barnes_maze"):  # a quadrant; both adjacent ones read the same
         return {"target": "target quadrant", "adjacent": "adjacent quadrant",
                 "opposite": "opposite quadrant"}.get(zone_group(arena, zone), zone.replace("_", " "))
     return ZONE_WORDS.get(zone_group(arena, zone), zone.replace("_", " "))
@@ -76,7 +77,7 @@ def place_words(arena, lab: str | None) -> str:  # noqa: ANN001
         return Y_ZONE_WORDS.get(lab, lab.replace("_", " "))
     if kind == "zero_maze":
         return {"open": "open quarter", "closed": "closed quarter"}.get(lab, lab)
-    if kind == "water_maze":
+    if kind in ("water_maze", "barnes_maze"):
         return {"target": "target quadrant", "adjacent": "adjacent quadrant",
                 "opposite": "opposite quadrant"}.get(lab, lab.replace("_", " "))
     return ZONE_WORDS.get(lab, lab.replace("_", " "))

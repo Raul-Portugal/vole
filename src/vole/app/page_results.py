@@ -65,11 +65,12 @@ RULE_HEADERS = {"plus_maze": ["Entry rule", "Open-arm entries", "Closed-arm entr
                 "zero_maze": ["Entry rule", "Open-quarter entries", "Closed-quarter entries", "Open time (s)"],
                 "light_dark": ["Entry rule", "Dark entries", "Transitions", "Time in the light (s)"],
                 "water_maze": ["Entry rule", "Platform crossings", "Escape latency (s)", "Target quadrant time (s)"],
-                "place_preference": ["Entry rule", "Left entries", "Right entries", "Time on the left (s)"]}
+                "place_preference": ["Entry rule", "Left entries", "Right entries", "Time on the left (s)"],
+                "barnes_maze": ["Entry rule", "Target hole visits", "Primary latency (s)", "Target quadrant time (s)"]}
 RULE_UNITS = {"plus_maze": ("count", "count", "s"), "y_maze": ("count", "%", ""),
               "open_field": ("count", "s", "s"), "zero_maze": ("count", "count", "s"),
               "light_dark": ("count", "count", "s"), "water_maze": ("count", "s", "s"),
-              "place_preference": ("count", "count", "s")}
+              "place_preference": ("count", "count", "s"), "barnes_maze": ("count", "s", "s")}
 _ASSAY_OF_KIND = {a.kind: a for a in reversed(ASSAYS.values())}  # the first test of each kind
 PATH_WORDS = {
     "plus_maze": "Left: the path of the body centre during the analysis window, coloured by zone (orange open, "
@@ -88,6 +89,9 @@ PATH_WORDS = {
                   "target, blue adjacent, orange opposite); the solid red circle is the platform, the dashed red "
                   "one the zone around it, the dashed purple one the inner edge of the band along the wall. "
                   "Right: where the animal spent its time; brighter means longer.",
+    "barnes_maze": "Left: the path of the body centre during the analysis window, coloured by quadrant (green "
+                   "target, blue adjacent, orange opposite); the red circle is the zone around the target hole. "
+                   "Right: where the animal spent its time; brighter means longer.",
     "place_preference": "Left: the path of the body centre during the analysis window, coloured by compartment "
                         "(orange left, purple centre, blue right). Right: where the animal spent its time; "
                         "brighter means longer.",
@@ -217,7 +221,7 @@ def scale_source(fit) -> str:  # noqa: ANN001
     return {"open_field": f"from a {size:g} cm side", "light_dark": f"from a {size:g} cm long box",
             "place_preference": f"from a {size:g} cm long box",
             "zero_maze": f"from a {size:g} cm outer diameter",
-            "water_maze": f"from a {size:g} cm pool"}.get(fit.kind, f"from {size:g} cm arms")
+            "water_maze": f"from a {size:g} cm pool", "barnes_maze": f"from a {size:g} cm table"}.get(fit.kind, f"from {size:g} cm arms")
 
 
 def outline_sensitivity(tracks, arena, definition, start_s: float | None,  # noqa: ANN001
@@ -782,7 +786,8 @@ class ResultsPage(Page):
         warnings = list(result.warnings)
         if "arm_sequence" in result.texts:  # a Y-maze
             warnings.append(Y_NOT_VALIDATED)
-        if self.session.arena_kind in ("open_field", "zero_maze", "light_dark", "water_maze", "place_preference"):
+        if self.session.arena_kind in ("open_field", "zero_maze", "light_dark", "water_maze", "place_preference",
+                                       "barnes_maze"):
             warnings.append(NOT_CHECKED_ON_VIDEO)
         if self.session.arena_kind == "place_preference" and entry is not None and not entry.paired_side:
             warnings.insert(0, CPP_PAIRED_MISSING)

@@ -22,7 +22,7 @@ Polygon = tuple[Point, ...]
 Segment = tuple[Point, Point]
 
 ARENA_KINDS = ("open_field", "plus_maze", "y_maze", "zero_maze", "light_dark", "water_maze", "place_preference",
-               "custom")
+               "barnes_maze", "custom")
 
 
 def _polygon(points: Any) -> Polygon:
@@ -142,6 +142,14 @@ class ArenaSpec:
         doorways are as wide as the box (no inner walls are drawn)."""
         return cls(kind="place_preference", px_per_cm=px_per_cm, size_cm=length_cm, arm_width_cm=width_cm,
                    wall_cm=wall_cm)
+
+    @classmethod
+    def barnes_maze(cls, diameter_cm: float = 122.0, px_per_cm: float = 3.5) -> ArenaSpec:
+        """Barnes maze: a light round table (no walls) with 40 dark holes 5 cm across near its edge,
+        as in Pitts (2018). Zones are its four quadrants as :func:`vole.arena.barnes_maze` makes them
+        for a target hole on the right: ``target`` (right), ``adjacent_1``, ``opposite``,
+        ``adjacent_2``. No escape tunnel: the animal never goes out of sight."""
+        return cls(kind="barnes_maze", px_per_cm=px_per_cm, size_cm=diameter_cm, wall_cm=0.0)
 
     @classmethod
     def water_maze(cls, diameter_cm: float = 120.0, px_per_cm: float = 3.6, wall_cm: float = 3.0) -> ArenaSpec:

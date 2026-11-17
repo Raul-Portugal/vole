@@ -288,3 +288,56 @@ def test_moving_the_outline_keeps_the_paired_side():
     assert shifted(a, 3, 0).roles == a.roles
     out = shift_sensitivity(make_tracks(cpp_path()), a, exact(cpp_definition()), measures=("paired_time",))
     assert out["paired_time"]["value"] == pytest.approx(3.0)
+
+
+# ---------------------------------------------------------------- Barnes maze
+def barnes_table():
+    from vole.arena import barnes_maze
+
+    # 100 cm across in 400 px: 4 px per cm; the target hole 45 cm right of the centre
+    return barnes_maze((300, 300), 200, (480, 300), diameter_cm=100.0, target_zone_cm=5.0)
+
+
+def barnes_path(escape: bool = True) -> np.ndarray:
+    """10 frames a second: 2 s in the opposite quadrant, 2 s in the target quadrant away from the
+    hole, 1 s at the hole, then 6 s out of sight (into the tunnel), or reappearing far away."""
+    nan = (np.nan, np.nan)
+    pts = [(250, 300)] * 20 + [(400, 300)] * 20 + [(470, 300)] * 10 + [nan] * 60
+    if not escape:
+        pts = pts[:60] + [(250, 300)] * 10  # 1 s out of sight, then seen far from the hole
+    return np.array(pts, float)
+
+
+def test_barnes_zones():
+    a = barnes_table()
+    assert a.px_per_cm == pytest.approx(4.0)
+    assert zone_of(a, 400, 300) == "target" and zone_of(a, 200, 300) == "opposite"
+    assert set(a.layers["target_hole"]) == {"target_hole", "away_from_target"}
+    with pytest.raises(ValueError):
+        from vole.arena import barnes_maze
+
+        barnes_maze((300, 300), 200, (600, 300), diameter_cm=100.0)  # off the table
+
+
+def test_barnes_measures_by_hand():
+    from vole.measures import barnes_maze as barnes_definition
+
+    v = compute_assay(make_tracks(barnes_path()), barnes_table(), exact(barnes_definition())).values
+    assert v["primary_latency"] == pytest.approx(4.0)
+    assert v["total_latency"] == pytest.approx(5.0)  # out of sight at the hole from 5 s to the end
+    assert v["primary_path"] == pytest.approx(55.0)  # 150 + 70 px at 4 px per cm
+    assert v["target_hole_time"] == pytest.approx(7.0)  # 1 s seen + 6 s in the tunnel
+    assert v["target_hole_visits"] == 1
+    # the quadrant is kept for the allowed 0.5 s gap after the animal vanishes, as everywhere
+    assert v["target_time"] == pytest.approx(3.5) and v["opposite_time"] == pytest.approx(2.0)
+    assert v["unknown_time"] == pytest.approx(5.5)
+    assert v["mean_distance_target"] == pytest.approx((20 * 57.5 + 20 * 20 + 10 * 2.5) / 50)
+
+
+def test_barnes_reappearing_far_from_the_hole_is_no_escape():
+    from vole.measures import barnes_maze as barnes_definition
+
+    tr = make_tracks(barnes_path(escape=False))
+    v = compute_assay(tr, barnes_table(), exact(barnes_definition())).values
+    assert v["total_latency"] == pytest.approx(float(tr.time_s[-1]) - 0.0)  # capped at the window
+    assert v["primary_latency"] == pytest.approx(4.0)

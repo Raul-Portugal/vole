@@ -2,6 +2,7 @@
 
 from .definitions import (
     BUILT_IN,
+    barnes_maze,
     elevated_plus_maze,
     forced_swim,
     light_dark_box,
@@ -18,6 +19,7 @@ from .kinematics import Motion, MotionRule, motion
 from .zones import UNKNOWN, Visit, ZoneOccupancy, ZoneRule, assign_zones, frame_durations
 
 __all__ = [
+    "barnes_maze",
     "BUILT_IN",
     "UNKNOWN",
     "AssayDefinition",

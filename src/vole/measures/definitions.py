@@ -516,6 +516,74 @@ def water_maze() -> AssayDefinition:
     )
 
 
+PITTS_2018 = ("Pitts MW (2018). Barnes maze procedure for spatial learning and memory in mice. Bio-protocol "
+              "8:e2744. doi:10.21769/BioProtoc.2744")
+_BARNES_POINT = ("The body centre counts (the nose is not tracked yet), so 'reached' is when the body centre "
+                 "came within the set distance (5 cm by default) of the target hole's centre; a mouse poking "
+                 "its nose into the hole is usually that close.")
+
+
+def barnes_maze() -> AssayDefinition:
+    """Barnes maze, one trial per video: 3 minutes from when the mouse is let out of the start
+    chamber (Pitts 2018; set 1 minute for the probe trial). Path measures only: hole checks
+    (errors, primary hole distance) and the search strategy need the nose, which comes with pose
+    mode. The arena is :func:`vole.arena.barnes_maze`."""
+    return AssayDefinition(
+        id="barnes_maze",
+        name="Barnes maze",
+        version=1,
+        arena_kind="barnes_maze",
+        duration_s=180.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5,
+                           hidden_zone="target_hole", hidden_door_cm=3.0),
+        motion_rule=MotionRule(),
+        measures=[
+            MeasureSpec("primary_latency", "Primary latency (to reach the target hole)", "latency", "s",
+                        "Seconds from the start of the window until the animal first reached the target hole "
+                        "(Pitts 2018: the latency to locate the escape tunnel). A mouse that never reached it is "
+                        "given the length of the window, the trial's cap. " + _BARNES_POINT,
+                        ("target_hole",), options=("capped",), citation=PITTS_2018),
+            MeasureSpec("total_latency", "Total latency (to enter the tunnel)", "escape_latency", "s",
+                        "Seconds from the start of the window until the animal went out of sight at the target "
+                        "hole (within 3 cm of its zone) and stayed out of sight for at least 5 s or until the "
+                        "video ended: entering the escape tunnel (Pitts 2018: total latency). A mouse that "
+                        "never entered is given the length of the window.", ("target_hole",),
+                        options=("capped",), citation=PITTS_2018),
+            MeasureSpec("primary_path", "Path length to the target hole", "path_to_entry", "cm",
+                        "Distance walked from the start of the window until the target hole was first reached "
+                        "(the whole window if it never was). " + _DISTANCE_DEF, ("target_hole",),
+                        citation=PITTS_2018),
+            MeasureSpec("distance_total", "Distance travelled", "distance", "cm", _DISTANCE_DEF, citation=PITTS_2018),
+            MeasureSpec("mean_speed", "Mean speed", "speed", "cm/s", _SPEED_DEF, citation=PITTS_2018),
+            MeasureSpec("mean_distance_target", "Mean distance to the target hole", "mean_distance", "cm",
+                        "Average distance from the body centre to the target hole's centre over the window "
+                        "while the animal was seen (time-weighted).", ("target_hole",)),
+            MeasureSpec("target_hole_visits", "Visits to the target hole", "entries", "count",
+                        "How often the body centre came within the set distance of the target hole from further "
+                        "away. In a probe trial, the nearest the body centre gives to target hole checks. "
+                        + _BARNES_POINT, ("target_hole",)),
+            MeasureSpec("target_hole_time", "Time at the target hole", "time_in", "s",
+                        "Seconds with the body centre within the set distance of the target hole, including "
+                        "time out of sight in the tunnel.", ("target_hole",)),
+            MeasureSpec("target_time", "Time in the target quadrant", "time_in", "s",
+                        "Seconds in the quarter of the table centred on the target hole (probe trial).",
+                        ("target",)),
+            MeasureSpec("target_pct", "Time in the target quadrant, % of the window", "formula", "%",
+                        "Time in the target quadrant as a share of the window (25% is chance).",
+                        expression="100 * target_time / window_duration"),
+            MeasureSpec("opposite_time", "Time in the opposite quadrant", "time_in", "s",
+                        "Seconds in the quadrant opposite the target.", ("opposite",)),
+            MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s",
+                        _UNKNOWN_DEF + " Time in the escape tunnel is counted here as well, since the animal "
+                                       "is in no quadrant then."),
+        ],
+        notes="One trial per video. Not measured: errors (holes checked), primary hole distance and the "
+              "search strategy; they need where the nose is, which comes with pose mode. Acquisition trials "
+              "are capped at 3 minutes and the probe at 1 minute in Pitts (2018): set the window in the "
+              "Assay step.",
+    )
+
+
 CUNNINGHAM_2006 = ("Cunningham CL, Gremel CM, Groblewski PA (2006). Drug-induced conditioned place preference "
                    "and aversion in mice. Nat Protoc 1:1662-1670. doi:10.1038/nprot.2006.279")
 _PAIRED_EMPTY = (" Empty until the drug-paired side of this animal is given in the Videos step (it is usually "
@@ -584,4 +652,4 @@ def place_preference() -> AssayDefinition:
 BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_maze_alternation,
             "tail_suspension": tail_suspension, "forced_swim": forced_swim, "open_field": open_field, "zero_maze": zero_maze,
             "light_dark_box": light_dark_box, "water_maze": water_maze,
-            "place_preference": place_preference}
+            "place_preference": place_preference, "barnes_maze": barnes_maze}

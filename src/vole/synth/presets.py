@@ -103,6 +103,10 @@ def assay_scenarios() -> dict[str, Scenario]:
         "standard_zero_maze_5min": Scenario(name="standard_zero_maze_5min", duration_s=300.0, seed=62,
                                             arena=ArenaSpec.zero_maze(), animals=(MouseSpec(unstick=True),)),
         "covered_light_dark_5min": light_dark_covered("covered_light_dark_5min", seed=63),
+        # a Barnes maze acquisition trial (3 minutes, Pitts 2018): forty dark holes the animal walks over
+        "standard_barnes_maze_3min": Scenario(
+            name="standard_barnes_maze_3min", duration_s=180.0, seed=67, arena=ArenaSpec.barnes_maze(),
+            animals=(MouseSpec(unstick=True),)),
         # a place-preference test session of the common length; three floors of different greys
         "standard_place_preference_15min": Scenario(
             name="standard_place_preference_15min", duration_s=900.0, seed=66, arena=ArenaSpec.place_preference(),

@@ -17,6 +17,7 @@ from typing import Any, ClassVar
 
 from vole.arena import (
     Arena,
+    barnes_maze,
     light_dark_box,
     open_field,
     place_preference,
@@ -1015,25 +1016,124 @@ class PlacePrefFit(_FloorFit):
         return cls.from_dict(_read_json(path))
 
 
-MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit | WaterMazeFit | PlacePrefFit
+# ---------------------------------------------------------------- Barnes maze
+B_FIT_FORMAT = "vole-barnes-maze-fit"
+B_HANDLES = ("centre", "edge", "target")
+PROVISIONAL_TABLE_CM = 122.0  # only to draw the target hole's zone before the real diameter is entered
+
+
+@dataclass
+class BarnesFit:
+    """A Barnes maze: the table's middle and its radius (to the outer edge), and the middle of the
+    target hole (the one with the escape tunnel, or where it was for a probe). Moving the middle
+    moves the table with its target. The real diameter sets the scale."""
+
+    kind: ClassVar[str] = "barnes_maze"
+    handle_names: ClassVar[tuple[str, ...]] = B_HANDLES
+
+    centre: tuple[float, float]
+    radius_px: float
+    target: tuple[float, float]
+    diameter_cm: float | None = None
+    target_zone_cm: float = 5.0
+
+    def __post_init__(self) -> None:
+        self.centre = (float(self.centre[0]), float(self.centre[1]))
+        self.radius_px = max(float(self.radius_px), 4.0 * MIN_WIDTH_PX)
+        self.target = self._inside(float(self.target[0]), float(self.target[1]))
+
+    def _inside(self, x: float, y: float) -> tuple[float, float]:
+        dx, dy = x - self.centre[0], y - self.centre[1]
+        r = math.hypot(dx, dy)
+        limit = 0.97 * self.radius_px
+        if r > limit:
+            dx, dy = dx * limit / r, dy * limit / r
+        return (self.centre[0] + dx, self.centre[1] + dy)
+
+    @classmethod
+    def default_for(cls, width: int, height: int) -> BarnesFit:
+        r = 0.45 * min(width, height)
+        c = (width / 2.0, height / 2.0)
+        return cls(centre=c, radius_px=round(r), target=(c[0] + 0.9 * r, c[1]))
+
+    @property
+    def px_per_cm(self) -> float | None:
+        if not self.diameter_cm or self.diameter_cm <= 0:
+            return None
+        return 2.0 * self.radius_px / self.diameter_cm
+
+    def to_arena(self, name: str = "Barnes maze") -> Arena:
+        diameter = self.diameter_cm if self.diameter_cm and self.diameter_cm > 0 else PROVISIONAL_TABLE_CM
+        zone = min(self.target_zone_cm, 0.2 * diameter)
+        arena = barnes_maze(self.centre, self.radius_px, self.target, diameter_cm=diameter, target_zone_cm=zone,
+                            name=name)
+        if not (self.diameter_cm and self.diameter_cm > 0):
+            arena.px_per_cm = None
+        return arena
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["centre"], d["target"] = list(self.centre), list(self.target)
+        return {"format": B_FIT_FORMAT, "format_version": 1, "kind": self.kind, **d}
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> BarnesFit:
+        if data.get("format") != B_FIT_FORMAT:
+            raise ValueError("this file is not a saved Barnes maze fit")
+        return cls(centre=tuple(data["centre"]), radius_px=float(data["radius_px"]), target=tuple(data["target"]),
+                   diameter_cm=data.get("diameter_cm"), target_zone_cm=float(data.get("target_zone_cm", 5.0)))
+
+    def save(self, path: str | Path) -> Path:
+        path = Path(path)
+        path.write_text(json.dumps(self.to_dict(), indent=1), encoding="utf-8")
+        return path
+
+    @classmethod
+    def load(cls, path: str | Path) -> BarnesFit:
+        return cls.from_dict(_read_json(path))
+
+    def handles(self) -> dict[str, tuple[float, float]]:
+        return {"centre": self.centre, "edge": (self.centre[0] - self.radius_px, self.centre[1]),
+                "target": self.target}
+
+    def drag(self, handle: str, x: float, y: float) -> None:
+        if handle == "centre":
+            dx, dy = float(x) - self.centre[0], float(y) - self.centre[1]
+            self.centre = (float(x), float(y))
+            self.target = (self.target[0] + dx, self.target[1] + dy)
+        elif handle == "edge":
+            self.radius_px = float(max(math.hypot(float(x) - self.centre[0], float(y) - self.centre[1]),
+                                       4.0 * MIN_WIDTH_PX))
+            self.target = self._inside(*self.target)
+        elif handle == "target":
+            self.target = self._inside(float(x), float(y))
+        else:
+            raise ValueError(f"unknown handle {handle!r}")
+
+
+MazeFit = PlusMazeFit | YMazeFit | CompartmentsFit | OpenFieldFit | LightDarkFit | ZeroMazeFit | WaterMazeFit | PlacePrefFit | BarnesFit
 FIT_CLASSES: dict[str, type] = {"plus_maze": PlusMazeFit, "y_maze": YMazeFit, "compartments": CompartmentsFit,
                                 "open_field": OpenFieldFit, "light_dark": LightDarkFit, "zero_maze": ZeroMazeFit,
-                                "water_maze": WaterMazeFit, "place_preference": PlacePrefFit}
+                                "water_maze": WaterMazeFit, "place_preference": PlacePrefFit,
+                                "barnes_maze": BarnesFit}
 FIT_FORMATS = {FIT_FORMAT: "plus_maze", Y_FIT_FORMAT: "y_maze", C_FIT_FORMAT: "compartments",
                OF_FIT_FORMAT: "open_field", LD_FIT_FORMAT: "light_dark", Z_FIT_FORMAT: "zero_maze",
-               W_FIT_FORMAT: "water_maze", P_FIT_FORMAT: "place_preference"}
+               W_FIT_FORMAT: "water_maze", P_FIT_FORMAT: "place_preference",
+               B_FIT_FORMAT: "barnes_maze"}
 MAZE_WORDS = {"plus_maze": "plus-maze", "y_maze": "Y-maze", "compartments": "compartments",
               "open_field": "open-field", "light_dark": "light/dark box", "zero_maze": "zero-maze",
-              "water_maze": "water-maze", "place_preference": "place-preference"}
+              "water_maze": "water-maze", "place_preference": "place-preference",
+              "barnes_maze": "Barnes maze"}
 TEST_WORDS = {"plus_maze": "elevated plus maze", "y_maze": "Y-maze", "compartments": "tail suspension",
               "open_field": "open field", "light_dark": "light/dark box", "zero_maze": "elevated zero maze",
-              "water_maze": "water maze", "place_preference": "place-preference box"}
+              "water_maze": "water maze", "place_preference": "place-preference box",
+              "barnes_maze": "Barnes maze"}
 
 
 # the field holding the real size that sets the scale, and how the size is shown on screen
 REAL_SIZE_FIELD = {"plus_maze": "arm_length_cm", "y_maze": "arm_length_cm", "open_field": "side_cm",
                    "light_dark": "length_cm", "zero_maze": "diameter_cm", "water_maze": "diameter_cm",
-                   "place_preference": "length_cm"}
+                   "place_preference": "length_cm", "barnes_maze": "diameter_cm"}
 
 
 def scale_px(fit: MazeFit) -> float:
@@ -1044,7 +1144,7 @@ def scale_px(fit: MazeFit) -> float:
         return fit.edge_px
     if isinstance(fit, ZeroMazeFit):
         return 2.0 * fit.outer_radius_px
-    if isinstance(fit, WaterMazeFit):
+    if isinstance(fit, (WaterMazeFit, BarnesFit)):
         return 2.0 * fit.radius_px
     return 0.0
 

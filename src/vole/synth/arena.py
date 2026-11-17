@@ -98,6 +98,8 @@ def _layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
         return _zero_maze_layout(spec)
     if spec.kind == "water_maze":
         return _water_maze_layout(spec)
+    if spec.kind == "barnes_maze":
+        return _barnes_layout(spec)
     if spec.kind == "place_preference":
         a, b = spec.size_cm * s / 2, spec.arm_width_cm * s / 2
         c1, c2 = -a + 0.4 * 2 * a, -a + 0.6 * 2 * a
@@ -183,6 +185,35 @@ def _water_maze_layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
     rim = np.stack([np.cos(a), np.sin(a)], axis=1) * r
     walls = [(rim[i], rim[(i + 1) % len(rim)]) for i in range(len(rim))]
     return [rim], [205.0], dict(pool.zones), walls, {"surround": 60.0, "wall": 125.0}
+
+
+BARNES_HOLES = 40
+BARNES_HOLE_CM = 5.0
+
+
+def barnes_hole_centres(spec: ArenaSpec) -> np.ndarray:
+    """The holes' centres around the edge of a drawn Barnes maze (centred on the origin), the first
+    one, the target, on the right."""
+    s = spec.px_per_cm
+    ring = spec.size_cm * s / 2 - 1.2 * BARNES_HOLE_CM * s
+    a = np.linspace(0.0, 2.0 * np.pi, BARNES_HOLES, endpoint=False)
+    return np.stack([np.cos(a), np.sin(a)], axis=1) * ring
+
+
+def _barnes_layout(spec: ArenaSpec) -> tuple[list, list, dict, list, dict]:
+    """A light round table with dark holes near its edge; zones are the four quadrants with the
+    target hole on the right. The holes are drawn as darker floor (the animal walks over them)."""
+    from vole.arena import barnes_maze
+
+    r = spec.size_cm * spec.px_per_cm / 2
+    holes = barnes_hole_centres(spec)
+    table = barnes_maze((0.0, 0.0), r, tuple(holes[0]), spec.size_cm)
+    a = np.linspace(0.0, 2.0 * np.pi, 144, endpoint=False)
+    rim = np.stack([np.cos(a), np.sin(a)], axis=1) * r
+    hr = BARNES_HOLE_CM * spec.px_per_cm / 2
+    b = np.linspace(0.0, 2.0 * np.pi, 24, endpoint=False)
+    circles = [np.stack([np.cos(b), np.sin(b)], axis=1) * hr + h for h in holes]
+    return [rim, *circles], [200.0] + [45.0] * len(circles), dict(table.zones), [], {"surround": 60.0, "wall": 60.0}
 
 
 def _keyhole(outer: np.ndarray, inner: np.ndarray) -> np.ndarray:

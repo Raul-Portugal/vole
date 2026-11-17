@@ -38,6 +38,7 @@ LAYER_COLOURS_BGR: dict[str, tuple[int, int, int]] = {
     "platform": (0, 94, 213),  # vermillion
     "near_platform": (0, 94, 213),
     "open_water": (167, 121, 204),  # reddish purple
+    "target_hole": (0, 94, 213),  # a Barnes maze's target hole, as a water maze's platform
 }
 # A Y-maze's arms are told apart, so each has its own colour (Okabe & Ito: orange, blue, bluish
 # green); its centre keeps the centre colour. The application uses the same colours.

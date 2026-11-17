@@ -56,3 +56,11 @@ the darkest floor, worst compartment time 1.2% of 15 minutes off (bar 1%), centr
 length at the 95th percentile. With the darkest floor at 120 every bar passed (0.33%). The harness keeps
 the 120 version; the tracker was not changed, as above. Place-preference boxes with a black and a white
 side are common, so this limit applies to them: say so when a lab's box has very different floors.
+
+**And on a Barnes maze (2026-11-17, drawn).** Forty dark holes (45 grey) on a light table (200), a
+mouse 90 grey levels darker than the floor under it: over a hole the outline is trimmed and the body
+centre moves up to about 4 px (1 cm at 3.5 px/cm); one 3 s stretch was put in the wrong quadrant at the
+table's edge. A second 1.7 s stretch came from the quadrants' meeting point at the table's centre, where
+a 0.5 px error decides the quadrant under the harness's 2 cm entry rule (the Barnes assay itself counts
+quadrants with no entry depth). The scenario `standard_barnes_maze_3min` keeps both as recorded failures
+(worst quadrant 2.5% of the test, 2 of 27 entries); the tracker was not tuned on it.

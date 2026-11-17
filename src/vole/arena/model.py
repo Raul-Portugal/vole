@@ -460,6 +460,51 @@ def water_maze(
                f"wall_band_cm={wall_band_cm:g}"))
 
 
+def barnes_maze(
+    centre: tuple[float, float],
+    radius_px: float,
+    target: tuple[float, float],
+    diameter_cm: float,
+    target_zone_cm: float = 5.0,
+    name: str = "Barnes maze",
+    points: int = 144,
+) -> Arena:
+    """A Barnes maze from the table's centre and radius in the picture (its outer edge) and the
+    centre of the target hole, the one with the escape tunnel under it (or where it was, for a
+    probe trial).
+
+    Zones: four quadrants, each a quarter of the table, the target quadrant centred on the target
+    hole: ``target``, ``adjacent_1``, ``opposite``, ``adjacent_2``; groups ``target``, ``adjacent``
+    and ``opposite``. Layer ``target_hole``: zones ``target_hole`` (within ``target_zone_cm`` of the
+    hole's centre, cut to the table; the circle drawn around the target hole in Pitts 2018) and
+    ``away_from_target``. The animal is usually not seen inside the tunnel: the assay's zone rule
+    treats the target hole as a zone it can go into out of sight. The real diameter sets the scale."""
+    c = np.asarray(centre, float)
+    tg = np.asarray(target, float)
+    r = float(radius_px)
+    if r <= 0 or diameter_cm <= 0:
+        raise ValueError("the table needs a size in the picture and a real diameter")
+    if np.hypot(*(tg - c)) >= r:
+        raise ValueError("the target hole must be on the table")
+    px_per_cm = 2.0 * r / diameter_cm
+    if not 0 < target_zone_cm * px_per_cm < r:
+        raise ValueError("the zone around the target hole must be smaller than the table")
+    angle = np.degrees(np.arctan2(tg[1] - c[1], tg[0] - c[0]))
+    zones: dict[str, np.ndarray] = {}
+    n = max(8, points // 4)
+    for q, zname in enumerate(WATER_MAZE_QUADRANTS):
+        mid = angle + 90.0 * q
+        a = np.radians(np.linspace(mid - 45.0, mid + 45.0, n + 1))
+        zones[zname] = np.vstack([c, np.stack([np.cos(a), np.sin(a)], axis=1) * r + c])
+    table = _circle(c, r, points)
+    hole = _inside_pool(_circle(tg, target_zone_cm * px_per_cm, 48), c, r)
+    return Arena(
+        name=name, zones=zones, px_per_cm=px_per_cm, kind="barnes_maze",
+        groups={"target": ["target"], "adjacent": ["adjacent_1", "adjacent_2"], "opposite": ["opposite"]},
+        layers={"target_hole": {"target_hole": hole, "away_from_target": _band(table, hole)}},
+        notes=f"target_zone_cm={target_zone_cm:g}")
+
+
 Y_ARMS = ("a", "b", "c")
 
 

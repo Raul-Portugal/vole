@@ -23,7 +23,8 @@ GROUP_WORDS = {"open": "Open arms", "closed": "Closed arms", "centre": "Centre",
 # Thin lines of the zones that overlap the main ones (a water maze's platform, the zone around it
 # and the inner edge of the band along the wall), by the zone whose outline is drawn; the same
 # colours as vole.plots.LAYER_COLOURS_BGR.
-LAYER_COLOURS = {"platform": "#D55E00", "near_platform": "#D55E00", "open_water": "#CC79A7"}
+LAYER_COLOURS = {"platform": "#D55E00", "near_platform": "#D55E00", "open_water": "#CC79A7",
+                 "target_hole": "#D55E00"}
 LAYER_DASHED = {"near_platform", "open_water"}  # drawn dashed; the platform's own edge is solid
 # A Y-maze's arms are told apart, so each has its own colour (Okabe & Ito, as above); its centre
 # keeps the centre colour. The same colours are used by vole.plots for the pictures.
@@ -40,6 +41,8 @@ LEGENDS = {"plus_maze": [(GROUP_COLOURS[g], GROUP_WORDS[g]) for g in ("open", "c
            "water_maze": [(GROUP_COLOURS["target"], "Target quadrant"), (GROUP_COLOURS["adjacent"], "Adjacent"),
                           (GROUP_COLOURS["opposite"], "Opposite"), (LAYER_COLOURS["platform"], "Platform"),
                           (LAYER_COLOURS["open_water"], "Wall band")],
+           "barnes_maze": [(GROUP_COLOURS["target"], "Target quadrant"), (GROUP_COLOURS["adjacent"], "Adjacent"),
+                           (GROUP_COLOURS["opposite"], "Opposite"), (LAYER_COLOURS["target_hole"], "Target hole")],
            "place_preference": [(GROUP_COLOURS["left"], "Left compartment"), (GROUP_COLOURS["centre"], "Centre"),
                                 (GROUP_COLOURS["right"], "Right compartment")]}
 DARK_TEXT_ON = {"#E69F00"}  # fills light enough to need dark text on them

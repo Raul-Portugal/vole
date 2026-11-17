@@ -19,7 +19,7 @@ from __future__ import annotations
 import ast
 import math
 import operator
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 import cv2
@@ -40,8 +40,12 @@ IMMOBILITY_KINDS = ("immobile_time", "mobile_time", "immobile_latency", "immobil
 # distance from the animal to the middle of a zone (a water maze's platform): the time-weighted mean
 # over the window (Gallagher's proximity), and its sum over time (cumulative search error, cm x s)
 PLACE_KINDS = ("mean_distance", "cumulative_distance")
+# vanishing into a zone the camera cannot see into (a Barnes maze's escape tunnel) and staying out of
+# sight for at least ESCAPE_UNSEEN_S, or until the video ends: seconds from the window's start
+ESCAPE_KINDS = ("escape_latency",)
+ESCAPE_UNSEEN_S = 5.0
 KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", "path_to_entry",
-         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS)
+         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS)
 # options of the sequence kinds
 WITH_START = "with_start"  # the zone the animal was in when the window opened counts as the first entry
 NO_REPEATS = "no_repeats"  # leaving a zone and coming back into it is not a new entry
@@ -80,9 +84,9 @@ class MeasureSpec:
             raise ValueError(f"measure {self.id!r}: name the zones whose order of entry is meant")
         if self.kind == "formula" and not self.expression:
             raise ValueError(f"measure {self.id!r}: a formula needs an expression")
-        if self.kind in (*PLACE_KINDS, "path_to_entry") and not self.zones:
+        if self.kind in (*PLACE_KINDS, *ESCAPE_KINDS, "path_to_entry") and not self.zones:
             raise ValueError(f"measure {self.id!r}: name the zone it is about")
-        if CAPPED in self.options and self.kind != "latency":
+        if CAPPED in self.options and self.kind not in ("latency", *ESCAPE_KINDS):
             raise ValueError(f"measure {self.id!r}: only a latency can be capped")
         if self.from_s and self.kind not in IMMOBILITY_KINDS:
             raise ValueError(f"measure {self.id!r}: only immobility measures can start later in the window")
@@ -248,7 +252,16 @@ def compute_assay(
     video_end = float(time_s[-1]) if len(time_s) else 0.0
     end_s = start_s + duration if duration is not None else math.inf
 
-    occ = assign_zones(tracks, arena, definition.zone_rule, individual)
+    rule = definition.zone_rule
+
+    def rule_for(sub: Arena) -> ZoneRule:
+        """The zone rule for one partition: a hidden zone applies only where it is a zone (it may
+        belong to a layer, as a Barnes maze's target hole does)."""
+        return rule if not rule.hidden_zone or rule.hidden_zone in sub.zones else replace(rule, hidden_zone="")
+
+    if rule.hidden_zone and rule.hidden_zone not in arena.zones and arena.layer_of(rule.hidden_zone) is None:
+        raise ValueError(f"the hidden zone {rule.hidden_zone!r} is not a zone of this arena")
+    occ = assign_zones(tracks, arena, rule_for(arena), individual)
     mot = motion(tracks, arena.px_per_cm, definition.motion_rule, individual)
     layer_occ: dict[str, tuple[ZoneOccupancy, Arena]] = {}
 
@@ -262,7 +275,7 @@ def compute_assay(
             return occ, _members(arena, names)
         if layer not in layer_occ:
             sub = arena.layer_arena(layer)
-            layer_occ[layer] = (assign_zones(tracks, sub, definition.zone_rule, individual), sub)
+            layer_occ[layer] = (assign_zones(tracks, sub, rule_for(sub), individual), sub)
         o, sub = layer_occ[layer]
         return o, {sub.zone_names.index(n) for n in names}
     warnings: list[str] = []
@@ -320,6 +333,14 @@ def compute_assay(
         if m.zones and not zones:  # a role naming no zone: not given, or not in this box
             values[m.id] = math.nan
             continue
+        if m.kind in ESCAPE_KINDS:
+            seen = np.isfinite(tracks.point("body_centre", individual)[:, 0])
+            t_escape = _escape_time(zone_occ, zones, seen, time_s, start_s, end_s)
+            if t_escape is not None:
+                values[m.id] = t_escape - start_s
+            else:
+                values[m.id] = min(end_s, video_end) - start_s if CAPPED in m.options else math.nan
+            continue
         if m.kind == "path_to_entry":
             first = _first_entry(zone_occ, zones, start_s, end_s)
             stop = first if first is not None else end_s
@@ -366,6 +387,29 @@ def compute_assay(
                   "assay": definition.id, "assay_version": definition.version,
                   **({"immobility_rule": definition.immobility_rule.to_dict()} if imm is not None else {})},
     )
+
+
+def _escape_time(occ: ZoneOccupancy, zones: set[int], seen: np.ndarray, time_s: np.ndarray,
+                 start_s: float, end_s: float) -> float | None:
+    """When the animal first went out of sight into one of ``zones`` (given to it by the hidden-zone
+    rule) and stayed unseen for ``ESCAPE_UNSEEN_S`` or until the video ended; None if it never did
+    within the window."""
+    in_zone = np.isin(occ.zone, list(zones))
+    n = len(seen)
+    t = 0
+    while t < n:
+        if seen[t] or not in_zone[t]:
+            t += 1
+            continue
+        a = t
+        while t < n and not seen[t] and in_zone[t]:
+            t += 1
+        if not start_s <= time_s[a] < end_s:
+            continue
+        last = time_s[t - 1] + float(occ.dt[t - 1])
+        if t == n or last - time_s[a] >= ESCAPE_UNSEEN_S:
+            return float(time_s[a])
+    return None
 
 
 def _entry_times(occ: ZoneOccupancy, zones: set[int]) -> list[float]:

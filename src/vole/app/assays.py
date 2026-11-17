@@ -119,8 +119,19 @@ PLACE_PREFERENCE = AssayChoice(
     place="the compartment",
     rule_measures=("left_entries", "right_entries", "left_time"),
 )
+BARNES = AssayChoice(
+    id="barnes_maze", kind="barnes_maze", title="Barnes maze",
+    summary="A round table with holes around its edge, one leading to an escape tunnel; one trial per video. "
+            "Latency and path length to the target hole, time in the target quadrant. Holes checked need the "
+            "nose and are not counted yet.",
+    share=0.8,
+    zone_words={"target": "target quadrant", "adjacent": "adjacent quadrants", "opposite": "opposite quadrant"},
+    shift_measures=("primary_latency", "primary_path", "target_time", "opposite_time", "mean_distance_target"),
+    place="the quadrant or target hole",
+    rule_measures=("target_hole_visits", "primary_latency", "target_time"),
+)
 ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, FORCED_SWIM, OPEN_FIELD,
-                                                    ZERO_MAZE, LIGHT_DARK, WATER_MAZE, PLACE_PREFERENCE)}
+                                                    ZERO_MAZE, LIGHT_DARK, WATER_MAZE, PLACE_PREFERENCE, BARNES)}
 
 NOT_CHECKED_ON_VIDEO = (
     "This test has not yet been run on a real recording in Vole's own checks: its zones and measures "
