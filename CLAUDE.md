@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Status (2026-11-16, ninth session):** see `docs/STATUS.md`. Milestone 4 under way: open field, zero maze, light/dark box in the application; open field (20) and plus maze (24) run on Sturman's real videos against their DeepLabCut tracking (body centres 0.4-0.5 cm apart); tracker fix for reflections taken as a hand. Forced swim against four people (92.6% of seconds agree with the majority), in the application since session 9. Session 9 also explained the plus maze's open-arm gap against DeepLabCut (where the body centre sits on a stretched mouse). Zero maze and light/dark box untested on real video.
+**Status (2026-11-16, ninth session):** see `docs/STATUS.md`. Milestone 4 under way: open field, zero maze, light/dark box in the application; open field (20) and plus maze (24) run on Sturman's real videos against their DeepLabCut tracking (body centres 0.4-0.5 cm apart); tracker fix for reflections taken as a hand. Forced swim against four people (92.6% of seconds agree with the majority), in the application since session 9. Session 9 also explained the plus maze's open-arm gap against DeepLabCut (where the body centre sits on a stretched mouse). Light/dark box checked on one real video (97% of moments, one false spot); zero maze untested on real video.
 
 ## Where things are
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
@@ -36,6 +36,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Owner's Y-maze videos: `uv run python eval/tools/ymaze_real.py` (~6 min; `--reuse` measures again from the stored track files); blind check: `uv run python eval/tools/blind_arm_sequence.py make|score`
 - Forced swim against four people (Sturman videos, ~4 min; `--reuse`): `uv run python eval/tools/fst_sturman.py` → `eval/out/fst/summary.json`, recorded in `eval/results/fst_sturman/`
 - Sturman open field / plus maze against DeepLabCut (~20 min each, `--reuse`): `uv run python eval/tools/sturman_dlc.py --test oft|epm` (needs `eval/data/sturman_dlc/`, downloaded with the owner's yes) → recorded in `eval/results/sturman_dlc/`
+- Light/dark box on a real video (OpenBehavior, four boxes, ~1 min): `uv run python eval/tools/ldb_openbehavior.py run|sheets|score` → recorded in `eval/results/ldb_openbehavior/`
 - Owner's tail-suspension videos: `uv run python eval/tools/tst_real.py` (~7 min; `--reuse`); blind check: `uv run python eval/tools/blind_immobility.py make|score`
 - Look at failures: `uv run python eval/tools/debug_sheet.py SCENARIO out.jpg`
 - Run the application: `uv run vole` (or `uv run python -m vole.app`)

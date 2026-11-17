@@ -1,0 +1,137 @@
+{
+ "A": {
+  "labelled": 40,
+  "clear": 39,
+  "agree": 35,
+  "disagree": [
+   {
+    "k": 14,
+    "label": "light",
+    "vole": "dark",
+    "in_window": true
+   },
+   {
+    "k": 19,
+    "label": "light",
+    "vole": "dark",
+    "in_window": true
+   },
+   {
+    "k": 21,
+    "label": "light",
+    "vole": "dark",
+    "in_window": true
+   },
+   {
+    "k": 25,
+    "label": "light",
+    "vole": "dark",
+    "in_window": true
+   }
+  ],
+  "line": [
+   {
+    "k": 11,
+    "label": "line",
+    "vole": "light",
+    "in_window": true
+   }
+  ]
+ },
+ "B": {
+  "labelled": 40,
+  "clear": 35,
+  "agree": 34,
+  "disagree": [
+   {
+    "k": 51,
+    "label": "dark",
+    "vole": "none",
+    "in_window": true
+   }
+  ],
+  "line": [
+   {
+    "k": 43,
+    "label": "line",
+    "vole": "light",
+    "in_window": true
+   },
+   {
+    "k": 45,
+    "label": "line",
+    "vole": "dark",
+    "in_window": true
+   },
+   {
+    "k": 50,
+    "label": "line",
+    "vole": "light",
+    "in_window": true
+   },
+   {
+    "k": 61,
+    "label": "line",
+    "vole": "light",
+    "in_window": true
+   },
+   {
+    "k": 75,
+    "label": "line",
+    "vole": "light",
+    "in_window": true
+   }
+  ]
+ },
+ "C": {
+  "labelled": 40,
+  "clear": 38,
+  "agree": 38,
+  "disagree": [],
+  "line": [
+   {
+    "k": 99,
+    "label": "line",
+    "vole": "light",
+    "in_window": false
+   },
+   {
+    "k": 100,
+    "label": "line",
+    "vole": "light",
+    "in_window": true
+   }
+  ]
+ },
+ "D": {
+  "labelled": 40,
+  "clear": 37,
+  "agree": 37,
+  "disagree": [],
+  "line": [
+   {
+    "k": 124,
+    "label": "line",
+    "vole": "light",
+    "in_window": false
+   },
+   {
+    "k": 136,
+    "label": "line",
+    "vole": "light",
+    "in_window": true
+   },
+   {
+    "k": 139,
+    "label": "line",
+    "vole": "light",
+    "in_window": false
+   }
+  ]
+ },
+ "all": {
+  "clear": 149,
+  "agree": 144,
+  "share": 0.9664
+ }
+}

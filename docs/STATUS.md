@@ -26,7 +26,9 @@ drawn videos) and pass the harness on full-length drawn videos. The open field h
 tracking Sturman's lab trained on those set-ups: body centres a median 0.5 and 0.4 cm apart, centre
 time within 3.8 s on average (r = 0.998), closed-arm entries within 0.3. Getting there needed a tracker
 fix: reflections in glossy walls had been taken for a hand (mouse found in 9% of an open field, now
-99%). The zero maze and light/dark box are still untested on a real video. Forced swim is in the application (session 9) and is the project's **first comparison of immobility with
+99%). The light/dark box was run on its first real video in session 9 (OpenBehavior, four boxes in one
+320 x 180 picture): right compartment at 97% of 149 clearly placed moments against blind AI labels;
+in one box a fixed false spot in the dark floor cloth cost about 89 s. The zero maze is still untested on a real video. Forced swim is in the application (session 9) and is the project's **first comparison of immobility with
 people**: on 10 Sturman et al. (2020) videos scored by four people, the software agrees with the
 people's majority on 92.6% of seconds, each person with the other three on 89.2%. Nobody has yet
 done the check or the scoring by hand on one of the owner's videos. Still open from before: the body
@@ -153,7 +155,9 @@ software does not see; not checked.
    before, not explained).
 8. **Distance for a resting animal** is wrong under uneven light, glare, shadow and occlusion.
 9. **An animal in one spot for more than about 98% of the video** is still lost (reported as
-   not found). See `docs/notes/resting-animal-and-the-learned-background.md`.
+   not found). Related (session 9): on the tiny real light/dark video, one box's track sat on a false spot
+   of the dark floor for about 89 s, probably where the mouse had rested
+   (`docs/notes/light-dark-box-first-real-video.md`). See `docs/notes/resting-animal-and-the-learned-background.md`.
 
 10. ~~Y-maze: the animal is lost at the ends of arms B and C.~~ **Fixed in session 5**: the
    rearing mouse looked more than three times the size expected from the settings and was
@@ -228,8 +232,9 @@ In the application:
 
 ## Next steps, in order
 
-1. **Milestone 4, real videos still missing:** the zero maze and the light/dark box (no real video at
-   hand: ask the owner, or find an openly licensed one). Done in session 8: open field (20) and plus
+1. **Milestone 4, real videos still missing:** the zero maze (no openly licensed video found; ask the lab). The
+   light/dark box was checked on one real video in session 9 (`docs/notes/light-dark-box-first-real-video.md`);
+   its false spot belongs with gap 9. Done in session 8: open field (20) and plus
    maze (24) on Sturman's videos against DeepLabCut. Gap 18 (open arms) explained in session 9. Gap 2 rechecked on the Sturman plus maze
    (session 9): the outline matters more than the tracker; snapping it to the maze's edges is a candidate.
 1b. ~~Forced swim in the application~~ **done in session 9**: a test choice on the compartment pages (one compartment per cylinder), its own threshold (1.75) and words; on Sturman's FST_1 the application gives the same 45.5 s floating as the headless run. Still to do: forced swim on a video with several cylinders, and the "last 4 minutes" window many labs score.
@@ -260,6 +265,10 @@ entries than DeepLabCut (gap 18: mostly where each puts the body centre on a str
 the disputed seconds are rater-labelled head dips and stretches), and how much moving the arena
 outline 0.3 cm moves the numbers there (gap 2: more than the tracker difference). Scripts in
 `eval/tools/epm_open_arm_gap/`.
+
+On 2026-11-17, with the owner's yes, the light/dark box on its first real video (OpenBehavior, CC BY 4.0):
+four boxes analysed one at a time, 160 random moments labelled blind from crops before the tracker
+ran; 96.6% of the clearly placed ones agree; one box's false spot found and described, not fixed.
 
 Then forced swim in the application (step 1b): a test choice using the compartment pages, the per-test words made data in `app/assays.py` (`placed`, `still`, `arena_words`, `defaults_words`), and two bugs fixed that it exposed: choosing a test now sets that test's own immobility rule (forced swim would otherwise have used tail suspension's 3.5), and a video with a single compartment is measured per mouse like several (before, it had no per-mouse record, so the Results row "Mouse found" was empty and the methods text described zones; this also affected a one-mouse tail-suspension video). Checked: all fast tests (5 new), the sample-video tests, lint, and every step on Sturman's FST_1 in both themes (`app_screens.py --maze fst`), pictures looked at. Not checked: the harness (tracker and measures unchanged), several cylinders in one video, the packaged build.
 
@@ -527,10 +536,8 @@ not change (96.0% found before and after).
 
 ## Waiting on the owner (from `docs/DESIGN.md` section 16)
 
-00. **New (session 9): a yes to download one light/dark box video** for the first real check of that test:
-   OpenBehavior's video repository has "Pennington_mouse_light dark box_exploration_01" (Zachary Pennington and
-   Denise Cai, 12 min, four animals, CC BY 4.0; size not stated). No openly licensed zero-maze video was found;
-   one of the lab's own would be the way.
+00. (Session 9: the owner said yes; the OpenBehavior light/dark box video is downloaded and checked.) No openly
+   licensed zero-maze video was found; one of the lab's own would be the way.
 
 0. **New, and the most useful thing now:** ten minutes with the application on the three
    plus-maze videos, doing the Validate step by hand (see "Next steps" item 1).
