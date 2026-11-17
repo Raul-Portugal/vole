@@ -266,3 +266,60 @@ def test_results_show_the_check_the_sensitivity_and_the_methods_text(session):
     assert page.check_warnings.isVisibleTo(page)
     process_until(lambda: k in page._sensitivity and busy_tasks() == 0, timeout=60)
     assert "corrected by hand in 1 of 1 video" in page.methods.toPlainText()
+
+
+def test_the_whole_video_shows_the_zone_on_every_frame_and_the_differences_with_a_hand_scoring(session):
+    from vole.scoring import ManualScore, plus_maze_scheme
+
+    s, k = session
+    r = s.results[k]
+    page = open_validate(s)
+    assert page.mode == "check" and not page.watch_box.isHidden() and page.lanes.isHidden()
+    wait_for_picture(page)
+    page.watch_button.click()
+    assert page.mode == "watch" and not page.view.picking and page.watch_box.isHidden()
+    assert not page.lanes.isHidden() and not page.player.isHidden()
+    assert page.timeline is not None and page.timeline.hand is None and page.diff_box.isHidden()
+    assert len(page.lanes.lanes) == 1  # the software's strip only
+    process_until(lambda: page.shown_frame == page._wanted and page.view_words.text().startswith("Software:"))
+    tl = page.timeline
+    row = tl.row_at(page.shown_frame)
+    from vole.app.page_validate import place_words
+
+    assert page.where_words.text().lower() == place_words(s.arena(), tl.software[row]).lower()
+    # step and play through the video
+    before = page.shown_frame
+    key(page, Qt.Key.Key_Right)
+    process_until(lambda: page.shown_frame == before + 1)
+    page.next_speed()
+    assert page.speed == 2.0
+    key(page, Qt.Key.Key_Space)
+    assert page.playing
+    process_until(lambda: page.shown_frame > before + 5)
+    key(page, Qt.Key.Key_Space)
+    assert not page.playing
+    page.view.grab()  # the zone fill and the animal draw without error
+
+    # a hand scoring that says "closed" all along: the strips and the differences appear
+    w0, w1 = r.analysis.result.window_s
+    score = ManualScore(plus_maze_scheme())
+    score.press("closed", w0)
+    s.set_manual_score(k, score.to_layer(w1))
+    assert page.timeline.hand is not None and len(page.lanes.lanes) == 3
+    assert not page.diff_box.isHidden()
+    diffs = page.timeline.differences(1.0)
+    if diffs:
+        page.watch_frame(page.timeline.frame[0])
+        process_until(lambda: page.shown_frame == int(page.timeline.frame[0]))
+        key(page, Qt.Key.Key_D)
+        process_until(lambda: page.shown_frame == diffs[0]["frame"])
+        assert "different" in page.view_words.text()
+    else:
+        assert page.timeline.differs().sum() < len(page.timeline.time_s)
+    # clicking on the strips moves through the video
+    page.lanes.seek.emit(w0 + 1.0)
+    process_until(lambda: abs(float(r.analysis.tracks.time_s[page.timeline.row_at(page.shown_frame)])
+                              - (w0 + 1.0)) < 0.05)
+    page.leave_watch_button.click()
+    assert page.mode == "check" and page.lanes.isHidden() and page.view.picking
+    page.shutdown()

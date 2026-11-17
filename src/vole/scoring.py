@@ -419,3 +419,130 @@ def comparison_words(comparison: dict[str, Any], names: dict[str, str] | None = 
 def _first_upper(text: str) -> str:
     """The text with its first letter in upper case and the rest untouched ("arm B" stays so)."""
     return text[:1].upper() + text[1:]
+
+
+# ---------------------------------------------------------------------------- the whole video, frame by frame
+def scored_stretch(layer: IntervalLayer, window_s: tuple[float, float]) -> tuple[float, float] | None:
+    """The part of the analysis window a hand scoring covers (None if it covers none of it). The
+    comparison with the software is made over exactly this stretch."""
+    t0, t1 = float(window_s[0]), float(window_s[1])
+    if len(layer.start_s):
+        t0 = max(t0, float(np.min(layer.start_s)))
+        t1 = min(t1, float(np.max(layer.stop_s)))
+    return (t0, t1) if t1 > t0 else None
+
+
+def labels_at(layer: IntervalLayer, times: np.ndarray) -> np.ndarray:
+    """The layer's label at each of ``times`` (an object array; None where no interval covers the
+    time). An interval covers its start and not its stop; a later interval wins where two overlap."""
+    times = np.asarray(times, float)
+    out = np.full(len(times), None, dtype=object)
+    for a, b, lab in zip(layer.start_s, layer.stop_s, layer.label, strict=True):
+        i0, i1 = np.searchsorted(times, [a, b], side="left")
+        out[i0:i1] = lab
+    return out
+
+
+@dataclass
+class ZoneTimeline:
+    """Where the animal was on every frame of the video, by the software's zone rule and, if the
+    video was scored by hand, by the person; and where the two differ.
+
+    ``software`` and ``hand`` hold the same labels the comparison uses (zone groups such as
+    ``open``, or the arms of a Y-maze), None where there is none (before the first visit, outside
+    the scored stretch)."""
+
+    frame: np.ndarray  # video frame of each row (the tracks' rows)
+    time_s: np.ndarray
+    software: np.ndarray  # object: label or None
+    found: np.ndarray  # bool: the animal has a position on this frame (tracked, corrected or filled in)
+    window_s: tuple[float, float]
+    hand: np.ndarray | None = None
+    scored_s: tuple[float, float] | None = None  # the stretch the hand scoring covers, within the window
+
+    def differs(self) -> np.ndarray:
+        """Frames inside the scored stretch on which the hand scoring and the software disagree."""
+        if self.hand is None or self.scored_s is None:
+            return np.zeros(len(self.time_s), bool)
+        inside = (self.time_s >= self.scored_s[0]) & (self.time_s < self.scored_s[1])
+        return inside & (self.software != self.hand)
+
+    def spans(self, mask: np.ndarray) -> list[tuple[int, int]]:
+        """Runs of True in ``mask`` as (first row, last row)."""
+        m = np.asarray(mask, bool)
+        if not m.any():
+            return []
+        edges = np.diff(np.concatenate([[0], m.astype(np.int8), [0]]))
+        return list(zip(np.flatnonzero(edges == 1).tolist(), (np.flatnonzero(edges == -1) - 1).tolist(),
+                        strict=True))
+
+    def _stop_of(self, last: int) -> float:
+        if last + 1 < len(self.time_s):
+            return float(self.time_s[last + 1])
+        step = float(np.median(np.diff(self.time_s))) if len(self.time_s) > 1 else 0.0
+        return float(self.time_s[last]) + step
+
+    def differences(self, min_s: float = 0.0) -> list[dict[str, Any]]:
+        """Each stretch where the two disagree and that lasts at least ``min_s``: its start and stop
+        (video time), its first video frame, and what each said (the most common label in it)."""
+        out = []
+        for a, b in self.spans(self.differs()):
+            t0, t1 = float(self.time_s[a]), self._stop_of(b)
+            if t1 - t0 < min_s:
+                continue
+            out.append({"start_s": t0, "stop_s": t1, "frame": int(self.frame[a]),
+                        "software": _most_common(self.software[a:b + 1]),
+                        "hand": _most_common(self.hand[a:b + 1])})  # type: ignore[index]
+        return out
+
+    def row_at(self, frame: int) -> int | None:
+        """The row of a video frame, or None if the tracks have no row for it."""
+        row = int(np.searchsorted(self.frame, frame))
+        return row if row < len(self.frame) and self.frame[row] == frame else None
+
+
+def _most_common(labels: np.ndarray) -> str | None:
+    values, counts = np.unique(np.array([str(x) for x in labels]), return_counts=True)
+    best = str(values[int(np.argmax(counts))])
+    return None if best == "None" else best
+
+
+def zone_timeline(result: AssayResult, arena: Arena, tracks, manual: IntervalLayer | None = None,  # noqa: ANN001
+                  individual: int = 0) -> ZoneTimeline:
+    """The software's zones (by the assay's zone rule, as :func:`zone_group_layer` labels them) and
+    the hand scoring sampled on every frame of ``tracks`` (the tracks the result was measured on)."""
+    times = np.asarray(tracks.time_s, float)
+    software = labels_at(zone_group_layer(result, arena), times)
+    found = np.asarray(tracks.found(individual), bool)
+    window = (float(result.window_s[0]), float(result.window_s[1]))
+    hand = scored = None
+    if manual is not None:
+        scored = scored_stretch(manual, window)
+        hand = labels_at(manual, times)
+    return ZoneTimeline(frame=np.asarray(tracks.frame), time_s=times, software=software, found=found,
+                        window_s=window, hand=hand, scored_s=scored)
+
+
+def hand_measures(manual: IntervalLayer, automatic: IntervalLayer, labels: list[str],
+                  window_s: tuple[float, float]) -> list[dict[str, Any]]:
+    """The measures a hand scoring gives, per label, over the stretch it covers, beside the
+    software's over the same stretch: seconds, share of the stretch, entries (a label that follows
+    another; where the scoring opens is not an entry) and seconds from the stretch's start to the
+    first moment there (0 if it opens there; empty if never)."""
+    stretch = scored_stretch(manual, window_s)
+    if stretch is None:
+        return []
+    t0, t1 = stretch
+    rows = []
+    for lab in labels:
+        row: dict[str, Any] = {"zone": lab, "scored_from_s": t0, "scored_to_s": t1}
+        for who, layer in (("hand", manual), ("software", automatic)):
+            secs = layer_seconds(layer, t0, t1).get(lab, 0.0)
+            first = [max(float(a), t0) - t0 for a, b, x in zip(layer.start_s, layer.stop_s, layer.label, strict=True)
+                     if x == lab and b > t0 and a < t1]
+            row[f"{who}_s"] = secs
+            row[f"{who}_share_pct"] = 100.0 * secs / (t1 - t0)
+            row[f"{who}_entries"] = len(layer_onsets(layer, lab, t0, t1))
+            row[f"{who}_first_s"] = min(first) if first else math.nan
+        rows.append(row)
+    return rows

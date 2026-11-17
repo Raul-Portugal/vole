@@ -209,3 +209,40 @@ def test_the_software_layer_of_a_y_maze_is_labelled_by_arm():
     layer = zone_group_layer(compute_assay(tr, arena, centre_rule), arena)
     assert layer.label == ["arm_a", "centre", "arm_b"]
     assert zone_group_layer(compute_assay(tr, arena, centre_rule), arena, by_zone=False).label[0] == "arms"
+
+
+def test_the_whole_video_timeline_shows_the_software_and_the_hand_zone_on_every_frame():
+    from vole.scoring import ZoneTimeline, hand_measures, labels_at, zone_timeline
+
+    tracks = _sitting_then_walking_tracks()
+    result = compute_assay(tracks, ARENA, elevated_plus_maze(), start_s=0.0, duration_s=20.0)
+    s = ManualScore(plus_maze_scheme())
+    for label, t in (("centre", 0.0), ("open", 4.5), ("centre", 10.0), ("closed", 14.0)):
+        s.press(label, t)
+    manual = s.to_layer(20.0)
+    tl = zone_timeline(result, ARENA, tracks, manual)
+    assert isinstance(tl, ZoneTimeline) and len(tl.software) == tracks.n_frames
+    row = tl.row_at(int(tracks.frame[np.searchsorted(tracks.time_s, 6.0)]))
+    assert tl.software[row] == "open" and tl.hand[row] == "open"
+    assert tl.scored_s == pytest.approx((0.0, 20.0), abs=0.05)
+    diffs = tl.differences()
+    # automatic: centre 0-4, open 4-10, centre 10-12, closed 12-20; the person: open from 4.5, closed from 14
+    assert [(d["software"], d["hand"]) for d in diffs] == [("open", "centre"), ("closed", "centre")]
+    assert diffs[0]["start_s"] == pytest.approx(4.0, abs=0.11) and diffs[0]["stop_s"] == pytest.approx(4.5, abs=0.11)
+    assert diffs[1]["stop_s"] - diffs[1]["start_s"] == pytest.approx(2.0, abs=0.11)
+    assert [d["software"] for d in tl.differences(min_s=1.0)] == ["closed"]  # short ones skipped
+    # the share of differing frames is the comparison's disagreement
+    c = compare_layers(manual, zone_group_layer(result, ARENA), 0.0, 20.0)
+    assert 1 - tl.differs().mean() == pytest.approx(c["agreement_share"], abs=0.02)
+    # no hand scoring: nothing differs
+    assert not zone_timeline(result, ARENA, tracks).differs().any()
+    # a label is where the interval covers the time, not after it
+    layer = s.to_layer(20.0)
+    assert list(labels_at(layer, np.array([4.4, 4.5, 25.0]))) == ["centre", "open", None]
+
+    rows = {r["zone"]: r for r in hand_measures(manual, zone_group_layer(result, ARENA),
+                                                ["open", "closed", "centre"], (0.0, 20.0))}
+    assert rows["open"]["hand_s"] == pytest.approx(5.5) and rows["open"]["software_s"] == pytest.approx(6.0)
+    assert rows["closed"]["hand_entries"] == 1 and rows["closed"]["hand_first_s"] == pytest.approx(14.0)
+    assert rows["centre"]["hand_first_s"] == 0.0 and rows["centre"]["hand_entries"] == 1
+    assert rows["open"]["hand_share_pct"] == pytest.approx(27.5)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
@@ -704,3 +705,124 @@ def state_legend() -> Legend:
     c = theme.STATE_COLOURS
     return Legend([(c["good"], "Found"), (c["doubtful"], "Worth a look"), (c["not_found"], "Not found"),
                    (c["corrected"], "Corrected by you")])
+
+
+class ZoneLanes(QWidget):
+    """Where the animal was over the whole video, as coloured strips one above the other: the
+    software's zone, the hand scoring's (if any) and where the two differ. Paler where the animal
+    was not found (the zone is the last one it was seen in). Click or drag to move through the video."""
+
+    seek = Signal(float)
+    LANE_H = 14
+    GAP = 4
+    TITLE_W = 74
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.time_s = np.zeros(0)
+        self.lanes: list[tuple[str, list[tuple[int, int, str]]]] = []  # title, runs (first, last, colour)
+        self.window: tuple[float, float] | None = None
+        self.position = 0.0
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._resize()
+
+    def _resize(self) -> None:
+        n = max(len(self.lanes), 1)
+        self.setFixedHeight(n * self.LANE_H + (n - 1) * self.GAP + 8)
+
+    @staticmethod
+    def _runs(keys: list) -> list[tuple[int, int, Any]]:
+        runs: list[tuple[int, int, Any]] = []
+        for i, k in enumerate(keys):
+            if runs and runs[-1][2] == k:
+                runs[-1] = (runs[-1][0], i, k)
+            else:
+                runs.append((i, i, k))
+        return runs
+
+    def set_timeline(self, timeline, titles: tuple[str, str, str] = ("Software", "You", "Differ")) -> None:  # noqa: ANN001
+        """Show a :class:`vole.scoring.ZoneTimeline` (None clears the strips)."""
+        self.lanes = []
+        if timeline is None:
+            self.time_s = np.zeros(0)
+        else:
+            self.time_s = np.asarray(timeline.time_s, float)
+            self.window = timeline.window_s
+            none = theme.STATE_COLOURS["none"]
+
+            def colour(lab, found=True) -> str:  # noqa: ANN001
+                c = QColor(theme.label_colour(lab, none) if lab is not None else none)
+                if not found:
+                    c = QColor(c.red() // 2 + 64, c.green() // 2 + 64, c.blue() // 2 + 64)
+                return c.name()
+
+            soft = [colour(lab, bool(f)) for lab, f in zip(timeline.software, timeline.found, strict=True)]
+            self.lanes.append((titles[0], self._runs(soft)))
+            if timeline.hand is not None:
+                inside = np.zeros(len(self.time_s), bool)
+                if timeline.scored_s is not None:
+                    inside = (self.time_s >= timeline.scored_s[0]) & (self.time_s < timeline.scored_s[1])
+                hand = [colour(lab) if ok and lab is not None else "" for lab, ok in
+                        zip(timeline.hand, inside, strict=True)]
+                self.lanes.append((titles[1], self._runs(hand)))
+                differ = ["#D55E00" if d else "" for d in timeline.differs()]
+                self.lanes.append((titles[2], self._runs(differ)))
+        self._resize()
+        self.update()
+
+    def set_position(self, t: float) -> None:
+        self.position = t
+        self.update()
+
+    def _span(self) -> tuple[float, float]:
+        if len(self.time_s) == 0:
+            return 0.0, 1.0
+        return float(self.time_s[0]), float(self.time_s[-1]) + 1e-9
+
+    def _x(self, t: float) -> float:
+        a, b = self._span()
+        w = max(self.width() - self.TITLE_W, 1)
+        return self.TITLE_W + (t - a) / (b - a) * w
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        p = QPainter(self)
+        t = theme.current()
+        n = len(self.time_s)
+        for li, (title, runs) in enumerate(self.lanes):
+            y = 4 + li * (self.LANE_H + self.GAP)
+            p.setPen(QColor(t.muted))
+            p.drawText(QRectF(0, y - 2, self.TITLE_W - 6, self.LANE_H + 4),
+                       int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), title)
+            bg = QColor(t.text)
+            bg.setAlpha(25)
+            p.fillRect(QRectF(self.TITLE_W, y, self.width() - self.TITLE_W, self.LANE_H), bg)
+            for a, b, c in runs:
+                if not c:
+                    continue
+                x0 = self._x(float(self.time_s[a]))
+                x1 = self._x(float(self.time_s[b + 1])) if b + 1 < n else float(self.width())
+                p.fillRect(QRectF(x0, y, max(x1 - x0, 1.0), self.LANE_H), QColor(c))
+        if self.window is not None and n:
+            shade = QColor(t.window)
+            shade.setAlpha(150)
+            x0, x1 = self._x(self.window[0]), self._x(self.window[1])
+            h = self.height()
+            p.fillRect(QRectF(self.TITLE_W, 0, max(x0 - self.TITLE_W, 0), h), shade)
+            p.fillRect(QRectF(x1, 0, max(self.width() - x1, 0), h), shade)
+        if n:
+            x = self._x(self.position)
+            p.setPen(QPen(QColor(t.accent), 3))
+            p.drawLine(QPointF(x, 0), QPointF(x, self.height()))
+        p.end()
+
+    def _seek_to(self, x: float) -> None:
+        a, b = self._span()
+        w = max(self.width() - self.TITLE_W, 1)
+        self.seek.emit(a + min(max((x - self.TITLE_W) / w, 0.0), 1.0) * (b - a))
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        self._seek_to(event.position().x())
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        if event.buttons() & Qt.MouseButton.LeftButton:
+            self._seek_to(event.position().x())

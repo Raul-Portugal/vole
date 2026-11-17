@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-17, tenth working session. Read this first when resuming.
+Last updated: 2026-11-17, eleventh working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -88,6 +88,7 @@ works on animals. "Real" means recordings of real mice.
 | Last 4 minutes of forced swim and tail suspension *(session 10)* | Immobility measures can start later in the window (`from_s`); both definitions (version 2) export time and % immobile from 2 minutes after the window opens beside the whole window. Forced swim, Sturman's 10 videos, threshold chosen on the others: 15.8 s from the four people's mean on average (mean +2.6 s, largest 33.6 s, r = 0.944), 90.8% of seconds agree with the majority; each person is 24.9 s from the other three. Owner's tail-suspension mice: 55-90% immobile in the last 4 minutes (45-63% over the whole window); every earlier number identical. 2 tests. | Real, people; test |
 | Water maze *(session 10)* | Arena: a round pool from its centre, edge and platform; quadrants a quarter of the pool each, the target centred on the platform (Maei et al. 2009); arenas can now have *layers*, further zones that overlap the main ones (the platform, a 20 cm zone round it, a 15 cm band along the wall). Measures (60 s window): escape latency (the trial's length if never reached), path length to the platform, distance, speed, mean and cumulative distance to the platform (Gallagher), time in each quadrant and % in the target, platform crossings, time near the platform and along the wall. 7 tests against a hand-worked scripted swim. In the application through every step (drawn and dragged pool and platform, cm fields; screens looked at). Drawn 60 s trials: found 100%, body centre 1.4 mm, quadrant entries 16 of 16, worst quadrant time 0.1 s; with a lamp reflected on the water 99.8% (was 50.5% before the fix in the next row). **Not run on a real recording.** | Test; synthetic |
 | A flickering light is not a hand *(session 10)* | A region over 3 animals large no longer counts as a hand when an animal-sized region in the same frame is at least 3 times as strong (a reflection dimming on water: contrast 10-15 against the mouse's 86). Unchanged: harness on every earlier scenario, nose test, owner's plus-maze and Y-maze videos, Sturman against DeepLabCut; light/dark video box C found 95.3 -> 96.6%. `docs/notes/a-flickering-light-is-not-a-hand.md`. | Synthetic; real unchanged |
+| The whole video on Validate, and the hand scoring exported *(session 11, asked by the owner)* | Validate has "Watch the whole video": the video plays (0.5-4x, frame by frame, or by clicking a strip) with the tracking drawn on it and the zone the software puts the animal in filled, by the test's zone rule (the same frame-by-frame zones the measures use, corrections included), its name beside the picture, and a strip of the software's zone over the whole video (paler where the animal was not found, the ends outside the window shaded). Once the video is scored by hand two more strips appear, your scoring and where the two differ, with Next / Previous difference (skipping those under 1 s, which crossings produce by design); the share of frames that differ equals the comparison's disagreement. It asks the user to score by hand before watching. Export now writes the hand scoring whenever there is one: `<video>_scored_by_hand.csv` (one row per visit), `scored_by_hand_measures.csv` (per video and zone: seconds, % of the scored stretch, entries and time to the first visit by hand, beside the software's over the same stretch), and two columns in the frame table (`zone_compared`, `zone_by_hand`). 3 tests; screens looked at on the owner's first plus-maze and Y-maze videos. Not for tail suspension or forced swim (no hand scoring there yet). Not tried by a person. | Test; scripted on real video |
 | Pose mode feasibility | A 4.5 M-parameter network on a 256×256 crop: 52 frames/s on one CPU thread (194 with default threads); usable model from 100 labels in 2.7 min (pretrained start) or 5.7 min (from scratch) without a GPU; error 3.0–3.7 px on two held-out mice against DeepLabCut's published 3.09 px. Pretrained weights were not needed. The general-model question is untouched. | Real |
 
 Results for the owner's plus-maze videos (5 minutes from trial start, default entry rule;
@@ -269,7 +270,8 @@ In the application:
 3. **A person's scoring**, whenever the lab can: one Y-maze video by hand (keys A, B, C, X) and
    how the lab counts an entry and a same-arm return; a few minutes of one tail-suspension
    video; the two-minute check on the plus-maze videos.
-4. Left over: re-tracking a stretch; cancel for Check tracking; keep results when only the
+4. Left over: the whole-video strip for tail suspension and forced swim (immobile or not, against a
+   hand scoring once those tests can be scored by hand); the zone strip on Review as well; re-tracking a stretch; cancel for Check tracking; keep results when only the
    trial start or the entry rule changes; speed to 5x on one core; memory on a one-hour video; a
    setup program; the packaged build on a second computer; group/treatment mismatch shown while
    typing (now only in the table).
@@ -277,6 +279,16 @@ In the application:
    the "on a line" frames of the blind check remain unjudged.
 6. The smaller size limit (`min_area_ratio`) still uses the size expected from the settings;
    consider judging it against the animal's own size too, as was done for the larger one.
+
+## Session 11 (2026-11-17): what was checked and what was not
+
+The owner asked for a way to check the tracking and the zone on every frame of a video, to compare a hand
+scoring with the software through the whole video, and to have the hand scoring exported. Done first, ahead of
+the steps below, because it is what lets a lab trust the numbers on its own videos (design section 6.4,
+"side-by-side comparison on one timeline"). Checked: all fast tests, the lint, the new tests (timeline against
+the comparison's own disagreement, export columns and files, the page driven by keys), and the screens of the
+plus-maze and Y-maze passes on the owner's videos, looked at. Not checked: by a person; the packaged build. No
+tracker code changed, so the harness and real-video tracker checks were not rerun.
 
 ## Session 10 (2026-11-17): what was checked and what was not
 

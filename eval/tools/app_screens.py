@@ -47,6 +47,53 @@ def wait_until(cond: Callable[[], bool], timeout: float, what: str) -> None:
         time.sleep(0.01)
 
 
+def watch_screens(validate, s, key: str, grab, with_stand_in: bool) -> None:  # noqa: ANN001
+    """The whole video on the Validate step: a moment a third of the way into the analysis window,
+    then (``with_stand_in``) with a stand-in hand scoring: the software's zones, each change 0.4 s
+    earlier, and 6 s of the wrong place half way through, at the first difference of 1 s or more.
+    The stand-in is taken away again so that later screens are unchanged."""
+    from vole.scoring import zone_group_layer
+
+    r = s.results[key]
+    validate.watch()
+    w0, w1 = r.analysis.result.window_s
+    target = validate._frame_of(w0 + (w1 - w0) / 3)
+    validate.watch_frame(target)
+    wait_until(lambda: validate.shown_frame == target, 30, "a frame of the whole video")
+    grab("7_validate_watch")
+    if with_stand_in:
+        auto = zone_group_layer(r.analysis.result, s.arena())
+        starts, stops, labels = list(auto.start_s), list(auto.stop_s), list(auto.label)
+        for i in range(1, len(starts)):
+            starts[i] -= 0.4
+            stops[i - 1] -= 0.4
+        mid = (w0 + w1) / 2
+        others = [lab for lab in dict.fromkeys(labels)]
+        i = max(j for j in range(len(starts)) if starts[j] <= mid)
+        wrong = next((lab for lab in others if lab != labels[i]), labels[i])
+        starts += [mid]
+        stops += [mid + 6.0]
+        labels += [wrong]
+        order = sorted(range(len(starts)), key=lambda j: starts[j])
+        import numpy as np
+
+        manual = type(auto)(name="manual", source="manual:screens",
+                            start_s=np.array([starts[j] for j in order]), stop_s=np.array([stops[j] for j in order]),
+                            label=[labels[j] for j in order], individual=[""] * len(order))
+        s.set_manual_score(key, manual)
+        validate.watch_frame(int(validate.timeline.frame[0]))
+        wait_until(lambda: validate.shown_frame == int(validate.timeline.frame[0]), 30, "the first frame")
+        validate.jump_difference(1)
+        diffs = validate.timeline.differences(1.0)
+        if diffs:
+            wait_until(lambda: validate.shown_frame == diffs[0]["frame"], 30, "the first difference")
+        validate.watch_frame((validate._wanted or 0) + 10)
+        wait_until(lambda: validate.shown_frame == validate._wanted, 30, "a frame inside the difference")
+        grab("7_validate_watch_scored")
+        s.set_manual_score(key, None)
+    validate.leave_watch()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "of", "zm", "ld", "wm", "new"), default="both")
@@ -244,6 +291,7 @@ def y_pass(video: Path, out: Path) -> int:
             validate.click(xy[0] + 3.0, xy[1] - 2.0)
     wait_until(lambda: validate.shown_frame is not None, 30, "the result picture")
     grab("7_validate_result")
+    watch_screens(validate, s, key, grab, with_stand_in=False)
     win.advance(6)
 
     def results_ready() -> bool:
@@ -577,6 +625,7 @@ def plus_pass(video: Path, out: Path) -> int:
     win.resize(1100, 700)
     grab("7_validate_result_smallest")
     win.resize(*SIZE)
+    watch_screens(validate, s, key, grab, with_stand_in=True)
     win.advance(6)
 
     # 8 Results

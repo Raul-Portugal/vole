@@ -49,6 +49,7 @@ from .widgets import Page, card, label
 
 SCORE_NAMES = {"open": "open arms", "closed": "closed arms", "centre": "centre"}  # a plus maze
 DECIMALS = {"count": 0, "s": 1, "%": 1, "cm": 1, "cm/s": 2}
+HAND_MEASURES_FILE = "scored_by_hand_measures.csv"
 AGREEMENT_FILE = "hand_scoring_agreement.json"
 PICTURE_FRAME = 30  # the frame the pictures are drawn on (as in eval/tools/epm_real.py)
 SHIFT_PX = 3.0  # how far the maze outline is moved to see how much the numbers rest on it
@@ -382,12 +383,21 @@ def corrections_words(r) -> str:  # noqa: ANN001
 def export_all(session: Session, out_dir: Path) -> list[Path]:
     """Write the measure tables and the methods text for all videos, and per video the frame
     table, run record, the two pictures and, where they exist, the corrections, the corrected
-    tracks, the check of the tracking and the scoring by hand, and, when any video was scored by
+    tracks, the check of the tracking and the scoring by hand (as JSON and CSV, with the hand zone in
+    the frame table and the measures from all hand scorings in scored_by_hand_measures.csv), and, when any video was scored by
     hand, the agreement across videos (hand_scoring_agreement.json). Runs off the window's thread."""
     import json
 
-    from vole.export import write_frames_csv, write_long_csv, write_run_record, write_wide_csv
+    from vole.export import (
+        write_frames_csv,
+        write_hand_measures_csv,
+        write_hand_scoring_csv,
+        write_long_csv,
+        write_run_record,
+        write_wide_csv,
+    )
     from vole.methods import methods_text
+    from vole.scoring import hand_measures, zone_group_layer
     from vole.tracks import save_tracks
 
     out_dir = Path(out_dir)
@@ -408,6 +418,7 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     written.append(session.write_group_table(out_dir / GROUP_TABLE_FILE))
     methods = out_dir / "methods.txt"
     methods.write_text(methods_text([r.analysis.record for _, r in done]) + "\n", encoding="utf-8")
+    hand_rows: list[dict] = []
     written.append(methods)
     for v, r in done:
         a = r.analysis
@@ -418,7 +429,8 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
             written.append(write_immobility_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks,
                                                        a.results_by_animal))
         else:
-            written.append(write_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks, arena, a.result))
+            written.append(write_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks, arena, a.result,
+                                            manual=r.manual_score))
         written.append(write_run_record(out_dir / f"{stem}_run.json", a.record))
         if a.corrections:
             written.append(save_tracks(a.tracks, out_dir / f"{stem}_tracks_corrected.h5"))
@@ -428,7 +440,7 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
                  "corrections": [c.to_dict() for c in a.corrections]}))
         if r.validation is not None:
             written.append(write_run_record(out_dir / f"{stem}_check.json", r.validation))
-        if r.score_comparison is not None and r.manual_score is not None:
+        if r.manual_score is not None:
             layer = r.manual_score
             target = out_dir / f"{stem}_scored_by_hand.json"
             target.write_text(json.dumps(json_safe({
@@ -437,6 +449,10 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
                               for s0, s1, lab in zip(layer.start_s, layer.stop_s, layer.label, strict=True)],
                 "compared_with_software": r.score_comparison}), indent=1), encoding="utf-8")
             written.append(target)
+            written.append(write_hand_scoring_csv(out_dir / f"{stem}_scored_by_hand.csv", layer))
+            labels = [b.label for b in session.scoring_scheme().behaviours]
+            hand_rows += [{"video": v.name, **row} for row in hand_measures(
+                layer, zone_group_layer(a.result, arena), labels, tuple(a.result.window_s))]
         if r.manual_tracks is not None:
             written.append(save_tracks(r.manual_tracks, out_dir / f"{stem}_tracked_by_hand.h5"))
             if r.track_comparison is not None:
@@ -451,6 +467,8 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
                 raise OSError(f"the picture {target.name} could not be encoded")
             target.write_bytes(buf.tobytes())
             written.append(target)
+    if hand_rows:
+        written.append(write_hand_measures_csv(out_dir / HAND_MEASURES_FILE, hand_rows))
     return written
 
 

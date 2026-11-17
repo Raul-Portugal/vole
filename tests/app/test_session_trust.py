@@ -165,6 +165,21 @@ def test_export_includes_corrections_check_scoring_and_methods(session, tmp_path
     assert load_tracks(written[f"{stem}_tracks_corrected.h5"]).state[30, 0] == FrameState.CORRECTED
     record = json.loads(written[f"{stem}_run.json"].read_text(encoding="utf-8"))
     assert record["validation"]["random"]["n_both"] == 5 and len(record["corrections"]) == 1
+    # the hand scoring is exported for use elsewhere: its visits, its measures, and per frame
+    header = frames_csv[0].split(",")
+    assert header[-2:] == ["zone_compared", "zone_by_hand"] or "zone_by_hand" in header
+    hand_col = header.index("zone_by_hand")
+    w0, w1 = r.analysis.result.window_s
+    inside = [line.split(",") for line in frames_csv[1:] if w0 <= float(line.split(",")[1]) < w1 - 0.05]
+    assert inside and all(cells[hand_col] == "open" for cells in inside)
+    visits = written[f"{stem}_scored_by_hand.csv"].read_text(encoding="utf-8-sig").splitlines()
+    assert visits[0] == "start_s,stop_s,duration_s,zone,scorer" and visits[1].split(",")[3] == "open"
+    measures = written["scored_by_hand_measures.csv"].read_text(encoding="utf-8-sig").splitlines()
+    rows = {line.split(",")[1]: line.split(",") for line in measures[1:]}
+    assert set(rows) == {"open", "closed", "centre"}
+    cols = measures[0].split(",")
+    assert float(rows["open"][cols.index("hand_share_pct")]) == pytest.approx(100.0)
+    assert float(rows["closed"][cols.index("hand_s")]) == 0.0
 
 
 def test_check_frames_follow_a_moved_start_until_the_first_answer(session):

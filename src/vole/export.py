@@ -4,6 +4,8 @@
 * ``*_wide.csv``: one row per video, one column per measure (what Prism and Excel users want).
 * ``<video>_frames.csv``: one row per frame: time, zone, positions in pixels and centimetres,
   state and confidence.
+* ``<video>_scored_by_hand.csv``: a hand scoring, one row per visit; ``scored_by_hand_measures.csv``:
+  the measures it gives per video and zone, beside the software's over the same stretch.
 * ``<video>_run.json``: the run record, everything needed to reproduce the numbers.
 * the group table: one row per video with its animal, group and treatment, then the mean,
   standard deviation and number of videos of every measure for each group.
@@ -24,7 +26,7 @@ import numpy as np
 
 from vole.arena import Arena
 from vole.measures import AssayResult
-from vole.tracks import FrameState, Tracks
+from vole.tracks import FrameState, IntervalLayer, Tracks
 
 
 def _cell(v: Any) -> Any:
@@ -73,12 +75,21 @@ def write_wide_csv(path: str | Path, analyses: dict[str, AssayResult]) -> Path:
 
 
 def write_frames_csv(path: str | Path, tracks: Tracks, arena: Arena, result: AssayResult | None = None,
-                     individual: int = 0) -> Path:
-    """One row per frame for one animal."""
+                     individual: int = 0, manual: IntervalLayer | None = None) -> Path:
+    """One row per frame for one animal. With a hand scoring (``manual``) two more columns: the
+    software's zone as it is compared with the hand scoring (``zone_compared``: zone groups such as
+    ``open``, or a Y-maze's arms) and the person's (``zone_by_hand``)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     scale = 1.0 / arena.px_per_cm if arena.px_per_cm else None
     header = ["frame", "time_s", "state", "confidence", "zone", "in_analysis_window"]
+    compared = by_hand = None
+    if manual is not None and result is not None:
+        from vole.scoring import labels_at, zone_group_layer
+
+        compared = labels_at(zone_group_layer(result, arena), tracks.time_s)
+        by_hand = labels_at(manual, tracks.time_s)
+        header += ["zone_compared", "zone_by_hand"]
     for k in tracks.keypoints:
         header += [f"{k}_x_px", f"{k}_y_px"]
     if scale:
@@ -96,6 +107,8 @@ def write_frames_csv(path: str | Path, tracks: Tracks, arena: Arena, result: Ass
             row = [int(tracks.frame[t]), f"{tracks.time_s[t]:.4f}",
                    FrameState(int(tracks.state[t, individual])).name.lower(),
                    _cell(float(tracks.frame_confidence[t, individual])), zone or "", in_window]
+            if compared is not None:
+                row += [compared[t] or "", by_hand[t] or ""]
             pos = tracks.position[t, individual]
             for k in range(len(tracks.keypoints)):
                 row += [_cell(float(pos[k, 0])), _cell(float(pos[k, 1]))]
@@ -105,6 +118,35 @@ def write_frames_csv(path: str | Path, tracks: Tracks, arena: Arena, result: Ass
             row += [_cell(float(np.degrees(tracks.orientation[t, individual]))),
                     _cell(float(tracks.area[t, individual]))]
             w.writerow(row)
+    return path
+
+
+def write_hand_scoring_csv(path: str | Path, layer: IntervalLayer) -> Path:
+    """A hand scoring as one row per visit: where the person said the animal was, from when to
+    when (video time, seconds)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["start_s", "stop_s", "duration_s", "zone", "scorer"])
+        scorer = layer.source.split(":", 1)[1] if ":" in layer.source else ""
+        for a, b, lab in zip(layer.start_s, layer.stop_s, layer.label, strict=True):
+            w.writerow([f"{a:.4f}", f"{b:.4f}", f"{b - a:.4f}", lab, scorer])
+    return path
+
+
+def write_hand_measures_csv(path: str | Path, rows: list[dict[str, Any]]) -> Path:
+    """The measures from hand scorings (:func:`vole.scoring.hand_measures`), one row per video and
+    zone, each beside the software's over the same stretch. ``rows`` carry a ``video`` key."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cols = ["video", "zone", "scored_from_s", "scored_to_s", "hand_s", "software_s", "hand_share_pct",
+            "software_share_pct", "hand_entries", "software_entries", "hand_first_s", "software_first_s"]
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        for r in rows:
+            w.writerow([_number(r[c]) if isinstance(r[c], float) else r[c] for c in cols])
     return path
 
 

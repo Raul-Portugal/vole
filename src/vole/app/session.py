@@ -685,24 +685,35 @@ class Session(QObject):
         self.changed.emit("manual")
 
     def _compare_score(self, r: VideoResult) -> None:
-        from vole.scoring import compare_layers, zone_group_layer
+        from vole.scoring import compare_layers, scored_stretch, zone_group_layer
 
         arena = self.arena()
         if arena is None or r.analysis is None or r.manual_score is None:
             return
-        t0, t1 = r.analysis.result.window_s
-        if len(r.manual_score.start_s):  # compare only the stretch the user actually scored
-            t0 = max(t0, float(r.manual_score.start_s.min()))
-            t1 = min(t1, float(r.manual_score.stop_s.max()))
-        if t1 <= t0:
+        stretch = scored_stretch(r.manual_score, r.analysis.result.window_s)  # only what the user scored
+        if stretch is None:
             r.score_comparison = None
             return
+        t0, t1 = stretch
         automatic = zone_group_layer(r.analysis.result, arena)
         r.score_comparison = compare_layers(r.manual_score, automatic, t0, t1)
         if arena.kind == "y_maze":
             from vole.scoring import compare_sequences
 
             r.score_comparison["sequence"] = compare_sequences(r.manual_score, automatic, Y_ARM_LABELS, t0, t1)
+
+    def zone_timeline(self, key: str):  # noqa: ANN201
+        """Where the animal was on every frame of a video, by the software's zone rule (on the tracks
+        the measures came from, corrections included) and, if the video was scored by hand, by the
+        person (:class:`vole.scoring.ZoneTimeline`); None before the video is measured or for
+        compartments."""
+        from vole.scoring import zone_timeline
+
+        r = self.results.get(key)
+        arena = self.arena()
+        if r is None or r.analysis is None or arena is None or self.has_compartments:
+            return None
+        return zone_timeline(r.analysis.result, arena, r.analysis.tracks, r.manual_score)
 
     def score_agreement(self) -> dict[str, Any] | None:
         """Agreement between hand scoring and the software across all videos scored by hand
