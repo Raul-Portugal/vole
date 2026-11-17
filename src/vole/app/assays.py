@@ -68,6 +68,21 @@ FORCED_SWIM = AssayChoice(
                    "above, against four people's scoring of floating. Another camera, cylinder, water level or "
                    "frame rate may need another threshold: check it against your own scoring.",
 )
+FREEZING = AssayChoice(
+    id="freezing", kind="compartments", title="Freezing (fear conditioning)",
+    summary="Mice in conditioning chambers, one per compartment (several in one video). Time freezing, as a "
+            "share of the test and of each minute, per mouse.",
+    share=0.0,  # not used: no zone entries
+    zone_words={},
+    shift_measures=(),
+    placed="put in the chamber",
+    still="freezing",
+    arena_words="Fit the compartments to your video, one around each chamber's floor. No real length is "
+                "needed: movement is measured in shares of the mouse's own size.",
+    defaults_words="The threshold (0.5) is provisional: it has not been checked against anyone's scoring of "
+                   "freezing yet. Look at the stillness trace on the Review step, and compare a few minutes "
+                   "with your own scoring, before relying on the numbers.",
+)
 OPEN_FIELD = AssayChoice(
     id="open_field", kind="open_field", title="Open field",
     summary="A square box filmed from above. Distance travelled, and time and entries in the centre "
@@ -139,7 +154,8 @@ T_MAZE = AssayChoice(
     shift_measures=("left_time", "right_time", "centre_time", "start_time", "choice_latency"),
     rule_measures=("goal_entries", "choice_latency", "goal_sequence"),
 )
-ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, FORCED_SWIM, OPEN_FIELD,
+ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, FORCED_SWIM, FREEZING,
+                                                    OPEN_FIELD,
                                                     ZERO_MAZE, LIGHT_DARK, WATER_MAZE, PLACE_PREFERENCE, BARNES,
                                                     T_MAZE)}
 T_TRIALS = (
@@ -183,8 +199,19 @@ FST_CHECKED = (
 )
 
 
+FREEZING_CHECKED = (
+    "Freezing is the time each mouse's outline changes by less than the threshold (0.5 of its own area "
+    "per second, averaged over 1 s, stretches of at least 1 s; Video Freeze also asks for 1 s). The "
+    "threshold is provisional: Vole has not yet been checked against anyone's scoring of freezing. "
+    "Breathing, and the grid's shadow moving with the mouse, can count as movement at a low threshold; "
+    "a mouse grooming slowly can count as freezing at a high one."
+)
+
+
 def checked_words(assay: AssayChoice) -> str:
     """What is known about how well the immobility rule of a compartment test works."""
+    if assay.id == FREEZING.id:
+        return FREEZING_CHECKED
     return FST_CHECKED if assay.id == FORCED_SWIM.id else TST_CHECKED
 
 

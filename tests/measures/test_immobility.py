@@ -192,3 +192,36 @@ def test_only_immobility_measures_can_start_later():
 
     with pytest.raises(ValueError):
         MeasureSpec("x", "x", "time_in", "s", "x", zones=("a",), from_s=120.0)
+
+
+def test_freezing_per_minute_by_hand():
+    # 1 frame per second for 3.5 minutes, in the chamber at 0 s; frozen 30-90 s and 150-200 s
+    from vole.measures import freezing
+
+    rates = [2.0] * 210
+    for a, b in ((30, 90), (150, 200)):
+        rates[a:b] = [0.1] * (b - a)
+    t = scripted(rates, fps=1.0)
+    t.attrs["trial_starts_s"] = [0.0]
+    d = freezing(210.0)
+    assert [m.id for m in d.measures if m.id.startswith("freezing_pct_min_")] == [
+        f"freezing_pct_min_{k}" for k in (1, 2, 3, 4)]
+    d = replace(d, immobility_rule=ImmobilityRule(threshold=0.5, smooth_s=0.0, min_bout_s=1.0))
+    assert AssayDefinition.from_dict(d.to_dict()) == d
+    r = compute_assay(t, even_compartments(0, 0, 10, 10, 1), d)
+    v = r.values
+    assert v["freezing_time"] == pytest.approx(110.0)
+    assert v["freezing_pct"] == pytest.approx(100 * 110 / 210)
+    assert (v["freezing_min_1"], v["freezing_min_2"], v["freezing_min_3"]) == pytest.approx((30.0, 30.0, 30.0))
+    assert v["freezing_min_4"] == pytest.approx(20.0)  # 180-200 s
+    assert v["freezing_pct_min_4"] == pytest.approx(100 * 20 / 30)  # the last minute is half a minute
+    assert v["freezing_latency"] == pytest.approx(30.0) and v["freezing_bouts"] == 2
+
+
+def test_only_immobility_measures_can_stop_early_and_after_they_start():
+    from vole.measures.engine import MeasureSpec
+
+    with pytest.raises(ValueError):
+        MeasureSpec("x", "x", "time_in", "s", "x", zones=("a",), to_s=60.0)
+    with pytest.raises(ValueError):
+        MeasureSpec("x", "x", "immobile_time", "s", "x", from_s=60.0, to_s=30.0)

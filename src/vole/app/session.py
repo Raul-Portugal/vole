@@ -318,6 +318,10 @@ class Session(QObject):
         from vole.measures import BUILT_IN
 
         base = BUILT_IN[self.assay_id]()
+        if self.assay_id == "freezing":  # a measure for each minute of the window the user set
+            from vole.measures import freezing
+
+            base = freezing(duration_s=float(self.duration_min) * 60.0)
         if base.immobility_rule is not None:  # tail suspension: no zone entries
             return replace(base, duration_s=float(self.duration_min) * 60.0, immobility_rule=self.immobility_rule)
         if self.entry_rule == ENTRY_SHARE:

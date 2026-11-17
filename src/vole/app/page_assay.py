@@ -33,7 +33,7 @@ WHY_ENTRY_RULE = (
 
 IMMOBILITY_WORDS = {
     "threshold": "A mouse counts as still when less than this much of its body outline changes per second "
-                 "(1 is as much as its whole body). Higher values count more of the time as immobile.",
+                 "(1 is as much as its whole body). Higher values count more of the time as still.",
     "smooth": "The movement is averaged over this many seconds, so that a single jerk or a blurred "
               "frame does not break up a stretch of stillness.",
     "bout": "Stretches of stillness shorter than this are counted as movement.",
@@ -136,7 +136,7 @@ class AssayPage(Page):
         self.min_bout.setSuffix(" s")
         for title, spin, key in (("Movement below", self.threshold, "threshold"),
                                  ("Averaged over", self.smooth, "smooth"),
-                                 ("Shortest immobile stretch", self.min_bout, "bout")):
+                                 ("Shortest still stretch", self.min_bout, "bout")):
             ibl.addSpacing(4)
             ibl.addWidget(label(title, "sectionTitle", wrap=False))
             row = QHBoxLayout()

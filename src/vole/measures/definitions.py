@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from .engine import AssayDefinition, MeasureSpec
 from .immobility import ImmobilityRule
 from .kinematics import MotionRule
@@ -270,6 +272,63 @@ def forced_swim() -> AssayDefinition:
         immobility_rule=ImmobilityRule(threshold=FST_THRESHOLD),
         notes="One animal per cylinder, filmed from above; the window starts when the mouse is in the water "
               "(present for 5 s without a break). Checked against people on one set-up only.",
+    )
+
+
+ANAGNOSTARAS_2010 = ("Anagnostaras SG, Wood SC, Shuman T, Cai DJ, LeDuc AD, Zurn KR, Zurn JB, Sage JR, Herrera GM "
+                     "(2010). Automated assessment of Pavlovian conditioned freezing and shock reactivity in mice "
+                     "using the Video Freeze system. Front Behav Neurosci 4:158. doi:10.3389/fnbeh.2010.00158")
+FREEZING_THRESHOLD = 0.5  # provisional: not yet checked against a person's scoring of freezing
+
+
+def freezing(duration_s: float = 300.0) -> AssayDefinition:
+    """Freezing in a fear-conditioning test: one mouse per chamber (a compartment each), the whole
+    window and each minute of it. Freezing is the absence of all movement but breathing; the rule
+    is the immobility rule with a low threshold and stretches of at least 1 s (Video Freeze: below
+    its threshold for 30 frames at 30 per second, Anagnostaras et al. 2010). The threshold is
+    provisional until it is checked against a person's scoring."""
+    rule = ("Freezing: less than the threshold share of the body outline changes per second, averaged over "
+            "1 s, for at least 1 s (Anagnostaras et al. 2010 use 1 s too). The threshold (0.5) is provisional: "
+            "it has not been checked against anyone's scoring of freezing yet.")
+    measures = [
+        MeasureSpec("freezing_time", "Time freezing", "immobile_time", "s",
+                    "Seconds the animal froze during the window. " + rule, citation=ANAGNOSTARAS_2010),
+        MeasureSpec("freezing_pct", "Freezing, % of the window", "formula", "%",
+                    "Time freezing as a share of the analysis window, the usual way freezing is reported.",
+                    expression="100 * freezing_time / window_duration", citation=ANAGNOSTARAS_2010),
+        MeasureSpec("freezing_latency", "Latency to the first freezing", "immobile_latency", "s",
+                    "Seconds from the start of the window to the first freezing stretch."),
+        MeasureSpec("freezing_bouts", "Freezing stretches", "immobile_bouts", "count",
+                    "How many separate freezing stretches began in (or were going on at the start of) the window."),
+        MeasureSpec("freezing_longest", "Longest freezing stretch", "immobile_longest", "s",
+                    "The longest uninterrupted freezing stretch within the window."),
+    ]
+    minutes = max(1, int(math.ceil(duration_s / 60.0 - 1e-9)))
+    for k in range(minutes):
+        a, b = 60.0 * k, min(60.0 * (k + 1), duration_s)
+        measures.append(MeasureSpec(
+            f"freezing_min_{k + 1}", f"Freezing, minute {k + 1}", "immobile_time", "s",
+            f"Seconds freezing from {a:g} to {b:g} s after the window opens.", from_s=a, to_s=b))
+        measures.append(MeasureSpec(
+            f"freezing_pct_min_{k + 1}", f"Freezing, minute {k + 1}, %", "formula", "%",
+            f"Time freezing in minute {k + 1} as a share of that minute (tones and shocks are usually given at "
+            "set minutes: read the minutes that hold them).",
+            expression=f"100 * freezing_min_{k + 1} / window_duration_from_{a:g}_to_{b:g}"))
+    measures.append(MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s",
+                                "Seconds in the window when the animal was not found for longer than the allowed gap."))
+    return AssayDefinition(
+        id="freezing",
+        name="Freezing (fear conditioning)",
+        version=1,
+        arena_kind="compartments",
+        duration_s=float(duration_s),
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        measures=measures,
+        immobility_rule=ImmobilityRule(threshold=FREEZING_THRESHOLD, min_bout_s=1.0),
+        notes="One animal per chamber; the window starts when the mouse is in the chamber (present for 5 s "
+              "without a break), which is usually the start of the test. Freezing per minute is given for "
+              "every minute of the window. The threshold is provisional: check it against your own scoring.",
     )
 
 
@@ -715,4 +774,4 @@ BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_ma
             "tail_suspension": tail_suspension, "forced_swim": forced_swim, "open_field": open_field, "zero_maze": zero_maze,
             "light_dark_box": light_dark_box, "water_maze": water_maze,
             "place_preference": place_preference, "barnes_maze": barnes_maze,
-            "t_maze_alternation": t_maze_alternation}
+            "t_maze_alternation": t_maze_alternation, "freezing": freezing}

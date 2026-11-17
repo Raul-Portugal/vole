@@ -73,6 +73,10 @@ class MeasureSpec:
     # only the last 4 minutes of a 6-minute swim or suspension: 120). Formulas then have
     # ``window_duration_from_<seconds>``, the seconds of the window covered from there.
     from_s: float = 0.0
+    # immobility kinds only: measured up to this many seconds after the window opens (0: to its end).
+    # Formulas then have ``window_duration_from_<from_s>_to_<to_s>``. Used for a time bin, such as
+    # each minute of a freezing test.
+    to_s: float = 0.0
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -90,6 +94,8 @@ class MeasureSpec:
             raise ValueError(f"measure {self.id!r}: only a latency can be capped")
         if self.from_s and self.kind not in IMMOBILITY_KINDS:
             raise ValueError(f"measure {self.id!r}: only immobility measures can start later in the window")
+        if self.to_s and (self.kind not in IMMOBILITY_KINDS or self.to_s <= self.from_s):
+            raise ValueError(f"measure {self.id!r}: only immobility measures can stop early, after they start")
 
 
 @dataclass
@@ -305,14 +311,17 @@ def compute_assay(
             raise ValueError(f"assay {definition.id!r} has immobility measures but no immobility rule")
         imm = immobility(tracks, definition.immobility_rule, individual)
         values.update(immobility_measures(imm, time_s, start_s, end_s))
-        for later in sorted({m.from_s for m in definition.measures if m.from_s}):
-            part = immobility_measures(imm, time_s, start_s + later, end_s)
-            values.update({f"{k}_from_{later:g}": v for k, v in part.items()})
-            sub = np.clip(np.minimum(frame_end, end_s) - np.maximum(frame_start, start_s + later), 0.0, None)
-            values[f"window_duration_from_{later:g}"] = float(sub.sum())
+        for later, until in sorted({(m.from_s, m.to_s) for m in definition.measures
+                                    if m.kind in IMMOBILITY_KINDS and (m.from_s or m.to_s)}):
+            stop = min(end_s, start_s + until) if until else end_s
+            part = immobility_measures(imm, time_s, start_s + later, stop)
+            suffix = _part_suffix(later, until)
+            values.update({f"{k}{suffix}": v for k, v in part.items()})
+            sub = np.clip(np.minimum(frame_end, stop) - np.maximum(frame_start, start_s + later), 0.0, None)
+            values[f"window_duration{suffix}"] = float(sub.sum())
     for m in definition.measures:
         if m.kind in IMMOBILITY_KINDS:
-            values[m.id] = values[f"{m.kind}_from_{m.from_s:g}" if m.from_s else m.kind]
+            values[m.id] = values[f"{m.kind}{_part_suffix(m.from_s, m.to_s)}" if (m.from_s or m.to_s) else m.kind]
             continue
         if m.kind == "formula":
             continue
@@ -387,6 +396,12 @@ def compute_assay(
                   "assay": definition.id, "assay_version": definition.version,
                   **({"immobility_rule": definition.immobility_rule.to_dict()} if imm is not None else {})},
     )
+
+
+def _part_suffix(from_s: float, to_s: float) -> str:
+    """How the values of a part of the window are named: ``_from_120`` (to the end, as before
+    bins existed) or ``_from_60_to_120``."""
+    return f"_from_{from_s:g}" + (f"_to_{to_s:g}" if to_s else "")
 
 
 def _escape_time(occ: ZoneOccupancy, zones: set[int], seen: np.ndarray, time_s: np.ndarray,

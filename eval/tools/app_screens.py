@@ -97,7 +97,7 @@ def watch_screens(validate, s, key: str, grab, with_stand_in: bool) -> None:  # 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "of", "zm", "ld", "wm", "pp", "bm", "tm", "new"), default="both")
+    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "fz", "of", "zm", "ld", "wm", "pp", "bm", "tm", "new"), default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
     ap.add_argument("--tst-video", default=TST_VIDEO)
@@ -132,6 +132,10 @@ def main() -> int:
         theme.apply(app, "light")
         code |= tst_pass(Path("eval/data/sturman/FST_1.mp4"), out, "forced_swim", "f",
                          CompartmentsFit(left=90, top=215, right=285, bottom=405, n=1, gap_px=0))
+    if args.maze == "fz":  # freezing's words and screens on a tail-suspension video (no fear-conditioning
+        # video is at hand): the interface only, not a test of freezing
+        theme.apply(app, "light")
+        code |= tst_pass(Path(args.tst_video), out, "freezing", "fz")
     for prefix in ("of", "zm", "ld", "wm", "pp", "bm", "tm"):  # drawn videos: the real ones are not in 20261012/
         if args.maze in (prefix, "new"):
             theme.apply(app, "light")
