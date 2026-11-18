@@ -31,8 +31,10 @@ from .arena_fit import REAL_SIZE_FIELD
 from .assays import (
     ASSAYS,
     CPP_PAIRED_MISSING,
+    LD_CHECKED_ON_VIDEO,
     LD_HIDDEN,
     NOT_CHECKED_ON_VIDEO,
+    OF_CHECKED_ON_VIDEO,
     PLUS_MAZE,
     T_TRIALS,
     Y_NOT_VALIDATED,
@@ -448,7 +450,7 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
         results = {v.name: r.analysis.result for v, r in done}
     written = [write_long_csv(out_dir / "measures_long.csv", results),
                write_wide_csv(out_dir / "measures_wide.csv", results)]
-    agreement = session.score_agreement()
+    agreement = session.mouse_score_agreement() if arena.kind == "compartments" else session.score_agreement()
     if agreement is not None:
         target = out_dir / AGREEMENT_FILE
         target.write_text(json.dumps(json_safe(agreement), indent=1), encoding="utf-8")
@@ -500,6 +502,8 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
             labels = [b.label for b in session.scoring_scheme().behaviours]
             hand_rows += [{"video": v.name, **row} for row in hand_measures(
                 layer, zone_group_layer(a.result, arena), labels, tuple(a.result.window_s))]
+        for k, layer in sorted(r.mouse_scores.items()):  # compartment tests: each mouse still or moving by hand
+            hand_rows += _mouse_hand_rows(session, v, r, k, layer, out_dir, written)
         if r.manual_tracks is not None:
             written.append(save_tracks(r.manual_tracks, out_dir / f"{stem}_tracked_by_hand.h5"))
             if r.track_comparison is not None:
@@ -517,6 +521,41 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     if hand_rows:
         written.append(write_hand_measures_csv(out_dir / HAND_MEASURES_FILE, hand_rows))
     return written
+
+
+def _mouse_hand_rows(session: Session, v, r, k: int, layer, out_dir: Path, written: list) -> list[dict]:  # noqa: ANN001
+    """Write one mouse's hand scoring (still or moving) and return its measures beside the software's
+    over the stretch scored: seconds still and moving, and how often each began."""
+    import json
+
+    from vole.export import write_hand_scoring_csv
+    from vole.scoring import IMMOBILE, MOBILE, hand_measures, immobility_layer
+
+    by_animal = r.analysis.results_by_animal
+    if k >= len(by_animal):
+        return []
+    name, res = by_animal[k]
+    imm = session.immobility_of(v.key, k)
+    if imm is None:
+        return []
+    tracks = r.analysis.tracks
+    stem = f"{v.path.stem}_{safe_name(name)}"
+    written.append(write_hand_scoring_csv(out_dir / f"{stem}_scored_by_hand.csv", layer))
+    target = out_dir / f"{stem}_scored_by_hand.json"
+    target.write_text(json.dumps(json_safe({
+        "mouse": name, "source": layer.source,
+        "intervals": [{"start_s": float(s0), "stop_s": float(s1), "label": lab}
+                      for s0, s1, lab in zip(layer.start_s, layer.stop_s, layer.label, strict=True)],
+        "compared_with_software": r.mouse_comparisons.get(k)}), indent=1), encoding="utf-8")
+    written.append(target)
+    automatic = immobility_layer(tracks.time_s, imm.known, imm.immobile, tuple(res.window_s))
+    return [{"video": f"{v.name} {name}", **row}
+            for row in hand_measures(layer, automatic, [IMMOBILE, MOBILE], tuple(res.window_s))]
+
+
+def safe_name(text: str) -> str:
+    """A mouse's name made safe for a file name."""
+    return "".join(c if c.isalnum() or c in "-_" else "_" for c in str(text)) or "mouse"
 
 
 class ResultsPage(Page):
@@ -822,9 +861,12 @@ class ResultsPage(Page):
         warnings = list(result.warnings)
         if "arm_sequence" in result.texts:  # a Y-maze
             warnings.append(Y_NOT_VALIDATED)
-        if self.session.arena_kind in ("open_field", "zero_maze", "light_dark", "water_maze", "place_preference",
-                                       "barnes_maze", "t_maze"):
+        if self.session.arena_kind in ("zero_maze", "water_maze", "place_preference", "barnes_maze", "t_maze"):
             warnings.append(NOT_CHECKED_ON_VIDEO)
+        elif self.session.arena_kind == "open_field":
+            warnings.append(OF_CHECKED_ON_VIDEO)
+        elif self.session.arena_kind == "light_dark":
+            warnings.append(LD_CHECKED_ON_VIDEO)
         if self.session.arena_kind == "t_maze":
             warnings.append(T_TRIALS)
         if self.session.arena_kind == "place_preference" and entry is not None and not entry.paired_side:

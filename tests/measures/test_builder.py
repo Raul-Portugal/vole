@@ -107,3 +107,27 @@ def test_coming_from_the_rest_of_the_floor_the_depth_counts_into_the_zone():
     assert names[15:] == ["elsewhere"] * 5  # 50 px out of the object
     mask = arena().zone_mask("elsewhere", 300, 100)
     assert not mask[50, 50] and mask[50, 150] and not mask[50, 250]
+
+
+@pytest.mark.parametrize("change, words", [
+    ({"duration_s": -5.0}, "length"), ({"duration_s": float("nan")}, "length"),
+    ({"entry_depth_cm": -1.0}, "entry depth"), ({"entry_share": 5.0}, "share of the body"),
+])
+def test_impossible_numbers_are_refused(change, words):
+    from dataclasses import replace
+
+    with pytest.raises(BuilderError, match=words):
+        replace(two_objects(), **change).definition()
+
+
+@pytest.mark.parametrize("content", [
+    '{"format": "vole-assay", "builder": {"name": "x", "zones": ["a"], "measures": [{"nokind": 1}]}}',
+    '{"format": "vole-assay", "format_version": "abc", "builder": {}}',
+    '{"format": "vole-assay", "builder": {"name": "x", "zones": "a", "measures": []}}',
+    '{"format": "vole-assay", "builder": ["not", "a", "test"]}',
+])
+def test_a_damaged_file_is_refused_in_words(tmp_path, content):
+    path = tmp_path / "bad.vole-assay.json"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(BuilderError):
+        load_test(path)

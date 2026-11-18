@@ -164,6 +164,54 @@ def zone_scheme(name: str, zones: list[str]) -> ScoringScheme:
         for k, z in zip(ZONE_KEYS, zones, strict=False)), exclusive=True)
 
 
+IMMOBILE, MOBILE = "immobile", "mobile"  # the labels of a hand scoring of immobility, whatever the test calls them
+
+
+def immobility_scheme(still: str = "immobile", test: str = "Tail suspension") -> ScoringScheme:
+    """Keys for scoring by hand whether one animal is still or moving (tail suspension, forced swim,
+    freezing). ``still`` is what the test calls the still state ("immobile", "floating",
+    "freezing"); its first letter is its key, M is moving. The labels are always ``immobile`` and
+    ``mobile``, so the comparison with the software is the same for every test."""
+    key = still[:1].upper() or "I"
+    if key == "M":
+        key = "I"
+    return ScoringScheme(f"{test}: still or moving", (
+        Behaviour(key, IMMOBILE, still[:1].upper() + still[1:]),
+        Behaviour("M", MOBILE, "Moving"),
+    ), exclusive=True)
+
+
+def immobility_layer(time_s: np.ndarray, known: np.ndarray, immobile: np.ndarray,
+                     window_s: tuple[float, float], name: str = "immobility", individual: str = "") -> IntervalLayer:
+    """The software's still / moving on every frame, as a behaviour layer over the window: a frame
+    lasts from its timestamp to the next one's; frames where the animal was not found have no
+    label (they count as unscored in a comparison)."""
+    t = np.asarray(time_s, float)
+    if len(t) == 0:
+        return IntervalLayer(name=name, source="auto:immobility", start_s=np.zeros(0), stop_s=np.zeros(0),
+                             label=[], individual=[])
+    step = float(np.median(np.diff(t))) if len(t) > 1 else 0.0
+    stop = np.concatenate([t[1:], [t[-1] + step]])
+    t0, t1 = float(window_s[0]), float(window_s[1])
+    lab = np.where(np.asarray(immobile, bool), IMMOBILE, MOBILE).astype(object)
+    lab[~np.asarray(known, bool)] = None
+    starts: list[float] = []
+    stops: list[float] = []
+    labels: list[str] = []
+    for i in np.flatnonzero((stop > t0) & (t < t1)):
+        if lab[i] is None:
+            continue
+        a, b = max(float(t[i]), t0), min(float(stop[i]), t1)
+        if labels and labels[-1] == lab[i] and abs(stops[-1] - a) < 1e-9:
+            stops[-1] = b
+        elif b > a:
+            starts.append(a)
+            stops.append(b)
+            labels.append(str(lab[i]))
+    return IntervalLayer(name=name, source="auto:immobility", start_s=np.array(starts, float),
+                         stop_s=np.array(stops, float), label=labels, individual=[individual] * len(labels))
+
+
 def scheme_for(arena_kind: str) -> ScoringScheme:
     """The scheme for scoring by hand where the animal is, for an arena made from a template."""
     return SCHEMES.get(arena_kind, plus_maze_scheme)()
@@ -564,6 +612,22 @@ def zone_timeline(result: AssayResult, arena: Arena, tracks, manual: IntervalLay
         scored = scored_stretch(manual, window)
         hand = labels_at(manual, times)
     return ZoneTimeline(frame=np.asarray(tracks.frame), time_s=times, software=software, found=found,
+                        window_s=window, hand=hand, scored_s=scored)
+
+
+def immobility_timeline(time_s: np.ndarray, frame: np.ndarray, known: np.ndarray, immobile: np.ndarray,
+                        window_s: tuple[float, float], manual: IntervalLayer | None = None) -> ZoneTimeline:
+    """Still or moving on every frame by the software and, if scored by hand, by the person (labels
+    ``immobile`` / ``mobile``; None where the animal was not found or outside the window), in the
+    same form as the zone timeline, so the same strips and "next difference" serve both."""
+    times = np.asarray(time_s, float)
+    window = (float(window_s[0]), float(window_s[1]))
+    software = labels_at(immobility_layer(times, known, immobile, window), times)
+    hand = scored = None
+    if manual is not None:
+        scored = scored_stretch(manual, window)
+        hand = labels_at(manual, times)
+    return ZoneTimeline(frame=np.asarray(frame), time_s=times, software=software, found=np.asarray(known, bool),
                         window_s=window, hand=hand, scored_s=scored)
 
 

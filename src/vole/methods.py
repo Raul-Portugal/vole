@@ -215,9 +215,10 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
                      "checked against scoring by hand, in this study or before (Vole's default, 0.5, is provisional).")
     elif swim:
         parts.append("The tracking could not be corrected by hand in this version, and the rule was not checked "
-                     "against scoring by hand in this study. With a threshold of 1.75 it agreed with the majority "
-                     "of four people's floating labels on 92.6% of 1-second moments of 10 videos of another "
-                     "laboratory (Sturman et al. 2020; each person agreed with the other three on 89.2%); another "
+                     "against scoring by hand in this study. The threshold of 1.75 was chosen on 10 videos of another "
+                     "laboratory scored for floating by four people (Sturman et al. 2020); judged on each video with "
+                     "the threshold chosen on the other nine, it agreed with the people's majority on 92.6% of "
+                     "1-second moments (each person agreed with the other three on 89.2%); another "
                      "set-up (camera, cylinder, water, frame rate) may need another threshold.")
     else:
         parts.append("The tracking could not be corrected by hand in this version, and the immobility rule was not "

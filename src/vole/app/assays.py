@@ -193,9 +193,21 @@ T_TRIALS = (
 )
 
 NOT_CHECKED_ON_VIDEO = (
-    "This test has not yet been run on a real recording in Vole's own checks: its zones and measures "
+    "This test has not yet been tried on a real recording by Vole's makers: its zones and measures "
     "were tested only on worked examples and drawn videos. Do the two-minute check and look at the "
     "path picture before relying on the numbers."
+)
+OF_CHECKED_ON_VIDEO = (
+    "How far this has been checked: on 20 real open-field videos of another laboratory (Sturman et al. 2020) "
+    "Vole's body centre was a median 0.5 cm from the DeepLabCut tracking published with them, and centre "
+    "time differed by 3.8 s on average. That is a comparison with another program, not with a person's "
+    "scoring, and nobody has checked it on your videos: do the two-minute check and look at the path picture."
+)
+LD_CHECKED_ON_VIDEO = (
+    "How far this has been checked: on one real video of four light/dark boxes (OpenBehavior), the "
+    "compartment Vole placed the mouse in agreed with a blind labelling on 147 of 149 moments; that "
+    "labelling was made by an AI model, not a person, and nobody has checked it on your videos: do the "
+    "two-minute check and look at the path picture."
 )
 PAIRED_SIDE_WORDS = {"left": "left", "right": "right", "": "not given"}
 CPP_PAIRED_MISSING = (
@@ -219,9 +231,10 @@ TST_CHECKED = (
 FST_CHECKED = (
     "Floating is the time each mouse's outline changes by less than the threshold (1.75 of its own "
     "area per second, averaged over 1 s, stretches of at least 1 s). On 10 videos of one laboratory "
-    "(Sturman et al. 2020, filmed from above), four people each scored floating; the software agreed "
-    "with the majority of them on 92.6% of seconds, each person with the other three on 89.2%. That "
-    "was one set-up (camera, cylinder, water, frame rate); another may need another threshold. "
+    "(Sturman et al. 2020, filmed from above), four people each scored floating. The threshold was chosen "
+    "on those videos; judged on each video with the threshold chosen on the other nine, the software "
+    "agreed with the majority of the people on 92.6% of seconds, each person with the other three on 89.2%. "
+    "That was one set-up (camera, cylinder, water, frame rate); another may need another threshold. "
     "Nobody has checked it on your videos."
 )
 

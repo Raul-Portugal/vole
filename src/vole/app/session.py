@@ -133,6 +133,10 @@ class VideoResult:
     score_comparison: dict[str, Any] | None = None  # that scoring against the software's
     manual_tracks: Tracks | None = None  # the animal marked by hand on every Nth frame
     track_comparison: dict[str, Any] | None = None  # those marks against the tracking
+    # compartment tests (tail suspension, forced swim, freezing): each mouse scored by hand, still or
+    # moving, by its place in the video (0 = first compartment), and that scoring against the software
+    mouse_scores: dict[int, IntervalLayer] = field(default_factory=dict)
+    mouse_comparisons: dict[int, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def sequence_comparison(self) -> dict[str, Any] | None:
@@ -596,6 +600,7 @@ class Session(QObject):
             self._compare_score(r)
         if r.manual_tracks is not None:
             self._compare_track(r)
+        self._compare_mouse_scores(r)
         if emit:
             self.changed.emit("measures")
 
@@ -810,6 +815,79 @@ class Session(QObject):
         from vole.scoring import agreement_across
 
         comparisons = [r.score_comparison for _, r in self.done_results() if r.score_comparison]
+        return agreement_across(comparisons) if comparisons else None
+
+    # ------------------------------------------------------------------ immobility scored by hand
+    def immobility_scoring_scheme(self):  # noqa: ANN201
+        """The keys for scoring one mouse by hand as still or moving, in the chosen test's words."""
+        from vole.scoring import immobility_scheme
+
+        return immobility_scheme(self.assay.still, self.assay.title)
+
+    def set_mouse_score(self, key: str, animal: int, layer: IntervalLayer | None) -> None:
+        """Keep the user's own scoring of when one mouse of a compartment video was still, and
+        compare it with the software's (None forgets it)."""
+        r = self.results.get(key)
+        if r is None or r.analysis is None or not self.has_compartments:
+            return
+        r.mouse_scores.pop(animal, None)
+        r.mouse_comparisons.pop(animal, None)
+        if layer is not None and len(layer.start_s):
+            r.mouse_scores[animal] = layer
+        self._compare_mouse_scores(r)
+        self.changed.emit("manual")
+
+    def _mouse_window(self, r: VideoResult, animal: int) -> tuple[float, float] | None:
+        if r.analysis is None:
+            return None
+        by_animal = r.analysis.results_by_animal
+        if not 0 <= animal < len(by_animal):
+            return None
+        w = by_animal[animal][1].window_s
+        return float(w[0]), float(w[1])
+
+    def _compare_mouse_scores(self, r: VideoResult) -> None:
+        """Each scored mouse against the software over the stretch the person scored (inside that
+        mouse's window), with the immobility rule now in use."""
+        from vole.measures import immobility
+        from vole.scoring import compare_layers, immobility_layer, scored_stretch
+
+        r.mouse_comparisons = {}
+        if r.analysis is None or not r.mouse_scores or not self.has_compartments:
+            return
+        tracks = r.analysis.tracks
+        for animal, layer in r.mouse_scores.items():
+            window = self._mouse_window(r, animal)
+            if window is None or animal >= tracks.n_individuals:
+                continue
+            stretch = scored_stretch(layer, window)
+            if stretch is None:
+                continue
+            imm = immobility(tracks, self.immobility_rule, animal)
+            automatic = immobility_layer(tracks.time_s, imm.known, imm.immobile, window)
+            r.mouse_comparisons[animal] = compare_layers(layer, automatic, *stretch)
+
+    def immobility_timeline(self, key: str, animal: int):  # noqa: ANN201
+        """Still or moving on every frame of one mouse by the software and, if scored by hand, by the
+        person (:class:`vole.scoring.ZoneTimeline` with labels ``immobile`` / ``mobile``); None
+        before the video is measured or for tests that are not compartment tests."""
+        from vole.scoring import immobility_timeline
+
+        r = self.results.get(key)
+        imm = self.immobility_of(key, animal)
+        window = self._mouse_window(r, animal) if r is not None else None
+        if imm is None or window is None:
+            return None
+        tracks = r.analysis.tracks
+        return immobility_timeline(tracks.time_s, tracks.frame, imm.known, imm.immobile, window,
+                                   r.mouse_scores.get(animal))
+
+    def mouse_score_agreement(self) -> dict[str, Any] | None:
+        """Agreement between hand scoring and the software across every mouse scored by hand, in all
+        videos (``vole.scoring.agreement_across``); None if no mouse has been scored."""
+        from vole.scoring import agreement_across
+
+        comparisons = [c for _, r in self.done_results() for _, c in sorted(r.mouse_comparisons.items())]
         return agreement_across(comparisons) if comparisons else None
 
     def set_manual_tracks(self, key: str, tracks: Tracks | None) -> None:

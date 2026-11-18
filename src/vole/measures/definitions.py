@@ -16,7 +16,9 @@ _ENTRY_NOTE = (
     "An entry is counted when the body centre (tail excluded) has moved at least the entry depth "
     "past the edge of the zone it is leaving. The default depth of 2 cm approximates the "
     "'all four paws in the arm' rule of Walf & Frye, because a mouse's hind paws are about that far "
-    "behind its body centre. The zone the animal is placed in is not an entry."
+    "behind its body centre. The zone the animal is placed in is not an entry. Time in a zone follows "
+    "the same rule: the animal counts as in the zone it came from until it has entered the next one, "
+    "so times differ by a few seconds from times computed from the body centre's position alone."
 )
 
 

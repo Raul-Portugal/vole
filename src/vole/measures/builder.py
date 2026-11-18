@@ -192,6 +192,15 @@ class BuiltTest:
             raise BuilderError("Two zones have the same name.")
         if FLOOR_ZONE in zones:
             raise BuilderError(f"'{FLOOR_ZONE}' is the rest of the floor, there already: choose another name.")
+        if self.duration_s is not None and not (isinstance(self.duration_s, (int, float))
+                                                and math.isfinite(self.duration_s) and self.duration_s >= 0):
+            raise BuilderError("The test's length must be a number of seconds, 0 or more (0: the whole video).")
+        if not (isinstance(self.entry_depth_cm, (int, float)) and math.isfinite(self.entry_depth_cm)
+                and 0 <= self.entry_depth_cm <= 50):
+            raise BuilderError("The entry depth must be between 0 and 50 cm.")
+        if self.entry_share is not None and not (isinstance(self.entry_share, (int, float))
+                                                 and 0 < self.entry_share <= 1):
+            raise BuilderError("The share of the body in a zone must be between 0 and 100%.")
         allowed = [*zones, FLOOR_ZONE]
         if not self.measures:
             raise BuilderError("Pick at least one measure.")
@@ -289,8 +298,21 @@ def load_test(path: str | Path) -> BuiltTest:
         raise BuilderError(f"This file could not be read as a test ({e}).") from e
     if not isinstance(data, dict) or data.get("format") != ASSAY_FILE_FORMAT:
         raise BuilderError("This file is not a test saved by Vole.")
-    if int(data.get("format_version", 1)) > ASSAY_FILE_VERSION:
+    try:
+        version = int(data.get("format_version", 1))
+    except (TypeError, ValueError) as e:
+        raise BuilderError("This test file is damaged (its version is not a number).") from e
+    if version > ASSAY_FILE_VERSION:
         raise BuilderError("This test was saved by a newer version of Vole.")
-    test = BuiltTest.from_dict(data.get("builder") or {})
+    builder = data.get("builder") or {}
+    if not isinstance(builder, dict):
+        raise BuilderError("This test file is damaged (it does not describe a test).")
+    try:
+        test = BuiltTest.from_dict(builder)
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
+        raise BuilderError(f"This test file is damaged or incomplete ({type(e).__name__}: {e}).") from e
+    if not isinstance(test.name, str) or not isinstance(test.zones, list) \
+            or not all(isinstance(z, str) for z in test.zones):
+        raise BuilderError("This test file is damaged (its name or zones are not text).")
     test.definition()  # refuse a damaged file now, with words
     return test
