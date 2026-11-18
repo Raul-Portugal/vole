@@ -22,6 +22,9 @@ from .index import VideoError, VideoIndex, load_or_build_index
 _FORMATS = {"gray": "gray", "rgb": "rgb24", "bgr": "bgr24"}
 
 
+
+DECODE_THREAD_TYPE = "AUTO"  # how the decoder may use threads (FFmpeg's "AUTO", "SLICE", "FRAME"; "NONE": one)
+
 class VideoReader:
     """Frames of one video file, addressed by presentation-order frame number."""
 
@@ -38,7 +41,8 @@ class VideoReader:
         except av.error.FFmpegError as e:
             raise VideoError(f"This file could not be opened as a video: {self.path.name} ({e})") from e
         self._stream = self._container.streams.video[0]
-        self._stream.thread_type = "AUTO"
+        if DECODE_THREAD_TYPE != "NONE":
+            self._stream.thread_type = DECODE_THREAD_TYPE
         self._decoder: Iterator[av.VideoFrame] | None = None
         self._next: int | None = None  # frame number the running decoder will produce next
 

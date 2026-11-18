@@ -40,9 +40,19 @@ def main() -> None:
     ap.add_argument("video", nargs="?", default=None)
     ap.add_argument("--core", type=int, default=0)
     ap.add_argument("--free", action="store_true", help="do not pin; use whatever threads the libraries choose")
+    ap.add_argument("--cv-threads", type=int, default=None, help="OpenCV's thread count (default: its own)")
+    ap.add_argument("--decode-threads", default=None, help="the decoder's thread_type: AUTO (default), SLICE, FRAME or NONE")
     args = ap.parse_args()
     if not args.free:
         pin_to_core(args.core)
+    if args.cv_threads is not None:
+        import cv2
+
+        cv2.setNumThreads(args.cv_threads)
+    if args.decode_threads:
+        from vole.video import reader as _reader
+
+        _reader.DECODE_THREAD_TYPE = args.decode_threads
 
     from epm_real import VIDEOS, owner_epm_arena  # noqa: E402  (after pinning, before heavy imports run)
 
@@ -62,6 +72,7 @@ def main() -> None:
         "seconds_to_track": round(elapsed, 1), "frames_per_second": round(index.n_frames / elapsed, 1),
         "times_real_time": round(duration / elapsed, 2),
         "found_share": round(float(tracks.found(0).mean()), 4),
+        "cv_threads": args.cv_threads, "decode_threads": args.decode_threads or "AUTO",
     }))
 
 

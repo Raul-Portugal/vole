@@ -474,6 +474,9 @@ def track_video(
     params = params or ClassicalParams()
     if context.n_animals != 1:
         raise NotImplementedError("the fast tracker follows one animal per arena for now")
+    from vole.tracking import limit_opencv_threads
+
+    limit_opencv_threads()
     with VideoReader(video_path) as reader:
         index = reader.index
         st = _prepare(reader, context, params)

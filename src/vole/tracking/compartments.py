@@ -167,6 +167,9 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
     it that changed since the previous frame (signal ``changed_share``). ``progress(fraction)``
     is called now and then; returning False stops early (the rest is "not analysed")."""
     params = params or CompartmentParams()
+    from vole.tracking import limit_opencv_threads
+
+    limit_opencv_threads()
     names = compartment_names(arena)
     if not names:
         raise ValueError("the arena has no compartments (zones named compartment_1, compartment_2, ...)")
