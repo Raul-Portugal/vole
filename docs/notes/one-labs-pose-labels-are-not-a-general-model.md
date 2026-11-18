@@ -16,5 +16,10 @@ Summary: Vole's pose model trained on the DeepLabCut open-field labels reaches D
   lab's set-up do not transfer well enough to beat the outline. A general model needs labels from many
   set-ups under an open licence; until then the workflow is DeepLabCut's and SLEAP's: label 50-200 frames
   of your own videos. Do not ship this model as a general one.
-- Not tried yet: a whole-video pass that refuses head-tail swaps (the fast tracker has one for its own
-  nose), training with Sturman's frames (their labels are not in the downloaded files), more steps.
+- Looked at (OFT_5, OFT_11): the tail base is more than 3 cm off in 14-17% of frames, but only about a tenth
+  of those are head-tail swaps; the rest are misplacements on an unfamiliar set-up (its tail-base score is
+  lower there: median 0.51 against 0.67-0.69). Where model and tracker disagree on the heading (8%), the
+  model is wrong in about two thirds and the tracker in about two fifths. So a pass that refuses swaps would
+  not help much; labels from the user's own set-up would.
+- Not tried yet: training with Sturman's frames (their labels are not in the downloaded files), labels from
+  many set-ups (Zenodo 6448595 and 8186065, CC BY 4.0, are candidates), more steps.

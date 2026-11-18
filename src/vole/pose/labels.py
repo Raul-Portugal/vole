@@ -70,6 +70,11 @@ PRESETS: dict[str, Skeleton] = {
         [("left_ear", "right_ear")], ("nose", "tail_base"),
         {"nose": "nose", "tail_base": "tail_base"},
     ),
+    "mouse_5": Skeleton(
+        "mouse_5", ["nose", "left_ear", "right_ear", "body_centre", "tail_base"],
+        [("left_ear", "right_ear")], ("nose", "tail_base"),
+        {"nose": "nose", "tail_base": "tail_base", "body_centre": "body_centre"},
+    ),
     "mouse_topview_8": Skeleton(
         "mouse_topview_8",
         ["nose", "left_ear", "right_ear", "neck", "body_centre", "left_hip", "right_hip",
@@ -186,3 +191,51 @@ def read_picture(f: LabelledFrame) -> np.ndarray:
 
     with VideoReader(f.video) as r:
         return r.read(int(f.frame), fmt="gray")
+
+
+_POINT_ALIASES = {
+    "nose": ("nose", "snout"),
+    "left_ear": ("left_ear", "leftear", "earl", "ear_left", "l_ear", "lear"),
+    "right_ear": ("right_ear", "rightear", "earr", "ear_right", "r_ear", "rear"),
+    "tail_base": ("tail_base", "tailbase", "tail1", "tailstart"),
+    "body_centre": ("body_centre", "bodycentre", "bodycenter", "body_center", "centroid", "center", "centre",
+                    "midback", "spine2"),
+    "neck": ("neck", "headcentre", "head_centre"),
+}
+
+
+def guess_mapping(points: list[str], skeleton: Skeleton) -> dict[str, str]:
+    """``{skeleton point: their point}`` for the points whose names match a known alias. Only for
+    labelled frames of an animal (in results files ``centre`` can be the arena's)."""
+    squash = {p.lower().replace("_", "").replace(" ", ""): p for p in points}
+    out = {}
+    for target in skeleton.points:
+        for alias in _POINT_ALIASES.get(target, (target,)):
+            key = alias.lower().replace("_", "")
+            if key in squash:
+                out[target] = squash[key]
+                break
+    return out
+
+
+def relabel(store: LabelStore, skeleton: Skeleton, mapping: dict[str, str] | None = None) -> LabelStore:
+    """The same frames in another skeleton: points the store does not have are left unlabelled
+    (training ignores them), points the skeleton does not have are dropped."""
+    mapping = mapping if mapping is not None else guess_mapping(store.skeleton.points, skeleton)
+    idx = [store.skeleton.points.index(mapping[p]) if p in mapping else None for p in skeleton.points]
+    frames = []
+    for f in store.frames:
+        xy = np.full((len(skeleton.points), 2), np.nan, np.float32)
+        for k, j in enumerate(idx):
+            if j is not None:
+                xy[k] = f.xy[j]
+        frames.append(LabelledFrame(xy, f.video, f.frame, f.image, f.group))
+    return LabelStore(skeleton, frames)
+
+
+def merge(stores: list[LabelStore]) -> LabelStore:
+    """Label stores with the same skeleton as one."""
+    sk = stores[0].skeleton
+    if any(s.skeleton.points != sk.points for s in stores):
+        raise ValueError("relabel the stores to one skeleton first")
+    return LabelStore(sk, [f for s in stores for f in s.frames])

@@ -177,3 +177,21 @@ def test_pipeline_pose_run_records_the_model(tmp_path: Path) -> None:
     pm = out.attrs["pose_model"]
     assert pm["sha256"] == file_sha256(r.onnx_path) and pm["path"].endswith("tiny.onnx")
     assert pm["skeleton"] == "mouse_4" and "left_ear" in out.keypoints
+
+
+def test_model_body_centre_kept_beside_the_trackers(tmp_path: Path) -> None:
+    from vole.pose.run import PoseModel, run_pose
+    from vole.video.index import load_or_build_index
+
+    v = tmp_path / "v.mp4"
+    _video(v)
+    tr = Tracks.empty(load_or_build_index(v).time_s)
+    for k, p in ((BODY_CENTRE, [160, 120]), (NOSE, [180, 120]), (TAIL_BASE, [140, 120])):
+        tr.position[:, 0, tr.keypoint_index(k)] = p
+    tr.state[:] = FrameState.GOOD
+    crop = np.array([[208, 128], [160, 112], [160, 144], [138, 128], [48, 128]], np.float32)
+    model = PoseModel(tmp_path / "x.onnx", {}, PRESETS["mouse_5"], _FakeSession(crop))
+    out = run_pose(model, v, tr)
+    assert "pose_body_centre" in out.keypoints
+    assert np.allclose(out.point("pose_body_centre")[0], [163.125, 120], atol=0.1)
+    assert np.allclose(out.point(BODY_CENTRE)[0], [160, 120])

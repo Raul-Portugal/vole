@@ -99,8 +99,10 @@ def run_pose(
     # new keypoint list: the tracker's, then the model's points not already present
     std = dict(sk.standard)
     names = list(tracks.keypoints)
-    extra = [p for p in sk.points if p not in names]
-    names += extra
+    # the model's own name for each of its points in the result: the tracker's nose and tail base are
+    # replaced by the model's; any other clash (its body centre) is kept beside the tracker's as "pose_..."
+    out_name = {p: (p if p not in names or p in (NOSE, TAIL_BASE) else f"pose_{p}") for p in sk.points}
+    names += [out_name[p] for p in sk.points if out_name[p] not in names]
     out = Tracks(
         time_s=tracks.time_s.copy(), frame=tracks.frame.copy(), individuals=list(tracks.individuals),
         keypoints=names,
@@ -159,7 +161,7 @@ def run_pose(
     pts[~sure] = np.nan
     scs[~sure] = np.nan
     for k, p in enumerate(sk.points):
-        targets = [names.index(p)]
+        targets = [names.index(out_name[p])]
         for vole_name, theirs in std.items():
             if theirs == p and vole_name in names and vole_name != BODY_CENTRE:
                 targets.append(names.index(vole_name))
