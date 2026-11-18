@@ -198,3 +198,23 @@ def test_imported_points_through_the_pipeline_and_reproduced() -> None:
     assert a.result.values["distance_total"] > 100
     b = reproduce(video, a.record)
     assert b.result.values == a.result.values
+
+
+MOVEMENT = REPO / "eval" / "data" / "movement_sleap"
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(not (MOVEMENT / "SLEAP_single-mouse_EPM.analysis.h5").exists(), reason="no movement sample data")
+def test_real_sleap_analysis_file() -> None:
+    """movement's test data (CC BY 4.0, N. Sirmpilatze, Sainsbury Wellcome Centre): a mouse on a plus maze."""
+    from vole.pose.importers import import_pose_results
+
+    t = read_pose_file(MOVEMENT / "SLEAP_single-mouse_EPM.analysis.h5")
+    assert t.source == "SLEAP" and t.points == ["snout", "left_ear", "right_ear", "centre", "tail_base", "tail_end"]
+    with pytest.raises(ImportProblem, match="body centre"):
+        table_to_tracks(t, np.arange(t.n_rows) / 30.0)
+    tr = import_pose_results(MOVEMENT / "SLEAP_single-mouse_EPM.analysis.h5", MOVEMENT / "single-mouse_EPM_video.mp4",
+                             mapping={BODY_CENTRE: "centre"})
+    assert tr.n_frames == t.n_rows == 18485 and tr.found().mean() > 0.95
+    assert tr.keypoints[:3] == [BODY_CENTRE, NOSE, TAIL_BASE]
+    assert not any("frames, the video" in n for n in tr.attrs["import_notes"])

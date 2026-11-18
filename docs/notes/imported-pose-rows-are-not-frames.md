@@ -15,5 +15,8 @@ Summary: a DeepLabCut or SLEAP results row is that tool's frame count, not Vole'
 - Vole's rule "a frame marked not found carries no position" holds for imports too: where the body
   centre is below the likelihood cut-off (0.6, DeepLabCut's default) the nose and other points of that
   frame are dropped, and the import notes say how many animal-frames that was.
-- Not yet tested on a real SLEAP file (none with a licence for redistribution was at hand); the tests
-  write SLEAP's documented layout themselves.
+- Real SLEAP file (session 13): `movement`'s test data (gin.g-node.org/neuroinformatics/movement-test-data,
+  CC BY 4.0; shared by N. Sirmpilatze, Sainsbury Wellcome Centre), a mouse on an elevated plus maze, analysis
+  `.h5` and video in `eval/data/movement_sleap/` (checksums as published): 18,485 rows on the video's 18,485
+  frames, found in 97.3%. Its `centre` is the mouse's centre, Sturman's is the arena's: the reason ambiguous
+  names are asked, not guessed.
