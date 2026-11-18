@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-17, eleventh working session. Read this first when resuming.
+Last updated: 2026-11-18, twelfth working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -19,7 +19,8 @@ ANY-maze's convention and the closest of the rules to a blind close-up check; st
 (compartments to drag, each mouse with its own start and its own results, a timeline per mouse
 on Review), immobility agreeing with a blind AI labelling on 85-90% of 4-second moments
 (threshold chosen on the other videos). The hand-score proof of milestone 3 rests on AI blind
-labels, the fallback the design allows, not on a person. **Milestone 4 is under way** (sessions 7-8):
+labels, the fallback the design allows, not on a person. **Milestone 4 is closed** (session 12: independent review, pass with fixes,
+acted on; the exceptions to its proof are listed under "Milestone 4 closed" below). Built in sessions 7-11:
 the open field, elevated zero maze and light/dark box are **in the application** (every step, on
 drawn videos) and pass the harness on full-length drawn videos. The open field has now been run on
 **20 real videos** (Sturman et al. 2020) and the plus maze on their **24**, against the DeepLabCut
@@ -82,7 +83,7 @@ works on animals. "Real" means recordings of real mice.
 | Open field, zero maze, light/dark box on full-length drawn videos *(session 8)* | Tracker against truth, same zone rule: open field 10 min, every bar met (centre entries 64 of 64, centre time 189.1 against 188.9 s); zero maze 5 min, entries exact (49 of 49), worst quarter time 0.96% of the test (bar 1%), but the 95th-percentile body-centre error is 10.02% of a body length (bar: at most 10%; cause not looked at yet); light/dark box with a covered dark side, entries exact (20 of 20), dark time 97.5 against 96.8 s. Total distance cannot be measured under a lid (0.89 of truth; the assay reports distance in the light only). | Synthetic |
 | Open field and plus maze against DeepLabCut *(session 8)* | Sturman et al. 2020 videos (20 open field, four fisheye cameras, 10 min; 24 plus maze, 10 min), each against the DeepLabCut tracking published with them (`github.com/ETHZ-INS/DLCAnalyzer`, trained on these set-ups; a strong independent reference, not ground truth). The arena is built from DeepLabCut's own arena points; measures from both tracks go through Vole's same code and window. **Open field:** body centres a median 0.51 cm apart (95th percentile at most 1.15 cm on every video); Vole finds the mouse in 99.3-99.7% of each test; same zone 98.6% of the time; centre time +3.4 s on average (mean absolute 3.8 s, largest 10.8 s, r = 0.998), centre entries mean absolute difference 0.9 (r = 0.992), near-wall time -4.7 s, distance 5% lower than DeepLabCut's (r = 0.987). **Plus maze** (30 cm arms assumed): 0.40 cm median apart; found 92.7-100%; same zone 95.5%; closed-arm entries mean absolute 0.29 (r = 0.996), open-arm entries 1.4 fewer on average (r = 0.981), open-arm time 6.3 s less (of 110 s; r = 0.998), distance 8% lower (r = 0.999). Which of the two is nearer the truth for distance or open-arm time is not known: DeepLabCut's point jitters more than an outline's centre (more path), and the two place the body centre differently near an arm's edge. Results in `eval/results/sturman_dlc/`. | Real, against another tracker |
 | Forced swim against people *(session 8)* | Sturman et al. 2020 videos (top view, one beaker), the compartment tracker of tail suspension with one compartment, immobility from the share of the outline changing per second. 10 videos, 4 people's floating labels; a person whose marks do not span the 6 minutes (missing end mark, 2 cases) is left out of that video. Threshold chosen with each video left out (1.75 or 2.0; 1.75 over all ten): floating time off from the people's mean by 20.1 s on average (largest 36 s, mean bias -0.1 s, r = 0.94); one person is off from the other three's mean by 29.0 s on average (largest 91 s). Seconds agreeing with the majority: software 92.6%, each person against the other three 89.2% (the software's majority is of four people, a person's of three). Animal found in 100% of every window. Tracking ~20 s per 6-minute video. Headless only (`forced_swim` definition, threshold 1.75); results in `eval/results/fst_sturman/`. | Real, people |
-| Open field, zero maze, light/dark box *(session 7, milestone 4)* | Arenas: open field and light/dark box from the four floor corners (zones laid out on the real floor through the perspective, so "centre = half the floor" is half the real floor); zero maze as four quarters of a ring. Definitions with cited plain-language measures: open field (10 min; centre time and %, centre entries, latency, thigmotaxis time %, distance in centre and near the walls; centre half the floor area by default, a quarter selectable, stored with the arena), zero maze (5 min; open time %, entries, latency), light/dark box (5 min; time in light %, transitions, latency to dark; time out of sight counts as dark only when the animal vanished and reappeared within 3 cm of the dark side). 13 tests against hand-worked scripted paths. **Not in the application; not run on any real or synthetic video.** | Test |
+| Open field, zero maze, light/dark box *(session 7, milestone 4)* | Arenas: open field and light/dark box from the four floor corners (zones laid out on the real floor through the perspective, so "centre = half the floor" is half the real floor); zero maze as four quarters of a ring. Definitions with cited plain-language measures: open field (10 min; centre time and %, centre entries, latency, thigmotaxis time %, distance in centre and near the walls; centre half the floor area by default, a quarter selectable, stored with the arena), zero maze (5 min; open time %, entries, latency), light/dark box (5 min; time in light %, transitions, latency to dark; time out of sight counts as dark only when the animal vanished and reappeared within 3 cm of the dark side). 13 tests against hand-worked scripted paths. In the application since session 8; on real and drawn videos see the rows for sessions 8-10. | Test |
 | Tail suspension, the measure *(session 6)* | `vole.tracking.compartments`: one mouse per compartment (pixels under half the brightness of the learned empty compartment, brightness = largest colour value so the red tape is background), its own start (present 5 s without a break: 8-42 s on the owner's videos, so windows are 318-355 s, not 360), and the share of its outline changing per frame (a track signal). Immobility: under 3.5 body areas per second averaged over 1 s, stretches of at least 1 s. Blind check, 179 random 4-second strips of single mice, no tracking shown, one AI labeller per video: threshold chosen on two videos and tested on the third, agreement 86.4%, 90.0%, 85.0% (kappa 0.73, 0.80, 0.70). Results: found in 97.9-100% of each window, immobile 44-63%. A drawn test video and 7 tests. About 2.8x real time (once, other work running). | Real; AI labels |
 | Leaving a false spot behind *(session 10)* | The tracker follows the region nearest the animal's last position; when the animal walked off a spot the learned background got wrong (a fold of floor cloth that changed mid-test), it stayed on the spot. Now, if the followed region has stayed within 0.1 body lengths for 1 s while a region at least twice as strong moved continuously elsewhere, it takes that one. Light/dark box A: time on the false spot 101 s -> 22 s (what remains is the mouse resting there), blind agreement 35 -> 38 of 39, light time 21.8% -> 34.3%; all four boxes 147 of 149. Unchanged to the last digit: harness `single` and `assay`, the real-frame nose test (162 numbers), the owner's plus-maze (81 measures) and Y-maze videos (162 values), Sturman open field (481) and plus maze (624) against DeepLabCut. 5 unit tests. | Real; AI labels |
 | Last 4 minutes of forced swim and tail suspension *(session 10)* | Immobility measures can start later in the window (`from_s`); both definitions (version 2) export time and % immobile from 2 minutes after the window opens beside the whole window. Forced swim, Sturman's 10 videos, threshold chosen on the others: 15.8 s from the four people's mean on average (mean +2.6 s, largest 33.6 s, r = 0.944), 90.8% of seconds agree with the majority; each person is 24.9 s from the other three. Owner's tail-suspension mice: 55-90% immobile in the last 4 minutes (45-63% over the whole window); every earlier number identical. 2 tests. | Real, people; test |
@@ -94,6 +95,9 @@ works on animals. "Real" means recordings of real mice.
 | T-maze, spontaneous alternation *(session 11)* | In the application, every step: a T fitted like the plus maze (junction, two goal arms, start arm, width, rotation). Entry rule: 95% of the body outline in the arm (d'Isa et al. 2021, Sci Rep, read in full: four paws and the tail tip). Per video (one trial): the arm chosen (L/R), latency to choose, time per arm; for continuous alternation in one video, the order of goal-arm entries and alternation % (alternations / (entries - 1)). Across trials: `t_maze_trials.csv` on export, one row per named animal, its videos in file-name order, the first as the sample run, a choice an alternation when it differs from the trial before (a trial without a choice breaks the chain). Worked examples (4), app tests, a 3-minute drawn T (all 13 bars pass, 40 entries, none wrong), screens looked at. No real video; trials are not split inside one video. | Worked examples; drawn video |
 | Freezing (fear conditioning) *(session 11)* | A compartment test beside tail suspension and forced swim (one mouse per chamber, several per video): time freezing and % of the window, latency, stretches, longest, and freezing in **each minute** of the window (the minutes follow the length set; immobility measures can now be cut to a part of the window). Rule: under the threshold for at least 1 s (Video Freeze's 1 s, Anagnostaras et al. 2010). **Threshold 0.5 is provisional**: no fear-conditioning video with a person's scoring has been found that is openly licensed (Phobos, Amorim et al. 2019, compared with people on three labs' videos; whether those are public is not known); the Assay step, Results and methods text say so. Worked example, session tests, screens of every step on the owner's tail-suspension video (the interface only). | Worked example; provisional threshold |
 | Building a test without code *(session 11)* | "Your own test" on the Assay step opens the test builder: a name, the length (or the whole video), the entry depth, zone names, measures picked from a list (time, % of the test, entries, latency, distance, speed, mean distance to a zone, path to the first entry, order of entries, alternation, whole-test distance and speed) for chosen zones, and formulas over them such as `(novel_time - familiar_time) / (novel_time + familiar_time)`; mistakes are refused in words; saved as a `.vole-assay.json` file to share and open again (`vole.measures.builder`). On the Arena step the user draws the floor and each zone corner by corner and sets the scale with a line of known length; the rest of the floor is the zone 'elsewhere' (`Arena.background`: the animal is there only when in no other zone; entry depth counts into the zone entered). Everything after works as for a built-in test: check, run, review, validate (zone strips in the test's own colours, hand scoring with keys 1, 2, 3 ...), results, the entry-rule table (its first zone measures), the outline check, export, methods text, saved session. Built by a subagent for the screens on a tested session interface; worked examples, session and screen tests, screens of every step looked at (a drawn open field with two corner zones). Not tried by a person. A test length of 0 now means the whole video for every test. | Worked examples; screens |
+| Immobility scored by hand *(session 12)* | Validate for tail suspension, forced swim and freezing: one mouse at a time, the scoring window cropped to its compartment, keys I (F for floating and freezing) and M; the comparison over the stretch scored (seconds still by hand and by the software, % of time agreeing, kappa) and across mice once two are scored; "Watch the whole video" with strips of the software's still/moving, the person's, and where they differ (Next/Previous skip under 1 s). A new threshold compares again without tracking again. Saved with the session; Export writes `<video>_<mouse>_scored_by_hand.csv/.json` and rows in `scored_by_hand_measures.csv`. 9 tests (headless and driven through the page with real key presses); screens on the owner's first tail-suspension video looked at, light and dark. The screens use a stand-in scoring (the software's shifted 0.5 s): **nobody has scored a mouse with it yet.** Screens not made for forced swim or freezing. Built by a subagent on a tested session interface. | Test; scripted on real video |
+| Animal length check *(session 12)* | The typed animal length sets the tracker's size limits. On the first plus-maze video, typed 9 / 14 / 18 / 25 cm: mouse found in 98.5 / 98.5 / 31 / 0% of the video. The Check step now estimates the animal's length from its area on the checked frames (9.2-9.9 cm there whatever was typed) and says so when it differs from the typed length by more than a factor 1.6 (flagged at 4, 18 and 25 cm; not at 9 or 14). No false alarm on the three Y-maze videos or four light/dark boxes. Tracking unchanged. `docs/notes/animal-length-sets-the-size-limits.md`. | Real, one video per assay |
+| Milestone 4 review fixes *(session 12)* | The forced-swim figure (92.6%) is now said to be judged on each video with the threshold chosen on the other nine (it was; the words did not say so); open field and light/dark Results say what real-video checking was done instead of "not run on a real recording"; time in a zone is said to follow the entry rule; a damaged test file or impossible numbers (negative length, entry share over 100%) are refused in words. Also: a choice after the T-maze time limit (60 s sample, 180 s choice runs, d'Isa et al. 2021) counts as no choice (`over_limit` column); the Arena step says when a drawn zone lies partly off the floor. Tests for each. | Test |
 | Pose mode feasibility | A 4.5 M-parameter network on a 256×256 crop: 52 frames/s on one CPU thread (194 with default threads); usable model from 100 labels in 2.7 min (pretrained start) or 5.7 min (from scratch) without a GPU; error 3.0–3.7 px on two held-out mice against DeepLabCut's published 3.09 px. Pretrained weights were not needed. The general-model question is untouched. | Real |
 
 Results for the owner's plus-maze videos (5 minutes from trial start, default entry rule;
@@ -251,38 +255,62 @@ In the application:
 
 ## Next steps, in order
 
-0. ~~Agreed with the owner (2026-11-17): fix the false spot in the light/dark box~~ **done in session 10**, all checks unchanged (see the table). Was: fix the false spot
-   (box A of `eval/tools/ldb_openbehavior.py`: the track sits on a fold of the dark floor for about 89 s,
-   probably the resting-animal ghost at a mouse size of ~16 pixels; see
-   `docs/notes/light-dark-box-first-real-video.md` and `docs/notes/resting-animal-and-the-learned-background.md`).
-   Success: box A's misses gone without losing the other boxes' agreement (`run` then `score`; labels are fixed).
-   Then the full checks the tracker rule requires: harness `single` and `assay`, the real-frame nose test,
-   `epm_real.py` and `sturman_dlc.py` against their recorded results. Check the weekly allowance first.
-1. **Milestone 4, real videos still missing:** the water maze (built in session 10; an openly licensed water-maze video with tracking or scoring to compare with is the next thing to look for), the zero maze (no openly licensed video found; ask the lab). The
-   light/dark box was checked on one real video in session 9 (`docs/notes/light-dark-box-first-real-video.md`);
-   its false spot belongs with gap 9. Done in session 8: open field (20) and plus
-   maze (24) on Sturman's videos against DeepLabCut. Gap 18 (open arms) explained in session 9. Gap 2 rechecked on the Sturman plus maze
-   (session 9): the outline matters more than the tracker; snapping it to the maze's edges is a candidate.
-1b. ~~Forced swim in the application~~ **done in session 9**: a test choice on the compartment pages (one compartment per cylinder), its own threshold (1.75) and words; on Sturman's FST_1 the application gives the same 45.5 s floating as the headless run. Still to do: forced swim on a video with several cylinders. The "last 4 minutes" are exported since session 10.
-2. **Milestone 4: everything is built** (session 11: place preference, Barnes maze path measures, T-maze, freezing, the test builder). Still needed: real videos for place preference, the Barnes maze and the T-maze; a person's scoring of a fear-conditioning video to set freezing's threshold (provisional 0.5); a review of the milestone (started in session 11) (water maze done in session 10, place preference in session 11; place preference still needs a real video, and a post-minus-pre score across two videos of one animal if labs ask for it).
-2a. **Milestone 4 proofs (forced swim done, session 8):** the Sturman et al. 2020 videos (Zenodo 3608658, CC-BY 4.0; downloaded
-   with the owner's yes to `eval/data/sturman/`, labels to `eval/data/sturman_labels/`). Forced
-   swim: immobility against 4 people's floating labels on 10 videos (the first human comparison of
-   immobility in the project). Open field: nobody scored centre time or distance by hand in that
-   set (the human labels are rearing, grooming, jumping), so position measures can only be compared
-   with the EthoVision and TSE values the paper reports; rearing waits for pose mode. Then forced swim (the immobility machinery of tail suspension, one animal per cylinder),
-   freezing, T-maze, place preference, water maze and Barnes path measures, and the assay builder.
-3. **A person's scoring**, whenever the lab can: one Y-maze video by hand (keys A, B, C, X) and
-   how the lab counts an entry and a same-arm return; a few minutes of one tail-suspension
-   video; the two-minute check on the plus-maze videos.
-4. Left over: the whole-video strip for tail suspension and forced swim (immobile or not, against a
-   hand scoring once those tests can be scored by hand); ~~the zone strip on Review~~ done in session 11 (under the timeline, with its colour key, redrawn after each correction); re-tracking a stretch; ~~cancel for Check tracking~~ done in session 11 (stops waiting at once; the work finishes in the background and its result is dropped); ~~keep results when only the
-   trial start or the entry rule changes~~ done (on screen they only re-measure; since session 11 running again also reuses the tracking when only the measures' settings differ: entry rule, length, paired side, formulas — `vole.batch.tracking_key`; the headless batch tool still asks for an exact match); speed to 5x on one core (4.6× now; 5.6× when free, session 11; profiled on one core: shrinking each frame 18%, decoding 12%, the shape's distance map 20% in ~30 small dilations per frame, finding regions 9%; an exact rewrite of the distance map would gain about 5%, not enough alone); ~~memory on a one-hour video~~ measured in session 11 (488 MB at 1080p); a
-   setup program; the packaged build on a second computer; ~~group/treatment mismatch shown while typing~~ done in session 11 (the Videos table's Notes column, once the compartments are set).
+1. **A person's scoring, now possible on every test the owner has filmed** (needs the lab; nothing else
+   moves accuracy as much): a few minutes of one tail-suspension video scored by hand on Validate (new in
+   session 12); one Y-maze video by hand (keys A, B, C, X) and how the lab counts an entry and a same-arm
+   return; the two-minute check on the plus-maze videos. And the real arm lengths of both mazes: with the
+   assumed sizes the mouse looks 9.5 cm on the plus maze and 13 cm on the Y-maze, so one assumption is
+   probably wrong (`docs/notes/animal-length-sets-the-size-limits.md`).
+2. **Real videos still missing for milestone 4's tests** (searched again in session 12, none found openly
+   licensed with video: water maze, zero maze, Barnes maze, T-maze, place preference). Candidate for freezing
+   and the light/dark box: von Ziegler et al. 2024, Zenodo 11235068 (CC BY 4.0, ETH Zurich, the Sturman lab):
+   296 top-view videos of marble burying, light/dark box and fear conditioning with DeepLabCut tracking,
+   15.2 GB, **no hand scoring**. It would show whether freezing's provisional threshold is plausible on real
+   chambers and give more light/dark boxes, but cannot set the threshold. **Download only with the owner's
+   yes.** The zero maze: ask the lab.
+3. **Milestone 5 (pose mode)** is next by the design: label, train, run; import DeepLabCut and SLEAP;
+   novel object, object location, three-chamber, hole-board, Barnes hole visits. The feasibility test of
+   milestone 0 says it runs without a GPU. Plan it before starting (the general model question is open).
+4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
+   several cylinders; speed to 5x on one core (4.6x now; 5.6x with cores free); a setup program; the packaged
+   build on a second computer (and rebuilt: not rebuilt in session 12); the snapping of the plus-maze outline
+   to the maze's edges (gap 2); screens of Validate for forced swim and freezing; batch-written files name the
+   mice by compartment (Export uses the typed names; left, because names in the batch request would make a
+   rename analyse the video again).
 5. Milestone 1 proofs still missing: agreement with a person's scoring of the plus-maze videos;
    the "on a line" frames of the blind check remain unjudged.
-6. The smaller size limit (`min_area_ratio`) still uses the size expected from the settings;
-   consider judging it against the animal's own size too, as was done for the larger one.
+6. ~~The smaller size limit judged against the animal's own size~~ looked at in session 12: it cannot
+   help (the own size is learned only from regions that passed the limits); the Check step's length
+   warning was added instead.
+
+## Milestone 4 closed (2026-11-18, session 12)
+
+Independent review (fresh context, Sonnet at medium effort): **pass with fixes**. It ran the tests and lint,
+recomputed open-field measures with its own code on six scripted paths (entries, latency and distances
+equal; centre time equal on 5 of 6, 0.2 s apart on one, not chased), built, saved and reloaded a test
+headless and tried to break the builder. Acted on: every wording problem and both builder crashes (table
+above). The exceptions to the milestone's proof (design section 13: "each measure tested against a worked
+example from its cited definition; Sturman open-field and forced-swim results compared with the human
+scoring available"):
+- **Open field was never compared with a person**: Sturman's people scored rearing, grooming and jumping,
+  not position; the open field was compared with DeepLabCut tracking instead (20 videos). Rearing waits for
+  pose mode.
+- **No real video** for the zero maze, water maze, Barnes maze, T-maze or place preference; the Results
+  step says so for each.
+- **Freezing's threshold (0.5) is provisional**, said on screen and in the methods text.
+- Many measures (latencies, speeds, distances in a zone, the builder's list) carry a plain definition but no
+  citation; the reviewer found nothing wrong in the conventions that are cited.
+- Not recomputed independently by the reviewer: zero maze, light/dark hidden-zone rule, water maze, Barnes,
+  place preference, T-maze trials, freezing, forced swim (each has worked-example tests).
+
+## Session 12 (2026-11-18): what was checked and what was not
+
+Checked: all fast tests and the `samples` tests, the lint, the new tests, the Validate screens for tail
+suspension on the owner's first video (light and dark, looked at), the length estimate on the owner's
+plus-maze and Y-maze videos and the four OpenBehavior boxes. No tracking code changed (the length estimate
+only reads what the Check step already computes), so the harness and real-video tracker checks were not
+rerun. Not checked: anything by a person; the packaged build; the Validate screens for forced swim and
+freezing.
 
 ## Session 11 (2026-11-17): what was checked and what was not
 
