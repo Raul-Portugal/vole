@@ -27,12 +27,14 @@ from .widgets import (
     FrameView,
     Page,
     Timeline,
+    ZoneLanes,
     card,
     draw_animal,
     draw_arena,
     draw_corrected,
     label,
     state_legend,
+    zone_legend,
 )
 
 READY_TEXT = "Every fix you make on the right can be undone."
@@ -180,6 +182,14 @@ class ReviewPage(Page):
         self.timeline.seek.connect(self.seek_time)
         left.addWidget(self.timeline)
         left.addWidget(state_legend())
+        # where the software puts the animal over the whole video, by the test's zone rule (corrections
+        # included): a correction that moves the animal into another zone shows here at once
+        self.lanes = ZoneLanes()
+        self.lanes.seek.connect(self.seek_time)
+        left.addWidget(self.lanes)
+        self.zone_legend_box = QHBoxLayout()
+        left.addLayout(self.zone_legend_box)
+        self._legend_for: tuple | None = None
         nav = QHBoxLayout()
         nav.addStretch(1)
         nav.addWidget(label("Frames to check:", "muted", wrap=False))
@@ -397,6 +407,7 @@ class ReviewPage(Page):
             return
         self.timeline.set_data(tracks.time_s, tracks.state[:, 0],
                                r.analysis.result.window_s if r.analysis else None)
+        self._show_zones()
         self._update_fix_controls()
         self.view.update()
 
@@ -440,10 +451,33 @@ class ReviewPage(Page):
         self._show_result()
         self.seek_frame(self._frame_of(r.analysis.result.window_s[0]) if r.analysis else 0)
 
+    def _show_zones(self) -> None:
+        """The zone strip: the software's zone over the whole video (and, once scored by hand, the
+        person's and where they differ), drawn from the measures as they are now."""
+        from . import theme
+
+        timeline = self.session.zone_timeline(self.key) if self.key else None
+        self.lanes.setVisible(timeline is not None)
+        if timeline is not None:
+            arena = self.session.arena()
+            self.lanes.set_timeline(timeline, titles=("Zone", "You", "Differ"),
+                                    colours=theme.zone_colours_for(arena))
+            which = (arena.kind, tuple(arena.zone_names)) if arena is not None else None
+            if which != self._legend_for:  # the key to the strip's colours
+                while self.zone_legend_box.count():
+                    w = self.zone_legend_box.takeAt(0).widget()
+                    if w is not None:
+                        w.deleteLater()
+                if arena is not None:
+                    self.zone_legend_box.addWidget(zone_legend(arena.kind) if arena.kind in theme.LEGENDS
+                                                   else zone_legend("custom", arena.zone_names))
+                self._legend_for = which
+
     def _show_result(self) -> None:
         r = self._result()
         if r is None or r.analysis is None:
             return
+        self._show_zones()
         w0, w1 = r.analysis.result.window_s
         self.timeline.set_window((w0, w1))
         found = r.tracks.attrs.get("trial_start_s")
@@ -513,6 +547,7 @@ class ReviewPage(Page):
             t = float(index.time_s[frame])
             self.time_label.setText(f"{format_duration(t)} / {format_duration(index.timing().duration_s)}")
             self.timeline.set_position(t)
+            self.lanes.set_position(t)
 
     # ------------------------------------------------------------------ playback
     def toggle_play(self) -> None:

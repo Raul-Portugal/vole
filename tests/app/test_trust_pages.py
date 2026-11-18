@@ -323,3 +323,26 @@ def test_the_whole_video_shows_the_zone_on_every_frame_and_the_differences_with_
     page.leave_watch_button.click()
     assert page.mode == "check" and page.lanes.isHidden() and page.view.picking
     page.shutdown()
+
+
+def test_review_shows_the_zone_strip_and_redraws_it_after_a_correction(session):
+    from vole.corrections import set_point
+
+    s, k = session
+    r = s.results[k]
+    page = open_review(s)
+    assert page.lanes.isVisibleTo(page) and [title for title, _ in page.lanes.lanes] == ["Zone"]
+    assert page.zone_legend_box.count() == 1
+    runs = page.lanes.lanes[0][1]
+    assert runs and runs[-1][1] == len(r.tracks.time_s) - 1  # the whole video, frame by frame
+    before = page.lanes.lanes
+    # every frame of the window put in the far end of one arm: one zone throughout
+    arena = s.arena()
+    x, y = arena.zones["closed_1"].mean(axis=0)
+    for f in r.tracks.frame[::5]:
+        s.add_correction(k, set_point(int(f), float(x), float(y)))
+    assert page.lanes.lanes is not before
+    page.seek_frame(int(r.tracks.frame[10]))
+    process_until(lambda: page.current == int(r.tracks.frame[10]))
+    assert page.lanes.position == pytest.approx(float(r.tracks.time_s[10]))
+    page.shutdown()
