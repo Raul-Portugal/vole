@@ -106,7 +106,7 @@ def test_run_page_rows_and_model_line(qapp, numbered_video, tmp_path) -> None:  
 def test_model_words() -> None:
     card = {"skeleton": {"points": list("abcdefgh")}, "trained": {"frames": 120, "steps": 2000, "steps_planned": 2000},
             "held_out_error": {"all": {"n": 40, "mean_px": 3.42, "mean_pct_length": 1.93}}}
-    assert model_words(card) == ("8 points, trained on 120 frames, error on frames it never saw: 3.4 px "
+    assert model_words(card) == ("8 points, trained on 120 frames, error on labelled frames kept aside from training: 3.4 px "
                                  "(1.9% of the animal's length).")
     card["trained"]["steps"] = 700
     card["held_out_error"] = {}
