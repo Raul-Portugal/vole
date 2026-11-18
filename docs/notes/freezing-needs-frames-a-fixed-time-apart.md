@@ -28,5 +28,9 @@ Short freezes are joined or missed: 16 and 12 stretches against the person's 20 
 **Where it lives.** The compartment tracker stores the signal `changed_share_lagged` (already per
 second) beside `changed_share` and `shape_change`; `ImmobilityRule(signal="changed_share_lagged")`
 uses it as it is. Only freezing uses it (assay version 2). Tail suspension and forced swim keep their
-consecutive-frame thresholds, chosen on their own videos; whether the lag would help them too has not
-been tried (it needs their videos tracked again).
+consecutive-frame thresholds, chosen on their own videos. **Forced swim with the lag is worse**
+(Sturman's 10 videos, four people, threshold chosen leaving each video out: 90.7% of seconds agree with
+the people's majority against 92.6%, time error 25.4 s against 20.1 s; `fst_sturman.py --signal
+changed_share_lagged`): water shimmer and strokes are not edge flicker. The same run re-tracked with the
+changed tracker gave the recorded consecutive-frame result exactly (20.1 s, 92.6%). Tail suspension not
+tried (its reference is AI blind labels).

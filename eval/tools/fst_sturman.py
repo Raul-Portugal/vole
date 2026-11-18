@@ -83,7 +83,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="eval/out/fst")
     ap.add_argument("--reuse", action="store_true", help="read the track files written before")
+    ap.add_argument("--signal", default="changed_share", help="changed_share (consecutive frames, the shipped "
+                    "rule) or changed_share_lagged (frames 0.2 s apart, as freezing)")
     args = ap.parse_args()
+    global THRESHOLDS
+    if args.signal == "changed_share_lagged":
+        THRESHOLDS = [round(x, 2) for x in np.arange(0.1, 3.01, 0.1)]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     labels = read_labels()
@@ -110,7 +115,7 @@ def main() -> int:
         found = float(np.mean(tracks.found(0)[(tracks.time_s >= t0) & (tracks.time_s < t1)]))
         soft = {}
         for th in THRESHOLDS:
-            imm = immobility(tracks, ImmobilityRule(threshold=th))
+            imm = immobility(tracks, ImmobilityRule(threshold=th, signal=args.signal))
             m = immobility_measures(imm, tracks.time_s, t0, t1)
             flag = np.zeros(len(grid), bool)
             idx = np.clip(np.searchsorted(tracks.time_s, grid, side="right") - 1, 0, tracks.n_frames - 1)
