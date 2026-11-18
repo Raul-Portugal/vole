@@ -190,6 +190,7 @@ class Session(QObject):
         # whose points are not imported; "" none
         self.pose_model: str = ""
         self.pose_model_sha256: str = ""
+        self.labels = None  # vole.pose.labels.LabelStore: frames labelled for training a pose model
         self.check_done: bool = False
         self.out_dir: Path | None = None
         self.results: dict[str, VideoResult] = {}
@@ -652,6 +653,110 @@ class Session(QObject):
         if point is None:
             return None
         return suggest_frame_offset(table, r.tracks, point=point)
+
+    # ------------------------------------------------------------------ labelling for a pose model
+    def labels_path(self) -> Path | None:
+        """Where the labelled frames are kept: ``vole_labels.json`` in the results folder."""
+        return Path(self.out_dir) / "vole_labels.json" if self.out_dir else None
+
+    def models_dir(self) -> Path | None:
+        return Path(self.out_dir) / "pose_models" if self.out_dir else None
+
+    def start_labels(self, skeleton: str | object = "mouse_5") -> None:
+        """Begin a label set with a preset skeleton (``vole.pose.labels.PRESETS``) or a ``Skeleton``.
+        An existing label set with frames is kept unless its skeleton is the same name."""
+        from vole.pose.labels import PRESETS, LabelStore, Skeleton
+
+        sk = PRESETS[skeleton] if isinstance(skeleton, str) else skeleton
+        if not isinstance(sk, Skeleton):
+            raise TypeError("a skeleton name or a Skeleton")
+        if self.labels is not None and self.labels.frames and self.labels.skeleton.points != sk.points:
+            raise ValueError("there are labelled frames with other points; save them under another name "
+                             "or remove them before changing the points")
+        self.labels = LabelStore(sk, list(self.labels.frames) if self.labels is not None else [])
+        self._save_labels()
+        self.changed.emit("labels")
+
+    def open_labels(self, path: str | Path) -> None:
+        """A label set saved by Vole, or DeepLabCut ``CollectedData_*.csv`` files' folder project
+        (give one of the CSV files: every ``labeled-data/*/CollectedData_*.csv`` beside it is read)."""
+        from vole.pose.labels import LabelStore, from_dlc_labels
+
+        path = Path(path)
+        if path.suffix.lower() == ".csv":
+            project = path.parent.parent.parent if path.parent.parent.name == "labeled-data" else path.parent
+            csvs = sorted(project.glob("labeled-data/*/CollectedData_*.csv")) or [path]
+            self.labels = from_dlc_labels(csvs, project)
+        else:
+            self.labels = LabelStore.load(path)
+        self._save_labels()
+        self.changed.emit("labels")
+
+    def _save_labels(self) -> None:
+        p = self.labels_path()
+        if p is not None and self.labels is not None:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            self.labels.save(p)
+
+    def labelled_frame(self, video: str, frame: int):  # noqa: ANN201 - LabelledFrame | None
+        if self.labels is None:
+            return None
+        return next((f for f in self.labels.frames if f.video == str(video) and f.frame == int(frame)), None)
+
+    def set_frame_label(self, video: str, frame: int, xy) -> None:  # noqa: ANN001 - (points, 2), NaN = not shown
+        """Store the points the user placed on one frame (replacing earlier ones). Saved at once."""
+        import numpy as np
+
+        from vole.pose.labels import LabelledFrame
+
+        if self.labels is None:
+            raise ValueError("choose the points to label first")
+        xy = np.asarray(xy, np.float32).reshape(len(self.labels.skeleton.points), 2)
+        old = self.labelled_frame(video, frame)
+        if old is not None:
+            old.xy = xy
+        else:
+            self.labels.frames.append(LabelledFrame(xy, video=str(video), frame=int(frame)))
+        self._save_labels()
+        self.changed.emit("labels")
+
+    def remove_frame_label(self, video: str, frame: int) -> None:
+        f = self.labelled_frame(video, frame)
+        if f is not None:
+            self.labels.frames.remove(f)
+            self._save_labels()
+            self.changed.emit("labels")
+
+    def propose_frames(self, n: int = 20, seed: int = 0) -> list:
+        """Frames to label next (``vole.pose.labelling.Proposal``): with a pose model chosen and the
+        videos analysed, the ones it is least sure of, with its guesses; otherwise frames that look
+        different from each other. Frames already labelled are left out."""
+        from vole.pose import labelling
+
+        done = {(f.video, f.frame) for f in (self.labels.frames if self.labels else []) if f.video}
+        tracked = []
+        for v in self.good_videos:
+            r = self.results.get(v.key)
+            tr = r.tracks if r is not None and r.tracks is not None else None
+            if tr is not None and str(tr.attrs.get("tracker", "")).startswith("import:"):
+                tr = None
+            tracked.append((str(v.path), tr))
+        if self.pose_model and all(tr is not None for _, tr in tracked) and tracked:
+            from vole.pose.run import PoseModel
+
+            return labelling.least_sure_frames(PoseModel.load(self.pose_model), tracked, n, exclude=done)
+        return labelling.varied_frames(tracked, n, seed=seed, exclude=done)
+
+    def training_request(self, steps: int = 2000, name: str = "my_model") -> dict:
+        """What a training worker needs (``vole.pose.train.train_job``): plain data. Raises
+        ``ValueError`` in words when there is too little to train on."""
+        if self.labels is None or self.labels.n_labelled() < 20:
+            n = 0 if self.labels is None else self.labels.n_labelled()
+            raise ValueError(f"{n} frames are labelled; label at least 20 (100 or more is better) "
+                             "before training")
+        self._save_labels()
+        return {"labels": str(self.labels_path()), "out_dir": str(self.models_dir()), "name": name,
+                "steps": int(steps)}
 
     def job_points(self, key: str) -> dict | None:
         """The ``points`` of this video's analysis job (``vole.app.jobs.Job``)."""

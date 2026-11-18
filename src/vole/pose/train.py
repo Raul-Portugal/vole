@@ -297,3 +297,26 @@ def export_onnx(model, path: Path) -> None:  # noqa: ANN001
             torch.onnx.export(model, dummy, str(path), dynamo=False, **kwargs)
         except TypeError:  # older torch without the dynamo switch
             torch.onnx.export(model, dummy, str(path), **kwargs)
+
+
+def train_job(request: dict, queue, cancel) -> None:  # noqa: ANN001
+    """Worker-process entry point for training (``Session.training_request``). Sends
+    ``("progress", step, total, loss)``, then ``("done", onnx_path, card)`` or ``("failed", message)``.
+    Without PyTorch it fails with words that say how to add it."""
+    try:
+        import torch  # noqa: F401
+    except ImportError:
+        queue.put(("failed", "Training a pose model needs the training add-on (PyTorch), which is not "
+                             "installed. Running a model does not need it."))
+        return
+    try:
+        from vole.pose.labels import LabelStore
+
+        store = LabelStore.load(request["labels"])
+        r = train_model(store, request["out_dir"], request["name"], TrainSettings(steps=int(request["steps"])),
+                        progress=lambda s, n, loss: queue.put(("progress", s, n, loss)),
+                        should_stop=cancel.is_set)
+        queue.put(("done", str(r.onnx_path), r.card))
+    except Exception as exc:  # noqa: BLE001 - reported to the user
+        queue.put(("failed", f"Training stopped: {exc}"))
+

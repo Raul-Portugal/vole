@@ -170,6 +170,14 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
     session.polarity, session.animal_length_cm = state["polarity"], float(state["animal_length_cm"])
     session.pose_model = state.get("pose_model", "") or ""
     session.pose_model_sha256 = state.get("pose_model_sha256", "") or ""
+    labels_file = Path(folder) / "vole_labels.json"
+    if labels_file.is_file():
+        from vole.pose.labels import LabelStore
+
+        try:
+            session.labels = LabelStore.load(labels_file)
+        except (OSError, ValueError, KeyError):
+            session.labels = None
     session.out_dir = Path(state["out_dir"]) if state.get("out_dir") else folder
     for p in state["videos"]:
         entry = session.add_video(Path(p))
