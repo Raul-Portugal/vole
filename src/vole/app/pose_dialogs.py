@@ -46,7 +46,7 @@ def model_words(card_: dict | None) -> str:
         words += f" (stopped after {int(steps)} of {int(planned)} steps)"
     err = ((card_.get("held_out_error") or {}).get("all") or {})
     if err.get("n") and err.get("mean_px") is not None:
-        words += f", error on frames it never saw: {float(err['mean_px']):.1f} px"
+        words += f", error on labelled frames kept aside from training: {float(err['mean_px']):.1f} px"
         if err.get("mean_pct_length") is not None:
             words += f" ({float(err['mean_pct_length']):.1f}% of the animal's length)"
     else:

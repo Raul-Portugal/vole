@@ -73,7 +73,8 @@ def animal_length_from_tracks(tracks: Tracks, individual: int = 0) -> float:
     lg = lg[np.isfinite(lg)]
     if lg.size:
         return float(np.median(lg))
-    raise ValueError("the tracker found the animal too rarely to tell its length")
+    raise ValueError("the fast tracker found the animal too rarely to tell its length, so the pose model has "
+                     "nothing to look at: check the arena and the animal's look and size on the Check step")
 
 
 def run_pose(
@@ -180,8 +181,15 @@ def run_pose(
         ok = np.isfinite(d).all(-1)
         out.orientation[ok] = np.arctan2(d[..., 1], d[..., 0])[ok]
     out.position[out.state == FrameState.NOT_FOUND] = np.nan
+    found = tracks.found(0)
+    nose_k = sk.points.index(std[NOSE]) if NOSE in std else None
+    nose_share = (float(np.isfinite(pts[found, 0, nose_k, 0]).mean()) if nose_k is not None and found.any()
+                  else None)
     out.attrs["pose_model"] = {
         "file": model.path.name, "skeleton": sk.name, "points": sk.points,
+        # where the model was not sure of the nose (or tail base), the tracker's own stays
+        "nose_from_model_share": nose_share,
+        "held_out_same_recordings": bool(model.card.get("trained", {}).get("held_out_same_recordings")),
         "held_out_error": model.card.get("held_out_error", {}).get("all"),
         "animal_length_px": lengths, "min_score": min_score,
         "trained_frames": model.card.get("trained", {}).get("frames"),

@@ -78,7 +78,7 @@ def test_tiny_training_run_writes_a_model(tmp_path: Path) -> None:
     rng = np.random.default_rng(1)
     frames = []
     for g in range(2):
-        for j in range(6):
+        for j in range(10):
             img, kp = _mouse_picture(rng)
             p = tmp_path / f"rec{g}" / f"{j}.png"
             p.parent.mkdir(exist_ok=True)
@@ -89,7 +89,8 @@ def test_tiny_training_run_writes_a_model(tmp_path: Path) -> None:
     r = train_model(st, tmp_path / "m", "tiny", TrainSettings(steps=2, batch=2, device="cpu"),
                     progress=lambda s, n, loss: seen.append(s))
     assert r.onnx_path.exists() and r.card["trained"]["steps"] == 2 and seen[-1] == 2
-    assert r.card["held_out_error"]["n_frames"] == 1  # a tenth of 12, rounded
+    assert r.card["held_out_error"]["n_frames"] == 2  # a tenth of 20
+    assert r.card["trained"]["held_out_same_recordings"] is True
     m = PoseModel.load(r.onnx_path, threads=1)
     pts, sc = m.predict_image(cv2.imread(str(frames[0].image), 0), np.array([100.0, 100.0]), 50)
     assert pts.shape == (4, 2) and sc.shape == (4,)
@@ -158,7 +159,7 @@ def test_pipeline_pose_run_records_the_model(tmp_path: Path) -> None:
 
     rng = np.random.default_rng(2)
     frames = []
-    for j in range(6):
+    for j in range(20):
         img, kp = _mouse_picture(rng)
         p = tmp_path / "rec" / f"{j}.png"
         p.parent.mkdir(exist_ok=True)

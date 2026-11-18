@@ -185,7 +185,8 @@ def read_picture(f: LabelledFrame) -> np.ndarray:
     if f.image is not None:
         img = cv2.imread(f.image, cv2.IMREAD_GRAYSCALE)
         if img is None:
-            raise FileNotFoundError(f.image)
+            raise FileNotFoundError(f"the picture {f.image} of a labelled frame is missing; put it back, "
+                                    "or remove that frame from the labels")
         return img
     from vole.video.reader import VideoReader
 

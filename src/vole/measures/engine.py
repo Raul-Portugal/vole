@@ -246,6 +246,29 @@ def _members(arena: Arena, names: tuple[str, ...]) -> set[int]:
     return out
 
 
+def nose_source_warning(tracks: Tracks) -> str:
+    """Where the nose of these tracks comes from, and what that has (not) been checked against: a
+    sentence for the results, or "" for points imported from another program (the application says
+    so on its own)."""
+    pm = tracks.attrs.get("pose_model")
+    if str(tracks.attrs.get("tracker", "")).startswith("import:"):
+        return ""
+    if pm:
+        err = (pm.get("held_out_error") or {}) if isinstance(pm, dict) else {}
+        words = f"The nose comes from the pose model {pm.get('file', '')}"
+        if err.get("mean_px") is not None:
+            words += (f" (error {float(err['mean_px']):.1f} px on labelled frames kept aside from training"
+                      + (", taken from the same recordings as the training frames, so likely too kind"
+                         if pm.get("held_out_same_recordings") else "") + ")")
+        share = pm.get("nose_from_model_share")
+        if share is not None and share < 0.95:
+            words += (f"; the model was sure of the nose in only {100 * share:.0f}% of the frames where the animal "
+                      "was found, and the outline's nose stands in for the rest")
+        return words + ". Exploration from it has not been compared with a person's scoring."
+    return ("The nose comes from the outline of the body (no pose model was run); it passed its bar on one "
+            "public open-field set but has not been checked on this set-up, nor exploration against a person.")
+
+
 def compute_assay(
     tracks: Tracks,
     arena: Arena,
@@ -373,10 +396,9 @@ def compute_assay(
                     flags, bouts = _bouts(flags, time_s, step, 0.0, 0.0)
                 from .exploration import Exploring
                 explore_cache[key] = exploration_measures(Exploring(flags, known, bouts), time_s, start_s, end_s)
-                if NOSE_ONLY not in m.options and "pose_model" not in tracks.attrs and                         not str(tracks.attrs.get("tracker", "")).startswith("import:"):
-                    msg = ("The nose comes from the outline of the body (no pose model was run); it passed its bar on "
-                           "one public open-field set but has not been checked on this set-up.")
-                    if msg not in warnings:
+                if NOSE_ONLY not in m.options:
+                    msg = nose_source_warning(tracks)
+                    if msg and msg not in warnings:
                         warnings.append(msg)
             values[m.id] = explore_cache[key][m.kind]
             continue

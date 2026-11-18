@@ -91,7 +91,7 @@ works on animals. "Real" means recordings of real mice.
 | A flickering light is not a hand *(session 10)* | A region over 3 animals large no longer counts as a hand when an animal-sized region in the same frame is at least 3 times as strong (a reflection dimming on water: contrast 10-15 against the mouse's 86). Unchanged: harness on every earlier scenario, nose test, owner's plus-maze and Y-maze videos, Sturman against DeepLabCut; light/dark video box C found 95.3 -> 96.6%. `docs/notes/a-flickering-light-is-not-a-hand.md`. | Synthetic; real unchanged |
 | The whole video on Validate, and the hand scoring exported *(session 11, asked by the owner)* | Validate has "Watch the whole video": the video plays (0.5-4x, frame by frame, or by clicking a strip) with the tracking drawn on it and the zone the software puts the animal in filled, by the test's zone rule (the same frame-by-frame zones the measures use, corrections included), its name beside the picture, and a strip of the software's zone over the whole video (paler where the animal was not found, the ends outside the window shaded). Once the video is scored by hand two more strips appear, your scoring and where the two differ, with Next / Previous difference (skipping those under 1 s, which crossings produce by design); the share of frames that differ equals the comparison's disagreement. It asks the user to score by hand before watching. Export now writes the hand scoring whenever there is one: `<video>_scored_by_hand.csv` (one row per visit), `scored_by_hand_measures.csv` (per video and zone: seconds, % of the scored stretch, entries and time to the first visit by hand, beside the software's over the same stretch), and two columns in the frame table (`zone_compared`, `zone_by_hand`). 3 tests; screens looked at on the owner's first plus-maze and Y-maze videos. Not for tail suspension or forced swim (no hand scoring there yet). Not tried by a person. | Test; scripted on real video |
 | Conditioned place preference *(session 11)* | A new test in the application, every step: a box of two or three compartments fitted by its four floor corners (perspective) with the walls between compartments dragged; the drug-paired side is said **per video** on the Arena step (it is usually counterbalanced) and changing it only recomputes the measures. Measures: time on the paired and unpaired sides, paired minus unpaired, % of side time on the paired side, entries into and latency to the paired side, time and entries per compartment (left/right as in the picture), centre time (empty in a two-compartment box), distance. Without a paired side those measures are empty and Results says so. Group table has a 'Drug-paired side' column; methods text says the compartments and the sides given. Scoring by hand: L, C, R. Post minus pre-test (two videos of one animal) is not computed: the definition says how to get it. Worked examples (3 tests), app tests, a 15-minute drawn video in the assay harness (zone time 0.33% of the test off at worst, no entry wrong of 301), screens of every step looked at. Not run on a real video; not tried by a person. A darker right floor (95 against 210 on the left, a mouse 90 grey levels darker than each) failed two bars (worst zone time 1.2% of the test; centre error 12% of body length at the 95th percentile): the two-coloured floor limit already known, not tuned on drawn video. | Worked examples; drawn video |
-| Barnes maze path measures *(session 11)* | In the application, every step: a round table fitted by its edge and the target hole (the one with the escape tunnel), quadrants centred on it, a zone around the hole (5 cm by default). Measures (Pitts 2018, Bio-protocol e2744, read in full): primary latency (body centre reaches the hole zone), total latency (out of sight at the hole for 5 s or to the end: into the tunnel; the light/dark box's out-of-sight rule now works on a layer), path length to the hole, distance, speed, mean distance to the hole, visits and time at the hole, target and opposite quadrant time. **Not measured:** errors, primary hole distance and search strategy, which need the nose (pose mode). Worked examples (3), app tests, screens looked at. Drawn 3-minute video with 40 dark holes: 2 bars fail (worst quadrant 2.5% of the test, 2 of 27 entries): the trimmed outline over dark holes, and the quadrants' meeting point; recorded, tracker not tuned. No real video. | Worked examples; drawn video |
+| Barnes maze path measures *(session 11)* | In the application, every step: a round table fitted by its edge and the target hole (the one with the escape tunnel), quadrants centred on it, a zone around the hole (5 cm by default). Measures (Pitts 2018, Bio-protocol e2744, read in full): primary latency (body centre reaches the hole zone), total latency (out of sight at the hole for 5 s or to the end: into the tunnel; the light/dark box's out-of-sight rule now works on a layer), path length to the hole, distance, speed, mean distance to the hole, visits and time at the hole, target and opposite quadrant time. Since session 13, errors and primary hole distance from nose visits once the holes are laid out (milestone 5); search strategy not measured. Worked examples (3), app tests, screens looked at. Drawn 3-minute video with 40 dark holes: 2 bars fail (worst quadrant 2.5% of the test, 2 of 27 entries): the trimmed outline over dark holes, and the quadrants' meeting point; recorded, tracker not tuned. No real video. | Worked examples; drawn video |
 | T-maze, spontaneous alternation *(session 11)* | In the application, every step: a T fitted like the plus maze (junction, two goal arms, start arm, width, rotation). Entry rule: 95% of the body outline in the arm (d'Isa et al. 2021, Sci Rep, read in full: four paws and the tail tip). Per video (one trial): the arm chosen (L/R), latency to choose, time per arm; for continuous alternation in one video, the order of goal-arm entries and alternation % (alternations / (entries - 1)). Across trials: `t_maze_trials.csv` on export, one row per named animal, its videos in file-name order, the first as the sample run, a choice an alternation when it differs from the trial before (a trial without a choice breaks the chain). Worked examples (4), app tests, a 3-minute drawn T (all 13 bars pass, 40 entries, none wrong), screens looked at. No real video; trials are not split inside one video. | Worked examples; drawn video |
 | Freezing (fear conditioning) *(session 11)* | A compartment test beside tail suspension and forced swim (one mouse per chamber, several per video): time freezing and % of the window, latency, stretches, longest, and freezing in **each minute** of the window (the minutes follow the length set; immobility measures can now be cut to a part of the window). Rule: under the threshold for at least 1 s (Video Freeze's 1 s, Anagnostaras et al. 2010). **Threshold 0.5 is provisional**: no fear-conditioning video with a person's scoring has been found that is openly licensed (Phobos, Amorim et al. 2019, compared with people on three labs' videos; whether those are public is not known); the Assay step, Results and methods text say so. Worked example, session tests, screens of every step on the owner's tail-suspension video (the interface only). | Worked example; provisional threshold |
 | Building a test without code *(session 11)* | "Your own test" on the Assay step opens the test builder: a name, the length (or the whole video), the entry depth, zone names, measures picked from a list (time, % of the test, entries, latency, distance, speed, mean distance to a zone, path to the first entry, order of entries, alternation, whole-test distance and speed) for chosen zones, and formulas over them such as `(novel_time - familiar_time) / (novel_time + familiar_time)`; mistakes are refused in words; saved as a `.vole-assay.json` file to share and open again (`vole.measures.builder`). On the Arena step the user draws the floor and each zone corner by corner and sets the scale with a line of known length; the rest of the floor is the zone 'elsewhere' (`Arena.background`: the animal is there only when in no other zone; entry depth counts into the zone entered). Everything after works as for a built-in test: check, run, review, validate (zone strips in the test's own colours, hand scoring with keys 1, 2, 3 ...), results, the entry-rule table (its first zone measures), the outline check, export, methods text, saved session. Built by a subagent for the screens on a tested session interface; worked examples, session and screen tests, screens of every step looked at (a drawn open field with two corner zones). Not tried by a person. A test length of 0 now means the whole video for every test. | Worked examples; screens |
@@ -259,44 +259,46 @@ In the application:
 - The four-corner fit for a camera that is not overhead; the arena editor for other assays.
 - Milestones 6–7, the milestone 2 parts listed above, and milestone 5's screens (below).
 
-## Milestone 5 (pose mode), started in session 13: what exists, what is left
+## Milestone 5 (pose mode), built in session 13: what exists, what is left
 
-The library is built and tested headless. **In the application (session 13, later):** the five nose-based tests
-through every step (arena fits with objects, cups and holes; the novel/moved object or stranger side per video;
-results texts; group-table column; 27 screen tests; screens looked at, `--maze no|ol|tc|hb`). **Not yet in the
-application:** importing DeepLabCut/SLEAP results and running a pose model (both work in the pipeline:
-`analyse_video(..., import_file=..., pose_model=...)`, recorded with the file's fingerprint and reproduced
-identically on a Sturman video), labelling and training.
-- `vole.pose.importers`: DeepLabCut results (CSV, single and multi-animal) and labelled frames, SLEAP analysis
-  files, placed on Vole's own timestamps; frame offset recorded and suggested against the fast tracker; points
-  below the likelihood cut-off missing; ambiguous names (Sturman's `centre` is the arena's) asked, not guessed.
-  Tested on the real Sturman DeepLabCut file with its video and on the DeepLabCut open-field labels; **SLEAP only
-  on files the tests write** (`docs/notes/imported-pose-rows-are-not-frames.md`).
-- `vole.pose.labels` (skeleton presets, label files as JSON, DeepLabCut labels to a label set), `train`
-  (PyTorch, an optional extra: `uv sync --extra train`; held-out recordings; ONNX file plus a model card with
-  the held-out error), `run` (ONNX Runtime only; crops from the fast tracker's body centre, two animal lengths
-  wide; adds the model's points, replaces nose and tail base, keeps the tracker's body centre; the tracker's
-  tracks untouched). **Measured:** 3.39 px mean error on two held-out mice of the DeepLabCut open-field set
-  (DeepLabCut published 3.09 px on a random split; bar 4.6 px), 2000 steps in 21.5 min on the laptop CPU.
-  **On another lab's set-up** (5 Sturman open-field videos, against their DeepLabCut points): nose median
-  0.42-0.67 cm, no better than Vole's outline nose (0.50-0.60), more large misses, tail base sometimes at the
-  head end. One lab's labels are not a general model (`docs/notes/pose-model-needs-several-labs-labels.md`). **Trained on two labs' labels** (adding Labouesse et al. 2022, CC BY 4.0) the model beats the outline on Sturman's set-up: nose median 0.35-0.56 cm, 90th percentile 0.67-1.07 cm against the outline's 1.7-2.0 cm (against Sturman's DeepLabCut points, not people); held-out mice 3.86 px, within the bar.
-- Exploration by the nose (`vole.measures.exploration`, kinds `explore_time`, `explore_bouts`,
-  `explore_latency`, option `nose_only`): nose within 2 cm of the object, head pointing at it, not on it
-  (Lueptow 2017; per-frame rule reimplemented from BehaviorDEPOT, Gabriel et al. 2022). New tests: novel
-  object, object location (discrimination and recognition indices, the 20 s warning), three-chamber
-  sociability and social novelty (chambers, sniffing within 3 cm of the cups, vendor indices labelled as
-  such), hole-board (head dips: the nose over a hole for 0.2 s). Arenas `object_box`, `three_chamber`,
-  `hole_board`; roles may now name zones of a layer. Worked-example tests on scripted paths only: **no real
-  video of any of these tests, and no comparison with a person's scoring of exploration** (the milestone's
-  proof asks for one on a sample).
-- Left for milestone 5: the remaining screens (import of
-  DeepLabCut/SLEAP results as the tracking of a video; "use a pose model" on the Run step; a labelling window
-  that proposes frames, then the model's least sure ones with its guesses filled in; training in the
-  background with progress); the learned whole-frame finder (DESIGN 6.3); a whole-video pass against
-  head-tail swaps of the model; Barnes maze hole visits (the template has only the target hole); a real
-  exploration video scored by a person; importing trained SLEAP/Lightning Pose ONNX models; packaging
-  (PyTorch is large: decide whether the installer carries training or offers it as a download).
+**Built, in the library and the application.** Independent review (fresh context, Sonnet at medium effort):
+**pass with fixes**, acted on (below). Not closed: two parts of its proof cannot be met with the data that exists.
+- **Points from other programs** (`vole.pose.importers`; Run step, per video): DeepLabCut results (CSV, single and
+  multi-animal) and labelled frames, SLEAP analysis files; placed on Vole's own timestamps; which point is the body
+  centre asked when ambiguous (Sturman's `centre` is the arena's, SLEAP's sample the mouse's); likelihood cut-off;
+  frame offset suggested against the fast tracker; the run record names the file with its fingerprint and the run is
+  repeated identically from it. Real files: Sturman's DeepLabCut CSV with its video, `movement`'s SLEAP plus-maze
+  file with its video (CC BY 4.0; rows equal the video's 18,485 frames, 97.3% found). Not done: SLEAP *labels*
+  (`.slp`), a real multi-animal DeepLabCut file, trained models of other programs (ONNX).
+- **Vole's own pose model** (`vole.pose`: labels, network, train, run, labelling; Run step "Add a pose model",
+  window "Label frames and train a model"): frames to label proposed (varied first, then the model's least sure with
+  its guesses), training in a worker (PyTorch, the optional `train` extra) with progress and stop, ONNX Runtime to
+  run, crops from the fast tracker's body centre. **Measured:** on the DeepLabCut open-field set, mice held out,
+  3.39 px (published DeepLabCut 3.09 px, bar 4.6 px), 2000 steps in 21.5 min on the laptop CPU. **Trained on two labs'
+  labels** (adding Labouesse et al. 2022, CC BY 4.0): held-out mice 3.86 and 3.33 px; on a third lab's set-up
+  (Sturman, 5 videos) the nose is a median 0.35-0.56 cm from their DeepLabCut nose, 90th percentile 0.67-1.07 cm,
+  against 1.7-2.0 cm for Vole's outline nose (`docs/notes/pose-model-needs-several-labs-labels.md`). The reference
+  is another program, not people. The two-lab model is not shipped (decide packaging first: PyTorch is large;
+  ONNX Runtime alone runs a model).
+- **Nose-based tests** in every step: novel object, object location, three-chamber (sociability, social novelty),
+  hole-board, and Barnes maze errors (holes laid out from the target hole on the Arena step; primary errors, all
+  wrong-hole checks, primary hole distance; Pitts 2018). Exploration rule: nose within 2 cm, head pointing at the
+  object, not on it (Lueptow 2017; per-frame rule reimplemented from BehaviorDEPOT). The reviewer recomputed
+  exploration seconds, bouts and the discrimination index, and Barnes errors, with its own code: equal (one boundary
+  frame apart on one path). **No real video of any of these tests**, none openly licensed with a person's scoring
+  was found (`docs/research/exploration-and-sleap-data-search.md`).
+- Proof (DESIGN section 13): pose bars met against DeepLabCut output (not people); import tests on a real DeepLabCut
+  and a real SLEAP file met (single animal only); **exploration compared with manual scoring: not met** (no such
+  data); general model: trained and measured, not shipped.
+- Review fixes made: a nose from a pose model now carries its own caution (its error on frames kept aside, "likely
+  too kind" when those frames come from the training recordings, and the share of frames where the model was sure
+  of the nose; the outline's nose stands in elsewhere); the model card says "kept aside", not "never saw"; training
+  needs 20 labelled frames in the library as in the application; a missing labelled picture and a lost animal are
+  explained in words; a false pointer to scoring exploration on Validate removed; stale texts updated.
+- Left: scoring exploration by hand on Validate (keys for sniffing each object); the learned whole-frame finder
+  (DESIGN 6.3); a pass against the model's head-tail swaps (looked at: mostly not swaps); Barnes search strategy;
+  a visit already running when the window opens is not counted by the Barnes errors (exploration counts it); frames
+  with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
 
@@ -314,13 +316,11 @@ videos stay as they are (assumed arm lengths remain assumptions and are labelled
    hand scoring): download when it answers a question.
 2. Hand-score proofs on the owner's own videos (plus maze, Y-maze, tail suspension) will not come; their
    AI blind labels stay the reference there, and the reports say so.
-3. **Milestone 5 (pose mode), continued** (see the section above): next, on the Run step, "points from
-   DeepLabCut or SLEAP" per video (with the frame-offset suggestion and the body-centre question) and "add a
-   pose model" (session interface first, then a screen builder); then the labelling and training window; the
-   two-lab model's result (`eval/tools/pose_general.py`, trained in session 13 on the DeepLabCut open-field and
-   Labouesse et al. labels: see `eval/results/pose/` if it finished) decides whether a shipped general model is
-   worth pursuing; then a real novel-object or three-chamber video with a person's scoring (none openly licensed found
-   yet; search public sets, item 1). A real SLEAP analysis file would complete the import tests.
+3. **Milestone 5, finishing** (see the section above): ship the two-lab general model (decide how the installer
+   carries ONNX Runtime and the model file, and PyTorch for training or not; credit the data in the model card);
+   add more openly licensed labelled set-ups to it, checked on a held-out lab each time; scoring exploration by hand
+   on Validate, so a user can check the exploration numbers on their own videos; then milestone 6 (several animals)
+   by the design.
 4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
    several cylinders; speed to 5x on one core (4.6x now; 5.6x with cores free); a setup program; the packaged
    build on a second computer (and rebuilt: not rebuilt in session 12); the snapping of the plus-maze outline

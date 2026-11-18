@@ -166,3 +166,16 @@ def test_barnes_hole_visits_worked_example() -> None:
     # without holes laid out the errors are empty
     b = barnes_maze((300, 300), 200, (470, 300), diameter_cm=100)
     assert math.isnan(compute_assay(tr, b, barnes_def(), start_s=0).values["primary_errors"])
+
+
+def test_nose_source_warning_for_a_pose_model() -> None:
+    from vole.measures.engine import nose_source_warning
+
+    tr = _tracks(3)
+    assert "outline of the body" in nose_source_warning(tr)
+    tr.attrs["pose_model"] = {"file": "m.onnx", "held_out_error": {"mean_px": 3.4}, "nose_from_model_share": 0.8,
+                              "held_out_same_recordings": True}
+    w = nose_source_warning(tr)
+    assert "m.onnx" in w and "3.4 px" in w and "too kind" in w and "80%" in w and "person" in w
+    tr.attrs["tracker"] = "import:DeepLabCut"
+    assert nose_source_warning(tr) == ""

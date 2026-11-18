@@ -174,8 +174,8 @@ def train_model(
         held_idx = [i for i in usable if store.frames[i].group in hg]
     else:
         train_idx, held_idx = split_held_out(store, st.held_out_share, st.seed)
-    if len(train_idx) < 5:
-        raise ValueError(f"only {len(train_idx)} frames have at least two labelled points; "
+    if len(train_idx) + len(held_idx) < 20:
+        raise ValueError(f"only {len(train_idx) + len(held_idx)} frames have at least two labelled points; "
                          "label at least 20 to train a first model")
     regions = _regions(store, train_idx, lengths)
     dev = _device(st.device)
@@ -223,6 +223,9 @@ def train_model(
             "frames": len(train_idx), "held_out_frames": len(held_idx),
             "recordings": sorted({store.frames[i].group for i in train_idx}),
             "held_out_recordings": sorted({store.frames[i].group for i in held_idx}),
+            # held-out frames from recordings also used in training: their error is likely too kind
+            "held_out_same_recordings": bool({store.frames[i].group for i in held_idx}
+                                             & {store.frames[i].group for i in train_idx}),
             "steps": steps_done, "steps_planned": st.steps, "seconds": round(train_s, 1),
             "device": str(dev), "seed": st.seed, "learning_rate": st.learning_rate,
             "batch": st.batch, "rotate": st.rotate, "final_loss": last_loss,

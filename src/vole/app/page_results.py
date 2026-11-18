@@ -913,9 +913,17 @@ class ResultsPage(Page):
             warnings.append(T_TRIALS)
         barnes_holes = self.session.arena_kind == "barnes_maze" and bool(
             getattr(self.session.fit, "holes", 0))
-        if (self.session.arena_kind in NOSE_KINDS or barnes_holes) and not nose_from_model(r.analysis.tracks) and not any(
-                "nose comes from the outline" in w for w in warnings):
-            warnings.append(NOSE_FROM_OUTLINE)
+        if self.session.arena_kind in NOSE_KINDS or barnes_holes:
+            from vole.measures.engine import nose_source_warning
+
+            tracks = r.analysis.tracks
+            if not nose_from_model(tracks):
+                if not any("nose comes from the outline" in w for w in warnings):
+                    warnings.append(NOSE_FROM_OUTLINE)
+            elif "pose_model" in tracks.attrs:
+                msg = nose_source_warning(tracks)
+                if msg and msg not in warnings:
+                    warnings.append(msg)
         if self.session.arena_kind in SIDE_CHOICES and entry is not None and not entry.paired_side:
             warnings.insert(0, choice_missing(self.session.assay.id))
         if self.session.arena_kind == "light_dark":

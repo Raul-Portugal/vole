@@ -592,9 +592,9 @@ _HOLE_NOSE = (" The nose comes from a pose model or imported points when there a
 
 def barnes_maze() -> AssayDefinition:
     """Barnes maze, one trial per video: 3 minutes from when the mouse is let out of the start
-    chamber (Pitts 2018; set 1 minute for the probe trial). Path measures only: hole checks
-    (errors, primary hole distance) and the search strategy need the nose, which comes with pose
-    mode. The arena is :func:`vole.arena.barnes_maze`."""
+    chamber (Pitts 2018; set 1 minute for the probe trial). Path measures; hole checks
+    (errors, primary hole distance) come from nose visits once the holes are laid out (version 2); the
+    search strategy is not classified yet. The arena is :func:`vole.arena.barnes_maze`."""
     return AssayDefinition(
         id="barnes_maze",
         name="Barnes maze",
@@ -817,7 +817,7 @@ _POSE_NOTE = (
     "Exploration needs the nose and the head's direction. With a pose model (or imported DeepLabCut or "
     "SLEAP points) they come from the model; without one, from the outline of the body, which passed its "
     "bar on one public open-field set but has not been compared with a person's scoring of exploration. "
-    "Compare a few minutes with a hand scoring (Validate) before relying on these numbers.")
+    "Look at the nose on the Review step before relying on these numbers.")
 
 
 def _object_test(test_id: str, name: str, a: str, b: str, cite: str) -> AssayDefinition:
