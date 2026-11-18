@@ -308,6 +308,15 @@ in the tunnel. **Left open from the review:** a test file does not carry the dra
 them; nothing checks that a zone lies inside the floor); the builder offers no zone groups, per-animal roles,
 hidden zones, layers or immobility measures; the T-maze's 60 s sample-run limit is not applied.
 
+Also checked at the end of the session: the assay harness recorded (`5c837c6`: the place-preference and
+T-maze scenarios pass every bar; 8 bars unmet: the 6 known before and the 2 Barnes ones); the packaged build
+rebuilt (123 MB zip, 316 MB unpacked) and its self-check on the first plus-maze video (104 s) gives exactly the
+same 15 measures as the same check run from the source code. Against session 7's packaged build, 10 of the 15
+differ (open-arm time 16.3 -> 18.4 s, centre time 75.0 -> 73.7 s): the tracker fixes of sessions 8-10, each
+checked then against the plus-maze results. Then from the leftovers (step 4): the zone strip on Review, cancel
+for Check tracking, reusing the tracking when only the measures' settings change, and the group/treatment
+mismatch said while typing.
+
 Earlier in the session, carrying on with step 2 below, **conditioned place preference** was added (see the table). Its
 convention was looked up first: sources agree on time in the drug-paired compartment, scored either as
 paired minus unpaired in the test or as test minus pre-test (Cunningham et al. 2006, Nat Protoc,
