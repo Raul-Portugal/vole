@@ -96,7 +96,7 @@ class BatchRunner(QObject):
                 self._runs[j.key] = request(self._project, j.video, Arena.from_dict(j.arena),
                                             AssayDefinition.from_dict(j.definition), j.polarity,
                                             j.animal_length_cm, index=indexes.get(j.key),
-                                            same_tracking=True)  # the session measures again
+                                            same_tracking=True, points=j.points)  # the session measures again
             except Exception as exc:  # noqa: BLE001 - the video (moved, unreadable) fails, the rest run
                 from .jobs import plain_error
 

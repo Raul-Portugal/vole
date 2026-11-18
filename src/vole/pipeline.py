@@ -361,6 +361,23 @@ def import_points(video: str | Path, results_file: str | Path, options: dict[str
     return tracks
 
 
+def points_kwargs(points: dict[str, Any] | None) -> dict[str, Any]:
+    """``analyse_video``'s keyword arguments for a job's ``points`` setting (see ``vole.app.jobs.Job``).
+    A file that has changed since it was chosen is refused: the record would name the wrong one."""
+    if not points:
+        return {}
+    which = "pose_model" if "pose_model" in points else "import"
+    info = points[which]
+    path = Path(info["path"])
+    if not path.is_file():
+        raise FileNotFoundError(f"{path.name} is no longer at {path.parent}")
+    if info.get("sha256") and file_sha256(path) != info["sha256"]:
+        raise ValueError(f"{path.name} has changed since it was chosen; choose it again")
+    if which == "pose_model":
+        return {"pose_model": path}
+    return {"import_file": path, "import_options": info.get("options") or {}}
+
+
 def analyse_video(
     video: str | Path, arena: Arena, definition: AssayDefinition, polarity: str = "dark",
     animal_length_cm: float = 9.0, params: ClassicalParams | None = None,

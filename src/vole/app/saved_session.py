@@ -103,6 +103,10 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
         "entry_rule": session.entry_rule, "entry_depth_cm": session.entry_depth_cm,
         "fit": session.fit.to_dict() if session.fit is not None else None,
         "polarity": session.polarity, "animal_length_cm": session.animal_length_cm,
+        "pose_model": session.pose_model, "pose_model_sha256": session.pose_model_sha256,
+        "points_files": {str(v.path): {"file": v.points_file, "options": v.points_options,
+                                        "sha256": v.points_sha256}
+                         for v in session.videos if v.points_file},
         "immobility_rule": session.immobility_rule.to_dict(),
         "check_done": session.check_done, "out_dir": str(session.out_dir) if session.out_dir else None,
         "confirmed": sorted(session.confirmed),
@@ -164,6 +168,8 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
             f"{session.entry_depth_cm:g} cm into the arm, and it keeps that rule. The default is now "
             "85% of the body in the arm (Assay step); the results files say which rule was used.")
     session.polarity, session.animal_length_cm = state["polarity"], float(state["animal_length_cm"])
+    session.pose_model = state.get("pose_model", "") or ""
+    session.pose_model_sha256 = state.get("pose_model_sha256", "") or ""
     session.out_dir = Path(state["out_dir"]) if state.get("out_dir") else folder
     for p in state["videos"]:
         entry = session.add_video(Path(p))
@@ -180,6 +186,12 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
             entry.animal, entry.group, entry.treatment = s.get("animal", ""), s.get("group", ""), s.get("treatment", "")
             entry.paired_side = s.get("paired_side", "") if s.get("paired_side") in (
                 "left", "right", "object_1", "object_2") else ""
+    for key, pf in (state.get("points_files") or {}).items():
+        entry = session.video(key)
+        if entry is not None and isinstance(pf, dict) and pf.get("file"):
+            entry.points_file = str(pf["file"])
+            entry.points_options = dict(pf.get("options") or {})
+            entry.points_sha256 = str(pf.get("sha256") or "")
     if state.get("camera_reference") and session.video(state["camera_reference"]) is not None:
         session.camera_reference = state["camera_reference"]
     fit = state.get("fit")

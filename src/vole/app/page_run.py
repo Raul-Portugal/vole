@@ -223,7 +223,7 @@ class RunPage(Page):
             jobs.append(Job(key=v.key, video=str(v.path), arena=self.session.arena(v.key).to_dict(),
                             definition=definition,
                             polarity=self.session.polarity, animal_length_cm=self.session.animal_length_cm,
-                            out_dir=str(out)))
+                            out_dir=str(out), points=self.session.job_points(v.key)))
         self.session.confirmed.discard(REVIEW)
         if isinstance(self.runner, BatchRunner):
             self.runner.start(jobs, indexes={v.key: v.index for v in videos})

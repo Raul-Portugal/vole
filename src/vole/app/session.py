@@ -77,6 +77,11 @@ class VideoEntry:
     # the stranger's side ("left", "right"); novel object or object location, the novel or moved object
     # ("object_1", "object_2"); "" not given
     paired_side: str = ""
+    # points from DeepLabCut or SLEAP for this video instead of the fast tracker: the results file and
+    # the import's choices (vole.pose.importers.table_to_tracks: mapping, min_score, frame_offset); "" none
+    points_file: str = ""
+    points_options: dict = field(default_factory=dict)
+    points_sha256: str = ""
 
     @property
     def key(self) -> str:
@@ -181,6 +186,10 @@ class Session(QObject):
         self.fit: MazeFit | None = None
         self.polarity: str = "dark"
         self.animal_length_cm: float = 9.0
+        # a trained pose model (.onnx with its .json card) run after the fast tracker on every video
+        # whose points are not imported; "" none
+        self.pose_model: str = ""
+        self.pose_model_sha256: str = ""
         self.check_done: bool = False
         self.out_dir: Path | None = None
         self.results: dict[str, VideoResult] = {}
@@ -566,6 +575,93 @@ class Session(QObject):
         self.polarity, self.animal_length_cm = polarity, animal_length_cm
         self._reset_from(CHECK, results=True)
         self.changed.emit("tracking")
+
+    # ------------------------------------------------------------------ pose mode
+    def set_pose_model(self, path: str | Path | None) -> dict:
+        """Use a trained pose model on every video (``None`` or ``""``: none). Returns the model's card.
+        Raises ``ValueError`` in words for a file that is not a Vole pose model. Clears the results:
+        every video is analysed again."""
+        from vole.pipeline import file_sha256
+
+        card: dict = {}
+        if path:
+            from vole.pose.run import PoseModel
+
+            try:
+                card = PoseModel.load(path).card
+            except (OSError, ValueError, KeyError) as exc:
+                raise ValueError(f"{Path(path).name} cannot be used as a pose model: {exc}") from exc
+            new, sha = str(Path(path).resolve()), file_sha256(path)
+        else:
+            new, sha = "", ""
+        if (new, sha) != (self.pose_model, self.pose_model_sha256):
+            self.pose_model, self.pose_model_sha256 = new, sha
+            self._reset_from(CHECK, results=True)
+            self.changed.emit("tracking")
+        return card
+
+    def read_points_file(self, path: str | Path):  # noqa: ANN201 - vole.pose.importers.PoseTable
+        """The table in a DeepLabCut or SLEAP results file, to show its point names before choosing.
+        Raises ``vole.pose.importers.ImportProblem`` with words for the user."""
+        from vole.pose.importers import read_pose_file
+
+        return read_pose_file(path)
+
+    def set_points_file(self, key: str, path: str | Path | None, options: dict | None = None) -> list[str]:
+        """Take this video's points from a DeepLabCut or SLEAP results file instead of the fast tracker
+        (``None``: track it again). ``options`` are the import's choices (``mapping`` of Vole's body centre,
+        nose, tail base to the file's names; ``min_score``; ``frame_offset``). The file is read and placed
+        on the video at once, so a wrong choice is refused here, in words (``ImportProblem``). Returns the
+        import's notes. Clears this video's result."""
+        from vole.pipeline import file_sha256
+
+        entry = self.video(key)
+        if entry is None:
+            raise KeyError(key)
+        notes: list[str] = []
+        if path:
+            from vole.pose.importers import read_pose_file, table_to_tracks
+
+            if entry.index is None:
+                raise ValueError("the video could not be read, so its points cannot be placed on it")
+            tr = table_to_tracks(read_pose_file(path), entry.index.time_s, **(options or {}))
+            notes = list(tr.attrs.get("import_notes", []))
+            new = (str(Path(path).resolve()), dict(options or {}), file_sha256(path))
+        else:
+            new = ("", {}, "")
+        if new != (entry.points_file, entry.points_options, entry.points_sha256):
+            entry.points_file, entry.points_options, entry.points_sha256 = new
+            self.results.pop(key, None)
+            self.confirmed = {s for s in self.confirmed if s < CHECK}
+            self.changed.emit("tracking")
+        return notes
+
+    def suggest_points_offset(self, key: str) -> tuple[int, dict[int, float]] | None:
+        """The frame offset at which this video's imported body centre lies closest to the fast tracker's
+        (needs the video analysed by the tracker once; None if it has not been)."""
+        entry, r = self.video(key), self.results.get(key)
+        if entry is None or not entry.points_file or r is None or r.tracks is None:
+            return None
+        if str(r.tracks.attrs.get("tracker", "")).startswith("import:"):
+            return None
+        from vole.pose.importers import guess_standard_points, read_pose_file, suggest_frame_offset
+
+        table = read_pose_file(entry.points_file)
+        point = (entry.points_options.get("mapping") or {}).get("body_centre") or \
+            guess_standard_points(table.points).get("body_centre")
+        if point is None:
+            return None
+        return suggest_frame_offset(table, r.tracks, point=point)
+
+    def job_points(self, key: str) -> dict | None:
+        """The ``points`` of this video's analysis job (``vole.app.jobs.Job``)."""
+        entry = self.video(key)
+        if entry is not None and entry.points_file:
+            return {"import": {"path": entry.points_file, "sha256": entry.points_sha256,
+                               "options": dict(entry.points_options)}}
+        if self.pose_model:
+            return {"pose_model": {"path": self.pose_model, "sha256": self.pose_model_sha256}}
+        return None
 
     def set_check_done(self, done: bool = True) -> None:
         self.check_done = done

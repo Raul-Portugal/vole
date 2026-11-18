@@ -30,6 +30,9 @@ class Job:
     polarity: str
     animal_length_cm: float
     out_dir: str
+    # where the points come from besides the fast tracker (vole.pipeline.points_kwargs): None, or
+    # {"pose_model": {"path", "sha256"}} or {"import": {"path", "sha256", "options"}}
+    points: dict[str, Any] | None = None
 
 
 
@@ -51,7 +54,7 @@ def run_job(job: Job, queue: Any, cancel: Any) -> None:
     try:
         from vole.arena import Arena
         from vole.measures import AssayDefinition
-        from vole.pipeline import analyse_video, save_analysis
+        from vole.pipeline import analyse_video, points_kwargs, save_analysis
 
         arena = Arena.from_dict(job.arena)
         definition = AssayDefinition.from_dict(job.definition)
@@ -65,7 +68,8 @@ def run_job(job: Job, queue: Any, cancel: Any) -> None:
             return not cancel.is_set()
 
         analysis = analyse_video(job.video, arena, definition, polarity=job.polarity,
-                                 animal_length_cm=job.animal_length_cm, progress=progress)
+                                 animal_length_cm=job.animal_length_cm, progress=progress,
+                                 **points_kwargs(job.points))
         if cancel.is_set() or analysis.tracks.attrs.get("cancelled"):
             queue.put(("cancelled", job.key, None))
             return
