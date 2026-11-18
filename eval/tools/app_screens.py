@@ -3,11 +3,12 @@ in the light and the dark theme: first on a Y-maze video (pictures prefixed ``y_
 plus-maze video, then on a tail-suspension video (pictures prefixed ``t_``); ``--maze new`` runs the
 open field, zero maze, light/dark box, water maze and place preference on drawn videos (``of_``, ``zm_``,
 ``ld_``, ``wm_``, ``pp_``); ``--maze cu`` builds a test of its own in the test builder (two corners of a
-drawn open field, ``cu_``). Also shows the trust tools: a corrected stretch on the Review page, the
+drawn open field, ``cu_``); ``--maze pose`` shows pose mode on Sturman et al.'s open-field video OFT_11
+(points from DeepLabCut, a pose model, labelling and training, ``p_``). Also shows the trust tools: a corrected stretch on the Review page, the
 two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
 on how much the numbers rest on the maze outline, and the methods text.
 
-    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|bm|tm|cu|new] [--video PATH] [--y-video PATH]
+    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|bm|tm|cu|new|pose] [--video PATH] [--y-video PATH]
                                             [--out eval/out/app_screens]
 
 Really tracks the videos (about two minutes each). The arenas are the hand fits used by
@@ -160,7 +161,7 @@ def compartment_validate_screens(validate, s, key: str, grab, out: Path, prefix:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "fz", "of", "zm", "ld", "wm", "pp", "bm", "tm", "cu",
-                                        "no", "ol", "tc", "hb", "new"),
+                                        "no", "ol", "tc", "hb", "new", "pose"),
                     default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
@@ -200,6 +201,9 @@ def main() -> int:
         # video is at hand): the interface only, not a test of freezing
         theme.apply(app, "light")
         code |= tst_pass(Path(args.tst_video), out, "freezing", "fz")
+    if args.maze == "pose":  # pose mode on Sturman et al.'s open-field video OFT_11
+        theme.apply(app, "light")
+        code |= pose_pass(out)
     for prefix in ("of", "zm", "ld", "wm", "pp", "bm", "tm", "cu", "no", "ol", "tc", "hb"):  # drawn videos: the real ones are not in 20261012/
         if args.maze in (prefix, "new"):
             theme.apply(app, "light")
@@ -1041,6 +1045,194 @@ def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
                "entry_rules": r.comparison, "check": r.validation["random"] if r.validation else None}
     (out / f"{prefix}_summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
     print(json.dumps(summary, indent=1, default=str))
+    win.close()
+    return 0
+
+
+POSE_VIDEO = "eval/data/sturman/OFT_11.mp4"
+POSE_CSV = "eval/data/sturman_dlc/OFT/OFT_11.csv"
+POSE_MODEL = "eval/out/pose_general/general_2lab.onnx"
+
+
+def pose_pass(out: Path) -> int:
+    """Pose mode on Sturman et al.'s open-field video OFT_11 (``p_*.png``): the DeepLabCut import dialog,
+    the Run step with imported points, the Review, Validate and Results steps on them, the Run step's
+    line for the general pose model, and the labelling window with frames labelled from the DeepLabCut
+    file and a 2-step training finished. Light and dark."""
+    import numpy as np
+    from PySide6.QtWidgets import QApplication, QScrollArea
+
+    from vole.app import theme
+    from vole.app.arena_fit import OpenFieldFit
+    from vole.app.threads import busy_tasks
+    from vole.app.window import MainWindow
+    from vole.pose.importers import read_dlc_results
+
+    video, csv, model = Path(POSE_VIDEO), Path(POSE_CSV), Path(POSE_MODEL)
+    for p in (video, csv, model):
+        if not p.exists():
+            print("pose screens skipped: missing", p)
+            return 1
+    table = read_dlc_results(csv)
+    corners = [tuple(float(v) for v in np.nanmedian(table.xy[:, 0, table.points.index(k)], axis=0))
+               for k in ("tl", "tr", "br", "bl")]
+    win = MainWindow(appearance="light")
+    win.resize(*SIZE)
+    win.show()
+    s = win.session
+    videos, assay, arena_page, check, run, review, validate, results = win.pages
+
+    def grab(name: str, widget=None) -> None:  # noqa: ANN001
+        wait_until(lambda: busy_tasks() == 0, 600, "background tasks")
+        for _ in range(10):
+            QApplication.processEvents()
+        path = out / f"p_{name}_{theme.current().name}.png"
+        (widget or win).grab().save(str(path))
+        print("saved", path, flush=True)
+
+    def set_theme(name: str) -> None:
+        win.appearance.setCurrentIndex(win.appearance.findData(name))
+        QApplication.processEvents()
+
+    videos.add_files([video])
+    wait_until(lambda: s.is_complete(0), 120, "the video to be read")
+    key = s.good_videos[0].key
+    win.advance(0)
+    assay.assay_buttons["open_field"].click()
+    win.advance(1)
+    s.set_fit(OpenFieldFit(corners=corners, side_cm=45.0))
+    arena_page.refresh()
+    wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+    win.advance(2)
+    check.start_check()
+    wait_until(lambda: s.check_done, 600, "the tracking check")
+    win.advance(3)
+    s.out_dir = out / "p_results"
+    run.refresh()
+    grab("5_run_tracking")
+
+    # points from DeepLabCut for this video
+    dialog = run.open_points_dialog(key)
+    dialog.resize(700, 600)
+    grab("5_points_empty", dialog)
+    assert dialog.load_file(csv)
+    grab("5_points_file", dialog)
+    dialog.apply()
+    grab("5_points_applied", dialog)
+    dialog.close()
+    grab("5_run_points")
+    run.start()
+    wait_until(lambda: s.run_finished(), 900, "the analysis")
+    failed = [r.message for r in s.results.values() if r.status != "done"]
+    if failed:
+        print("FAILED:", failed)
+        return 1
+    grab("5_run_points_done")
+    r = s.results[key]
+    win.advance(4)
+    wait_until(lambda: review.view.image() is not None, 30, "the review frame")
+    grab("6_review")
+    win.advance(5)
+    wait_until(lambda: validate.current_frame() is not None, 30, "the first check picture")
+    while validate.mode == "check":
+        f = validate.current_frame()
+        wait_until(lambda f=f: validate.shown_frame == f.frame, 30, "a check picture")
+        row = int(r.tracks.frame.searchsorted(f.frame))
+        xy = r.tracks.point("body_centre")[row]
+        if np.isfinite(xy).all():
+            validate.click(float(xy[0]) + 3.0, float(xy[1]) - 2.0)
+        else:
+            validate.cannot_tell()
+    grab("7_validate_result")
+    win.advance(6)
+
+    def results_ready() -> bool:
+        return key in results._pictures and key in results._sensitivity
+
+    wait_until(results_ready, 300, "the results pictures")
+    grab("8_results")
+    area = results.findChild(QScrollArea)
+    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+    grab("8_results_end")
+    area.verticalScrollBar().setValue(0)
+    set_theme("dark")
+    grab("8_results")
+    set_theme("light")
+    summary = {k: (round(x, 2) if x == x else None) for k, x in r.analysis.result.values.items()}
+    print(json.dumps(summary, indent=1))
+
+    # the pose model line on the Run step
+    assert win.go(4), "the Run step could not be shown"
+    assert run.set_model(model)
+    grab("5_run_model")
+    bad = out / "p_not_a_model.onnx"
+    bad.write_bytes(b"not a model")
+    run.set_model(bad)
+    grab("5_run_model_refused")
+    bad.unlink()
+    run.pose_problem.setVisible(False)
+
+    # labelling: frames labelled from the DeepLabCut file (row r = frame r, the offset used above)
+    label_window = run.open_labelling()
+    label_window.resize(1180, 780)
+    wait_until(lambda: len(label_window.frames) > 0, 600, "frames to label")
+    wait_until(label_window.ready, 60, "the first frame to label")
+    grab("9_label_first", label_window)
+    names = {"nose": "nose", "left_ear": "earl", "right_ear": "earr", "body_centre": "bodycentre",
+             "tail_base": "tailbase"}
+    cols = [table.points.index(names[p]) for p in s.labels.skeleton.points]
+
+    def dlc_points(frame: int) -> np.ndarray:
+        row = min(frame, table.n_rows - 1)
+        xy = table.xy[row, 0, cols].astype(float)
+        xy[table.score[row, 0, cols] < 0.9] = np.nan
+        return xy
+
+    frames = list(label_window.frames)
+    n_frames = s.video(key).index.n_frames
+    with_animal = [p for p in frames if np.isfinite(dlc_points(p.frame)).all(axis=1).sum() >= 3
+                   and 0.1 * n_frames < p.frame < 0.9 * n_frames]  # not the hand putting in or taking out
+    last = with_animal[-1]  # labelled by clicks below, the others at once
+    for p in frames:
+        if p is not last:
+            s.set_frame_label(p.video, p.frame, dlc_points(p.frame))
+    label_window.pos = frames.index(last)
+    label_window._show_pos()
+    wait_until(label_window.ready, 60, "a frame to label")
+    target = dlc_points(last.frame)
+    for k in range(2):  # nose and left ear by clicks, then the right ear "not visible"
+        if np.isfinite(target[k]).all():
+            label_window.click(*target[k])
+    label_window.not_visible()
+    grab("9_label_partly", label_window)
+    label_window.go(-1)
+    wait_until(label_window.ready, 60, "a labelled frame")
+    grab("9_label_done_frame", label_window)
+    while s.labels.n_labelled() < 20:  # more frames until training is possible
+        before = len(label_window.frames)
+        label_window.propose_more()
+        wait_until(lambda: not label_window._proposing, 600, "more frames to label")
+        if len(label_window.frames) == before:
+            break
+        for p in label_window.frames[before:]:
+            s.set_frame_label(p.video, p.frame, dlc_points(p.frame))
+    label_window.steps_combo.addItem("2 steps", 2)
+    label_window.steps_combo.setCurrentIndex(label_window.steps_combo.count() - 1)
+    assert label_window.train()
+    wait_until(lambda: not label_window.trainer.busy, 600, "the training")
+    grab("9_label_trained", label_window)
+
+    set_theme("dark")
+    grab("9_label_trained", label_window)
+    label_window.hide()
+    assert win.go(4)
+    grab("5_run_model")
+    dialog = run.open_points_dialog(key)
+    dialog.resize(700, 600)
+    grab("5_points_file", dialog)
+    dialog.close()
+    set_theme("light")
+    label_window.shutdown()
     win.close()
     return 0
 

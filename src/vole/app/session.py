@@ -597,7 +597,8 @@ class Session(QObject):
             new, sha = "", ""
         if (new, sha) != (self.pose_model, self.pose_model_sha256):
             self.pose_model, self.pose_model_sha256 = new, sha
-            self._reset_from(CHECK, results=True)
+            # the model runs after the fast tracker, whose check still holds: from the Run step on
+            self._reset_from(RUN, results=True)
             self.changed.emit("tracking")
         return card
 
@@ -637,18 +638,22 @@ class Session(QObject):
             self.changed.emit("tracking")
         return notes
 
-    def suggest_points_offset(self, key: str) -> tuple[int, dict[int, float]] | None:
+    def suggest_points_offset(self, key: str, path: str | Path | None = None,
+                              point: str | None = None) -> tuple[int, dict[int, float]] | None:
         """The frame offset at which this video's imported body centre lies closest to the fast tracker's
-        (needs the video analysed by the tracker once; None if it has not been)."""
+        (needs the video analysed by the tracker once; None if it has not been). ``path`` and ``point``:
+        a results file and its body-centre point not yet chosen (the import dialog asks before applying,
+        because applying clears the tracker's result)."""
         entry, r = self.video(key), self.results.get(key)
-        if entry is None or not entry.points_file or r is None or r.tracks is None:
+        path = path or (entry.points_file if entry is not None else "")
+        if entry is None or not path or r is None or r.tracks is None:
             return None
         if str(r.tracks.attrs.get("tracker", "")).startswith("import:"):
             return None
         from vole.pose.importers import guess_standard_points, read_pose_file, suggest_frame_offset
 
-        table = read_pose_file(entry.points_file)
-        point = (entry.points_options.get("mapping") or {}).get("body_centre") or \
+        table = read_pose_file(path)
+        point = point or (entry.points_options.get("mapping") or {}).get("body_centre") or \
             guess_standard_points(table.points).get("body_centre")
         if point is None:
             return None
@@ -738,10 +743,9 @@ class Session(QObject):
         for v in self.good_videos:
             r = self.results.get(v.key)
             tr = r.tracks if r is not None and r.tracks is not None else None
-            if tr is not None and str(tr.attrs.get("tracker", "")).startswith("import:"):
-                tr = None
             tracked.append((str(v.path), tr))
-        if self.pose_model and all(tr is not None for _, tr in tracked) and tracked:
+        own = [(v, tr) for v, tr in tracked if tr is not None and not str(tr.attrs.get("tracker", "")).startswith("import:")]
+        if self.pose_model and tracked and len(own) == len(tracked):
             from vole.pose.run import PoseModel
 
             return labelling.least_sure_frames(PoseModel.load(self.pose_model), tracked, n, exclude=done)

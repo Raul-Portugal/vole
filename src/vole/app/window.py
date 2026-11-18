@@ -203,6 +203,7 @@ class MainWindow(QMainWindow):
         run_page = self.pages[RUN]
         if isinstance(run_page, RunPage):
             run_page.runner.shutdown()
+            run_page.shutdown()
         for page in [*self.pages, *self.tst_pages.values()]:
             if isinstance(page, ArenaPage | ReviewPage | ValidatePage | TstReviewPage | TstValidatePage):
                 page.shutdown()

@@ -896,8 +896,14 @@ class ResultsPage(Page):
         warnings = list(result.warnings)
         if "arm_sequence" in result.texts:  # a Y-maze
             warnings.append(Y_NOT_VALIDATED)
-        if self.session.arena_kind in ("zero_maze", "water_maze", "place_preference", "barnes_maze", "t_maze",
-                                       *NOSE_KINDS):
+        imported = r.analysis is not None and str(r.analysis.tracks.attrs.get("tracker", "")).startswith("import:")
+        if imported:
+            src = r.analysis.tracks.attrs.get("tracker", "")[len("import:"):]
+            warnings.append(f"The positions come from {src} ({r.analysis.tracks.attrs.get('import_file', 'a file')}), "
+                            "not from Vole's tracking, so how well Vole's tracking was checked does not apply: "
+                            f"how good these numbers are depends on the {src} model. Look at the path picture.")
+        elif self.session.arena_kind in ("zero_maze", "water_maze", "place_preference", "barnes_maze", "t_maze",
+                                         *NOSE_KINDS):
             warnings.append(NOT_CHECKED_ON_VIDEO)
         elif self.session.arena_kind == "open_field":
             warnings.append(OF_CHECKED_ON_VIDEO)

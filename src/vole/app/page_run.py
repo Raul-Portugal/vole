@@ -16,8 +16,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from vole.pose.importers import ImportProblem
+
 from .batch_runner import BatchRunner
 from .jobs import Job
+from .pose_dialogs import PointsFileDialog, model_words
 from .session import REVIEW, Session
 from .threads import run_in_thread
 from .widgets import Page, card, label
@@ -55,6 +58,30 @@ class RunPage(Page):
         self.settings_words = label("", "muted")
         wl.addWidget(self.settings_words)
         self.body_layout.addWidget(where)
+
+        pose, ql = card()
+        ql.addWidget(label("How the animal's points are found", "sectionTitle"))
+        self.pose_words = label("", "muted")
+        ql.addWidget(self.pose_words)
+        self.pose_problem = label("", "error")
+        self.pose_problem.setVisible(False)
+        ql.addWidget(self.pose_problem)
+        prow = QHBoxLayout()
+        self.add_model_button = QPushButton("Add a pose model…")
+        self.add_model_button.setToolTip("A model trained in Vole (an .onnx file with its .json beside it)")
+        self.add_model_button.clicked.connect(self.choose_model)
+        self.remove_model_button = QPushButton("Remove the model")
+        self.remove_model_button.clicked.connect(lambda: self.set_model(None))
+        self.label_button = QPushButton("Label frames and train a model…")
+        self.label_button.clicked.connect(self.open_labelling)
+        for w in (self.add_model_button, self.remove_model_button, self.label_button):
+            prow.addWidget(w)
+        prow.addStretch(1)
+        ql.addLayout(prow)
+        self.body_layout.addWidget(pose)
+        self._cards: dict[str, dict] = {}  # pose model path -> its card
+        self.label_window = None
+        self.point_rows: dict[str, tuple] = {}
 
         prog, pl = card()
         head = QHBoxLayout()
@@ -105,6 +132,7 @@ class RunPage(Page):
                 f"{s.assay.title}, {s.duration_words()}. An entry counts "
                 f"when {s.entry_rule_words()}. The animal is {'darker' if s.polarity == 'dark' else 'lighter'} "
                 f"than the floor. Tracks, measures and a record of every setting are saved here.")
+        self._show_pose()
         self._build_rows()
         self._update()
 
@@ -115,19 +143,35 @@ class RunPage(Page):
                 w.hide()  # hidden at once; deleted when the event loop next runs
                 w.deleteLater()
         self.rows = {}
+        self.point_rows = {}
         for r, v in enumerate(self.session.good_videos):
             name = label(v.name, "", wrap=False)
             bar = QProgressBar()
             bar.setRange(0, 1000)
             words = label("", "muted")
             words.setMinimumWidth(200)
-            self.grid.addWidget(name, 2 * r, 0)
-            self.grid.addWidget(bar, 2 * r, 1)
-            self.grid.addWidget(words, 2 * r, 2)
+            points = QPushButton("Points from a file…")
+            points.setToolTip("Use points from DeepLabCut or SLEAP for this video instead of Vole's tracking")
+            points.clicked.connect(lambda _c=False, k=v.key: self.open_points_dialog(k))
+            self.grid.addWidget(name, 3 * r, 0)
+            self.grid.addWidget(bar, 3 * r, 1)
+            self.grid.addWidget(words, 3 * r, 2)
+            self.grid.addWidget(points, 3 * r, 3)
+            source = QWidget()
+            sl = QHBoxLayout(source)
+            sl.setContentsMargins(0, 0, 0, 0)
+            source_words = label("", "muted")
+            sl.addWidget(source_words, 1)
+            track = QPushButton("Track it instead")
+            track.clicked.connect(lambda _c=False, k=v.key: self.use_tracking(k))
+            sl.addWidget(track)
+            source.setVisible(False)
+            self.grid.addWidget(source, 3 * r + 1, 0, 1, 4)
             detail = label("", "error")
             detail.setVisible(False)
-            self.grid.addWidget(detail, 2 * r + 1, 0, 1, 3)
+            self.grid.addWidget(detail, 3 * r + 2, 0, 1, 4)
             self.rows[v.key] = (bar, words, detail)
+            self.point_rows[v.key] = (points, source, source_words, track)
         self._update_rows()
 
     def _update_rows(self) -> None:
@@ -144,12 +188,25 @@ class RunPage(Page):
             words.setText(text)
             detail.setText(r.message if r and status == "error" else "")
             detail.setVisible(bool(r and status == "error"))
+        for key, (button, source, source_words, _track) in self.point_rows.items():
+            entry = self.session.video(key)
+            imported = bool(entry is not None and entry.points_file)
+            source.setVisible(imported)
+            button.setText("Change the points file…" if imported else "Points from a file…")
+            if imported:
+                source_words.setText(self.points_words(key))
 
     def _update(self) -> None:
         busy = self.runner.busy or self._loading > 0
         self.start_button.setEnabled(not busy and bool(self.session.good_videos))
         self.cancel_button.setEnabled(self.runner.busy and not getattr(self.runner, "paused", False))
         self.choose.setEnabled(not busy)
+        for w in (self.add_model_button, self.remove_model_button, self.label_button):
+            w.setEnabled(not busy)
+        self.remove_model_button.setVisible(bool(self.session.pose_model))
+        for button, _source, _words, track in self.point_rows.values():
+            button.setEnabled(not busy)
+            track.setEnabled(not busy)
         done = len(self.session.done_results())
         failed = sum(1 for r in self.session.results.values() if r.status == "error")
         left = len(self.session.unfinished_videos())
@@ -182,11 +239,116 @@ class RunPage(Page):
         self.next_button.setEnabled(self.session.run_finished() and not busy)
 
     def _session_changed(self, what: str) -> None:
+        if what == "tracking":
+            self._show_pose()
+            self._update_rows()
+            self._update()
         if what in ("results", "videos"):
             if what == "videos":
                 self._build_rows()
             self._update_rows()
             self._update()
+
+    # ------------------------------------------------------------------ pose mode
+    def points_words(self, key: str) -> str:
+        """Where a video's points come from, when they come from a file."""
+        entry = self.session.video(key)
+        if entry is None or not entry.points_file:
+            return ""
+        options = entry.points_options or {}
+        body = (options.get("mapping") or {}).get("body_centre")
+        offset = int(options.get("frame_offset", 0))
+        extra = [f"body centre: {body}"] if body else []
+        if offset:
+            extra.append(f"offset {offset:+d} frame{'s' if abs(offset) != 1 else ''}")
+        return (f"Points from {Path(entry.points_file).name} instead of Vole's tracking"
+                + (f" ({', '.join(extra)})" if extra else "") + ".")
+
+    def model_card(self) -> dict:
+        """The card of the pose model in use (its .json beside the .onnx), or {}."""
+        path = self.session.pose_model
+        if not path:
+            return {}
+        if path not in self._cards:
+            import json
+
+            try:
+                self._cards[path] = json.loads(Path(path).with_suffix(".json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                self._cards[path] = {}
+        return self._cards[path]
+
+    def model_line(self) -> str:
+        if not self.session.pose_model:
+            return ("Vole's own tracking finds the body centre and the nose from the animal's outline. A pose "
+                    "model finds more points (ears, tail base) and places the nose more exactly. A video with "
+                    "points from DeepLabCut or SLEAP uses those instead.")
+        name = Path(self.session.pose_model).name
+        words = model_words(self.model_card())
+        return (f"Pose model {name} on every video: {words}" if words else f"Pose model {name} on every video."
+                ) + " A video with points from DeepLabCut or SLEAP uses those instead."
+
+    def _show_pose(self) -> None:
+        self.pose_words.setText(self.model_line())
+        self.remove_model_button.setVisible(bool(self.session.pose_model))
+
+    def choose_model(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(self, "A pose model", str(self.session.out_dir or ""),
+                                              "Pose models (*.onnx)")
+        if path:
+            self.set_model(path)
+
+    def set_model(self, path: str | Path | None) -> bool:
+        """Use a pose model on every video (None: none); a file that is not one is refused in words."""
+        try:
+            card_ = self.session.set_pose_model(path)
+        except ValueError as exc:
+            self.pose_problem.setText(str(exc)[0].upper() + str(exc)[1:])
+            self.pose_problem.setVisible(True)
+            return False
+        self.pose_problem.setVisible(False)
+        if path:
+            self._cards[self.session.pose_model] = card_
+        self._show_pose()
+        self._update_rows()
+        self._update()
+        return True
+
+    def open_points_dialog(self, key: str) -> PointsFileDialog:
+        dialog = PointsFileDialog(self.session, key, self)
+        dialog.finished.connect(lambda _r: (self._update_rows(), self._update()))
+        dialog.open()
+        return dialog
+
+    def use_tracking(self, key: str) -> None:
+        try:
+            self.session.set_points_file(key, None)
+        except (ImportProblem, ValueError, KeyError):
+            return
+        self._update_rows()
+        self._update()
+
+    def open_labelling(self):  # noqa: ANN201 - LabelFramesDialog | None
+        """The labelling window: one, kept while the application runs, so that training goes on when
+        it is closed."""
+        from .label_frames import LabelFramesDialog
+
+        if self.session.out_dir is None:
+            self.session.out_dir = self.session.default_out_dir()
+        if self.session.out_dir is None:
+            self.pose_problem.setText("Add a video first: the labels are kept in its results folder.")
+            self.pose_problem.setVisible(True)
+            return None
+        if self.label_window is None:
+            self.label_window = LabelFramesDialog(self.session, self)
+        self.label_window.show()
+        self.label_window.raise_()
+        return self.label_window
+
+    def shutdown(self) -> None:
+        """Stop the labelling window's picture readers and any training (the application is closing)."""
+        if self.label_window is not None:
+            self.label_window.shutdown()
 
     # ------------------------------------------------------------------ running
     def choose_folder(self) -> None:
