@@ -147,3 +147,33 @@ def test_run_pose_places_points_back_in_the_image(tmp_path: Path) -> None:
     assert np.isnan(out.position[2]).all() and out.state[2, 0] == FrameState.NOT_FOUND
     assert tr.point(NOSE)[0].tolist() == [180, 120]  # the tracker's tracks untouched
     assert out.orientation[0, 0] == pytest.approx(0.0, abs=1e-3)
+
+
+def test_pipeline_pose_run_records_the_model(tmp_path: Path) -> None:
+    pytest.importorskip("torch")
+    pytest.importorskip("onnx")
+    from vole.pipeline import file_sha256, run_pose_model
+    from vole.pose.train import TrainSettings, train_model
+    from vole.video.index import load_or_build_index
+
+    rng = np.random.default_rng(2)
+    frames = []
+    for j in range(6):
+        img, kp = _mouse_picture(rng)
+        p = tmp_path / "rec" / f"{j}.png"
+        p.parent.mkdir(exist_ok=True)
+        cv2.imwrite(str(p), img)
+        frames.append(LabelledFrame(kp, image=str(p)))
+    r = train_model(LabelStore(PRESETS["mouse_4"], frames), tmp_path / "m", "tiny",
+                    TrainSettings(steps=1, batch=2, device="cpu"))
+    v = tmp_path / "v.mp4"
+    _video(v)
+    tr = Tracks.empty(load_or_build_index(v).time_s)
+    for k, p in ((BODY_CENTRE, [160, 120]), (NOSE, [180, 120]), (TAIL_BASE, [140, 120])):
+        tr.position[:, 0, tr.keypoint_index(k)] = p
+    tr.state[:] = FrameState.GOOD
+    seen = []
+    out = run_pose_model(v, tr, r.onnx_path, progress=lambda f: seen.append(f))
+    pm = out.attrs["pose_model"]
+    assert pm["sha256"] == file_sha256(r.onnx_path) and pm["path"].endswith("tiny.onnx")
+    assert pm["skeleton"] == "mouse_4" and "left_ear" in out.keypoints

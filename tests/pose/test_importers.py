@@ -176,3 +176,25 @@ def test_offset_suggestion_finds_a_known_shift() -> None:
     ref = table_to_tracks(t, np.arange(n + 2) / 25.0, frame_offset=2)  # stands in for a tracker
     best, _ = suggest_frame_offset(t, ref, point="bodycentre")
     assert best == 2
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(not (STURMAN_DLC / "OFT" / "OFT_11.csv").exists()
+                    or not (STURMAN / "OFT_11.mp4").exists(), reason="no Sturman files")
+def test_imported_points_through_the_pipeline_and_reproduced() -> None:
+    from vole.arena import open_field
+    from vole.measures.definitions import open_field as of_def
+    from vole.pipeline import analyse_video, reproduce
+
+    csv_file, video = STURMAN_DLC / "OFT" / "OFT_11.csv", STURMAN / "OFT_11.mp4"
+    t = read_dlc_results(csv_file)
+    corners = [np.nanmedian(t.xy[:, 0, t.points.index(p)], axis=0) for p in ("tl", "tr", "br", "bl")]
+    arena = open_field(corners, side_cm=42.0)
+    opts = {"frame_offset": 1, "keep_points": ["earl", "earr"]}
+    a = analyse_video(video, arena, of_def(), import_file=csv_file, import_options=opts)
+    imp = a.record["tracker"]["import"]
+    assert imp["file"] == "OFT_11.csv" and imp["frame_offset"] == 1 and len(imp["sha256"]) == 64
+    assert a.tracks.keypoints == ["body_centre", "nose", "tail_base", "earl", "earr"]
+    assert a.result.values["distance_total"] > 100
+    b = reproduce(video, a.record)
+    assert b.result.values == a.result.values

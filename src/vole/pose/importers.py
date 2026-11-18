@@ -395,13 +395,13 @@ def import_pose_results(
     **kwargs,
 ) -> Tracks:
     """Read a DeepLabCut or SLEAP results file and place it on the video's timestamps."""
-    from vole.video.index import fingerprint, load_or_build_index
+    from vole.video.index import load_or_build_index
 
     table = read_pose_file(results_path)
     index = load_or_build_index(video_path)
     tr = table_to_tracks(table, index.time_s, **kwargs)
-    tr.attrs["video_fingerprint"] = fingerprint(video_path)
-    tr.attrs["video"] = Path(video_path).name
+    tr.attrs["video"] = {"fingerprint": index.fingerprint, "width": index.width, "height": index.height,
+                         "n_frames": index.n_frames}
     return tr
 
 

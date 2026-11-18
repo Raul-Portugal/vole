@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import subprocess
 import sys
 from collections.abc import Callable
@@ -232,6 +233,7 @@ def measure(
             "animal_length_cm": tracks.attrs.get("animal_length_cm"),
             "working_scale": tracks.attrs.get("working_scale"),
             "trial_start_found_s": found_start,
+            **_pose_record(tracks),
         },
         "arena": arena.to_dict(),
         "assay": definition.to_dict(),
@@ -262,6 +264,7 @@ def _base_record(video: str | Path, tracks: Tracks, arena: Arena, definition: As
             "animal_length_cm": tracks.attrs.get("animal_length_cm"),
             "working_scale": tracks.attrs.get("working_scale"),
             "trial_start_found_s": found_start,
+            **_pose_record(tracks),
         },
         "arena": arena.to_dict(),
         "assay": definition.to_dict(),
@@ -307,20 +310,80 @@ def _measure_animals(video: str | Path, tracks: Tracks, used: Tracks, arena: Are
                     animal_results=results)
 
 
+def file_sha256(path: str | Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _pose_record(tracks: Tracks) -> dict[str, Any]:
+    """What the run record says about a pose model run on the video, or points imported from
+    another program (empty for the fast tracker alone)."""
+    out: dict[str, Any] = {}
+    if "pose_model" in tracks.attrs:
+        out["pose_model"] = tracks.attrs["pose_model"]
+    if str(tracks.attrs.get("tracker", "")).startswith("import:"):
+        out["import"] = {k[len("import_"):]: v for k, v in tracks.attrs.items() if k.startswith("import_")}
+    return out
+
+
+def run_pose_model(video: str | Path, tracks: Tracks, model_path: str | Path,
+                   progress: Callable[[float], bool | None] | None = None) -> Tracks:
+    """The pose model's points added to the fast tracker's tracks (a new ``Tracks``; the
+    tracker's are untouched). The model file's path and fingerprint go into the tracks, so the
+    run record names the exact model."""
+    from vole.pose.run import PoseModel, run_pose
+
+    model = PoseModel.load(model_path)
+    stop = [False]
+
+    def prog(done: int, total: int) -> None:
+        if progress is not None and progress(done / max(total, 1)) is False:
+            stop[0] = True
+
+    out = run_pose(model, video, tracks, progress=prog, should_stop=lambda: stop[0])
+    out.attrs["pose_model"] = {**out.attrs["pose_model"], "path": str(Path(model_path).resolve()),
+                               "sha256": file_sha256(model_path)}
+    return out
+
+
+def import_points(video: str | Path, results_file: str | Path, options: dict[str, Any] | None = None) -> Tracks:
+    """Points from DeepLabCut or SLEAP placed on the video's frames (``vole.pose.importers``), with
+    the file's path and fingerprint kept for the run record."""
+    from vole.pose.importers import import_pose_results
+
+    tracks = import_pose_results(results_file, video, **(options or {}))
+    tracks.attrs["import_path"] = str(Path(results_file).resolve())
+    tracks.attrs["import_sha256"] = file_sha256(results_file)
+    tracks.attrs["import_options"] = dict(options or {})
+    return tracks
+
+
 def analyse_video(
     video: str | Path, arena: Arena, definition: AssayDefinition, polarity: str = "dark",
     animal_length_cm: float = 9.0, params: ClassicalParams | None = None,
     start_s: float | None = None, duration_s: float | None = None,
     progress: Callable[[float], bool | None] | None = None,
+    pose_model: str | Path | None = None,
+    import_file: str | Path | None = None, import_options: dict[str, Any] | None = None,
 ) -> Analysis:
     """Track one video and compute an assay's measures. An assay on compartments (tail
-    suspension) uses the compartment tracker: one animal per compartment."""
+    suspension) uses the compartment tracker: one animal per compartment. With ``import_file``
+    the points come from DeepLabCut or SLEAP instead of the tracker; with ``pose_model`` a
+    trained pose model adds its points to the tracker's."""
+    if import_file is not None:
+        return measure(video, import_points(video, import_file, import_options), arena, definition,
+                       start_s, duration_s)
     if definition.arena_kind == "compartments":
         from vole.tracking.compartments import CompartmentParams, track_compartments
 
         tracks = track_compartments(video, arena, CompartmentParams(polarity=polarity), progress=progress)
         return measure(video, tracks, arena, definition, start_s, duration_s)
     tracks = track(video, arena, polarity, animal_length_cm, params, progress)
+    if pose_model is not None:
+        tracks = run_pose_model(video, tracks, pose_model)
     return measure(video, tracks, arena, definition, start_s, duration_s)
 
 
@@ -378,6 +441,20 @@ def reproduce(video: str | Path, record: dict[str, Any],
             f"{Path(video).name} is not the video this record was made from (the record is for "
             f"{record.get('video', {}).get('name', 'another file')}).")
     tracker = record.get("tracker", {})
+    arena = Arena.from_dict(record["arena"])
+    definition = AssayDefinition.from_dict(record["assay"])
+    settings = record["analysis"]
+    if "import" in tracker:
+        imp = tracker["import"]
+        path = Path(imp.get("path", ""))
+        if not path.is_file() or file_sha256(path) != imp.get("sha256"):
+            raise ReproduceError(f"the points were imported from {imp.get('file', 'a file')}, which is no longer at "
+                                 f"{path} or has changed since, so the run cannot be repeated exactly")
+        tracks = import_points(video, path, imp.get("options"))
+        corrections = [Correction.from_dict(c) for c in record.get("corrections") or []]
+        return measure(video, tracks, arena, definition, start_s=settings["start_s"],
+                       duration_s=settings.get("duration_s"), corrections=corrections,
+                       validation=record.get("validation"))
     if tracker.get("name") == "compartments":
         return _reproduce_compartments(video, record, progress)
     if tracker.get("name") != "classical":
@@ -386,12 +463,16 @@ def reproduce(video: str | Path, record: dict[str, Any],
     if tracker.get("animal_length_cm") is None or tracker.get("params") is None:
         raise ReproduceError("this record was written by an older version and does not hold every "
                              "tracker setting, so it cannot be run again exactly")
-    arena = Arena.from_dict(record["arena"])
-    definition = AssayDefinition.from_dict(record["assay"])
     tracks = track(video, arena, tracker.get("polarity") or "dark", float(tracker["animal_length_cm"]),
                    params_from_dict(tracker["params"]), progress)
+    if "pose_model" in tracker:
+        pm = tracker["pose_model"]
+        path = Path(pm.get("path", ""))
+        if not path.is_file() or file_sha256(path) != pm.get("sha256"):
+            raise ReproduceError(f"the pose model {pm.get('file', '')} is no longer at {path} or has changed "
+                                 "since, so the run cannot be repeated exactly")
+        tracks = run_pose_model(video, tracks, path)
     corrections = [Correction.from_dict(c) for c in record.get("corrections") or []]
-    settings = record["analysis"]
     return measure(video, tracks, arena, definition, start_s=settings["start_s"],
                    duration_s=settings.get("duration_s"), corrections=corrections,
                    validation=record.get("validation"))
