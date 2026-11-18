@@ -79,9 +79,10 @@ FREEZING = AssayChoice(
     still="freezing",
     arena_words="Fit the compartments to your video, one around each chamber's floor. No real length is "
                 "needed: movement is measured in shares of the mouse's own size.",
-    defaults_words="The threshold (0.5) is provisional: it has not been checked against anyone's scoring of "
-                   "freezing yet. Look at the stillness trace on the Review step, and compare a few minutes "
-                   "with your own scoring, before relying on the numbers.",
+    defaults_words="The threshold (0.9) was checked on only two videos of another laboratory, each scored by "
+                   "one person; there Vole agreed with the person on 85-88% of seconds. Look at the stillness "
+                   "trace on the Review step, and score a few minutes yourself on the Validate step, before "
+                   "relying on the numbers.",
 )
 OPEN_FIELD = AssayChoice(
     id="open_field", kind="open_field", title="Open field",
@@ -322,9 +323,13 @@ FST_CHECKED = (
 
 
 FREEZING_CHECKED = (
-    "Freezing is the time each mouse's outline changes by less than the threshold (0.5 of its own area "
-    "per second, averaged over 1 s, stretches of at least 1 s; Video Freeze also asks for 1 s). The "
-    "threshold is provisional: Vole has not yet been checked against anyone's scoring of freezing. "
+    "Freezing is the time each mouse's outline changes by less than the threshold (0.9 of its own area "
+    "per second, comparing frames 0.2 s apart, averaged over 1 s, stretches of at least 1 s; Video Freeze "
+    "also asks for 1 s). Checked on two fear-conditioning videos of another laboratory (BehaviorDEPOT's, "
+    "Gabriel et al. 2022), each scored frame by frame by one person: with the threshold chosen on the other "
+    "video, Vole agreed with the person on 88% and 85% of seconds, and found 10 s more and 9 s less freezing "
+    "than the person's 27 s and 45 s. Short freezes were often joined or missed (17 and 11 stretches against "
+    "the person's 20 and 27). Two videos and one person: nobody has checked it on your set-up. "
     "Breathing, and the grid's shadow moving with the mouse, can count as movement at a low threshold; "
     "a mouse grooming slowly can count as freezing at a high one."
 )

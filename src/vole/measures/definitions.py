@@ -281,18 +281,21 @@ def forced_swim() -> AssayDefinition:
 ANAGNOSTARAS_2010 = ("Anagnostaras SG, Wood SC, Shuman T, Cai DJ, LeDuc AD, Zurn KR, Zurn JB, Sage JR, Herrera GM "
                      "(2010). Automated assessment of Pavlovian conditioned freezing and shock reactivity in mice "
                      "using the Video Freeze system. Front Behav Neurosci 4:158. doi:10.3389/fnbeh.2010.00158")
-FREEZING_THRESHOLD = 0.5  # provisional: not yet checked against a person's scoring of freezing
+FREEZING_THRESHOLD = 0.9  # on frames 0.2 s apart; between the best of BehaviorDEPOT's two scored videos (0.8, 0.95)
+FREEZING_CHECK = ("The threshold was " + "checked on two videos of another laboratory, each scored frame by frame by one person (BehaviorDEPOT's demo videos, Gabriel et al. 2022): with the threshold chosen on the other video, Vole agreed with the person on 88% and 85% of seconds (kappa 0.67 and 0.65 on frames) and was 10 s over and 9 s under the person's 27 s and 45 s of freezing" + ". Two videos and one person: check it on your own set-up.")
 
 
 def freezing(duration_s: float = 300.0) -> AssayDefinition:
     """Freezing in a fear-conditioning test: one mouse per chamber (a compartment each), the whole
     window and each minute of it. Freezing is the absence of all movement but breathing; the rule
     is the immobility rule with a low threshold and stretches of at least 1 s (Video Freeze: below
-    its threshold for 30 frames at 30 per second, Anagnostaras et al. 2010). The threshold is
-    provisional until it is checked against a person's scoring."""
-    rule = ("Freezing: less than the threshold share of the body outline changes per second, averaged over "
-            "1 s, for at least 1 s (Anagnostaras et al. 2010 use 1 s too). The threshold (0.5) is provisional: "
-            "it has not been checked against anyone's scoring of freezing yet.")
+    its threshold for 30 frames at 30 per second, Anagnostaras et al. 2010). Movement is measured
+    between frames 0.2 s apart (the compartment tracker's ``changed_share_lagged``), so the threshold
+    does not depend on the frame rate; it was checked against one person's scoring on two videos
+    (``eval/results/bd_freezing/``)."""
+    rule = ("Freezing: less than the threshold share of the body outline changes per second (comparing frames "
+            "0.2 s apart), averaged over 1 s, for at least 1 s (Anagnostaras et al. 2010 use 1 s too). "
+            + FREEZING_CHECK)
     measures = [
         MeasureSpec("freezing_time", "Time freezing", "immobile_time", "s",
                     "Seconds the animal froze during the window. " + rule, citation=ANAGNOSTARAS_2010),
@@ -322,17 +325,17 @@ def freezing(duration_s: float = 300.0) -> AssayDefinition:
     return AssayDefinition(
         id="freezing",
         name="Freezing (fear conditioning)",
-        version=1,
+        version=2,  # 2: frames 0.2 s apart, threshold 0.9 (was consecutive frames, 0.5)
         arena_kind="compartments",
         duration_s=float(duration_s),
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),
         motion_rule=MotionRule(),
         measures=measures,
-        immobility_rule=ImmobilityRule(threshold=FREEZING_THRESHOLD, min_bout_s=1.0),
+        immobility_rule=ImmobilityRule(threshold=FREEZING_THRESHOLD, signal="changed_share_lagged", min_bout_s=1.0),
         notes="One animal per chamber; the window starts when the mouse is in the chamber (present for 5 s "
               "without a break), which is usually the start of the test. Freezing per minute is given for "
               "every minute of the window (for the first 30 minutes when the whole video is measured). The "
-              "threshold is provisional: check it against your own scoring.",
+              "threshold was checked on two videos of one other laboratory: check it against your own scoring.",
     )
 
 

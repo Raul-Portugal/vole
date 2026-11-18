@@ -164,7 +164,10 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
     same_rule, rule = _same(records, "assay", "immobility_rule")
     if same_rule and isinstance(rule, dict) and rule:
         smooth, bout, threshold = rule.get("smooth_s", 1.0), rule.get("min_bout_s", 1.0), rule.get("threshold", 0)
-        if rule.get("signal") == "shape_change":
+        if rule.get("signal") == "changed_share_lagged":
+            how = ("the share of the mouse's pixels that changed between frames 0.2 s apart (pixels that belonged "
+                   "to the mouse in one frame and not in the other, divided by the larger of the two areas)")
+        elif rule.get("signal") == "shape_change":
             how = ("the share of the mouse's pixels that changed between consecutive frames after laying the "
                    "previous outline on the centre of the current one")
         else:
@@ -211,8 +214,11 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
     if found:
         parts.append(f"A mouse was found in {_range(found, '.1f', '%')} of its window.")
     if freeze:
-        parts.append("The tracking could not be corrected by hand in this version. The freezing threshold was not "
-                     "checked against scoring by hand, in this study or before (Vole's default, 0.5, is provisional).")
+        parts.append("The tracking could not be corrected by hand in this version, and the rule was not checked "
+                     "against scoring by hand in this study. Vole's default threshold (0.9) was checked on two "
+                     "fear-conditioning videos of another laboratory, each scored by one person (BehaviorDEPOT's demo "
+                     "videos, Gabriel et al. 2022): with the threshold chosen on the other video, it agreed with the "
+                     "person on 88% and 85% of seconds.")
     elif swim:
         parts.append("The tracking could not be corrected by hand in this version, and the rule was not checked "
                      "against scoring by hand in this study. The threshold of 1.75 was chosen on 10 videos of another "

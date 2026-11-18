@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-18, thirteenth working session. Read this first when resuming.
+Last updated: 2026-11-18, fourteenth working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -36,7 +36,10 @@ people's majority on 92.6% of seconds, each person with the other three on 89.2%
 done the check or the scoring by hand on one of the owner's videos. Since session 10 forced swim and
 tail suspension also export the last 4 minutes (many labs score only those): on Sturman's swim videos
 15.8 s from the people's mean on average there, each person 24.9 s from the other three. Still open from before: the body
-centre across two floor colours (gap 1) and the sensitivity to the arena fit (gap 2). Nothing
+centre across two floor colours (gap 1) and the sensitivity to the arena fit (gap 2). **Freezing was
+checked against a person for the first time in session 14** (BehaviorDEPOT's two scored demo videos): the
+provisional rule found no freezing at all on real video; the new rule (frames 0.2 s apart, threshold 0.9)
+agrees with the person on 85-88% of seconds with the threshold chosen on the other video. Nothing
 has been published; the repository is local only.
 
 ## What exists and how well it works
@@ -93,7 +96,7 @@ works on animals. "Real" means recordings of real mice.
 | Conditioned place preference *(session 11)* | A new test in the application, every step: a box of two or three compartments fitted by its four floor corners (perspective) with the walls between compartments dragged; the drug-paired side is said **per video** on the Arena step (it is usually counterbalanced) and changing it only recomputes the measures. Measures: time on the paired and unpaired sides, paired minus unpaired, % of side time on the paired side, entries into and latency to the paired side, time and entries per compartment (left/right as in the picture), centre time (empty in a two-compartment box), distance. Without a paired side those measures are empty and Results says so. Group table has a 'Drug-paired side' column; methods text says the compartments and the sides given. Scoring by hand: L, C, R. Post minus pre-test (two videos of one animal) is not computed: the definition says how to get it. Worked examples (3 tests), app tests, a 15-minute drawn video in the assay harness (zone time 0.33% of the test off at worst, no entry wrong of 301), screens of every step looked at. Not run on a real video; not tried by a person. A darker right floor (95 against 210 on the left, a mouse 90 grey levels darker than each) failed two bars (worst zone time 1.2% of the test; centre error 12% of body length at the 95th percentile): the two-coloured floor limit already known, not tuned on drawn video. | Worked examples; drawn video |
 | Barnes maze path measures *(session 11)* | In the application, every step: a round table fitted by its edge and the target hole (the one with the escape tunnel), quadrants centred on it, a zone around the hole (5 cm by default). Measures (Pitts 2018, Bio-protocol e2744, read in full): primary latency (body centre reaches the hole zone), total latency (out of sight at the hole for 5 s or to the end: into the tunnel; the light/dark box's out-of-sight rule now works on a layer), path length to the hole, distance, speed, mean distance to the hole, visits and time at the hole, target and opposite quadrant time. Since session 13, errors and primary hole distance from nose visits once the holes are laid out (milestone 5); search strategy not measured. Worked examples (3), app tests, screens looked at. Drawn 3-minute video with 40 dark holes: 2 bars fail (worst quadrant 2.5% of the test, 2 of 27 entries): the trimmed outline over dark holes, and the quadrants' meeting point; recorded, tracker not tuned. No real video. | Worked examples; drawn video |
 | T-maze, spontaneous alternation *(session 11)* | In the application, every step: a T fitted like the plus maze (junction, two goal arms, start arm, width, rotation). Entry rule: 95% of the body outline in the arm (d'Isa et al. 2021, Sci Rep, read in full: four paws and the tail tip). Per video (one trial): the arm chosen (L/R), latency to choose, time per arm; for continuous alternation in one video, the order of goal-arm entries and alternation % (alternations / (entries - 1)). Across trials: `t_maze_trials.csv` on export, one row per named animal, its videos in file-name order, the first as the sample run, a choice an alternation when it differs from the trial before (a trial without a choice breaks the chain). Worked examples (4), app tests, a 3-minute drawn T (all 13 bars pass, 40 entries, none wrong), screens looked at. No real video; trials are not split inside one video. | Worked examples; drawn video |
-| Freezing (fear conditioning) *(session 11)* | A compartment test beside tail suspension and forced swim (one mouse per chamber, several per video): time freezing and % of the window, latency, stretches, longest, and freezing in **each minute** of the window (the minutes follow the length set; immobility measures can now be cut to a part of the window). Rule: under the threshold for at least 1 s (Video Freeze's 1 s, Anagnostaras et al. 2010). **Threshold 0.5 is provisional**: no fear-conditioning video with a person's scoring has been found that is openly licensed (Phobos, Amorim et al. 2019, compared with people on three labs' videos; whether those are public is not known); the Assay step, Results and methods text say so. Worked example, session tests, screens of every step on the owner's tail-suspension video (the interface only). | Worked example; provisional threshold |
+| Freezing (fear conditioning) *(session 11; rule replaced in session 14)* | A compartment test beside tail suspension and forced swim (one mouse per chamber, several per video): time freezing and % of the window, latency, stretches, longest, and freezing in **each minute** of the window. Rule: the share of the outline changing between frames **0.2 s apart** (the tracker's `changed_share_lagged`), averaged over 1 s, under **0.9** for at least 1 s (assay version 2). **Checked against a person on two real videos** (BehaviorDEPOT demo data, Gabriel et al. 2022, GPL-3.0, one person's frame-by-frame scoring each; a grid-floor chamber at 50 fps, and a mouse with a head cable at 30 fps): with the threshold chosen on the other video, 88% and 85% of seconds agree, kappa 0.67 and 0.65 on frames, freezing time +10.0 s and -9.4 s against the person's 27.4 s and 45.1 s; short freezes are often joined or missed (16 and 12 stretches against 20 and 27). The old rule (consecutive frames, 0.5) found **no** freezing on either video (`docs/notes/freezing-needs-frames-a-fixed-time-apart.md`). Two videos, one person, no human baseline. | Measured against one person, 2 videos |
 | Building a test without code *(session 11)* | "Your own test" on the Assay step opens the test builder: a name, the length (or the whole video), the entry depth, zone names, measures picked from a list (time, % of the test, entries, latency, distance, speed, mean distance to a zone, path to the first entry, order of entries, alternation, whole-test distance and speed) for chosen zones, and formulas over them such as `(novel_time - familiar_time) / (novel_time + familiar_time)`; mistakes are refused in words; saved as a `.vole-assay.json` file to share and open again (`vole.measures.builder`). On the Arena step the user draws the floor and each zone corner by corner and sets the scale with a line of known length; the rest of the floor is the zone 'elsewhere' (`Arena.background`: the animal is there only when in no other zone; entry depth counts into the zone entered). Everything after works as for a built-in test: check, run, review, validate (zone strips in the test's own colours, hand scoring with keys 1, 2, 3 ...), results, the entry-rule table (its first zone measures), the outline check, export, methods text, saved session. Built by a subagent for the screens on a tested session interface; worked examples, session and screen tests, screens of every step looked at (a drawn open field with two corner zones). Not tried by a person. A test length of 0 now means the whole video for every test. | Worked examples; screens |
 | Immobility scored by hand *(session 12)* | Validate for tail suspension, forced swim and freezing: one mouse at a time, the scoring window cropped to its compartment, keys I (F for floating and freezing) and M; the comparison over the stretch scored (seconds still by hand and by the software, % of time agreeing, kappa) and across mice once two are scored; "Watch the whole video" with strips of the software's still/moving, the person's, and where they differ (Next/Previous skip under 1 s). A new threshold compares again without tracking again. Saved with the session; Export writes `<video>_<mouse>_scored_by_hand.csv/.json` and rows in `scored_by_hand_measures.csv`. 9 tests (headless and driven through the page with real key presses); screens on the owner's first tail-suspension video looked at, light and dark. The screens use a stand-in scoring (the software's shifted 0.5 s): **nobody has scored a mouse with it yet.** Screens not made for forced swim or freezing. Built by a subagent on a tested session interface. | Test; scripted on real video |
 | Animal length check *(session 12)* | The typed animal length sets the tracker's size limits. On the first plus-maze video, typed 9 / 14 / 18 / 25 cm: mouse found in 98.5 / 98.5 / 31 / 0% of the video. The Check step now estimates the animal's length from its area on the checked frames (9.2-9.9 cm there whatever was typed) and says so when it differs from the typed length by more than a factor 1.6 (flagged at 4, 18 and 25 cm; not at 9 or 14). No false alarm on the three Y-maze videos or four light/dark boxes. Tracking unchanged. `docs/notes/animal-length-sets-the-size-limits.md`. | Real, one video per assay |
@@ -317,8 +320,10 @@ authors' Zenodo, OSF, Figshare, Dryad or GitHub records) under an open licence, 
 the licence and record it in `docs/research/` and `docs/notes/licence-boundaries.md`. The owner's own sample
 videos stay as they are (assumed arm lengths remain assumptions and are labelled so).
 
-1. **Public scored data for what has none**: exploration (novel object, three-chamber), freezing, Y-maze
-   alternation, zero maze, water maze, Barnes maze, T-maze, place preference. Searched in session 12 without
+1. **Public scored data for what has none**: exploration (novel object, three-chamber), Y-maze
+   alternation, zero maze, water maze, Barnes maze, T-maze, place preference (freezing found in session 14:
+   BehaviorDEPOT's demo data; its novel-object and T-maze clips are real videos without a person's scoring,
+   a first run of those tests on real video, and its four-rater freezing scorings have no video). Searched in session 12 without
    success for most; search again for each, wider (data papers, benchmark sets such as those in the
    DeepEthogram, SimBA, BehaviorDEPOT and Phobos papers, and their licences). Candidate for freezing and the
    light/dark box: von Ziegler et al. 2024, Zenodo 11235068 (CC BY 4.0, 15.2 GB, DeepLabCut tracking, no
@@ -354,11 +359,23 @@ scoring available"):
   pose mode.
 - **No real video** for the zero maze, water maze, Barnes maze, T-maze or place preference; the Results
   step says so for each.
-- **Freezing's threshold (0.5) is provisional**, said on screen and in the methods text.
+- **Freezing's threshold (0.5) is provisional**, said on screen and in the methods text. *(Session 14: replaced,
+  checked on two real videos against a person; see the freezing row.)*
 - Many measures (latencies, speeds, distances in a zone, the builder's list) carry a plain definition but no
   citation; the reviewer found nothing wrong in the conventions that are cited.
 - Not recomputed independently by the reviewer: zero maze, light/dark hidden-zone rule, water maze, Barnes,
   place preference, T-maze trials, freezing, forced swim (each has worked-example tests).
+
+## Session 14 (2026-11-18): what was checked and what was not
+
+Checked: a wider search for scored data (Zenodo's API, the Phobos and BehaviorDEPOT data statements;
+`docs/research/exploration-and-sleap-data-search.md`); freezing against one person's frame-by-frame scoring on
+BehaviorDEPOT's two demo videos (`eval/tools/bd_freezing.py`, recorded in `eval/results/bd_freezing/`); the
+new lagged signal in the compartment tracker (a worked test on a drawn video), the freezing words, methods
+text and tests; all fast tests, the `samples` tests and the lint. The compartment tracker's other two
+signals are computed as before (the same code), so tail suspension and forced swim do not change; not
+re-run on their videos. Not checked: freezing by more than one person, on more than two set-ups, or in the
+application's screens after the change (the words changed, the screens were not looked at again).
 
 ## Session 13 (2026-11-18): what was checked and what was not
 

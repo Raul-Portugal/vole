@@ -225,3 +225,32 @@ def test_only_immobility_measures_can_stop_early_and_after_they_start():
         MeasureSpec("x", "x", "time_in", "s", "x", zones=("a",), to_s=60.0)
     with pytest.raises(ValueError):
         MeasureSpec("x", "x", "immobile_time", "s", "x", from_s=60.0, to_s=30.0)
+
+
+def test_the_lagged_signal_compares_frames_a_fifth_of_a_second_apart(tmp_path):
+    """A dark block sliding 1 pixel per frame at 10 frames per second: against the frame 0.2 s
+    (2 frames) earlier, 2 columns on each side change (4 x 50 of 800 pixels), so 0.25 per 0.2 s,
+    1.25 per second, already divided; the first frames have nothing 0.2 s back."""
+    frames = []
+    for k in range(40):
+        img = np.full((120, 160, 3), (190, 215, 225), np.uint8)
+        img[40:90, 30 + k:46 + k] = (25, 25, 25)
+        frames.append(img)
+    video = tmp_path / "slide.mp4"
+    _write_video(video, frames)
+    tracks = track_compartments(video, even_compartments(2, 2, 158, 118, 1))
+    lagged = tracks.signals["changed_share_lagged"][:, 0]
+    assert np.isnan(lagged[:2]).all() and np.isfinite(lagged[2:]).all()
+    assert np.nanmedian(lagged[2:]) == pytest.approx(1.25, rel=0.15)
+    # used as a rate as it is (not divided again by the time between frames)
+    imm = immobility(tracks, ImmobilityRule(threshold=1.0, signal="changed_share_lagged", smooth_s=0.0))
+    assert not imm.immobile.any()
+    imm = immobility(tracks, ImmobilityRule(threshold=2.0, signal="changed_share_lagged", smooth_s=0.0))
+    assert imm.immobile[3:].all()
+
+
+def test_freezing_uses_the_lagged_signal():
+    from vole.measures import BUILT_IN
+
+    rule = BUILT_IN["freezing"]().immobility_rule
+    assert rule.signal == "changed_share_lagged" and rule.threshold == 0.9 and rule.min_bout_s == 1.0

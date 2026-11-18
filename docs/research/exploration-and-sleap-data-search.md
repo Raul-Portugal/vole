@@ -33,3 +33,24 @@ labelled frames and their `CollectedData_*.csv` were extracted (54 videos, 1,882
 centre, sides, tail base, tail end, arena corners; several recording conditions). The archive also holds
 DeepLabCut network files and two pickles, which were not opened. Used to train a pose model on two labs'
 labels (`eval/tools/pose_general.py`). Credit the authors when the model or results are shared.
+
+## Session 14 (2026-11-18): freezing found, the rest still not
+
+Searched Zenodo's API (freezing, novel object, object exploration, Y-maze, three-chamber, water maze, Barnes,
+place preference, behaviour benchmarks) and the data statements of the Phobos and BehaviorDEPOT papers.
+- **Found and used: BehaviorDEPOT demo data** (Gabriel et al. 2022, eLife 11:e74314; github.com/DeNardoLab/BehaviorDEPOT,
+  GPL-3.0 per its LICENSE and wiki "License" page). Six videos on a Google Drive folder linked from the
+  repository's README (2.1 GB; demo1 fear conditioning 50 fps, demo2 platform avoidance with a head cable,
+  demo3 plus maze 60 fps 8 min, demo4 open field 1 min, demo5 T-maze 7 min, demo6 novel object 10 min at 1080p),
+  with DeepLabCut tracking CSVs; **a person's frame-by-frame freezing scoring for demo1 and demo2**
+  (`hB_*_manual_annotations.mat`); demo7 holds four raters' scorings without a video. No person's scoring for
+  the plus maze, open field, T-maze or novel object clips (only BehaviorDEPOT's own output). Used for freezing
+  (`docs/notes/freezing-needs-frames-a-fixed-time-apart.md`).
+- Phobos (Amorim et al. 2019): data "available on request" only.
+- Zenodo 6575096 (CC0, 11.6 GB, Akiti et al., novel object exploration): DeepLabCut and MoSeq files, no
+  person's scoring of exploration found in the listing.
+- Zenodo 14782614 (MIT, DeepEthoProfile): home-cage clips annotated by hand per frame (8 home-cage
+  behaviours), not a test Vole measures.
+- Zenodo 6608693 (CC0): novel object visit counts as tables, no videos.
+Still nothing for Y-maze, zero maze, water maze, Barnes, place preference or exploration with a person's
+scoring and a video.

@@ -25,13 +25,14 @@ import numpy as np
 from vole.tracks import Tracks
 
 SIGNAL = "changed_share"
+PER_SECOND_SIGNALS = ("changed_share_lagged",)  # already divided by the time between the frames compared
 
 
 @dataclass(frozen=True)
 class ImmobilityRule:
     threshold: float = 3.5  # share of the body changing per second, averaged over smooth_s (chosen on
     # the owner's tail-suspension videos against a blind labelling, docs/notes/tail-suspension-each-mouse-has-its-own-start.md)
-    signal: str = SIGNAL  # which track signal: "changed_share" or "shape_change"
+    signal: str = SIGNAL  # which track signal: "changed_share", "shape_change" or "changed_share_lagged"
     smooth_s: float = 1.0
     min_bout_s: float = 1.0
 
@@ -82,8 +83,11 @@ def immobility(tracks: Tracks, rule: ImmobilityRule, individual: int = 0) -> Imm
                          f"(signal {rule.signal!r}); analyse the video with the compartment tracker")
     share = tracks.signals[rule.signal][:, individual].astype(float)
     gap = np.diff(time_s, prepend=math.nan)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        per_s = share / gap
+    if rule.signal in PER_SECOND_SIGNALS:
+        per_s = share
+    else:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            per_s = share / gap
     known = tracks.found(individual)
     rate = np.where(known, _centred_mean(per_s, time_s, rule.smooth_s), np.nan)
     immobile = known & np.isfinite(rate) & (rate < rule.threshold)

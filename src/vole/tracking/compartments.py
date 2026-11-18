@@ -22,6 +22,14 @@ What this does, per compartment and frame:
   its centre lies on this frame's (whole pixels). A hanging mouse that only swings keeps its
   shape and scores low; one that struggles, twists or curls up scores high. Stored as the
   track signal ``shape_change``.
+* **How much moved over a fifth of a second**: the share of the animal's pixels that changed
+  between this frame and the one ``LAG_S`` (0.2 s) earlier, divided by the time between them,
+  so it is already per second. Comparing frames a fixed time apart, as freezing programs do
+  (Video Freeze, Phobos), keeps the flicker at the outline's edge from growing with the frame
+  rate: on BehaviorDEPOT's two scored freezing videos (50 and 30 fps) it separated a person's
+  freezing from moving better than consecutive frames (AUC 0.94 and 0.94 against 0.88 and 0.82)
+  and its threshold carried over from one video to the other. Stored as the track signal
+  ``changed_share_lagged``; used for freezing.
 * **When each test started**: the first moment from which the animal is present for
   ``start_hold_s`` seconds without a break (the mouse has been hung). Stored per animal as
   ``attrs["trial_starts_s"]``.
@@ -34,6 +42,7 @@ compartment; very fast movement blurs and lowers the contrast.
 from __future__ import annotations
 
 import math
+from collections import deque
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -47,6 +56,8 @@ from vole.video import VideoReader
 
 SIGNAL = "changed_share"
 SHAPE_SIGNAL = "shape_change"
+LAGGED_SIGNAL = "changed_share_lagged"  # already per second (see the module text)
+LAG_S = 0.2
 
 
 @dataclass(frozen=True)
@@ -188,6 +199,11 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
         min_area = [params.min_area_share * float(m.sum()) for *_, m in boxes]
         changed = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
         shape = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
+        lagged = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
+        steps = np.diff(index.time_s)
+        typical = float(np.median(steps)) if len(steps) else 1.0
+        keep = max(2, int(math.ceil(LAG_S / max(typical, 1e-6))) + 2)
+        recent: list[deque] = [deque(maxlen=keep) for _ in names]  # (time, mask) of unbroken frames
         previous: list[np.ndarray | None] = [None] * len(names)
         prev_centre: list[tuple[float, float]] = [(0.0, 0.0)] * len(names)
         last_frame = -2
@@ -204,6 +220,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
                 if area < min_area[k]:
                     tracks.state[r, k] = FrameState.NOT_FOUND
                     previous[k] = None
+                    recent[k].clear()
                     continue
                 ys, xs = np.nonzero(mask)
                 cy, cx = float(ys.mean()), float(xs.mean())
@@ -218,6 +235,14 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
                     py, px = prev_centre[k]
                     moved = shifted(before, int(round(cy - py)), int(round(cx - px)))
                     shape[r, k] = np.count_nonzero(mask ^ moved) / larger
+                if i != last_frame + 1:
+                    recent[k].clear()
+                now = float(tracks.time_s[r])
+                earlier = [(t, m) for t, m in recent[k] if now - t >= LAG_S - 0.25 * typical]
+                if earlier:
+                    t0, m0 = earlier[-1]
+                    lagged[r, k] = np.count_nonzero(mask ^ m0) / max(area, int(m0.sum())) / (now - t0)
+                recent[k].append((now, mask))
                 previous[k] = mask
                 prev_centre[k] = (cy, cx)
             last_frame = i
@@ -228,6 +253,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
             tracks.attrs["cancelled"] = False
     tracks.signals[SIGNAL] = changed
     tracks.signals[SHAPE_SIGNAL] = shape
+    tracks.signals[LAGGED_SIGNAL] = lagged
     found = tracks.state == FrameState.GOOD
     tracks.attrs["trial_starts_s"] = trial_starts(found, tracks.time_s, params.start_hold_s)
     return tracks
