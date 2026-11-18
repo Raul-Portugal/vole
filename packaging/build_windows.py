@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # Development-only or unused packages that must not be pulled into the application.
 EXCLUDE = ["pytest", "ruff", "xarray", "pandas", "matplotlib", "tkinter", "IPython", "PyInstaller",
-           "torch", "onnxruntime", "vole.synth", "vole.evaluation"]
+           "torch", "vole.synth", "vole.evaluation"]  # running a pose model needs onnxruntime; training (torch) is an add-on
 
 
 def folder_size(path: Path) -> int:
@@ -37,6 +37,15 @@ def main() -> None:
            "--paths", str(ROOT / "src"), "--add-data", f"{revision}{';' if sys.platform == 'win32' else ':'}."]
     for name in EXCLUDE:
         cmd += ["--exclude-module", name]
+    from vole.pose.general import general_model_path
+
+    general = general_model_path()
+    if general is not None:  # the general mouse model, if it was built (eval/tools/pose_general.py --install)
+        sep = ";" if sys.platform == "win32" else ":"
+        for f in (general, general.with_suffix(".json")):
+            cmd += ["--add-data", f"{f}{sep}vole_models"]
+    else:
+        print("note: no general pose model in src/vole/pose/models; the build will not carry one")
     cmd.append(str(ROOT / "packaging" / "vole_app.py"))
     subprocess.run(cmd, check=True, cwd=ROOT)
     app = dist / "Vole"

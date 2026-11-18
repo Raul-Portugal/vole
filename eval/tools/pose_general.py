@@ -34,6 +34,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=2000)
     ap.add_argument("--out", default=str(REPO / "eval" / "out" / "pose_general"))
+    ap.add_argument("--install", action="store_true", help="install the model as Vole's general model")
     a = ap.parse_args()
     sk = PRESETS["mouse_5"]
     of = relabel(from_dlc_labels(sorted(glob.glob(str(OF / "labeled-data" / "*" / "CollectedData_*.csv"))), OF), sk)
@@ -62,6 +63,10 @@ def main() -> int:
     print(json.dumps({k: v["all"] for k, v in by_source.items()}, indent=1))
     dst = REPO / "eval" / "results" / "pose"
     shutil.copy(r.card_path, dst / f"general_2lab_{a.steps}steps_card.json")
+    if a.install:
+        from vole.pose.general import install
+
+        print("installed as", install(r.onnx_path, r.card))
     return 0
 
 

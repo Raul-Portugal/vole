@@ -74,7 +74,15 @@ class RunPage(Page):
         self.remove_model_button.clicked.connect(lambda: self.set_model(None))
         self.label_button = QPushButton("Label frames and train a model…")
         self.label_button.clicked.connect(self.open_labelling)
-        for w in (self.add_model_button, self.remove_model_button, self.label_button):
+        from vole.pose.general import general_model_path
+
+        self.general_button = QPushButton("Use the general mouse model")
+        self.general_button.setToolTip("A model for mice filmed from above, trained on hand-labelled frames from "
+                                       "two laboratories (openly licensed); no labelling needed. Check it on "
+                                       "your videos: label a few frames if it is unsure.")
+        self.general_button.clicked.connect(lambda: self.set_model(general_model_path()))
+        self.general_button.setVisible(general_model_path() is not None)
+        for w in (self.general_button, self.add_model_button, self.remove_model_button, self.label_button):
             prow.addWidget(w)
         prow.addStretch(1)
         ql.addLayout(prow)

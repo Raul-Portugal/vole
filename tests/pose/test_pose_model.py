@@ -196,3 +196,16 @@ def test_model_body_centre_kept_beside_the_trackers(tmp_path: Path) -> None:
     assert "pose_body_centre" in out.keypoints
     assert np.allclose(out.point("pose_body_centre")[0], [163.125, 120], atol=0.1)
     assert np.allclose(out.point(BODY_CENTRE)[0], [160, 120])
+
+
+def test_general_model_when_built() -> None:
+    from vole.pose.general import general_model_path
+
+    p = general_model_path()
+    if p is None:
+        pytest.skip("the general model was not built here (eval/tools/pose_general.py --install)")
+    from vole.pose.run import PoseModel
+
+    m = PoseModel.load(p)
+    assert "CC BY 4.0" in m.card["data_credit"] and m.skeleton.points == PRESETS["mouse_5"].points
+    assert m.card["held_out_error"]["all"]["mean_px"] < 4.6
