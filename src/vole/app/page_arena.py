@@ -885,6 +885,12 @@ class ArenaPage(Page):
             self.status.setText(f"Enter {SIZE_WORDS['custom']} to continue.")
         else:
             self.status.setText("When the zones sit where they should in every video, continue.")
+        off = fit.outside_floor()
+        if off and not missing:
+            words = ", ".join(f"{theme.zone_words(z)} ({100 * s:.0f}% of it)" for z, s in off.items())
+            self.status.setText(self.status.text() + f" Part of a zone lies off the floor: {words}. The animal "
+                                "is only looked for on the floor, so that part can never be visited; move the "
+                                "corner if it is misplaced.")
         self.next_button.setEnabled(not missing and bool(ppc))
 
     def _cpp_count_changed(self) -> None:

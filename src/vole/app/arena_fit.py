@@ -1235,6 +1235,41 @@ class CustomFit:
         out = [] if len(self.floor) >= 3 else [FLOOR]
         return out + [n for n in self.zone_names if len(self.zones.get(n, [])) < 3]
 
+    def outside_floor(self, min_share: float = 0.05) -> dict[str, float]:
+        """Drawn zones that lie partly off the floor outline, with the share of each that does (at
+        least ``min_share``). The animal is only looked for on the floor, so such a part of a zone can
+        never be visited; usually a corner was put in the wrong place."""
+        import cv2
+        import numpy as np
+
+        if len(self.floor) < 3:
+            return {}
+        drawn = {n: p for n, p in self.zones.items() if len(p) >= 3}
+        if not drawn:
+            return {}
+        pts = np.array([q for p in [self.floor, *drawn.values()] for q in p], float)
+        x0, y0 = np.floor(pts.min(axis=0)) - 1
+        x1, y1 = np.ceil(pts.max(axis=0)) + 1
+        step = max(1.0, max(x1 - x0, y1 - y0) / 800.0)  # at most about 800 x 800 cells
+        shape = (int((y1 - y0) / step) + 1, int((x1 - x0) / step) + 1)
+
+        def mask(poly):  # noqa: ANN001, ANN202
+            m = np.zeros(shape, np.uint8)
+            q = np.round((np.asarray(poly, float) - (x0, y0)) / step).astype(np.int32)
+            cv2.fillPoly(m, [q], 1)
+            return m > 0
+
+        floor = mask(self.floor)
+        out = {}
+        for n, p in drawn.items():
+            z = mask(p)
+            area = int(z.sum())
+            if area:
+                share = float((z & ~floor).sum()) / area
+                if share >= min_share:
+                    out[n] = share
+        return out
+
     def to_arena(self, name: str = "Drawn zones") -> Arena:
         """The drawn zones as an arena; zones not drawn yet are left out (``missing`` says which)."""
         zones = {n: self.zones[n] for n in self.zone_names if len(self.zones.get(n, [])) >= 3}

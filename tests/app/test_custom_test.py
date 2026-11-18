@@ -141,3 +141,11 @@ def test_review_fixes_for_built_tests(qapp):
     s2.set_custom_test(back)
     assert s2.entry_rule == ENTRY_SHARE
     assert BuiltTest("x", ["a"], [("time_in", {"zones": ("a",)})]).entry_depth_cm == 0.0
+
+
+def test_a_zone_partly_off_the_floor_is_noticed():
+    fit = drawn()
+    assert fit.outside_floor() == {}
+    fit.zones["novel"] = [(-50, 0), (50, 0), (50, 100), (-50, 100)]  # half of it left of the floor
+    off = fit.outside_floor()
+    assert set(off) == {"novel"} and abs(off["novel"] - 0.5) < 0.03
