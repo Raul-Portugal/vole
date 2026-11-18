@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-18, twelfth working session. Read this first when resuming.
+Last updated: 2026-11-18, thirteenth working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -251,7 +251,41 @@ In the application:
 
 - A setup program (the build is a folder and a zip), code signing, macOS and Linux builds.
 - The four-corner fit for a camera that is not overhead; the arena editor for other assays.
-- Milestones 3–7, and the milestone 2 parts listed above.
+- Milestones 6–7, the milestone 2 parts listed above, and milestone 5's screens (below).
+
+## Milestone 5 (pose mode), started in session 13: what exists, what is left
+
+The core library is built and tested headless; **nothing of it is in the application yet**.
+- `vole.pose.importers`: DeepLabCut results (CSV, single and multi-animal) and labelled frames, SLEAP analysis
+  files, placed on Vole's own timestamps; frame offset recorded and suggested against the fast tracker; points
+  below the likelihood cut-off missing; ambiguous names (Sturman's `centre` is the arena's) asked, not guessed.
+  Tested on the real Sturman DeepLabCut file with its video and on the DeepLabCut open-field labels; **SLEAP only
+  on files the tests write** (`docs/notes/imported-pose-rows-are-not-frames.md`).
+- `vole.pose.labels` (skeleton presets, label files as JSON, DeepLabCut labels to a label set), `train`
+  (PyTorch, an optional extra: `uv sync --extra train`; held-out recordings; ONNX file plus a model card with
+  the held-out error), `run` (ONNX Runtime only; crops from the fast tracker's body centre, two animal lengths
+  wide; adds the model's points, replaces nose and tail base, keeps the tracker's body centre; the tracker's
+  tracks untouched). **Measured:** 3.39 px mean error on two held-out mice of the DeepLabCut open-field set
+  (DeepLabCut published 3.09 px on a random split; bar 4.6 px), 2000 steps in 21.5 min on the laptop CPU.
+  **On another lab's set-up** (5 Sturman open-field videos, against their DeepLabCut points): nose median
+  0.42-0.67 cm, no better than Vole's outline nose (0.50-0.60), more large misses, tail base sometimes at the
+  head end. One lab's labels are not a general model (`docs/notes/one-labs-pose-labels-are-not-a-general-model.md`).
+- Exploration by the nose (`vole.measures.exploration`, kinds `explore_time`, `explore_bouts`,
+  `explore_latency`, option `nose_only`): nose within 2 cm of the object, head pointing at it, not on it
+  (Lueptow 2017; per-frame rule reimplemented from BehaviorDEPOT, Gabriel et al. 2022). New tests: novel
+  object, object location (discrimination and recognition indices, the 20 s warning), three-chamber
+  sociability and social novelty (chambers, sniffing within 3 cm of the cups, vendor indices labelled as
+  such), hole-board (head dips: the nose over a hole for 0.2 s). Arenas `object_box`, `three_chamber`,
+  `hole_board`; roles may now name zones of a layer. Worked-example tests on scripted paths only: **no real
+  video of any of these tests, and no comparison with a person's scoring of exploration** (the milestone's
+  proof asks for one on a sample).
+- Left for milestone 5: the screens (assays and their arena fits and roles in the guided flow; import of
+  DeepLabCut/SLEAP results as the tracking of a video; "use a pose model" on the Run step; a labelling window
+  that proposes frames, then the model's least sure ones with its guesses filled in; training in the
+  background with progress); the learned whole-frame finder (DESIGN 6.3); a whole-video pass against
+  head-tail swaps of the model; Barnes maze hole visits (the template has only the target hole); a real
+  exploration video scored by a person; importing trained SLEAP/Lightning Pose ONNX models; packaging
+  (PyTorch is large: decide whether the installer carries training or offers it as a download).
 
 ## Next steps, in order
 
@@ -268,9 +302,11 @@ In the application:
    15.2 GB, **no hand scoring**. It would show whether freezing's provisional threshold is plausible on real
    chambers and give more light/dark boxes, but cannot set the threshold. **Download only with the owner's
    yes.** The zero maze: ask the lab.
-3. **Milestone 5 (pose mode)** is next by the design: label, train, run; import DeepLabCut and SLEAP;
-   novel object, object location, three-chamber, hole-board, Barnes hole visits. The feasibility test of
-   milestone 0 says it runs without a GPU. Plan it before starting (the general model question is open).
+3. **Milestone 5 (pose mode), continued** (see the section above): first the screens for the five new tests
+   and for importing DeepLabCut/SLEAP results (the library is ready; a screen builder can take them with a
+   session interface and tests, as for milestone 4); then running a pose model and the labelling and training
+   window; then a real novel-object or three-chamber video with a person's scoring (none openly licensed found
+   yet; ask the lab). A real SLEAP analysis file would complete the import tests.
 4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
    several cylinders; speed to 5x on one core (4.6x now; 5.6x with cores free); a setup program; the packaged
    build on a second computer (and rebuilt: not rebuilt in session 12); the snapping of the plus-maze outline
@@ -302,6 +338,15 @@ scoring available"):
   citation; the reviewer found nothing wrong in the conventions that are cited.
 - Not recomputed independently by the reviewer: zero maze, light/dark hidden-zone rule, water maze, Barnes,
   place preference, T-maze trials, freezing, forced swim (each has worked-example tests).
+
+## Session 13 (2026-11-18): what was checked and what was not
+
+Checked: all fast tests and the lint; 26 new tests (import, pose model, exploration worked examples); a full
+training run on the DeepLabCut open-field labels and the model on 5 Sturman open-field videos (both recorded
+in `eval/results/pose/`). No tracker code changed, so the harness and real-video tracker checks were not
+rerun. Not checked: anything in the application (no screens were built); a real SLEAP file; any exploration
+measure on a real video; the `samples` tests; the packaged build (PyTorch and ONNX Runtime are new
+dependencies: ONNX Runtime in the main set, PyTorch and onnx in the `train` extra).
 
 ## Session 12 (2026-11-18): what was checked and what was not
 

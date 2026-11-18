@@ -286,7 +286,13 @@ def export_onnx(model, path: Path) -> None:  # noqa: ANN001
     dummy = torch.zeros(1, 1, C.CROP, C.CROP)
     kwargs = dict(input_names=["crop"], output_names=["heatmaps"],
                   dynamic_axes={"crop": {0: "n"}, "heatmaps": {0: "n"}}, opset_version=17)
-    try:
-        torch.onnx.export(model, dummy, str(path), dynamo=False, **kwargs)
-    except TypeError:  # older torch without the dynamo switch
-        torch.onnx.export(model, dummy, str(path), **kwargs)
+    import warnings
+
+    # The TorchScript exporter is deprecated but needs no extra packages and exports this plain
+    # convolutional network exactly (checked in milestone 0: heatmaps within 5e-6 of PyTorch's).
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        try:
+            torch.onnx.export(model, dummy, str(path), dynamo=False, **kwargs)
+        except TypeError:  # older torch without the dynamo switch
+            torch.onnx.export(model, dummy, str(path), **kwargs)

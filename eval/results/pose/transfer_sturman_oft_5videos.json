@@ -1,0 +1,297 @@
+{
+ "model": "dlc_openfield.onnx",
+ "card": {
+  "frames": 878,
+  "held_out_frames": 188,
+  "recordings": [
+   "m1s1",
+   "m1s2",
+   "m2s1",
+   "m3s1",
+   "m3s2",
+   "m5s1",
+   "m6s1",
+   "m6s2",
+   "m7s1",
+   "m7s2",
+   "m7s3"
+  ],
+  "held_out_recordings": [
+   "m4s1",
+   "m8s1"
+  ],
+  "steps": 2000,
+  "steps_planned": 2000,
+  "seconds": 1276.9,
+  "device": "cpu",
+  "seed": 0,
+  "learning_rate": 0.002,
+  "batch": 16,
+  "rotate": true,
+  "final_loss": 0.11895492672920227,
+  "parameters": 4458100
+ },
+ "every": 5,
+ "videos": [
+  {
+   "video": "OFT_5",
+   "frames": 3048,
+   "seconds": 15.8,
+   "points": {
+    "nose": {
+     "model": {
+      "n": 2657,
+      "median_cm": 0.666,
+      "p90_cm": 2.531,
+      "share_over_1cm": 0.2909
+     },
+     "outline": {
+      "n": 2692,
+      "median_cm": 0.575,
+      "p90_cm": 2.028,
+      "share_over_1cm": 0.2303
+     }
+    },
+    "left_ear": {
+     "model": {
+      "n": 2729,
+      "median_cm": 0.732,
+      "p90_cm": 1.495,
+      "share_over_1cm": 0.3005
+     }
+    },
+    "right_ear": {
+     "model": {
+      "n": 2752,
+      "median_cm": 0.838,
+      "p90_cm": 1.698,
+      "share_over_1cm": 0.3848
+     }
+    },
+    "tail_base": {
+     "model": {
+      "n": 2724,
+      "median_cm": 0.652,
+      "p90_cm": 6.433,
+      "share_over_1cm": 0.3326
+     },
+     "outline": {
+      "n": 2983,
+      "median_cm": 0.832,
+      "p90_cm": 1.971,
+      "share_over_1cm": 0.3828
+     }
+    }
+   },
+   "model_found_nose_share": 0.9679
+  },
+  {
+   "video": "OFT_6",
+   "frames": 3047,
+   "seconds": 17.4,
+   "points": {
+    "nose": {
+     "model": {
+      "n": 2857,
+      "median_cm": 0.618,
+      "p90_cm": 2.852,
+      "share_over_1cm": 0.2807
+     },
+     "outline": {
+      "n": 2872,
+      "median_cm": 0.524,
+      "p90_cm": 1.672,
+      "share_over_1cm": 0.1905
+     }
+    },
+    "left_ear": {
+     "model": {
+      "n": 2708,
+      "median_cm": 0.671,
+      "p90_cm": 1.444,
+      "share_over_1cm": 0.2662
+     }
+    },
+    "right_ear": {
+     "model": {
+      "n": 2685,
+      "median_cm": 0.789,
+      "p90_cm": 1.772,
+      "share_over_1cm": 0.3657
+     }
+    },
+    "tail_base": {
+     "model": {
+      "n": 2791,
+      "median_cm": 0.64,
+      "p90_cm": 6.388,
+      "share_over_1cm": 0.3336
+     },
+     "outline": {
+      "n": 2961,
+      "median_cm": 0.78,
+      "p90_cm": 1.684,
+      "share_over_1cm": 0.3256
+     }
+    }
+   },
+   "model_found_nose_share": 0.9731
+  },
+  {
+   "video": "OFT_11",
+   "frames": 3049,
+   "seconds": 17.7,
+   "points": {
+    "nose": {
+     "model": {
+      "n": 2739,
+      "median_cm": 0.553,
+      "p90_cm": 2.092,
+      "share_over_1cm": 0.2074
+     },
+     "outline": {
+      "n": 2749,
+      "median_cm": 0.599,
+      "p90_cm": 1.799,
+      "share_over_1cm": 0.2292
+     }
+    },
+    "left_ear": {
+     "model": {
+      "n": 2875,
+      "median_cm": 0.72,
+      "p90_cm": 1.371,
+      "share_over_1cm": 0.2532
+     }
+    },
+    "right_ear": {
+     "model": {
+      "n": 2897,
+      "median_cm": 0.792,
+      "p90_cm": 1.591,
+      "share_over_1cm": 0.3331
+     }
+    },
+    "tail_base": {
+     "model": {
+      "n": 2833,
+      "median_cm": 0.551,
+      "p90_cm": 5.962,
+      "share_over_1cm": 0.2623
+     },
+     "outline": {
+      "n": 2979,
+      "median_cm": 0.851,
+      "p90_cm": 1.85,
+      "share_over_1cm": 0.3985
+     }
+    }
+   },
+   "model_found_nose_share": 0.9751
+  },
+  {
+   "video": "OFT_12",
+   "frames": 3045,
+   "seconds": 17.6,
+   "points": {
+    "nose": {
+     "model": {
+      "n": 2849,
+      "median_cm": 0.591,
+      "p90_cm": 2.551,
+      "share_over_1cm": 0.2408
+     },
+     "outline": {
+      "n": 2880,
+      "median_cm": 0.589,
+      "p90_cm": 1.853,
+      "share_over_1cm": 0.2344
+     }
+    },
+    "left_ear": {
+     "model": {
+      "n": 2740,
+      "median_cm": 0.745,
+      "p90_cm": 1.5,
+      "share_over_1cm": 0.3135
+     }
+    },
+    "right_ear": {
+     "model": {
+      "n": 2783,
+      "median_cm": 0.834,
+      "p90_cm": 1.645,
+      "share_over_1cm": 0.3798
+     }
+    },
+    "tail_base": {
+     "model": {
+      "n": 2847,
+      "median_cm": 0.517,
+      "p90_cm": 3.149,
+      "share_over_1cm": 0.2259
+     },
+     "outline": {
+      "n": 2981,
+      "median_cm": 0.751,
+      "p90_cm": 1.707,
+      "share_over_1cm": 0.3257
+     }
+    }
+   },
+   "model_found_nose_share": 0.9718
+  },
+  {
+   "video": "OFT_14",
+   "frames": 3047,
+   "seconds": 17.7,
+   "points": {
+    "nose": {
+     "model": {
+      "n": 2811,
+      "median_cm": 0.419,
+      "p90_cm": 3.065,
+      "share_over_1cm": 0.2444
+     },
+     "outline": {
+      "n": 2840,
+      "median_cm": 0.5,
+      "p90_cm": 1.761,
+      "share_over_1cm": 0.1581
+     }
+    },
+    "left_ear": {
+     "model": {
+      "n": 2552,
+      "median_cm": 0.518,
+      "p90_cm": 1.039,
+      "share_over_1cm": 0.1105
+     }
+    },
+    "right_ear": {
+     "model": {
+      "n": 2621,
+      "median_cm": 0.585,
+      "p90_cm": 1.276,
+      "share_over_1cm": 0.185
+     }
+    },
+    "tail_base": {
+     "model": {
+      "n": 2778,
+      "median_cm": 0.404,
+      "p90_cm": 5.257,
+      "share_over_1cm": 0.1548
+     },
+     "outline": {
+      "n": 2987,
+      "median_cm": 0.615,
+      "p90_cm": 1.253,
+      "share_over_1cm": 0.1935
+     }
+    }
+   },
+   "model_found_nose_share": 0.9718
+  }
+ ]
+}

@@ -1,0 +1,104 @@
+{
+ "format": "vole-pose-model",
+ "version": 1,
+ "skeleton": {
+  "name": "imported",
+  "points": [
+   "snout",
+   "leftear",
+   "rightear",
+   "tailbase"
+  ],
+  "pairs": [
+   [
+    "leftear",
+    "rightear"
+   ]
+  ],
+  "length": [
+   "snout",
+   "tailbase"
+  ],
+  "standard": {
+   "nose": "snout",
+   "tail_base": "tailbase"
+  }
+ },
+ "crop": {
+  "size": 256,
+  "body_lengths": 2.0,
+  "stride": 4
+ },
+ "trained": {
+  "frames": 878,
+  "held_out_frames": 188,
+  "recordings": [
+   "m1s1",
+   "m1s2",
+   "m2s1",
+   "m3s1",
+   "m3s2",
+   "m5s1",
+   "m6s1",
+   "m6s2",
+   "m7s1",
+   "m7s2",
+   "m7s3"
+  ],
+  "held_out_recordings": [
+   "m4s1",
+   "m8s1"
+  ],
+  "steps": 2000,
+  "steps_planned": 2000,
+  "seconds": 1276.9,
+  "device": "cpu",
+  "seed": 0,
+  "learning_rate": 0.002,
+  "batch": 16,
+  "rotate": true,
+  "final_loss": 0.11895492672920227,
+  "parameters": 4458100
+ },
+ "held_out_error": {
+  "n_frames": 188,
+  "all": {
+   "n": 752,
+   "mean_px": 3.386,
+   "median_px": 2.169,
+   "p90_px": 7.178,
+   "mean_pct_length": 1.868
+  },
+  "points": {
+   "snout": {
+    "n": 188,
+    "mean_px": 4.09,
+    "median_px": 2.183,
+    "p90_px": 8.989,
+    "mean_pct_length": 2.23
+   },
+   "leftear": {
+    "n": 188,
+    "mean_px": 3.11,
+    "median_px": 1.878,
+    "p90_px": 7.143,
+    "mean_pct_length": 1.675
+   },
+   "rightear": {
+    "n": 188,
+    "mean_px": 3.327,
+    "median_px": 2.461,
+    "p90_px": 7.086,
+    "mean_pct_length": 1.886
+   },
+   "tailbase": {
+    "n": 188,
+    "mean_px": 3.016,
+    "median_px": 2.328,
+    "p90_px": 6.382,
+    "mean_pct_length": 1.679
+   }
+  }
+ },
+ "vole_version": "0.0.1.dev0"
+}
