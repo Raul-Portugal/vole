@@ -194,9 +194,35 @@ class VideosPage(Page):
             self.session.set_subject(key, **{field: item.text()})
 
     def _session_changed(self, what: str) -> None:
-        if what == "subjects":  # typed in this table: it already shows it
+        if what == "subjects":  # typed in this table: it already shows it; only the notes may change
+            self._show_notes()
             return
         self.refresh()
+
+    def _note_of(self, v) -> tuple[str, bool]:  # noqa: ANN001 - VideoEntry
+        """The Notes cell of a video, and whether it is a problem to show in the warning colour."""
+        if v.loading:
+            return "", False
+        if v.error:
+            return v.error, True
+        problems = self.session.label_problems(v.key)
+        if problems:  # a group or treatment list that does not fit the number of mice, said while typing
+            return "; ".join(p[:1].upper() + p[1:] for p in problems) + ".", True
+        return v.note or "Frame timing is regular.", False
+
+    def _show_notes(self) -> None:
+        t = theme.current()
+        self.table.blockSignals(True)
+        for r, v in enumerate(self.session.videos):
+            item = self.table.item(r, NOTES)
+            if item is None:
+                continue
+            text, problem = self._note_of(v)
+            if item.text() != text:
+                item.setText(text)
+                item.setToolTip(text)
+            item.setForeground(_brush(t.error_text) if problem else QBrush())
+        self.table.blockSignals(False)
 
     def _index(self, key: str, path: Path) -> None:
         def work():
@@ -230,13 +256,14 @@ class VideosPage(Page):
         self.table.setRowCount(len(videos))
         t = theme.current()
         for r, v in enumerate(videos):
+            note, problem = self._note_of(v)
             if v.loading:
                 cells = [v.name, "Reading…", "", "", "", "", ""]
             elif v.error:
-                cells = [v.name, "", "", "", "", "", v.error]
+                cells = [v.name, "", "", "", "", "", note]
             else:
                 cells = [v.name, format_duration(v.duration_s), f"{v.index.width} × {v.index.height}",
-                         "", "", "", v.note or "Frame timing is regular."]
+                         "", "", "", note]
             subject = {ANIMAL: v.animal, GROUP: v.group, TREATMENT: v.treatment}
             for c, text in enumerate(cells):
                 text = subject.get(c, text)
@@ -254,7 +281,7 @@ class VideosPage(Page):
                 if c == 0:
                     item.setData(Qt.ItemDataRole.UserRole, v.key)
                 if c == NOTES:
-                    item.setForeground(_brush(t.error_text) if v.error else QBrush())
+                    item.setForeground(_brush(t.error_text) if problem else QBrush())
         self.table.blockSignals(False)
         self.table.resizeRowsToContents()
         self.empty_hint.setVisible(not videos)

@@ -278,8 +278,7 @@ In the application:
 4. Left over: the whole-video strip for tail suspension and forced swim (immobile or not, against a
    hand scoring once those tests can be scored by hand); ~~the zone strip on Review~~ done in session 11 (under the timeline, with its colour key, redrawn after each correction); re-tracking a stretch; ~~cancel for Check tracking~~ done in session 11 (stops waiting at once; the work finishes in the background and its result is dropped); ~~keep results when only the
    trial start or the entry rule changes~~ done (on screen they only re-measure; since session 11 running again also reuses the tracking when only the measures' settings differ: entry rule, length, paired side, formulas — `vole.batch.tracking_key`; the headless batch tool still asks for an exact match); speed to 5x on one core; memory on a one-hour video; a
-   setup program; the packaged build on a second computer; group/treatment mismatch shown while
-   typing (now only in the table).
+   setup program; the packaged build on a second computer; ~~group/treatment mismatch shown while typing~~ done in session 11 (the Videos table's Notes column, once the compartments are set).
 5. Milestone 1 proofs still missing: agreement with a person's scoring of the plus-maze videos;
    the "on a line" frames of the blind check remain unjudged.
 6. The smaller size limit (`min_area_ratio`) still uses the size expected from the settings;

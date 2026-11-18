@@ -337,3 +337,17 @@ def test_a_running_check_can_be_cancelled_and_its_late_result_is_dropped(qapp, t
     page.start_check()  # a new check after a cancelled one works as usual
     process_until(lambda: not page.running)
     assert page.checked and s.check_done
+
+
+def test_the_videos_table_says_while_typing_when_groups_do_not_fit_the_mice(qapp, tst_drawn_video, tmp_path):
+    from vole.app.page_videos import GROUP, NOTES, VideosPage
+
+    s, key = _session(tst_drawn_video, tmp_path)  # two compartments
+    page = VideosPage(s)
+    page.refresh()
+    notes = page.table.item(0, NOTES)
+    assert notes.text() == (s.video(key).note or "Frame timing is regular.")
+    page.table.item(0, GROUP).setText("a, b, c")  # typed: three groups for two mice
+    assert "3 groups typed for 2 mice" in page.table.item(0, NOTES).text()
+    page.table.item(0, GROUP).setText("control, treated")
+    assert "groups typed" not in page.table.item(0, NOTES).text()
