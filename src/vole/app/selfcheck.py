@@ -2,7 +2,8 @@
 
     Vole.exe --self-check VIDEO ARENA_FIT.json OUT_DIR
 
-It runs the same worker-process path the Run step uses (the test that suits the saved fit: an
+It runs the same worker-process path the Run step uses (with the general pose model when this copy
+carries one; the test that suits the saved fit: an
 elevated plus maze for a plus-maze fit, a Y-maze for a Y-maze fit; default settings) and writes ``self_check.json`` into ``OUT_DIR``. Used to test a packaged build; no Qt here.
 """
 
@@ -32,6 +33,11 @@ def self_check(video: str, fit_json: str, out_dir: str) -> int:
     job = Job(key="check", video=str(video), arena=fit.to_arena().to_dict(),
               definition=BUILT_IN[assay.id]().to_dict(), polarity="dark", animal_length_cm=9.0,
               out_dir=str(out))
+    from vole.pose.general import general_model_path
+
+    general = general_model_path()
+    if general is not None and fit.kind not in ("compartments",):  # the pose model's run is checked too
+        job.points = {"pose_model": {"path": str(general), "sha256": ""}}
     ctx = multiprocessing.get_context("spawn")
     messages, cancel = ctx.Queue(), ctx.Event()
     started = time.perf_counter()
@@ -51,6 +57,7 @@ def self_check(video: str, fit_json: str, out_dir: str) -> int:
     report = {"version": __version__, "code_revision": code_revision(),
               "packaged": bool(getattr(sys, "frozen", False)), "video": Path(video).name,
               "outcome": outcome, "seconds": round(time.perf_counter() - started, 1),
+              "pose_model": general.name if general is not None else None,
               "files" if outcome == "done" else "message": payload}
     (out / "self_check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     return 0 if outcome == "done" else 1
