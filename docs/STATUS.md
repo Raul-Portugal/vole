@@ -276,7 +276,7 @@ In the application:
    how the lab counts an entry and a same-arm return; a few minutes of one tail-suspension
    video; the two-minute check on the plus-maze videos.
 4. Left over: the whole-video strip for tail suspension and forced swim (immobile or not, against a
-   hand scoring once those tests can be scored by hand); ~~the zone strip on Review~~ done in session 11 (under the timeline, with its colour key, redrawn after each correction); re-tracking a stretch; cancel for Check tracking; keep results when only the
+   hand scoring once those tests can be scored by hand); ~~the zone strip on Review~~ done in session 11 (under the timeline, with its colour key, redrawn after each correction); re-tracking a stretch; ~~cancel for Check tracking~~ done in session 11 (stops waiting at once; the work finishes in the background and its result is dropped); keep results when only the
    trial start or the entry rule changes; speed to 5x on one core; memory on a one-hour video; a
    setup program; the packaged build on a second computer; group/treatment mismatch shown while
    typing (now only in the table).

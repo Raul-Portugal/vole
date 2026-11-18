@@ -318,3 +318,22 @@ def test_export_writes_a_row_per_mouse(qapp, tst_drawn_video, tmp_path):
     page.export()
     process_until(lambda: hasattr(page, "exported") or "failed" in page.status.text().lower())
     assert page.exported and "Saved" in page.status.text()
+
+
+def test_a_running_check_can_be_cancelled_and_its_late_result_is_dropped(qapp, tst_drawn_video, tmp_path):
+    from vole.app.page_check import CheckPage
+    from vole.app.threads import busy_tasks
+
+    s, key = _session(tst_drawn_video, tmp_path)
+    page = CheckPage(s)
+    page.refresh()
+    page.start_check()
+    assert page.running and page.cancel_button.isVisibleTo(page) and not page.check_button.isEnabled()
+    page.cancel_check()
+    assert not page.running and page.check_button.isEnabled() and not page.cancel_button.isVisibleTo(page)
+    assert "Cancelled" in page.summary.text()
+    process_until(lambda: busy_tasks() == 0)  # the cancelled work reports, and is dropped
+    assert not page.checked and not s.check_done and "Cancelled" in page.summary.text()
+    page.start_check()  # a new check after a cancelled one works as usual
+    process_until(lambda: not page.running)
+    assert page.checked and s.check_done

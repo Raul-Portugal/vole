@@ -238,6 +238,11 @@ class CheckPage(Page):
         self.check_button.setObjectName("primary")
         self.check_button.clicked.connect(self.start_check)
         br.addWidget(self.check_button)
+        self.cancel_button = QPushButton("Cancel")
+        self.cancel_button.setToolTip("Stop waiting for this check, to change the settings or the video")
+        self.cancel_button.clicked.connect(self.cancel_check)
+        self.cancel_button.setVisible(False)
+        br.addWidget(self.cancel_button)
         self.busy = QProgressBar()
         self.busy.setRange(0, 0)
         self.busy.setVisible(False)
@@ -332,20 +337,36 @@ class CheckPage(Page):
         if entry is None or arena is None or self.running:
             return
         self.running = True
+        self._generation = getattr(self, "_generation", 0) + 1
+        run = self._generation
         self.check_button.setEnabled(False)
+        self.cancel_button.setVisible(True)
         self.busy.setVisible(True)
         self.summary.setText("Learning what the empty compartments look like, then looking for the mice…"
                              if self.session.has_compartments else
                              "Learning what the empty maze looks like, then looking for the animal…")
         polarity, length = self.session.polarity, self.session.animal_length_cm
+        # a check cancelled meanwhile reports to nobody: its result is dropped when it arrives
+        done = lambda checked, run=run: self._checked(checked) if run == self._generation else None  # noqa: E731
+        failed = lambda exc, tb, run=run: self._failed(exc, tb) if run == self._generation else None  # noqa: E731
         if self.session.has_compartments:
-            run_in_thread(lambda: run_check_compartments(entry.path, arena, polarity), self._checked, self._failed)
+            run_in_thread(lambda: run_check_compartments(entry.path, arena, polarity), done, failed)
         else:
-            run_in_thread(lambda: run_check(entry.path, arena, polarity, length), self._checked, self._failed)
+            run_in_thread(lambda: run_check(entry.path, arena, polarity, length), done, failed)
+
+    def cancel_check(self) -> None:
+        """Stop waiting for the check that is running; its result, when it comes, is dropped. The
+        work itself finishes in the background (a few seconds)."""
+        if not self.running:
+            return
+        self._generation += 1
+        self._finish()
+        self.summary.setText("Cancelled. Change the settings or the video if needed, then check again.")
 
     def _finish(self) -> None:
         self.running = False
         self.check_button.setEnabled(True)
+        self.cancel_button.setVisible(False)
         self.busy.setVisible(False)
 
     def _checked(self, checked: list[CheckedFrame]) -> None:
