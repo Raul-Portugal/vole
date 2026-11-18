@@ -1,0 +1,160 @@
+{
+ "reference": "BehaviorDEPOT authors' DeepLabCut points, likelihood > 0.9",
+ "every": 60,
+ "demos": {
+  "demo5": {
+   "video": "demo5_video.mp4",
+   "rows": 12983,
+   "video_frames": 12983,
+   "frames_compared": 86,
+   "median_length_px": 81.5,
+   "models": {
+    "general_mouse_topview.onnx": {
+     "nose": {
+      "n": 79,
+      "sure_share": 0.919,
+      "median_px": 3.12,
+      "median_pct_length": 3.83,
+      "p90_pct_length": 13.13,
+      "share_over_10pct": 0.139
+     },
+     "left_ear": {
+      "n": 83,
+      "sure_share": 0.965,
+      "median_px": 3.63,
+      "median_pct_length": 4.46,
+      "p90_pct_length": 13.55,
+      "share_over_10pct": 0.169
+     },
+     "right_ear": {
+      "n": 86,
+      "sure_share": 1.0,
+      "median_px": 7.99,
+      "median_pct_length": 9.8,
+      "p90_pct_length": 15.64,
+      "share_over_10pct": 0.488
+     },
+     "tail_base": {
+      "n": 81,
+      "sure_share": 0.942,
+      "median_px": 2.92,
+      "median_pct_length": 3.58,
+      "p90_pct_length": 6.9,
+      "share_over_10pct": 0.062
+     }
+    },
+    "general_3lab.onnx": {
+     "nose": {
+      "n": 85,
+      "sure_share": 0.988,
+      "median_px": 3.03,
+      "median_pct_length": 3.71,
+      "p90_pct_length": 10.52,
+      "share_over_10pct": 0.106
+     },
+     "left_ear": {
+      "n": 86,
+      "sure_share": 1.0,
+      "median_px": 2.72,
+      "median_pct_length": 3.34,
+      "p90_pct_length": 7.66,
+      "share_over_10pct": 0.058
+     },
+     "right_ear": {
+      "n": 85,
+      "sure_share": 0.988,
+      "median_px": 5.9,
+      "median_pct_length": 7.24,
+      "p90_pct_length": 15.82,
+      "share_over_10pct": 0.271
+     },
+     "tail_base": {
+      "n": 86,
+      "sure_share": 1.0,
+      "median_px": 3.11,
+      "median_pct_length": 3.82,
+      "p90_pct_length": 7.29,
+      "share_over_10pct": 0.058
+     }
+    }
+   }
+  },
+  "demo6": {
+   "video": "demo6_video.mp4",
+   "rows": 17918,
+   "video_frames": 17918,
+   "frames_compared": 292,
+   "median_length_px": 124.2,
+   "models": {
+    "general_mouse_topview.onnx": {
+     "nose": {
+      "n": 291,
+      "sure_share": 0.997,
+      "median_px": 3.38,
+      "median_pct_length": 2.72,
+      "p90_pct_length": 4.15,
+      "share_over_10pct": 0.01
+     },
+     "left_ear": {
+      "n": 291,
+      "sure_share": 0.997,
+      "median_px": 4.84,
+      "median_pct_length": 3.9,
+      "p90_pct_length": 7.21,
+      "share_over_10pct": 0.041
+     },
+     "right_ear": {
+      "n": 291,
+      "sure_share": 0.997,
+      "median_px": 4.69,
+      "median_pct_length": 3.78,
+      "p90_pct_length": 7.53,
+      "share_over_10pct": 0.065
+     },
+     "tail_base": {
+      "n": 291,
+      "sure_share": 0.997,
+      "median_px": 3.31,
+      "median_pct_length": 2.66,
+      "p90_pct_length": 4.92,
+      "share_over_10pct": 0.014
+     }
+    },
+    "general_3lab.onnx": {
+     "nose": {
+      "n": 291,
+      "sure_share": 0.997,
+      "median_px": 3.71,
+      "median_pct_length": 2.99,
+      "p90_pct_length": 4.37,
+      "share_over_10pct": 0.01
+     },
+     "left_ear": {
+      "n": 291,
+      "sure_share": 0.997,
+      "median_px": 4.75,
+      "median_pct_length": 3.82,
+      "p90_pct_length": 6.91,
+      "share_over_10pct": 0.038
+     },
+     "right_ear": {
+      "n": 292,
+      "sure_share": 1.0,
+      "median_px": 4.05,
+      "median_pct_length": 3.26,
+      "p90_pct_length": 7.5,
+      "share_over_10pct": 0.062
+     },
+     "tail_base": {
+      "n": 291,
+      "sure_share": 0.997,
+      "median_px": 3.64,
+      "median_pct_length": 2.93,
+      "p90_pct_length": 4.85,
+      "share_over_10pct": 0.003
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,4 +1,4 @@
-Summary: a pose model trained on one lab's labels does not transfer to another set-up (no better than the outline nose), but trained on two labs' labels it beats the outline nose on a third lab's set-up; more set-ups is the way to a general model.
+Summary: a pose model trained on one lab's labels does not transfer (no better than the outline nose); two labs' labels beat the outline on a third lab's set-up; a third lab's labels helped on its own set-up but hurt head points on a plus maze's drop-offs: check every candidate on several unseen set-ups, a plus maze among them.
 
 - Product code (`vole.pose`), 2000 steps on the laptop CPU (21.5 min, with other work running), mice m4 and
   m8 held out as in milestone 0: mean error 3.39 px (median 2.17, 90th percentile 7.18; 1.87% of the
@@ -34,3 +34,27 @@ Summary: a pose model trained on one lab's labels does not transfer to another s
   people. `eval/results/pose/general_2lab_2000steps_card.json`, `transfer_sturman_oft_5videos_general_2lab.json`.
 - So a shipped general top-view mouse model is worth building: add more openly licensed labelled set-ups
   (Zenodo 8186065 has DeepLabCut output, not hand labels), check the transfer on a held-out lab each time.
+
+- **Three labs (session 15):** added the Chan lab's open-field labels (Zenodo 4556331, CC BY 4.0; 1,627 frames,
+  46 recordings, tethered mice with head cables, 1080x1080). Hold out whole recordings: several folders are
+  clips of one trial (`trial_319` and `trial_319_22-23`) or the same trial spelt twice; a first split by folder
+  leaked two recordings into training. 2,000 steps, every 6th recording of each lab held out.
+  Measured (references: people where said, otherwise another program):
+  - Held-out Chan recordings, **against the person's labels**: nose median 2.2% of the animal's length, 90th
+    percentile 12% (two-lab model: 2.5% and 26%); sure of 98% of points (95%). `chan_heldout_general_*.json`.
+  - Held-out DeepLabCut and Labouesse mice: 4.1 px and 3.4 px (two-lab: 3.9 and 3.3).
+  - Labs neither model saw: Sturman open field, nose within 0.03 cm of the two-lab model on all 5 videos;
+    BehaviorDEPOT novel object, nose median 3.0% against 2.7%, same 90th percentile; BehaviorDEPOT T-maze with an
+    implant, nose 90th percentile 10.5% against 13.1%, ears better (`transfer_bdepot.json`).
+  - `movement` plus maze (SLEAP reference): nose the same (median 2.2%, outline 5.4%); but the point between the
+    ears off by more than a tenth of the length in 11% of frames against 3.5% (`transfer_movement_epm.json`).
+    Looked at: the frames where the head reaches over the dark edge of an open arm; the new model puts the ears
+    at the shoulders. Not left-right swaps (0.5%). On the owner's three plus-maze videos it was sure of the nose
+    in 71-81% of found frames against 82-86%.
+  - So a third lab without drop-offs made the plus maze's head dips worse. Not shipped at 2,000 steps.
+- All three labs label left and right ears from the animal's point of view (99% of frames agree), so mixing
+  them is not a convention clash. The labs' body centres differ (the shipped model's is 13% of the length from
+  the Chan lab's); Vole measures never use the model's body centre (it is stored as `pose_body_centre`).
+- Tools: `eval/tools/pose_on_labels.py` (any model against a DeepLabCut project's hand labels),
+  `pose_transfer_bdepot.py`, `pose_transfer_movement.py`.
+- Not usable for a shipped model: SuperAnimal-TopViewMouse-5K (non-commercial), MARS (CC BY-NC).

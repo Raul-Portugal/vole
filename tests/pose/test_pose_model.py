@@ -208,4 +208,8 @@ def test_general_model_when_built() -> None:
 
     m = PoseModel.load(p)
     assert "CC BY 4.0" in m.card["data_credit"] and m.skeleton.points == PRESETS["mouse_5"].points
-    assert m.card["held_out_error"]["all"]["mean_px"] < 4.6
+    by = m.card["held_out_by_source"]
+    # the 4.6 px bar (1.5x DeepLabCut's published 3.09 px) belongs to the DeepLabCut open-field set; pixels of
+    # other labs' pictures are not comparable, so they are held to a share of the animal's length
+    assert by["dlc"]["all"]["mean_px"] < 4.6
+    assert all(v["all"]["mean_pct_length"] < 8 for v in by.values())

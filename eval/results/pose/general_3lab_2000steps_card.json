@@ -1,0 +1,356 @@
+{
+ "format": "vole-pose-model",
+ "version": 1,
+ "skeleton": {
+  "name": "mouse_5",
+  "points": [
+   "nose",
+   "left_ear",
+   "right_ear",
+   "body_centre",
+   "tail_base"
+  ],
+  "pairs": [
+   [
+    "left_ear",
+    "right_ear"
+   ]
+  ],
+  "length": [
+   "nose",
+   "tail_base"
+  ],
+  "standard": {
+   "nose": "nose",
+   "tail_base": "tail_base",
+   "body_centre": "body_centre"
+  }
+ },
+ "crop": {
+  "size": 256,
+  "body_lengths": 2.0,
+  "stride": 4
+ },
+ "trained": {
+  "frames": 3655,
+  "held_out_frames": 828,
+  "recordings": [
+   "chan_Arin_Trial_173",
+   "chan_Arin_Trial_2",
+   "chan_Arin_Trial_204",
+   "chan_Arin_Trial_226",
+   "chan_Arin_Trial_233",
+   "chan_Arin_Trial_235",
+   "chan_Arin_Trial_291",
+   "chan_Arin_Trial_312",
+   "chan_Arin_Trial_375",
+   "chan_Arin_Trial_391",
+   "chan_Arin_Trial_403",
+   "chan_Arin_Trial_439",
+   "chan_Arin_Trial_441",
+   "chan_Arin_Trial_608",
+   "chan_DLS_dSPN_soma_ChR2_trial_486",
+   "chan_DLS_dSPN_soma_ctrl_trial_500_21-22",
+   "chan_DLS_dSPN_term_ChR2+Npas1_tetlc_trial_319",
+   "chan_DLS_dSPN_term_ChR2+Npas1_tetlc_trial_319_22-23",
+   "chan_DLS_dSPN_term_ChR2+Npas1_tetlc_trial_74",
+   "chan_DLS_dSPN_term_ChR2+Npas1_tetlc_trial_74_23-24",
+   "chan_DLS_dSPN_term_ChR2+PV_tetlc_trial_442",
+   "chan_DLS_dSPN_term_ChR2+PV_tetlc_trial_442_10-11",
+   "chan_DLS_dSPN_term_ChR2_trial_70",
+   "chan_DLS_dSPN_term_ctrl_trial_324",
+   "chan_DLS_dSPN_term_ctrl_trial_413",
+   "chan_DLS_iSPN_soma_ChR2_trial_228_20-21",
+   "chan_DLS_iSPN_soma_ChR2_trial_229_19-20",
+   "chan_DLS_iSPN_soma_ChR2_trial_529_19-20",
+   "chan_DLS_iSPN_soma_control_trial_316_20-21",
+   "chan_DLS_iSPN_soma_control_trial_377_14-15",
+   "chan_DLS_iSPN_term_ChR2_trial_567_8-9b",
+   "chan_DLS_iSPN_term_ChR2_trial_574_23-24",
+   "chan_DLS_iSPN_term_control_trial_507_9-10",
+   "chan_DLS_iSPN_term_control_trial_510_16-17",
+   "chan_DMS_dSPN-medial_SNr_ChR2_trial_517_12-13",
+   "chan_DMS_dSPN-medial_SNr_ChR2_trial_709_22-23",
+   "chan_DMS_dSPN-medial_SNr_Ctrl trial_558_18-19b",
+   "chan_DMS_dSPN-medial_SNr_Ctrl_trial_518_23-24",
+   "chan_DMS_dSPN_soma_ChR2_trial_207",
+   "chan_DMS_dSPN_soma_ctrl_trial_450",
+   "chan_DMS_dSPN_term_ChR2_trial_199",
+   "dlc_m1s1",
+   "dlc_m1s2",
+   "dlc_m2s1",
+   "dlc_m3s1",
+   "dlc_m3s2",
+   "dlc_m5s1",
+   "dlc_m6s1",
+   "dlc_m6s2",
+   "dlc_m7s1",
+   "dlc_m7s2",
+   "dlc_m7s3",
+   "lab_FiPho-MARIE-200723-164002_Algernon-201125-125134_Cam1",
+   "lab_FiPho-MARIE-200723-164002_Algernon-201125-131030_Cam1",
+   "lab_FiPho-MARIE-200723-164002_Algernon-201125-160151_Cam1",
+   "lab_FiPho-MARIE-200723-164002_Algernon-201125-164322_Cam1",
+   "lab_MylesOpto-NewPgm-Nov2020-LP-201109-165158_Subject1-201109-200230_Cam1",
+   "lab_MylesOpto-NewPgm-Nov2020-LP-201109-165158_Subject1-201110-180237_Cam1",
+   "lab_MylesOpto-NewPgm-Nov2020-LP-201109-165158_Subject1-201110-193927_Cam1",
+   "lab_MylesOpto-NewPgm-Nov2020-LP-201211-121206_0239G-210107-170640_Cam1",
+   "lab_MylesOpto-NewPgm-Nov2020-LP-201211-121206_0239G-210108-144136_Cam1",
+   "lab_MylesOpto-NewPgm-Nov2020-LP-201211-121206_0239G-210112-132409_Cam1",
+   "lab_Npas-ChR2-OF-bi2-3602",
+   "lab_Npas-ChR2-OF-bi2-3604",
+   "lab_Npas-ChR2-OF-bi2-3942",
+   "lab_Npas-ChR2-OF-bi2-3944",
+   "lab_Npas-ChR2-OF-bi2-3945",
+   "lab_Npas-ChR2-OF-bi2-3966",
+   "lab_Npas-ChR2-OF2-5-2971 (2)",
+   "lab_Npas-ChR2-OF2-6-2983",
+   "lab_OF_OPTO_ML_FreqT_10s-200924-204636_Subject1-200928-201239_Cam1",
+   "lab_OF_OPTO_ML_PowerT_20Hz_10s-201203-140024_Subject1-201203-161811_Cam1",
+   "lab_OF_OPTO_ML_PowerT_20Hz_10s-201203-140024_Subject1-201203-170402_Cam1",
+   "lab_OF_OPTO_ML_PowerT_20Hz_10s-201203-140024_Subject1-201203-174650_Cam1",
+   "lab_OF_OPTO_ML_PowerT_20Hz_3s-201007-111151_Subject1-201007-120730_Cam1",
+   "lab_OF_OPTO_ML_PowerT_20Hz_3s-201007-111151_Subject1-201007-143905_Cam1",
+   "lab_Operant_JMV-200804-102004_Algernon-210221-101227_Cam1",
+   "lab_Operant_JMV-200804-102004_Algernon-210221-104543_Cam1",
+   "lab_Test 2-3642-day3-anymazeclosedloop",
+   "lab_eopn3-of1-4010-t1",
+   "lab_eopn3-of1-4010-t2",
+   "lab_eopn3-of1-4010-t3",
+   "lab_eopn3-of1-4011-t2",
+   "lab_eopn3-of1-4011-t3",
+   "lab_eopn3-of2-3756real-t1",
+   "lab_eopn3-of2-3756real-t2",
+   "lab_eopn3-of2-3756real-t3",
+   "lab_eopn3CL-Test 11_3756",
+   "lab_eopn3CL-Test 15_4493",
+   "lab_eopn3CL-Test 17_4485",
+   "lab_eopn3CL-Test 19_4458",
+   "lab_eopn3CL-Test 1_4012",
+   "lab_eopn3CL-Test 3_4010",
+   "lab_eopn3CL-Test 5_3540",
+   "lab_eopn3CL-Test 7_4022",
+   "lab_eopn3CL-Test 8_4024"
+  ],
+  "held_out_recordings": [
+   "chan_Arin_Trial_217",
+   "chan_Arin_Trial_365",
+   "chan_DLS_dSPN soma_ChR2 trial_148",
+   "chan_DLS_dSPN-lateral_SNr_ChR2_trial_646_7-8",
+   "chan_DLS_dSPN_soma_ChR2_trial_148",
+   "chan_DLS_dSPN_soma_ctrl_trial_414",
+   "chan_DLS_dSPN_term_ChR2+Npas1_tetlc_trial_267_13-14",
+   "chan_DMS_dSPN_soma_ChR2_trial_5",
+   "chan_DMS_iSPN_soma_ChR2_trial_52_16-17",
+   "dlc_m4s1",
+   "dlc_m8s1",
+   "lab_FiPho-MARIE-200723-164002_Algernon-201125-114802_Cam1",
+   "lab_MylesOpto-NewPgm-Nov2020-LP-201109-165158_Subject1-201109-205223_Cam1",
+   "lab_Npas-ChR2-OF-bi2-3473",
+   "lab_Npas-ChR2-OF-bi2-3964",
+   "lab_OF_OPTO_ML_PowerT_20Hz_10s-201203-140024_Subject1-201203-163809_Cam1",
+   "lab_Operant_JMV-200804-102004_Algernon-210221-102901_Cam1",
+   "lab_eopn3-of1-4011-t1",
+   "lab_eopn3CL-Test 10_4014",
+   "lab_eopn3CL-Test 2_4013"
+  ],
+  "held_out_same_recordings": false,
+  "steps": 2000,
+  "steps_planned": 2000,
+  "seconds": 3111.5,
+  "device": "cpu",
+  "seed": 0,
+  "learning_rate": 0.002,
+  "batch": 16,
+  "rotate": true,
+  "final_loss": 0.8032376766204834,
+  "parameters": 4458165
+ },
+ "held_out_error": {
+  "n_frames": 828,
+  "all": {
+   "n": 3866,
+   "mean_px": 6.511,
+   "median_px": 3.376,
+   "p90_px": 11.654,
+   "mean_pct_length": 5.183
+  },
+  "points": {
+   "nose": {
+    "n": 750,
+    "mean_px": 7.229,
+    "median_px": 2.705,
+    "p90_px": 10.146,
+    "mean_pct_length": 5.506
+   },
+   "left_ear": {
+    "n": 828,
+    "mean_px": 6.071,
+    "median_px": 3.232,
+    "p90_px": 10.047,
+    "mean_pct_length": 4.872
+   },
+   "right_ear": {
+    "n": 827,
+    "mean_px": 5.959,
+    "median_px": 3.442,
+    "p90_px": 10.326,
+    "mean_pct_length": 4.75
+   },
+   "body_centre": {
+    "n": 636,
+    "mean_px": 7.808,
+    "median_px": 6.691,
+    "p90_px": 15.219,
+    "mean_pct_length": 6.581
+   },
+   "tail_base": {
+    "n": 825,
+    "mean_px": 5.852,
+    "median_px": 2.784,
+    "p90_px": 8.864,
+    "mean_pct_length": 4.556
+   }
+  }
+ },
+ "vole_version": "0.0.1.dev0",
+ "held_out_by_source": {
+  "dlc": {
+   "n_frames": 188,
+   "all": {
+    "n": 752,
+    "mean_px": 4.084,
+    "median_px": 2.835,
+    "p90_px": 8.523,
+    "mean_pct_length": 2.292
+   },
+   "points": {
+    "nose": {
+     "n": 188,
+     "mean_px": 4.609,
+     "median_px": 2.171,
+     "p90_px": 9.749,
+     "mean_pct_length": 2.459
+    },
+    "left_ear": {
+     "n": 188,
+     "mean_px": 3.397,
+     "median_px": 2.398,
+     "p90_px": 6.999,
+     "mean_pct_length": 1.949
+    },
+    "right_ear": {
+     "n": 188,
+     "mean_px": 4.334,
+     "median_px": 3.336,
+     "p90_px": 8.591,
+     "mean_pct_length": 2.456
+    },
+    "body_centre": {
+     "n": 0
+    },
+    "tail_base": {
+     "n": 188,
+     "mean_px": 3.997,
+     "median_px": 3.371,
+     "p90_px": 8.332,
+     "mean_pct_length": 2.304
+    }
+   }
+  },
+  "lab": {
+   "n_frames": 295,
+   "all": {
+    "n": 1464,
+    "mean_px": 3.402,
+    "median_px": 2.395,
+    "p90_px": 6.028,
+    "mean_pct_length": 4.632
+   },
+   "points": {
+    "nose": {
+     "n": 289,
+     "mean_px": 3.239,
+     "median_px": 2.069,
+     "p90_px": 5.374,
+     "mean_pct_length": 4.297
+    },
+    "left_ear": {
+     "n": 295,
+     "mean_px": 3.052,
+     "median_px": 2.457,
+     "p90_px": 5.141,
+     "mean_pct_length": 4.241
+    },
+    "right_ear": {
+     "n": 294,
+     "mean_px": 3.411,
+     "median_px": 2.507,
+     "p90_px": 6.043,
+     "mean_pct_length": 4.632
+    },
+    "body_centre": {
+     "n": 294,
+     "mean_px": 4.336,
+     "median_px": 3.932,
+     "p90_px": 8.312,
+     "mean_pct_length": 5.996
+    },
+    "tail_base": {
+     "n": 292,
+     "mean_px": 2.966,
+     "median_px": 1.774,
+     "p90_px": 4.225,
+     "mean_pct_length": 3.987
+    }
+   }
+  },
+  "chan": {
+   "n_frames": 345,
+   "all": {
+    "n": 1650,
+    "mean_px": 9.645,
+    "median_px": 5.21,
+    "p90_px": 18.033,
+    "mean_pct_length": 6.568
+   },
+   "points": {
+    "nose": {
+     "n": 273,
+     "mean_px": 11.764,
+     "median_px": 4.006,
+     "p90_px": 18.193,
+     "mean_pct_length": 8.102
+    },
+    "left_ear": {
+     "n": 345,
+     "mean_px": 9.624,
+     "median_px": 5.254,
+     "p90_px": 22.281,
+     "mean_pct_length": 6.777
+    },
+    "right_ear": {
+     "n": 345,
+     "mean_px": 8.017,
+     "median_px": 4.416,
+     "p90_px": 15.464,
+     "mean_pct_length": 5.413
+    },
+    "body_centre": {
+     "n": 342,
+     "mean_px": 10.745,
+     "median_px": 9.938,
+     "p90_px": 18.219,
+     "mean_pct_length": 6.989
+    },
+    "tail_base": {
+     "n": 345,
+     "mean_px": 8.529,
+     "median_px": 3.665,
+     "p90_px": 17.196,
+     "mean_pct_length": 5.882
+    }
+   }
+  }
+ }
+}

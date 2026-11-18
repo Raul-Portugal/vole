@@ -1,0 +1,119 @@
+{
+ "video": "single-mouse_EPM_video.mp4",
+ "reference": "SLEAP predictions, score > 0.9",
+ "sleap_row_offset": 0,
+ "every": 10,
+ "frames": 1849,
+ "found_frames": 1834,
+ "median_length_px": 131.4,
+ "outline": {
+  "nose": {
+   "n": 351,
+   "median_px": 7.08,
+   "median_pct_length": 5.39,
+   "p90_pct_length": 24.0,
+   "share_over_10pct": 0.2222
+  },
+  "tail_base": {
+   "n": 990,
+   "median_px": 5.36,
+   "median_pct_length": 4.08,
+   "p90_pct_length": 8.34,
+   "share_over_10pct": 0.0859
+  }
+ },
+ "models": {
+  "general_2lab.onnx": {
+   "nose": {
+    "n": 351,
+    "median_px": 2.81,
+    "median_pct_length": 2.14,
+    "p90_pct_length": 4.09,
+    "share_over_10pct": 0.0085
+   },
+   "left_ear": {
+    "n": 931,
+    "median_px": 4.69,
+    "median_pct_length": 3.57,
+    "p90_pct_length": 6.07,
+    "share_over_10pct": 0.0634
+   },
+   "right_ear": {
+    "n": 652,
+    "median_px": 4.2,
+    "median_pct_length": 3.2,
+    "p90_pct_length": 5.43,
+    "share_over_10pct": 0.0475
+   },
+   "tail_base": {
+    "n": 990,
+    "median_px": 1.92,
+    "median_pct_length": 1.46,
+    "p90_pct_length": 2.8,
+    "share_over_10pct": 0.0162
+   },
+   "nose_from_model_share": 0.9569247546346783,
+   "between_ears": {
+    "n": 566,
+    "median_px": 3.89,
+    "median_pct_length": 2.96,
+    "p90_pct_length": 5.14,
+    "share_over_10pct": 0.0353
+   },
+   "left_ear_nearer_their_right_share": 0.0282,
+   "nose_where_model_sure": {
+    "n": 349,
+    "median_px": 2.8,
+    "median_pct_length": 2.13,
+    "p90_pct_length": 4.08,
+    "share_over_10pct": 0.0086
+   }
+  },
+  "general_mouse_topview.onnx": {
+   "nose": {
+    "n": 351,
+    "median_px": 2.9,
+    "median_pct_length": 2.2,
+    "p90_pct_length": 4.28,
+    "share_over_10pct": 0.0114
+   },
+   "left_ear": {
+    "n": 925,
+    "median_px": 4.18,
+    "median_pct_length": 3.18,
+    "p90_pct_length": 16.81,
+    "share_over_10pct": 0.1124
+   },
+   "right_ear": {
+    "n": 652,
+    "median_px": 3.89,
+    "median_pct_length": 2.96,
+    "p90_pct_length": 17.05,
+    "share_over_10pct": 0.1534
+   },
+   "tail_base": {
+    "n": 990,
+    "median_px": 1.96,
+    "median_pct_length": 1.49,
+    "p90_pct_length": 2.81,
+    "share_over_10pct": 0.0061
+   },
+   "nose_from_model_share": 0.9422028353326063,
+   "between_ears": {
+    "n": 561,
+    "median_px": 3.2,
+    "median_pct_length": 2.44,
+    "p90_pct_length": 10.9,
+    "share_over_10pct": 0.1141
+   },
+   "left_ear_nearer_their_right_share": 0.0053,
+   "nose_where_model_sure": {
+    "n": 350,
+    "median_px": 2.89,
+    "median_pct_length": 2.2,
+    "p90_pct_length": 4.26,
+    "share_over_10pct": 0.0114
+   }
+  }
+ }
+}

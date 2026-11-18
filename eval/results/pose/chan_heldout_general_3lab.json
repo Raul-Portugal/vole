@@ -1,0 +1,63 @@
+{
+ "model": "eval/out/pose_general/general_3lab.onnx",
+ "project": "eval/data/chan_dlc",
+ "n_frames": 345,
+ "n_videos": 9,
+ "median_length_px": 186.0,
+ "all": {
+  "n": 1617,
+  "mean_px": 9.87,
+  "median_px": 5.39,
+  "p90_px": 16.49,
+  "median_pct_length": 3.07,
+  "p90_pct_length": 10.4,
+  "sure_share": 0.98
+ },
+ "points": {
+  "nose": {
+   "n": 267,
+   "mean_px": 12.27,
+   "median_px": 3.88,
+   "p90_px": 18.99,
+   "median_pct_length": 2.21,
+   "p90_pct_length": 12.18,
+   "sure_share": 0.978
+  },
+  "left_ear": {
+   "n": 338,
+   "mean_px": 9.49,
+   "median_px": 5.2,
+   "p90_px": 14.81,
+   "median_pct_length": 3.0,
+   "p90_pct_length": 11.27,
+   "sure_share": 0.98
+  },
+  "right_ear": {
+   "n": 338,
+   "mean_px": 8.9,
+   "median_px": 4.62,
+   "p90_px": 14.64,
+   "median_pct_length": 2.74,
+   "p90_pct_length": 9.73,
+   "sure_share": 0.98
+  },
+  "body_centre": {
+   "n": 342,
+   "mean_px": 10.81,
+   "median_px": 10.29,
+   "p90_px": 17.14,
+   "median_pct_length": 6.04,
+   "p90_pct_length": 10.39,
+   "sure_share": 1.0
+  },
+  "tail_base": {
+   "n": 332,
+   "mean_px": 8.33,
+   "median_px": 3.57,
+   "p90_px": 15.27,
+   "median_pct_length": 2.01,
+   "p90_pct_length": 9.21,
+   "sure_share": 0.962
+  }
+ }
+}

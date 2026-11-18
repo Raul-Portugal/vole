@@ -54,3 +54,18 @@ place preference, behaviour benchmarks) and the data statements of the Phobos an
 - Zenodo 6608693 (CC0): novel object visit counts as tables, no videos.
 Still nothing for Y-maze, zero maze, water maze, Barnes, place preference or exploration with a person's
 scoring and a video.
+
+## Session 15 (2026-11-18): more labelled top-view mice for the general model
+
+- **Downloaded: Zenodo 4556331** (CC BY 4.0, checked through Zenodo's API), "Trained DeepLabCut model for tracking
+  mouse in open field arena with topdown view", the Chan lab (Northwestern; github.com/saviochan/Deeplabcut-OpenFieldArena).
+  `labeled-data.zip` (331 MB, md5 matches the record) in `eval/data/chan_dlc/`; only the `CollectedData_Isaac.csv`
+  files and pictures extracted (50 folders from 46 recordings, 1,627 frames, 1080x1080; nose, ears, centre, sides,
+  tail base, tail end). Mice tethered for optogenetics. Several folders are clips of one trial: hold them out
+  together (`eval/tools/pose_general.py`, `chan_recording`). The `.h5` files and the network were not opened.
+- **Not usable:** SuperAnimal-TopViewMouse-5K (Zenodo 10618947): pools many labs (Sturman, SimBA, TriMouse, Kiehn
+  lab, MausHaus...) but its licence is academic, non-commercial and non-transferable.
+- Zenodo 8188683 and 11235915 (CC BY 4.0, Roche open field, ETH): videos with DeepLabCut output, no hand labels.
+- MARS pose annotations (CaltechDATA 10.22002/D1.2011; 15,000 top and front frames of two mice, five annotators,
+  5,000 with head-attached cables): **CC BY-NC 4.0**, so not for a shipped model; not downloaded. Could serve
+  as an evaluation-only test of people's labels on a new set-up if needed.
