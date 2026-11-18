@@ -255,7 +255,12 @@ In the application:
 
 ## Milestone 5 (pose mode), started in session 13: what exists, what is left
 
-The core library is built and tested headless; **nothing of it is in the application yet**.
+The library is built and tested headless. **In the application (session 13, later):** the five nose-based tests
+through every step (arena fits with objects, cups and holes; the novel/moved object or stranger side per video;
+results texts; group-table column; 27 screen tests; screens looked at, `--maze no|ol|tc|hb`). **Not yet in the
+application:** importing DeepLabCut/SLEAP results and running a pose model (both work in the pipeline:
+`analyse_video(..., import_file=..., pose_model=...)`, recorded with the file's fingerprint and reproduced
+identically on a Sturman video), labelling and training.
 - `vole.pose.importers`: DeepLabCut results (CSV, single and multi-animal) and labelled frames, SLEAP analysis
   files, placed on Vole's own timestamps; frame offset recorded and suggested against the fast tracker; points
   below the likelihood cut-off missing; ambiguous names (Sturman's `centre` is the arena's) asked, not guessed.
@@ -279,7 +284,7 @@ The core library is built and tested headless; **nothing of it is in the applica
   `hole_board`; roles may now name zones of a layer. Worked-example tests on scripted paths only: **no real
   video of any of these tests, and no comparison with a person's scoring of exploration** (the milestone's
   proof asks for one on a sample).
-- Left for milestone 5: the screens (assays and their arena fits and roles in the guided flow; import of
+- Left for milestone 5: the remaining screens (import of
   DeepLabCut/SLEAP results as the tracking of a video; "use a pose model" on the Run step; a labelling window
   that proposes frames, then the model's least sure ones with its guesses filled in; training in the
   background with progress); the learned whole-frame finder (DESIGN 6.3); a whole-video pass against
@@ -303,10 +308,12 @@ videos stay as they are (assumed arm lengths remain assumptions and are labelled
    hand scoring): download when it answers a question.
 2. Hand-score proofs on the owner's own videos (plus maze, Y-maze, tail suspension) will not come; their
    AI blind labels stay the reference there, and the reports say so.
-3. **Milestone 5 (pose mode), continued** (see the section above): first the screens for the five new tests
-   and for importing DeepLabCut/SLEAP results (the library is ready; a screen builder can take them with a
-   session interface and tests, as for milestone 4); then running a pose model and the labelling and training
-   window; then a real novel-object or three-chamber video with a person's scoring (none openly licensed found
+3. **Milestone 5 (pose mode), continued** (see the section above): next, on the Run step, "points from
+   DeepLabCut or SLEAP" per video (with the frame-offset suggestion and the body-centre question) and "add a
+   pose model" (session interface first, then a screen builder); then the labelling and training window; the
+   two-lab model's result (`eval/tools/pose_general.py`, trained in session 13 on the DeepLabCut open-field and
+   Labouesse et al. labels: see `eval/results/pose/` if it finished) decides whether a shipped general model is
+   worth pursuing; then a real novel-object or three-chamber video with a person's scoring (none openly licensed found
    yet; search public sets, item 1). A real SLEAP analysis file would complete the import tests.
 4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
    several cylinders; speed to 5x on one core (4.6x now; 5.6x with cores free); a setup program; the packaged
