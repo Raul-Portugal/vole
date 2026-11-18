@@ -859,7 +859,8 @@ def position_fit(assay_id: str):  # noqa: ANN201
         from vole.app.arena_fit import BarnesFit
 
         r = 61.0 * 3.5
-        return BarnesFit(centre=(cx, cy), radius_px=r, target=(cx + r - 1.2 * 5.0 * 3.5, cy), diameter_cm=122.0)
+        return BarnesFit(centre=(cx, cy), radius_px=r, target=(cx + r - 1.2 * 5.0 * 3.5, cy), diameter_cm=122.0,
+                         holes=40)
     if assay_id == "place_preference":  # 50 x 20 cm at 10 px per cm, walls at 40% and 60%
         a, b = 250.0, 100.0
         return PlacePrefFit(corners=[(cx - a, cy - b), (cx + a, cy - b), (cx + a, cy + b), (cx - a, cy + b)],

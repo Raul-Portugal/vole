@@ -557,8 +557,28 @@ class ArenaPage(Page):
         brow.addStretch(1)
         bbl.addLayout(brow)
         bbl.addWidget(label("The animal has reached the target hole when its body centre is this close to the "
-                            "hole's middle (red circle). The nose is not tracked yet, so holes checked (errors) are "
-                            "not counted.", "muted"))
+                            "hole's middle (red circle).", "muted"))
+        bbl.addWidget(label("Holes around the table", "sectionTitle"))
+        self.barnes_holes = QSpinBox()
+        self.barnes_holes.setRange(0, 100)
+        self.barnes_holes.setSpecialValueText("not laid out")
+        self.barnes_holes.setSuffix(" holes")
+        self.barnes_hole_cm = QDoubleSpinBox()
+        self.barnes_hole_cm.setRange(1.0, 15.0)
+        self.barnes_hole_cm.setDecimals(1)
+        self.barnes_hole_cm.setSingleStep(0.5)
+        self.barnes_hole_cm.setSuffix(" cm across")
+        self.barnes_hole_cm.setValue(5.0)
+        hrow2 = QHBoxLayout()
+        hrow2.addWidget(self.barnes_holes)
+        hrow2.addWidget(self.barnes_hole_cm)
+        hrow2.addStretch(1)
+        bbl.addLayout(hrow2)
+        bbl.addWidget(label("Give the number of holes (20 and 40 are common) to count holes checked with the nose "
+                            "(errors). They are laid out evenly on the circle through the target hole, which is "
+                            "hole 1: check that the grey circles sit on the holes.", "muted"))
+        self.barnes_holes.valueChanged.connect(lambda _: self._fields_changed())
+        self.barnes_hole_cm.valueChanged.connect(lambda _: self._fields_changed())
         al.addWidget(self.barnes_box)
 
         # a test built in the test builder: the zones to draw, one by one
@@ -849,7 +869,8 @@ class ArenaPage(Page):
         if fit is None:
             return
         quiet = (self.open_h, self.open_v, self.arm_cm, self.count, self.quarters_h, self.quarters_v,
-                 self.centre_pct, self.target_zone, self.holes, self.hole_size, *self.pool_fields.values())
+                 self.centre_pct, self.target_zone, self.holes, self.hole_size, self.barnes_holes,
+                 self.barnes_hole_cm, *self.pool_fields.values())
         for w in quiet:
             w.blockSignals(True)
         if fit.kind == "plus_maze":
@@ -865,6 +886,8 @@ class ArenaPage(Page):
                 box.setValue(getattr(fit, field))
         if fit.kind == "barnes_maze":
             self.target_zone.setValue(fit.target_zone_cm)
+            self.barnes_holes.setValue(fit.holes)
+            self.barnes_hole_cm.setValue(fit.hole_diameter_cm)
         if fit.kind == "place_preference":
             self.cpp_count_group.blockSignals(True)
             (self.cpp_three if fit.compartments == 3 else self.cpp_two).setChecked(True)
@@ -914,6 +937,9 @@ class ArenaPage(Page):
                 setattr(fit, field, box.value())
         if fit.kind == "barnes_maze":
             fit.target_zone_cm = self.target_zone.value()
+            n = self.barnes_holes.value()
+            fit.holes = n if n >= 4 else 0  # 1-3 holes is no table
+            fit.hole_diameter_cm = self.barnes_hole_cm.value()
         setattr(fit, REAL_SIZE_FIELD[fit.kind], self.arm_cm.value() or None)
         self.session.set_fit(fit)
         self.editor.update()

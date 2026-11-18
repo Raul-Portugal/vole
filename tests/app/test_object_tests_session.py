@@ -94,3 +94,15 @@ def test_session_per_video_choice(qapp, tmp_path) -> None:  # noqa: ANN001
     assert s.arena().roles["novel"] == []
     assert s.paired_sides_given() == 1
     assert math.isfinite(s.arena(key).px_per_cm or 1.0)
+
+
+def test_barnes_fit_lays_out_holes(tmp_path) -> None:  # noqa: ANN001
+    from vole.app.arena_fit import BarnesFit
+
+    fit = BarnesFit.default_for(640, 480)
+    fit.diameter_cm = 100.0
+    assert "holes" not in fit.to_arena().layers and fit.to_arena().roles["all_holes"] == []
+    fit.holes, fit.hole_diameter_cm = 40, 50.0  # far too big: made to fit
+    a = fit.to_arena()
+    assert len(a.layers["holes"]) == 40 and a.roles["all_holes"][0] == "hole_1"
+    assert fit_from_dict(fit.to_dict()).holes == 40

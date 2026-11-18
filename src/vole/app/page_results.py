@@ -911,7 +911,9 @@ class ResultsPage(Page):
             warnings.append(LD_CHECKED_ON_VIDEO)
         if self.session.arena_kind == "t_maze":
             warnings.append(T_TRIALS)
-        if self.session.arena_kind in NOSE_KINDS and not nose_from_model(r.analysis.tracks) and not any(
+        barnes_holes = self.session.arena_kind == "barnes_maze" and bool(
+            getattr(self.session.fit, "holes", 0))
+        if (self.session.arena_kind in NOSE_KINDS or barnes_holes) and not nose_from_model(r.analysis.tracks) and not any(
                 "nose comes from the outline" in w for w in warnings):
             warnings.append(NOSE_FROM_OUTLINE)
         if self.session.arena_kind in SIDE_CHOICES and entry is not None and not entry.paired_side:

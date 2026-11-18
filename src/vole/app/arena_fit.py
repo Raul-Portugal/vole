@@ -1069,8 +1069,13 @@ class BarnesFit:
     def to_arena(self, name: str = "Barnes maze") -> Arena:
         diameter = self.diameter_cm if self.diameter_cm and self.diameter_cm > 0 else PROVISIONAL_TABLE_CM
         zone = min(self.target_zone_cm, 0.2 * diameter)
+        hole_cm = self.hole_diameter_cm
+        if self.holes:  # holes too big to fit that many around the table are made to fit
+            ring_cm = math.hypot(self.target[0] - self.centre[0], self.target[1] - self.centre[1]) * diameter / (
+                2.0 * self.radius_px)
+            hole_cm = min(hole_cm, 0.9 * 2 * math.pi * ring_cm / self.holes)
         arena = barnes_maze(self.centre, self.radius_px, self.target, diameter_cm=diameter, target_zone_cm=zone,
-                            name=name, holes=self.holes, hole_diameter_cm=self.hole_diameter_cm)
+                            name=name, holes=self.holes, hole_diameter_cm=hole_cm)
         if not (self.diameter_cm and self.diameter_cm > 0):
             arena.px_per_cm = None
         return arena
