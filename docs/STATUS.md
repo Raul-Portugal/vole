@@ -289,24 +289,25 @@ The core library is built and tested headless; **nothing of it is in the applica
 
 ## Next steps, in order
 
-1. **A person's scoring, now possible on every test the owner has filmed** (needs the lab; nothing else
-   moves accuracy as much): a few minutes of one tail-suspension video scored by hand on Validate (new in
-   session 12); one Y-maze video by hand (keys A, B, C, X) and how the lab counts an entry and a same-arm
-   return; the two-minute check on the plus-maze videos. And the real arm lengths of both mazes: with the
-   assumed sizes the mouse looks 9.5 cm on the plus maze and 13 cm on the Y-maze, so one assumption is
-   probably wrong (`docs/notes/animal-length-sets-the-size-limits.md`).
-2. **Real videos still missing for milestone 4's tests** (searched again in session 12, none found openly
-   licensed with video: water maze, zero maze, Barnes maze, T-maze, place preference). Candidate for freezing
-   and the light/dark box: von Ziegler et al. 2024, Zenodo 11235068 (CC BY 4.0, ETH Zurich, the Sturman lab):
-   296 top-view videos of marble burying, light/dark box and fear conditioning with DeepLabCut tracking,
-   15.2 GB, **no hand scoring**. It would show whether freezing's provisional threshold is plausible on real
-   chambers and give more light/dark boxes, but cannot set the threshold. **Download only with the owner's
-   yes.** The zero maze: ask the lab.
+**The owner will not provide videos, hand scoring or manual tracking (said 2026-11-18, session 13).** Accuracy
+against people comes only from public datasets with a person's scoring, fetched from trusted sources (the
+authors' Zenodo, OSF, Figshare, Dryad or GitHub records) under an open licence, without asking first; check
+the licence and record it in `docs/research/` and `docs/notes/licence-boundaries.md`. The owner's own sample
+videos stay as they are (assumed arm lengths remain assumptions and are labelled so).
+
+1. **Public scored data for what has none**: exploration (novel object, three-chamber), freezing, Y-maze
+   alternation, zero maze, water maze, Barnes maze, T-maze, place preference. Searched in session 12 without
+   success for most; search again for each, wider (data papers, benchmark sets such as those in the
+   DeepEthogram, SimBA, BehaviorDEPOT and Phobos papers, and their licences). Candidate for freezing and the
+   light/dark box: von Ziegler et al. 2024, Zenodo 11235068 (CC BY 4.0, 15.2 GB, DeepLabCut tracking, no
+   hand scoring): download when it answers a question.
+2. Hand-score proofs on the owner's own videos (plus maze, Y-maze, tail suspension) will not come; their
+   AI blind labels stay the reference there, and the reports say so.
 3. **Milestone 5 (pose mode), continued** (see the section above): first the screens for the five new tests
    and for importing DeepLabCut/SLEAP results (the library is ready; a screen builder can take them with a
    session interface and tests, as for milestone 4); then running a pose model and the labelling and training
    window; then a real novel-object or three-chamber video with a person's scoring (none openly licensed found
-   yet; ask the lab). A real SLEAP analysis file would complete the import tests.
+   yet; search public sets, item 1). A real SLEAP analysis file would complete the import tests.
 4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
    several cylinders; speed to 5x on one core (4.6x now; 5.6x with cores free); a setup program; the packaged
    build on a second computer (and rebuilt: not rebuilt in session 12); the snapping of the plus-maze outline
@@ -695,21 +696,11 @@ not change (96.0% found before and after).
 
 ## Waiting on the owner (from `docs/DESIGN.md` section 16)
 
-00. (Session 9: the owner said yes; the OpenBehavior light/dark box video is downloaded and checked.) No openly
-   licensed zero-maze video was found; one of the lab's own would be the way.
+Not coming (the owner said so on 2026-11-18): the lab's own videos, hand scoring, manual tracking,
+the two-minute check by hand, and how the lab scores Y-maze alternation. Public scored data replaces them
+where it exists (see "Next steps"). Real maze sizes are not coming either: distances on the owner's videos
+stay on assumed sizes (30 cm plus-maze arms, 50 cm Y-maze arms) and say so.
 
-0. **New, and the most useful thing now:** ten minutes with the application on the three
-   plus-maze videos, doing the Validate step by hand (see "Next steps" item 1).
-
-1. Manual scores or EthoVision/ANY-maze output for the sample videos. Without them, agreement
-   with human scoring cannot be reported.
-2. Real dimensions of the plus maze, Y-maze and tail-suspension box. Distances for the
-   plus-maze videos currently assume 30 cm arms, for the Y-maze 50 cm arms (which also sets
-   how many pixels the 2 cm entry depth is).
-2b. (Still useful, no longer blocking: the default was chosen in session 6.) **How the lab scores Y-maze alternation by hand:** what counts as an arm entry (all four
-   paws? how far in?), whether the arm the mouse starts in counts as the first entry, and
-   whether going back into the arm just left counts. All variants are exported; this decides
-   which one is the headline number.
 3. A hosted repository (private is fine). Until then only Windows is tested.
 4. Licence: proceeding with BSD-3-Clause unless told otherwise; own FFmpeg build before any
    public release is recommended but not decided.
