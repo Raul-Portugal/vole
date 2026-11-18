@@ -163,10 +163,62 @@ CUSTOM = AssayChoice(
     shift_measures=(),
     place="the zone",
 )
+NOVEL_OBJECT = AssayChoice(
+    id="novel_object", kind="object_box", title="Novel object recognition",
+    summary="An open box with two objects, one of them new to the animal. Time exploring each object with "
+            "the nose, and the discrimination and recognition indices. Needs the nose: a pose model is best.",
+    share=0.8,
+    zone_words={"centre": "centre", "wall": "area near the walls"},
+    shift_measures=("explore_novel", "explore_familiar", "discrimination_index"),
+    place="the centre",
+    rule_measures=(),
+)
+OBJECT_LOCATION = AssayChoice(
+    id="object_location", kind="object_box", title="Object location",
+    summary="An open box with two objects, one moved to a new place. Time exploring each object with the "
+            "nose, and the discrimination index. Needs the nose: a pose model is best.",
+    share=0.8,
+    zone_words={"centre": "centre", "wall": "area near the walls"},
+    shift_measures=("explore_moved", "explore_unmoved", "discrimination_index"),
+    place="the centre",
+    rule_measures=(),
+)
+THREE_CHAMBER_SOCIABILITY = AssayChoice(
+    id="three_chamber_sociability", kind="three_chamber", title="Three-chamber: sociability",
+    summary="A box in three chambers; a stranger mouse under a wire cup on one side, an empty cup on the "
+            "other. Time in each chamber and time sniffing each cup.",
+    share=0.8,
+    zone_words={"left": "left chamber", "centre": "centre chamber", "right": "right chamber"},
+    shift_measures=("chamber_a_time", "chamber_b_time", "sniff_a", "sniff_b"),
+    place="the chamber",
+    rule_measures=("entries_a", "entries_b", "chamber_a_time"),
+)
+THREE_CHAMBER_NOVELTY = AssayChoice(
+    id="three_chamber_novelty", kind="three_chamber", title="Three-chamber: social novelty",
+    summary="The same box after sociability: the now familiar mouse on one side, a new stranger on the other. "
+            "Time in each chamber and time sniffing each cup.",
+    share=0.8,
+    zone_words={"left": "left chamber", "centre": "centre chamber", "right": "right chamber"},
+    shift_measures=("chamber_a_time", "chamber_b_time", "sniff_a", "sniff_b"),
+    place="the chamber",
+    rule_measures=("entries_a", "entries_b", "chamber_a_time"),
+)
+HOLE_BOARD = AssayChoice(
+    id="hole_board", kind="hole_board", title="Hole-board",
+    summary="A floor with evenly spaced holes. The number and length of head dips (the nose over a hole), "
+            "distance and time in the centre. Needs the nose: a pose model is best.",
+    share=0.8,
+    zone_words={"centre": "centre", "wall": "area near the walls"},
+    shift_measures=("head_dips", "head_dip_time", "centre_time"),
+    place="the centre",
+    rule_measures=(),
+)
 ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSPENSION, FORCED_SWIM, FREEZING,
                                                     OPEN_FIELD,
                                                     ZERO_MAZE, LIGHT_DARK, WATER_MAZE, PLACE_PREFERENCE, BARNES,
-                                                    T_MAZE, CUSTOM)}
+                                                    T_MAZE, NOVEL_OBJECT, OBJECT_LOCATION,
+                                                    THREE_CHAMBER_SOCIABILITY, THREE_CHAMBER_NOVELTY, HOLE_BOARD,
+                                                    CUSTOM)}
 
 
 def custom_choice(test) -> AssayChoice:  # noqa: ANN001 - vole.measures.builder.BuiltTest

@@ -1442,3 +1442,22 @@ def load_fit(path: str | Path, expected_kind: str | None = None) -> MazeFit:
         return FIT_CLASSES[kind].from_dict(data)
     except (KeyError, TypeError) as e:
         raise ValueError(f"This maze fit file is incomplete (missing {e}).") from e
+
+
+# Tests explored with the nose (milestone 5); defined in their own module, registered here.
+from .arena_fit_objects import (  # noqa: E402
+    HB_FIT_FORMAT,
+    OB_FIT_FORMAT,
+    TC_FIT_FORMAT,
+    HoleBoardFit,
+    ObjectBoxFit,
+    ThreeChamberFit,
+)
+
+FIT_CLASSES.update({"object_box": ObjectBoxFit, "three_chamber": ThreeChamberFit, "hole_board": HoleBoardFit})
+FIT_FORMATS.update({OB_FIT_FORMAT: "object_box", TC_FIT_FORMAT: "three_chamber", HB_FIT_FORMAT: "hole_board"})
+MAZE_WORDS.update({"object_box": "object-box", "three_chamber": "three-chamber", "hole_board": "hole-board"})
+TEST_WORDS.update({"object_box": "object test (novel object or object location)",
+                   "three_chamber": "three-chamber test", "hole_board": "hole-board"})
+REAL_SIZE_FIELD.update({"object_box": "side_cm", "three_chamber": "length_cm", "hole_board": "side_cm"})
+

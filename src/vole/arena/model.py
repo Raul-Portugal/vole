@@ -666,11 +666,13 @@ def three_chamber(
     length_cm: float | None = None,
     stranger_side: str | None = None,
     name: str = "Three-chamber box",
+    cups_at: tuple[tuple[float, float], tuple[float, float]] = ((1 / 6, 0.5), (5 / 6, 0.5)),
 ) -> Arena:
     """A three-chamber social box from the four corners of the whole floor (top-left, top-right,
     bottom-right, bottom-left): chambers ``left``, ``centre``, ``right`` (thirds of the length) and
-    the layer ``cups`` with a wire cup in the middle of each side chamber (``cup_left``,
-    ``cup_right``; radius as a share of the floor's width). ``stranger_side`` (``left``, ``right``
+    the layer ``cups`` with a wire cup in each side chamber (``cup_left``, ``cup_right``; radius as a
+    share of the floor's width; ``cups_at`` their middles as shares of length and width, by default the
+    middle of each side chamber). ``stranger_side`` (``left``, ``right``
     or None) sets the roles ``stranger``/``empty`` (cups) and ``stranger_chamber``/``empty_chamber``.
     For the social-novelty phase the stranger is the new mouse and the "empty" cup holds the
     familiar one. Give ``length_cm`` (the whole floor) to set the scale."""
@@ -687,10 +689,10 @@ def three_chamber(
     length = float(np.hypot(*(corners[1] - corners[0])) + np.hypot(*(corners[2] - corners[3]))) / 2
     rx, ry = cup_radius_frac * width / length, cup_radius_frac
 
-    def cup(cx: float) -> np.ndarray:
-        return _map(h, np.stack([cx + rx * np.cos(ang), 0.5 + ry * np.sin(ang)], 1))
+    def cup(cx: float, cy: float) -> np.ndarray:
+        return _map(h, np.stack([cx + rx * np.cos(ang), cy + ry * np.sin(ang)], 1))
 
-    cups = {"cup_left": cup(1 / 6), "cup_right": cup(5 / 6)}
+    cups = {"cup_left": cup(*cups_at[0]), "cup_right": cup(*cups_at[1])}
     other = {"left": "right", "right": "left"}
     roles = {"stranger": [f"cup_{stranger_side}"] if stranger_side else [],
              "empty": [f"cup_{other[stranger_side]}"] if stranger_side else [],

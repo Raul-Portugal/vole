@@ -178,7 +178,8 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
         entry = session.video(key)
         if entry is not None:
             entry.animal, entry.group, entry.treatment = s.get("animal", ""), s.get("group", ""), s.get("treatment", "")
-            entry.paired_side = s.get("paired_side", "") if s.get("paired_side") in ("left", "right") else ""
+            entry.paired_side = s.get("paired_side", "") if s.get("paired_side") in (
+                "left", "right", "object_1", "object_2") else ""
     if state.get("camera_reference") and session.video(state["camera_reference"]) is not None:
         session.camera_reference = state["camera_reference"]
     fit = state.get("fit")

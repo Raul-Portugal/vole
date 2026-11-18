@@ -57,6 +57,14 @@ def timing_note(missing_fraction: float, n_gaps: int) -> str:
 FREEZING_WHOLE_VIDEO_BINS_S = 1800.0  # freezing over the whole video: a bin for each of the first 30 minutes
 
 
+# tests with a choice per video, and the values it takes (Session.set_paired_side)
+SIDE_CHOICES: dict[str, tuple[str, ...]] = {
+    "place_preference": ("left", "right"),
+    "three_chamber": ("left", "right"),
+    "object_box": ("object_1", "object_2"),
+}
+
+
 @dataclass
 class VideoEntry:
     path: Path
@@ -65,7 +73,10 @@ class VideoEntry:
     animal: str = ""  # the user's name for the animal (empty: the video's file name is used)
     group: str = ""  # e.g. "control", "knock-out"
     treatment: str = ""
-    paired_side: str = ""  # place preference: the side paired with the drug ("left", "right", "" not given)
+    # the per-video choice of a test (SIDE_CHOICES): place preference, the side paired with the drug; three-chamber,
+    # the stranger's side ("left", "right"); novel object or object location, the novel or moved object
+    # ("object_1", "object_2"); "" not given
+    paired_side: str = ""
 
     @property
     def key(self) -> str:
@@ -511,19 +522,23 @@ class Session(QObject):
         if self.fit.kind == "place_preference" and key is not None:
             entry = self.video(key)
             return self.fit.to_arena(paired_side=entry.paired_side if entry is not None else None)
+        if self.fit.kind in SIDE_CHOICES and key is not None:
+            entry = self.video(key)
+            return self.fit.to_arena(chosen=entry.paired_side if entry is not None else None)
         return self.fit.to_arena()
 
     def set_paired_side(self, key: str, side: str) -> None:
         """The side paired with the drug for the animal in one video (``"left"``, ``"right"`` or
         ``""``, not given). Only the measures change; the tracking is kept."""
-        if side not in ("", "left", "right"):
-            raise ValueError("the paired side is 'left', 'right' or '' (not given)")
+        allowed = ("", *SIDE_CHOICES.get(self.arena_kind, ("left", "right")))
+        if side not in allowed:
+            raise ValueError(f"the choice for this test is one of {allowed[1:]} or '' (not given)")
         entry = self.video(key)
         if entry is None or entry.paired_side == side:
             return
         entry.paired_side = side
         r = self.results.get(key)
-        if r is not None and r.tracks is not None and self.arena_kind == "place_preference":
+        if r is not None and r.tracks is not None and self.arena_kind in SIDE_CHOICES:
             self.remeasure(key, emit=False)
             self.changed.emit("measures")
         self.changed.emit("subjects")
