@@ -97,6 +97,49 @@ def watch_screens(validate, s, key: str, grab, with_stand_in: bool) -> None:  # 
     validate.leave_watch()
 
 
+def explore_screens(win, validate, s, key: str, grab) -> None:  # noqa: ANN001
+    """The Validate card for exploration scored by hand, before and after a stand-in scoring: the
+    software's own exploration, each change 0.3 s later (a person presses after seeing it). The drawn
+    mouse never explores an object, so 6 s in the middle say object 1 by hand, which the software does
+    not. The stand-in is taken away again so that later screens are unchanged."""
+    import numpy as np
+
+    from vole.tracks import IntervalLayer
+
+    r = s.results[key]
+    w0, w1 = r.analysis.result.window_s
+    from PySide6.QtWidgets import QApplication
+
+    side = validate.side_scroll.verticalScrollBar()
+
+    def scroll_down() -> None:  # after the card has taken its new height
+        for _ in range(5):
+            QApplication.processEvents()
+        side.setValue(side.maximum())
+
+    scroll_down()
+    grab("7_validate_explore")
+    auto = s.software_exploration(key)
+    starts, stops, labels = list(auto.start_s + 0.3), list(auto.stop_s + 0.3), list(auto.label)
+    starts[0], stops[-1] = float(w0), float(w1)
+    mid = (w0 + w1) / 2
+    cut = [(a, b, lab) for a, b, lab in zip(starts, stops, labels, strict=True) if b <= mid - 3.0 or a >= mid + 3.0]
+    cut += [(mid - 3.0, mid + 3.0, "object_1")]
+    cut.sort()
+    s.set_explore_score(key, IntervalLayer(
+        name="explore", source="manual:screens", start_s=np.array([c[0] for c in cut]),
+        stop_s=np.array([c[1] for c in cut]), label=[c[2] for c in cut], individual=[""] * len(cut)))
+    scroll_down()
+    grab("7_validate_explore_scored")
+    print(validate.explore_words.text(), flush=True)
+    win.appearance.setCurrentIndex(win.appearance.findData("dark"))
+    scroll_down()
+    grab("7_validate_explore_scored")
+    win.appearance.setCurrentIndex(win.appearance.findData("light"))
+    s.set_explore_score(key, None)
+    side.setValue(0)
+
+
 def compartment_validate_screens(validate, s, key: str, grab, out: Path, prefix: str) -> None:  # noqa: ANN001
     """The Validate step of a compartment test: the scoring window cropped to the first mouse after
     a few keys, then a stand-in hand scoring of that mouse (the software's still and moving, each
@@ -999,6 +1042,8 @@ def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
     grab("7_validate_result")
     if prefix in ("pp", "bm", "tm", "cu"):
         watch_screens(validate, s, key, grab, with_stand_in=True)
+    if prefix == "no":
+        explore_screens(win, validate, s, key, grab)
     win.advance(6)
 
     def results_ready() -> bool:

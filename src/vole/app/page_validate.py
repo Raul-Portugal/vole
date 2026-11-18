@@ -99,6 +99,30 @@ def zones_of(arena, lab: str | None) -> list[str]:  # noqa: ANN001
     return members or ([lab] if lab in arena.zones else [])
 
 
+EXPLORE_COLOURS = {"object_1": "#E69F00", "object_2": "#0072B2", "cup_left": "#E69F00", "cup_right": "#0072B2",
+                   "all_holes": "#009E73", "not_exploring": "#8A9099"}
+EXPLORE_WORDS = {"object_1": "object 1", "object_2": "object 2", "cup_left": "the left cup",
+                 "cup_right": "the right cup", "all_holes": "nose in a hole", "not_exploring": "not exploring"}
+
+
+def exploration_words(comparison: dict[str, Any]) -> str:
+    """The hand scoring of exploration against the software's, in plain sentences (seconds per object
+    by each, how often they agree, kappa)."""
+    import math
+
+    t0, t1 = comparison["window_s"]
+    share, kappa = comparison["agreement_share"], comparison["kappa"]
+    if math.isnan(share):
+        return "Nothing was scored by hand in the analysis window."
+    text = (f"Over the {t1 - t0:.0f} s you scored, you and the software agreed on what the nose was "
+            f"exploring {100 * share:.1f}% of the time")
+    text += f" (Cohen's kappa {kappa:.2f})." if not math.isnan(kappa) else "."
+    for lab, v in comparison["labels"].items():
+        name = EXPLORE_WORDS.get(lab, lab.replace("_", " "))
+        text += f" {name[:1].upper() + name[1:]}: you {v['manual_s']:.1f} s, software {v['automatic_s']:.1f} s."
+    return text
+
+
 # "Next difference" skips shorter ones: a person presses as the animal crosses a line, the software
 # changes zone once the animal is far enough in by the zone rule.
 MIN_DIFFERENCE_S = 1.0
@@ -209,6 +233,7 @@ class ValidatePage(Page):
         side.addWidget(self.panels)
         side.addWidget(self._watch_card())
         side.addWidget(self._score_panel())
+        side.addWidget(self._explore_panel())
         side.addStretch(1)
         self.side_scroll = scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -350,6 +375,83 @@ class ValidatePage(Page):
                 text += " " + group_sequences(sequence_words(r.sequence_comparison))
             self.score_words.setText(text)
 
+    # ------------------------------------------------------------------ exploration by hand
+    def _explore_panel(self) -> QWidget:
+        box, el = card(margins=14)
+        self.explore_box = box
+        el.addWidget(label("Check the exploration by hand", "sectionTitle"))
+        self.explore_intro = label("", "muted")
+        el.addWidget(self.explore_intro)
+        self.explore_button = QPushButton("Score the exploration by hand")
+        self.explore_button.clicked.connect(self.score_exploration)
+        el.addWidget(self.explore_button)
+        self.explore_words = label("", "")
+        self.explore_words.setVisible(False)
+        el.addWidget(self.explore_words)
+        self.explore_forget_button = QPushButton("Forget this scoring")
+        self.explore_forget_button.clicked.connect(lambda: self.set_exploration(None))
+        self.explore_forget_button.setVisible(False)
+        el.addWidget(self.explore_forget_button)
+        box.setVisible(False)
+        return box
+
+    def _explore_intro_text(self) -> str:
+        kind = self.session.arena_kind
+        keys = ", ".join(f"{b.key} for {EXPLORE_WORDS.get(b.label, b.label)}"
+                         for b in self.session.exploration_scheme().behaviours[:-1])
+        er = self.session.definition().exploration_rule
+        d = f"{er.distance_cm:g}" if er is not None else "2"  # the test's own rule, as the measures use it
+        if kind == "three_chamber":
+            rule = f"The software counts the nose within {d} cm of a cup."
+        elif kind == "hole_board":
+            rule = "The software counts the nose over a hole."
+        else:
+            rule = (f"The software counts the animal as exploring an object when its nose is within {d} cm of the "
+                    "object, its head points at the object and it is not on top of it.")
+        return (f"Optional. Play a stretch of the video and press a key when the nose starts exploring ({keys}; "
+                "X when it explores nothing); a key holds until you press another. A few minutes is enough. "
+                + rule)
+
+    def score_exploration(self) -> None:
+        """Open the scoring window with the exploration keys; keep the scoring if the user finishes."""
+        from PySide6.QtWidgets import QDialog
+
+        from .score_by_hand import ScoreByHandDialog
+
+        r = self._result()
+        entry = self.session.video(self.key) if self.key else None
+        if r is None or entry is None or r.analysis is None or not self.session.explores():
+            return
+        self.dialog = dialog = ScoreByHandDialog(
+            entry.path, entry.index, tuple(r.analysis.result.window_s), scheme=self.session.exploration_scheme(),
+            parent=self, colours=EXPLORE_COLOURS, question="What is the nose exploring?",
+            intro="Play the video and press a key when the animal's nose starts exploring something, and X "
+                  "when it stops. Your scoring is then compared with the software's.",
+            prompt="Press a key to say what the nose is exploring")
+        if dialog.exec() == QDialog.DialogCode.Accepted and dialog.layer is not None:
+            self.set_exploration(dialog.layer)
+        self.setFocus()
+
+    def set_exploration(self, layer) -> None:  # noqa: ANN001
+        if self.key is not None:
+            self.session.set_explore_score(self.key, layer)
+
+    def _show_explore(self) -> None:
+        shown = self.session.explores()
+        self.explore_box.setVisible(shown)
+        if not shown:
+            return
+        self.explore_intro.setText(self._explore_intro_text())
+        r = self._result()
+        scored = r is not None and r.explore_score is not None
+        c = self.session.exploration_comparison(self.key) if scored and self.key else None
+        self.explore_words.setVisible(scored)
+        self.explore_forget_button.setVisible(scored)
+        self.explore_button.setText("Score again" if scored else "Score the exploration by hand")
+        if scored:
+            self.explore_words.setText(exploration_words(c) if c is not None else
+                                       "Your scoring does not cover the analysis window.")
+
     def _result_panel(self) -> QWidget:
         w = QWidget()
         lay = QVBoxLayout(w)
@@ -392,6 +494,7 @@ class ValidatePage(Page):
         if self.chooser.key() != self.key or (r is not None and r.tracks is not self._tracks) or stale:
             self._open()
         self._show_score()
+        self._show_explore()
         self._update_bar()
         self.setFocus()
 
@@ -405,6 +508,7 @@ class ValidatePage(Page):
             self._update_bar()
         if what in ("manual", "measures", "results"):
             self._show_score()
+            self._show_explore()
             if self.mode == "watch":
                 self._refresh_timeline()
                 self.view.update()

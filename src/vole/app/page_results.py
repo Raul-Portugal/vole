@@ -537,6 +537,8 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
             labels = [b.label for b in session.scoring_scheme().behaviours]
             hand_rows += [{"video": v.name, **row} for row in hand_measures(
                 layer, zone_group_layer(a.result, arena), labels, tuple(a.result.window_s))]
+        if r.explore_score is not None:
+            _explore_hand_files(session, v, r, out_dir, written)
         for k, layer in sorted(r.mouse_scores.items()):  # compartment tests: each mouse still or moving by hand
             hand_rows += _mouse_hand_rows(session, v, r, k, layer, out_dir, written)
         if r.manual_tracks is not None:
@@ -556,6 +558,24 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     if hand_rows:
         written.append(write_hand_measures_csv(out_dir / HAND_MEASURES_FILE, hand_rows))
     return written
+
+
+def _explore_hand_files(session: Session, v, r, out_dir: Path, written: list) -> None:  # noqa: ANN001
+    """Write the hand scoring of exploration (one row per stretch, and as JSON beside the software's
+    comparison over the stretch scored)."""
+    import json
+
+    from vole.export import write_hand_scoring_csv
+
+    layer, stem = r.explore_score, v.path.stem
+    target = out_dir / f"{stem}_exploration_by_hand.json"
+    target.write_text(json.dumps(json_safe({
+        "source": layer.source,
+        "intervals": [{"start_s": float(s0), "stop_s": float(s1), "label": lab}
+                      for s0, s1, lab in zip(layer.start_s, layer.stop_s, layer.label, strict=True)],
+        "compared_with_software": session.exploration_comparison(v.key)}), indent=1), encoding="utf-8")
+    written.append(target)
+    written.append(write_hand_scoring_csv(out_dir / f"{stem}_exploration_by_hand.csv", layer))
 
 
 def _mouse_hand_rows(session: Session, v, r, k: int, layer, out_dir: Path, written: list) -> list[dict]:  # noqa: ANN001
