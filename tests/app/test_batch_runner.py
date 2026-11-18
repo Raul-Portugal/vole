@@ -60,9 +60,15 @@ def test_a_batch_runs_reuses_what_is_done_and_retries_what_failed(qapp, synth_ma
     process_until(lambda: not runner.busy, timeout=30)
     assert runner.reused == 1 and seen2["done"]["good"] == paths and not seen2["progress"]
 
-    # other settings: a new analysis
-    seen3 = _watch(runner)
+    # another entry rule changes only the measures: the tracking is reused (the session measures again)
+    seen_rule = _watch(runner)
     runner.start([_job("good", synth.video_path, fit, out, animal_cm, depth_cm=3.0)])
+    process_until(lambda: not runner.busy, timeout=30)
+    assert runner.reused == 1 and seen_rule["done"]["good"] == paths and not seen_rule["progress"]
+
+    # another animal size changes what the tracker looks for: a new analysis
+    seen3 = _watch(runner)
+    runner.start([_job("good", synth.video_path, fit, out, animal_cm + 2.0)])
     process_until(lambda: not runner.busy, timeout=180)
     assert runner.reused == 0 and seen3["done"]["good"] != paths
     runner.shutdown()

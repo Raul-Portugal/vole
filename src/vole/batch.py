@@ -73,11 +73,30 @@ def open_project(project_dir: str | Path, name: str = "Study") -> Project:
     return Project.open(folder) if (folder / "project.sqlite").exists() else Project.create(folder, name)
 
 
+def tracking_key(record: dict[str, Any]) -> dict[str, Any]:
+    """The parts of a request that decide what the tracker finds: where it looks (the zones'
+    shapes and the scale), which tracker (compartments or not), the animal's look and size, and the
+    program's version. Not the measures: the entry rule, the length of the window, the trial start,
+    a place-preference box's drug-paired side or a test's formulas change only the arithmetic on the
+    same tracks."""
+    arena = record.get("arena") or {}
+    definition = record.get("definition") or {}
+    return {"zones": arena.get("zones"), "layers": arena.get("layers", {}), "px_per_cm": arena.get("px_per_cm"),
+            "compartments": definition.get("arena_kind") == "compartments",
+            "polarity": record.get("polarity"), "animal_length_cm": record.get("animal_length_cm"),
+            "version": record.get("version")}
+
+
 def request(project: Project, video: str | Path, arena: Arena, definition: AssayDefinition,
-            polarity: str = "dark", animal_length_cm: float = 9.0, index: Any = None) -> int:
+            polarity: str = "dark", animal_length_cm: float = 9.0, index: Any = None,
+            same_tracking: bool = False) -> int:
     """Ask for one analysis of one video and return its run id. If an analysis with exactly these
     settings is already waiting, running or done, that one is returned instead (the newest) and
-    nothing is queued. ``index`` is the video's ``VideoIndex`` if it was already built."""
+    nothing is queued. ``index`` is the video's ``VideoIndex`` if it was already built.
+
+    With ``same_tracking`` a finished analysis is reused when only the measures' settings differ
+    (:func:`tracking_key`): for a caller that computes the measures again from the tracks, as the
+    application does. Its stored measures are then those of the earlier settings."""
     from .video import build_index
 
     path = Path(video)
@@ -92,6 +111,8 @@ def request(project: Project, video: str | Path, arena: Arena, definition: Assay
         project.relink_video(video_id, path, index.fingerprint)
     record = _record(arena, definition, polarity, animal_length_cm, _arena_id(project, arena))
     asked = _already_asked(project, video_id, record)
+    if asked is None and same_tracking:
+        asked = _already_tracked(project, video_id, record)
     if asked is not None and asked.status == "done" and not run_files(project, asked)["tracks"].is_file():
         asked = None  # its files were deleted or moved: analyse it again
     return asked.id if asked is not None else project.enqueue_run(video_id, KIND, record)
@@ -122,6 +143,13 @@ def _already_asked(project: Project, video_id: int, record: dict[str, Any]) -> A
     """The newest run of this video with exactly this request that is waiting, running or done."""
     same = [r for r in project.list_runs(video_id)
             if r.record == record and r.status in ("queued", "running", "done")]
+    return same[-1] if same else None
+
+
+def _already_tracked(project: Project, video_id: int, record: dict[str, Any]) -> Any:
+    """The newest finished run of this video whose tracking was done with the same settings."""
+    key = tracking_key(record)
+    same = [r for r in project.list_runs(video_id) if r.status == "done" and tracking_key(r.record) == key]
     return same[-1] if same else None
 
 

@@ -238,3 +238,20 @@ def test_a_video_with_one_mouse_per_compartment_stores_every_mouse(tst_drawn_vid
     per_mouse = [r for r in table if r["video"] == tst_drawn_video.name]
     assert sorted(r["animal"] for r in per_mouse) == animals
     project.close()
+
+
+def test_the_tracking_key_leaves_out_what_only_changes_the_measures():
+    from dataclasses import replace
+
+    from vole.arena import place_preference
+    from vole.batch import _record, tracking_key
+    from vole.measures import place_preference as cpp
+
+    corners = [(0, 0), (300, 0), (300, 100), (0, 100)]
+    a = _record(place_preference(corners, length_cm=30.0, paired_side="left"), cpp(), "dark", 9.0, 1)
+    b = _record(place_preference(corners, length_cm=30.0, paired_side="right"),
+                replace(cpp(), duration_s=600.0), "dark", 9.0, 1)
+    assert a != b and tracking_key(a) == tracking_key(b)
+    c = _record(place_preference(corners, cuts=(0.3, 0.7), length_cm=30.0), cpp(), "dark", 9.0, 1)
+    assert tracking_key(c) != tracking_key(a)  # zones in other places: tracked again
+    assert tracking_key(_record(place_preference(corners, length_cm=30.0), cpp(), "light", 9.0, 1)) != tracking_key(a)
