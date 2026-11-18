@@ -30,9 +30,10 @@ from PySide6.QtWidgets import (
 from .arena_fit import REAL_SIZE_FIELD
 from .assays import (
     ASSAYS,
-    CPP_PAIRED_MISSING,
+    CHOICE_MISSING,
     LD_CHECKED_ON_VIDEO,
     LD_HIDDEN,
+    NOSE_FROM_OUTLINE,
     NOT_CHECKED_ON_VIDEO,
     OF_CHECKED_ON_VIDEO,
     PLUS_MAZE,
@@ -47,7 +48,7 @@ from .assays import (
 from .page_arena import VideoChooser
 from .page_review import not_found_warning, window_quality
 from .page_tst import plain_warnings
-from .session import Session
+from .session import SIDE_CHOICES, Session
 from .threads import run_in_thread, to_qimage
 from .widgets import Page, card, label
 
@@ -70,12 +71,15 @@ RULE_HEADERS = {"plus_maze": ["Entry rule", "Open-arm entries", "Closed-arm entr
                 "water_maze": ["Entry rule", "Platform crossings", "Escape latency (s)", "Target quadrant time (s)"],
                 "place_preference": ["Entry rule", "Left entries", "Right entries", "Time on the left (s)"],
                 "barnes_maze": ["Entry rule", "Target hole visits", "Primary latency (s)", "Target quadrant time (s)"],
-                "t_maze": ["Entry rule", "Goal-arm entries", "Latency to choose (s)", "Order of goal-arm entries"]}
+                "t_maze": ["Entry rule", "Goal-arm entries", "Latency to choose (s)", "Order of goal-arm entries"],
+                "three_chamber": ["Entry rule", "Stranger-side entries", "Other-side entries",
+                                  "Time on the stranger side (s)"]}
 RULE_UNITS = {"plus_maze": ("count", "count", "s"), "y_maze": ("count", "%", ""),
               "open_field": ("count", "s", "s"), "zero_maze": ("count", "count", "s"),
               "light_dark": ("count", "count", "s"), "water_maze": ("count", "s", "s"),
               "place_preference": ("count", "count", "s"), "barnes_maze": ("count", "s", "s"),
-              "t_maze": ("count", "s", "")}
+              "t_maze": ("count", "s", ""), "three_chamber": ("count", "count", "s")}
+NOSE_KINDS = ("object_box", "three_chamber", "hole_board")  # tests explored with the nose
 _ASSAY_OF_KIND = {a.kind: a for a in reversed(ASSAYS.values())}  # the first test of each kind
 RULE_KINDS = ("entries", "time_in", "latency")  # what a built test shows under each entry rule
 
@@ -119,6 +123,17 @@ PATH_WORDS = {
     "place_preference": "Left: the path of the body centre during the analysis window, coloured by compartment "
                         "(orange left, purple centre, blue right). Right: where the animal spent its time; "
                         "brighter means longer.",
+    "object_box": "Left: the path of the body centre during the analysis window, coloured by zone (purple "
+                  "centre, blue near the walls); the grey circles are the two objects. Exploration is measured "
+                  "with the nose, which this path does not show. Right: where the animal spent its time; brighter "
+                  "means longer.",
+    "three_chamber": "Left: the path of the body centre during the analysis window, coloured by chamber (orange "
+                     "left, purple centre, blue right); the grey circles are the cups. Sniffing is measured with "
+                     "the nose, which this path does not show. Right: where the animal spent its time; brighter "
+                     "means longer.",
+    "hole_board": "Left: the path of the body centre during the analysis window, coloured by zone (purple centre, "
+                  "blue near the walls); the grey circles are the holes. Head dips are measured with the nose, "
+                  "which this path does not show. Right: where the animal spent its time; brighter means longer.",
     "custom": "Left: the path of the body centre during the analysis window, coloured by zone. Right: where "
               "the animal spent its time; brighter means longer.",
     "compartments": "",
@@ -247,10 +262,30 @@ def scale_source(fit) -> str:  # noqa: ANN001
     if not size:
         return "no real size given"
     return {"open_field": f"from a {size:g} cm side", "light_dark": f"from a {size:g} cm long box",
+            "object_box": f"from a {size:g} cm side", "hole_board": f"from a {size:g} cm side",
+            "three_chamber": f"from a {size:g} cm long box",
             "place_preference": f"from a {size:g} cm long box",
             "zero_maze": f"from a {size:g} cm outer diameter",
             "water_maze": f"from a {size:g} cm pool", "barnes_maze": f"from a {size:g} cm table",
             "custom": f"from a {size:g} cm scale line"}.get(fit.kind, f"from {size:g} cm arms")
+
+
+def has_rule_table(kind: str) -> bool:
+    """Whether the test has measures compared under the three entry rules (an object box and a
+    hole-board are measured with the nose, not by entries)."""
+    return kind in RULE_MEASURES or kind == "custom"
+
+
+def nose_from_model(tracks) -> bool:  # noqa: ANN001
+    """Whether the nose of these tracks comes from a pose model or imported points, not the body outline."""
+    attrs = getattr(tracks, "attrs", {}) or {}
+    return "pose_model" in attrs or str(attrs.get("tracker", "")).startswith("import:")
+
+
+def choice_missing(assay_id: str) -> str:
+    """What is empty when the per-video choice of a test (drug-paired side, novel object ...) is not given."""
+    return CHOICE_MISSING.get(assay_id, "The choice for this video is not given (Arena step), so some measures "
+                                        "are empty.")
 
 
 def outline_sensitivity(tracks, arena, definition, start_s: float | None,  # noqa: ANN001
@@ -861,7 +896,8 @@ class ResultsPage(Page):
         warnings = list(result.warnings)
         if "arm_sequence" in result.texts:  # a Y-maze
             warnings.append(Y_NOT_VALIDATED)
-        if self.session.arena_kind in ("zero_maze", "water_maze", "place_preference", "barnes_maze", "t_maze"):
+        if self.session.arena_kind in ("zero_maze", "water_maze", "place_preference", "barnes_maze", "t_maze",
+                                       *NOSE_KINDS):
             warnings.append(NOT_CHECKED_ON_VIDEO)
         elif self.session.arena_kind == "open_field":
             warnings.append(OF_CHECKED_ON_VIDEO)
@@ -869,8 +905,11 @@ class ResultsPage(Page):
             warnings.append(LD_CHECKED_ON_VIDEO)
         if self.session.arena_kind == "t_maze":
             warnings.append(T_TRIALS)
-        if self.session.arena_kind == "place_preference" and entry is not None and not entry.paired_side:
-            warnings.insert(0, CPP_PAIRED_MISSING)
+        if self.session.arena_kind in NOSE_KINDS and not nose_from_model(r.analysis.tracks) and not any(
+                "nose comes from the outline" in w for w in warnings):
+            warnings.append(NOSE_FROM_OUTLINE)
+        if self.session.arena_kind in SIDE_CHOICES and entry is not None and not entry.paired_side:
+            warnings.insert(0, choice_missing(self.session.assay.id))
         if self.session.arena_kind == "light_dark":
             warnings.append(LD_HIDDEN)
         missing, _ = window_quality(r)
@@ -888,7 +927,9 @@ class ResultsPage(Page):
             f"{result.definition.notes}")
         self.path_words.setText(PATH_WORDS[s.arena_kind])
         self._show_pictures(key, entry, r)
-        self._show_rules(key, r)
+        self.rules_card.setVisible(has_rule_table(s.arena_kind))
+        if has_rule_table(s.arena_kind):
+            self._show_rules(key, r)
         self._show_check(r)
         self._show_shift(key, r)
         self._show_methods()

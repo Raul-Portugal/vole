@@ -127,6 +127,15 @@ def zone_colour(arena, zone: str) -> str:
     return theme.GROUP_COLOURS.get(zone_group(arena, zone), "#9E9E9E")
 
 
+def zone_outlines(arena, name: str) -> list[np.ndarray]:  # noqa: ANN001
+    """``Arena.outlines``, and the same for the band along the walls of the boxes that are open fields
+    with things in them (an object box, a hole-board): only its outer edge, not the cut to the centre."""
+    poly = arena.zones[name]
+    if getattr(arena, "kind", "") in ("object_box", "hole_board") and name == "wall" and len(poly) == 10:
+        return [poly[:4]]
+    return arena.outlines(name) if hasattr(arena, "outlines") else [poly]
+
+
 def draw_arena(p: QPainter, arena, scale: float, fill_alpha: int = 50) -> None:
     background = getattr(arena, "background", "")
     # the background zone (the whole floor around drawn zones) first, so the zones show on top of it
@@ -136,7 +145,7 @@ def draw_arena(p: QPainter, arena, scale: float, fill_alpha: int = 50) -> None:
         p.setBrush(QBrush(qcolor(colour, fill_alpha)))
         pen = QPen(qcolor(colour, 235), 2.0 / scale)
         pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
-        lines = arena.outlines(name) if hasattr(arena, "outlines") else [poly]
+        lines = zone_outlines(arena, name)
         if len(lines) == 1 and lines[0] is poly:
             p.setPen(pen)
             p.drawPolygon(polygon(poly))
@@ -158,10 +167,10 @@ def draw_layers(p: QPainter, arena, scale: float) -> None:
     from vole.plots import layer_outlines
 
     p.setBrush(Qt.BrushStyle.NoBrush)
-    for _layer, name, poly in layer_outlines(arena):
+    for layer, name, poly in layer_outlines(arena):
         style = Qt.PenStyle.DashLine if name in theme.LAYER_DASHED else Qt.PenStyle.SolidLine
-        for pen in (QPen(QColor(0, 0, 0, 150), 3.6 / scale, style),
-                    QPen(QColor(theme.LAYER_COLOURS.get(name, "#9E9E9E")), 1.8 / scale, style)):
+        colour = theme.LAYER_COLOURS.get(name) or theme.LAYER_COLOURS.get(layer, "#9E9E9E")
+        for pen in (QPen(QColor(0, 0, 0, 150), 3.6 / scale, style), QPen(QColor(colour), 1.8 / scale, style)):
             p.setPen(pen)
             p.drawPolygon(polygon(poly))
 
@@ -370,11 +379,18 @@ class ArenaEditor(FrameView):
         self.fit: MazeFit | None = None
         self._drag: str | None = None
         self._offset = (0.0, 0.0)
+        # words written under a handle of the same name, e.g. {"object_2": "novel"}: the per-video
+        # choice of the video on show (which object is novel or moved, which cup holds the stranger)
+        self.tags: dict[str, str] = {}
         self.setMouseTracking(True)
         self.overlays.append(self._draw_fit)
 
     def set_fit(self, fit: MazeFit | None) -> None:
         self.fit = fit
+        self.update()
+
+    def set_tags(self, tags: dict[str, str]) -> None:
+        self.tags = dict(tags)
         self.update()
 
     def handle_at(self, pos: QPointF) -> str | None:
@@ -488,6 +504,18 @@ class ArenaEditor(FrameView):
                     "door_l": "Drag onto the wall between the left compartment and the centre",
                     "door_r": "Drag onto the wall between the centre and the right compartment"}
             other = ""
+        elif kind in ("object_box", "three_chamber", "hole_board"):
+            tips = {"centre": "Drag to move the whole box", "tl": "Drag to the top left corner of the floor",
+                    "tr": "Drag to the top right corner of the floor",
+                    "br": "Drag to the bottom right corner of the floor",
+                    "bl": "Drag to the bottom left corner of the floor",
+                    "object_1": "Drag onto the middle of object 1", "object_2": "Drag onto the middle of object 2",
+                    "object_1_size": "Drag onto the edge of object 1 to set its size",
+                    "object_2_size": "Drag onto the edge of object 2 to set its size",
+                    "cup_left": "Drag onto the middle of the cup in the left chamber",
+                    "cup_right": "Drag onto the middle of the cup in the right chamber",
+                    "cup_size": "Drag onto the edge of a cup to set the size of both cups"}
+            other = ""
         elif kind == "zero_maze":
             tips = {"centre": "Drag to move the whole ring", "outer": "Drag to the outer edge of the track",
                     "inner": "Drag to the inner edge of the track",
@@ -528,6 +556,11 @@ class ArenaEditor(FrameView):
             self._draw_custom(p, s, accent, handles)
             return
         draw_arena(p, self.fit.to_arena(), s, fill_alpha=45)
+        if self.fit.kind == "three_chamber":  # the two walls between chambers, white over a dark edge
+            for a, b in self.fit.wall_lines():
+                for pen in (QPen(QColor(0, 0, 0, 170), 5.0 / s), QPen(QColor("#FFFFFF"), 2.4 / s)):
+                    p.setPen(pen)
+                    p.drawLine(QPointF(*a), QPointF(*b))
         if "rotation" in handles:
             cx, cy = self.fit.centre
             rx, ry = handles["rotation"]
@@ -539,7 +572,8 @@ class ArenaEditor(FrameView):
             r = 7.0 / s
             p.setPen(QPen(QColor("#FFFFFF"), 2.0 / s))
             p.setBrush(accent)
-            if name in ("width", "door", "door_l", "door_r", "inner", "platform", "target"):
+            if name in ("width", "door", "door_l", "door_r", "inner", "platform", "target", "object_1_size",
+                        "object_2_size", "cup_size"):
                 p.drawRect(QRectF(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6))
             elif name == "squash":
                 p.drawPolygon(QPolygonF([QPointF(x, y - r * 1.1), QPointF(x + r * 1.1, y),
@@ -560,6 +594,40 @@ class ArenaEditor(FrameView):
                 p.drawLine(QPointF(x, y - r * 0.7), QPointF(x, y + r * 0.7))
             else:
                 p.drawEllipse(QPointF(x, y), r, r)
+        self._draw_names(p, s, handles)
+
+    def _draw_names(self, p: QPainter, s: float, handles: dict) -> None:
+        """The objects' numbers (1, 2) beside their middle handles, and the per-video choice
+        (``tags``) under them, white with a dark edge so they read on any floor."""
+        names = {"object_1": "1", "object_2": "2"} if self.fit.kind == "object_box" else {}
+        radius = {n: r for n, (_, _, r) in zip(("object_1", "object_2"), self.fit.objects, strict=True)} if (
+            self.fit.kind == "object_box") else {}
+        if self.fit.kind == "three_chamber":  # the cups' radius on screen, roughly: the share of the width
+            corners = np.asarray(self.fit.corners, float)
+            width = (np.hypot(*(corners[3] - corners[0])) + np.hypot(*(corners[2] - corners[1]))) / 2
+            radius = dict.fromkeys(("cup_left", "cup_right"), self.fit.cup_radius_frac * width)
+        f = QFont(self.font())
+        f.setBold(True)
+        f.setPixelSize(max(int(round(20 / s)), 4))
+        small = QFont(f)
+        small.setPixelSize(max(int(round(14 / s)), 4))
+        for name in set(names) | set(self.tags):
+            if name not in handles:
+                continue
+            x, y = handles[name]
+            r = radius.get(name, 0.0)
+            # the number above the circle, the choice below it, both clear of its outline
+            for text, font, above in ((names.get(name, ""), f, True), (self.tags.get(name, ""), small, False)):
+                if not text:
+                    continue
+                m = QFontMetricsF(font)
+                base = y - r - 5.0 / s if above else y + r + 5.0 / s + m.capHeight()
+                path = QPainterPath()
+                path.addText(QPointF(x - m.horizontalAdvance(text) / 2, base), font, text)
+                edge = QPen(QColor(0, 0, 0, 220), 4.0 / s)
+                edge.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+                p.strokePath(path, edge)
+                p.fillPath(path, QColor("#FFFFFF"))
 
     def _draw_compartments(self, p: QPainter, s: float, accent: QColor, handles: dict) -> None:
         """Tail suspension: the compartments as numbered rectangles and the four handles."""

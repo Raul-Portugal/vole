@@ -95,6 +95,29 @@ HOW_TO = {
         "• the <b>square handle</b> is the middle of the platform; in a trial without the platform, put "
         "it where the platform was<br>"
         "The quadrants are laid out around the platform: the target quadrant is the one it sits in."),
+    "object_box": (
+        "Drag the four corners onto the corners of the floor, where the walls meet it (not the top of the "
+        "walls):<br>"
+        "• <b>drag inside the box</b> (or the cross) to move it<br>"
+        "• each <b>round handle</b> at a corner is one corner of the floor<br>"
+        "• the <b>round handle</b> in each object's middle moves it; the <b>square handle</b> on its right "
+        "sets its size: make the circle the object's outline at floor level<br>"
+        "Exploration is counted when the nose is near an object, so place the circles with care."),
+    "three_chamber": (
+        "Drag the four corners onto the corners of the whole floor, all three chambers together, where the "
+        "walls meet it:<br>"
+        "• <b>drag inside the box</b> (or the cross) to move it<br>"
+        "• each <b>round handle</b> at a corner is one corner of the floor<br>"
+        "• the <b>round handle</b> in each cup's middle moves that cup (it stays in its chamber); the "
+        "<b>square handle</b> sets the size of both cups<br>"
+        "The two white lines are the walls between chambers: the box is divided in thirds."),
+    "hole_board": (
+        "Drag the four corners onto the corners of the floor, where the walls meet it (not the top of the "
+        "walls):<br>"
+        "• <b>drag inside the box</b> (or the cross) to move it<br>"
+        "• each <b>round handle</b> at a corner is one corner of the floor<br>"
+        "The holes are laid out evenly on the floor: set how many there are and their size below, and check "
+        "that the grey circles sit on the holes."),
     "custom": (
         "Draw each zone corner by corner:<br>"
         "• pick a row in <b>What to draw</b>, then <b>click on the picture</b> to add its corners in order "
@@ -127,6 +150,12 @@ INTRO = {
                         "the box.",
     "water_maze": "Fit the circle to the pool, put the platform in place, and enter the real diameter of the "
                   "pool so distances are in centimetres.",
+    "object_box": "Fit the box to the floor of your video, put the two objects in place, say which object is "
+                  "the novel (or moved) one in each video, and enter the real length of a side.",
+    "three_chamber": "Fit the box to the floor of your video, put the two cups in place, say which side holds the "
+                     "stranger in each video, and enter the real length of the box.",
+    "hole_board": "Fit the board to the floor of your video, set the number of holes and their size, and enter "
+                  "the real length of a side so distances are in centimetres.",
     "custom": "Draw the zones of your test on the floor: first the outline of the whole floor, then each zone, "
               "corner by corner. Then give the real length of the scale line.",
 }
@@ -143,6 +172,10 @@ LENGTH_HINT = {
                         "from wall to wall.",
     "water_maze": "Measure across the middle of the pool at the height of the water, from the water's edge to "
                   "the water's edge opposite.",
+    "object_box": "Measure the floor along its top edge in the picture, from wall to wall.",
+    "three_chamber": "Measure the whole floor from left to right in the picture, all three chambers together, "
+                     "from wall to wall.",
+    "hole_board": "Measure the floor along its top edge in the picture, from wall to wall.",
     "custom": "Put the ends of the dashed scale line on two marks you can measure in the real box, such as the "
               "two ends of one wall at floor level, and enter the distance between them.",
 }
@@ -150,12 +183,16 @@ SIZE_TITLE = {"plus_maze": "Real arm length", "y_maze": "Real arm length", "open
               "light_dark": "Real length of the whole box", "zero_maze": "Real outer diameter",
               "water_maze": "Real diameter of the pool (water's edge)",
               "place_preference": "Real length of the whole box", "barnes_maze": "Real diameter of the table",
-              "t_maze": "Real length of a goal arm", "custom": "Real length of the scale line"}
+              "t_maze": "Real length of a goal arm", "custom": "Real length of the scale line",
+              "object_box": "Real length of a side", "three_chamber": "Real length of the whole box",
+              "hole_board": "Real length of a side"}
 SIZE_WORDS = {"plus_maze": "the real arm length", "y_maze": "the real arm length",
               "open_field": "the real length of a side", "light_dark": "the real length of the box",
               "zero_maze": "the real outer diameter", "water_maze": "the real diameter of the pool",
               "place_preference": "the real length of the box", "barnes_maze": "the real diameter of the table",
-              "t_maze": "the real length of a goal arm", "custom": "the real length of the scale line"}
+              "t_maze": "the real length of a goal arm", "custom": "the real length of the scale line",
+              "object_box": "the real length of a side", "three_chamber": "the real length of the box",
+              "hole_board": "the real length of a side"}
 SCALE_WORDS = {"plus_maze": "open arms {px:.0f} pixels long on screen",
                "y_maze": "arms on average {px:.0f} pixels long on screen",
                "open_field": "top and bottom edges on average {px:.0f} pixels on screen",
@@ -165,7 +202,10 @@ SCALE_WORDS = {"plus_maze": "open arms {px:.0f} pixels long on screen",
                "place_preference": "top and bottom edges on average {px:.0f} pixels on screen",
                "barnes_maze": "table {px:.0f} pixels across on screen",
                "t_maze": "goal arms on average {px:.0f} pixels long on screen",
-               "custom": "scale line {px:.0f} pixels long on screen"}
+               "custom": "scale line {px:.0f} pixels long on screen",
+               "object_box": "top and bottom edges on average {px:.0f} pixels on screen",
+               "three_chamber": "top and bottom edges on average {px:.0f} pixels on screen",
+               "hole_board": "top and bottom edges on average {px:.0f} pixels on screen"}
 POOL_FIELDS = (  # the water maze's sizes in cm: field of the fit, title, range, hint
     ("platform_diameter_cm", "Platform diameter", (2.0, 40.0),
      "Reaching the platform ends the trial; crossing it counts in a trial without it."),
@@ -195,7 +235,38 @@ FIT_FILE = {"plus_maze": "plus_maze_fit.json", "y_maze": "y_maze_fit.json",
             "compartments": "compartments_fit.json", "open_field": "open_field_fit.json",
             "light_dark": "light_dark_fit.json", "zero_maze": "zero_maze_fit.json",
             "water_maze": "water_maze_fit.json", "place_preference": "place_preference_fit.json",
-            "barnes_maze": "barnes_maze_fit.json", "t_maze": "t_maze_fit.json", "custom": "drawn_zones_fit.json"}
+            "barnes_maze": "barnes_maze_fit.json", "t_maze": "t_maze_fit.json", "custom": "drawn_zones_fit.json",
+            "object_box": "object_box_fit.json", "three_chamber": "three_chamber_fit.json",
+            "hole_board": "hole_board_fit.json"}
+
+# the per-video choice of the tests explored with the nose (Session.set_paired_side): the question, by
+# test; the two answers, by arena kind; the word written on the picture; what the choice means
+CHOICE_QUESTION = {
+    "novel_object": "Which object is the novel one in this video?",
+    "object_location": "Which object was moved in this video?",
+    "three_chamber_sociability": "Which side holds the stranger in this video?",
+    "three_chamber_novelty": "Which side holds the stranger (the new mouse) in this video?",
+}
+CHOICE_ANSWERS = {"object_box": (("object_1", "Object 1"), ("object_2", "Object 2")),
+                  "three_chamber": (("left", "Left"), ("right", "Right"))}
+CHOICE_TAG = {"novel_object": "novel", "object_location": "moved", "three_chamber_sociability": "stranger",
+              "three_chamber_novelty": "new mouse"}
+CHOICE_HINT = {
+    "novel_object": "The objects are numbered 1 and 2 on the picture. Which object is novel is usually "
+                    "counterbalanced, so it is said for each video: flip through them with the selector above. "
+                    "Without it, exploration of object 1 and object 2 is still measured, but the novel and "
+                    "familiar measures and the indices are empty.",
+    "object_location": "The objects are numbered 1 and 2 on the picture. Which object was moved is said for each "
+                       "video: flip through them with the selector above. Without it, exploration of object 1 "
+                       "and object 2 is still measured, but the moved and unmoved measures and the index are empty.",
+    "three_chamber_sociability": "Left and right as seen in the picture. The stranger's side is usually "
+                                 "counterbalanced, so it is said for each video: flip through them with the "
+                                 "selector above. Without it, the stranger and empty measures are empty.",
+    "three_chamber_novelty": "Left and right as seen in the picture. Give the side of the new stranger; the other "
+                             "cup holds the now familiar mouse. It is said for each video: flip through them with "
+                             "the selector above. Without it, the new-mouse and familiar-mouse measures are empty.",
+}
+HOLE_WORDS = "The holes are spread evenly in a square grid, the outer ones half a gap from the walls."
 
 
 class VideoChooser(QWidget):
@@ -414,6 +485,61 @@ class ArenaPage(Page):
                             "the centre purple, the right side blue.", "muted"))
         al.addWidget(self.cpp_box)
 
+        # the tests explored with the nose: which object is novel (or moved), which side holds the stranger
+        self.choice_box = QWidget()
+        chl = QVBoxLayout(self.choice_box)
+        chl.setContentsMargins(0, 0, 0, 0)
+        chl.setSpacing(8)
+        self.choice_title = label("", "sectionTitle")
+        chl.addWidget(self.choice_title)
+        self.choice_group = QButtonGroup(self)
+        self.choice_a = QRadioButton("")
+        self.choice_b = QRadioButton("")
+        self.choice_none = QRadioButton("Not given")
+        chrow = QHBoxLayout()
+        for b in (self.choice_a, self.choice_b, self.choice_none):
+            self.choice_group.addButton(b)
+            chrow.addWidget(b)
+        chrow.addStretch(1)
+        chl.addLayout(chrow)
+        self.choice_none.setChecked(True)
+        self.choice_group.buttonToggled.connect(lambda _b, on: on and self._choice_changed())
+        self.choice_words = label("", "muted")
+        chl.addWidget(self.choice_words)
+        self.choice_hint = label("", "muted")
+        chl.addWidget(self.choice_hint)
+        al.addWidget(self.choice_box)
+
+        self.holes_box = QWidget()
+        hbl = QVBoxLayout(self.holes_box)
+        hbl.setContentsMargins(0, 0, 0, 0)
+        hbl.setSpacing(8)
+        hbl.addWidget(label("How many holes?", "sectionTitle"))
+        hrow = QHBoxLayout()
+        self.holes = QSpinBox()
+        self.holes.setRange(1, 8)
+        self.holes.setValue(4)
+        self.holes.setSuffix(" per side")
+        hrow.addWidget(self.holes)
+        hrow.addStretch(1)
+        hbl.addLayout(hrow)
+        hbl.addWidget(label("Hole size", "sectionTitle"))
+        hsrow = QHBoxLayout()
+        self.hole_size = QDoubleSpinBox()
+        self.hole_size.setRange(1.0, 90.0)
+        self.hole_size.setDecimals(1)
+        self.hole_size.setSingleStep(0.5)
+        self.hole_size.setSuffix(" % of a side")
+        hsrow.addWidget(self.hole_size)
+        hsrow.addStretch(1)
+        hbl.addLayout(hsrow)
+        self.hole_words = label("", "muted")
+        hbl.addWidget(self.hole_words)
+        hbl.addWidget(label(HOLE_WORDS, "muted"))
+        self.holes.valueChanged.connect(lambda _: self._fields_changed())
+        self.hole_size.valueChanged.connect(lambda _: self._fields_changed())
+        al.addWidget(self.holes_box)
+
         self.barnes_box = QWidget()
         bbl = QVBoxLayout(self.barnes_box)
         bbl.setContentsMargins(0, 0, 0, 0)
@@ -563,6 +689,7 @@ class ArenaPage(Page):
             return
         self._key = key
         self._show_paired_side()
+        self._show_choice()
         if self.decoder is not None:
             self.decoder.stop()
         self.decoder = FrameDecoder(entry.path, entry.index, self)
@@ -689,10 +816,18 @@ class ArenaPage(Page):
         self.compartments_card.setVisible(kind == "compartments")
         self.open_box.setVisible(kind == "plus_maze")
         self.letters_box.setVisible(kind == "y_maze")
-        self.centre_box.setVisible(kind == "open_field")
+        self.centre_box.setVisible(kind in ("open_field", "object_box"))
         self.dark_box.setVisible(kind == "light_dark")
         self.quarters_box.setVisible(kind == "zero_maze")
         self.cpp_box.setVisible(kind == "place_preference")
+        self.choice_box.setVisible(kind in CHOICE_ANSWERS)
+        self.holes_box.setVisible(kind == "hole_board")
+        if kind in CHOICE_ANSWERS:
+            aid = self.session.assay.id
+            self.choice_title.setText(CHOICE_QUESTION.get(aid, "Which one?"))
+            self.choice_hint.setText(CHOICE_HINT.get(aid, ""))
+            for b, (_, words) in zip((self.choice_a, self.choice_b), CHOICE_ANSWERS[kind], strict=True):
+                b.setText(words)
         self.barnes_box.setVisible(kind == "barnes_maze")
         self.drawn_box.setVisible(kind == "custom")
         self.pool_box.setVisible(kind == "water_maze")
@@ -714,15 +849,17 @@ class ArenaPage(Page):
         if fit is None:
             return
         quiet = (self.open_h, self.open_v, self.arm_cm, self.count, self.quarters_h, self.quarters_v,
-                 self.centre_pct, self.target_zone, *self.pool_fields.values())
+                 self.centre_pct, self.target_zone, self.holes, self.hole_size, *self.pool_fields.values())
         for w in quiet:
             w.blockSignals(True)
         if fit.kind == "plus_maze":
             (self.open_h if fit.open_axis == "horizontal" else self.open_v).setChecked(True)
         if fit.kind == "zero_maze":
             (self.quarters_h if fit.open_axis == "horizontal" else self.quarters_v).setChecked(True)
-        if fit.kind == "open_field":
+        if fit.kind in ("open_field", "object_box"):
             self.centre_pct.setValue(int(round(100 * fit.centre_share)))
+        if fit.kind == "hole_board":
+            self.holes.setValue(fit.holes)
         if fit.kind == "water_maze":
             for field, box in self.pool_fields.items():
                 box.setValue(getattr(fit, field))
@@ -740,6 +877,8 @@ class ArenaPage(Page):
             w.blockSignals(False)
         self._show_dark_side()
         self._show_paired_side()
+        self._show_choice()
+        self._show_holes()
         self._update_status()
 
     def _fit_dragged(self) -> None:
@@ -765,8 +904,11 @@ class ArenaPage(Page):
             fit.open_axis = "horizontal" if self.open_h.isChecked() else "vertical"
         if fit.kind == "zero_maze":
             fit.open_axis = "horizontal" if self.quarters_h.isChecked() else "vertical"
-        if fit.kind == "open_field":
+        if fit.kind in ("open_field", "object_box"):
             fit.centre_share = self.centre_pct.value() / 100.0
+        if fit.kind == "hole_board":
+            fit.holes = self.holes.value()
+            fit.hole_diameter_frac = min(max(self.hole_size.value() / 100.0, 0.01), 0.9 / fit.holes)
         if fit.kind == "water_maze":
             for field, box in self.pool_fields.items():
                 setattr(fit, field, box.value())
@@ -775,6 +917,7 @@ class ArenaPage(Page):
         setattr(fit, REAL_SIZE_FIELD[fit.kind], self.arm_cm.value() or None)
         self.session.set_fit(fit)
         self.editor.update()
+        self._show_holes()
         self._update_status()
 
     def _update_status(self) -> None:
@@ -926,6 +1069,55 @@ class ArenaPage(Page):
         else:
             self.cpp_words.setText(f"Given for {given} of {n} videos." if given else
                                    f"Not given yet for any of the {n} videos.")
+
+    def _choice_changed(self) -> None:
+        kind = self.session.arena_kind
+        if not self._key or kind not in CHOICE_ANSWERS:
+            return
+        (a, _), (b, _) = CHOICE_ANSWERS[kind]
+        value = a if self.choice_a.isChecked() else b if self.choice_b.isChecked() else ""
+        self.session.set_paired_side(self._key, value)
+        self._show_choice()
+
+    def _show_choice(self) -> None:
+        """The per-video choice of the video on show (novel or moved object, stranger side), for how
+        many videos it is given, and its word on the picture."""
+        kind = self.session.arena_kind
+        if kind not in CHOICE_ANSWERS:
+            self.editor.set_tags({})
+            return
+        entry = self.session.video(self._key) if self._key else None
+        value = entry.paired_side if entry is not None else ""
+        (a, _), (b, _) = CHOICE_ANSWERS[kind]
+        self.choice_group.blockSignals(True)
+        {a: self.choice_a, b: self.choice_b}.get(value, self.choice_none).setChecked(True)
+        self.choice_group.blockSignals(False)
+        n, given = len(self.session.good_videos), self.session.paired_sides_given()
+        if n == 1:
+            self.choice_words.setText("Given for this video." if given else "Not given yet.")
+        else:
+            self.choice_words.setText(f"Given for {given} of {n} videos." if given else
+                                      f"Not given yet for any of the {n} videos.")
+        tag = CHOICE_TAG.get(self.session.assay.id, "")
+        handle = {"left": "cup_left", "right": "cup_right"}.get(value, value)
+        self.editor.set_tags({handle: tag} if value and tag else {})
+
+    def _show_holes(self) -> None:
+        """The hole size (its largest allowed value depends on the number of holes) and the holes in words."""
+        fit = self.session.fit
+        if fit is None or fit.kind != "hole_board":
+            return
+        self.hole_size.blockSignals(True)
+        self.hole_size.setMaximum(round(90.0 / fit.holes, 1))
+        self.hole_size.setValue(round(100 * fit.hole_diameter_frac, 1))
+        self.hole_size.blockSignals(False)
+        n = fit.holes * fit.holes
+        words = f"{n} hole{'s' * (n != 1)}"
+        if fit.side_cm:
+            words += f", each {fit.hole_diameter_frac * fit.side_cm:.1f} cm across"
+        else:
+            words += "; enter the real length of a side below to see their size in cm"
+        self.hole_words.setText(words + ".")
 
     def _show_dark_side(self) -> None:
         fit = self.session.fit

@@ -164,7 +164,9 @@ CUSTOM = AssayChoice(
     place="the zone",
 )
 NOVEL_OBJECT = AssayChoice(
-    id="novel_object", kind="object_box", title="Novel object recognition",
+    id="novel_object", kind="object_box",
+    arena_words="Fit the box to the floor of your video, put the two objects in place, say which object is "
+                "the novel one in each video, and enter the real length of a side.", title="Novel object recognition",
     summary="An open box with two objects, one of them new to the animal. Time exploring each object with "
             "the nose, and the discrimination and recognition indices. Needs the nose: a pose model is best.",
     share=0.8,
@@ -174,7 +176,9 @@ NOVEL_OBJECT = AssayChoice(
     rule_measures=(),
 )
 OBJECT_LOCATION = AssayChoice(
-    id="object_location", kind="object_box", title="Object location",
+    id="object_location", kind="object_box",
+    arena_words="Fit the box to the floor of your video, put the two objects in place, say which object is "
+                "the moved one in each video, and enter the real length of a side.", title="Object location",
     summary="An open box with two objects, one moved to a new place. Time exploring each object with the "
             "nose, and the discrimination index. Needs the nose: a pose model is best.",
     share=0.8,
@@ -267,6 +271,30 @@ PAIRED_SIDE_WORDS = {"left": "left", "right": "right", "": "not given"}
 CPP_PAIRED_MISSING = (
     "The drug-paired side is not given for this video, so the paired and unpaired measures are empty. "
     "Give it in the Arena step (it is said per video, because it is usually counterbalanced)."
+)
+# the per-video choice of a test is not given (Session.set_paired_side), by test
+CHOICE_MISSING = {
+    "place_preference": CPP_PAIRED_MISSING,
+    "novel_object": "Which object is novel is not given for this video, so the novel-object measures (novel and "
+                    "familiar exploration, the indices) are empty until you say which object is novel, on the "
+                    "Arena step. Exploration of object 1 and object 2 is measured all the same.",
+    "object_location": "Which object was moved is not given for this video, so the moved-object measures (moved and "
+                       "unmoved exploration, the index) are empty until you say which object was moved, on the "
+                       "Arena step. Exploration of object 1 and object 2 is measured all the same.",
+    "three_chamber_sociability": "The stranger's side is not given for this video, so the stranger and empty "
+                                 "measures are empty until you say which side holds the stranger, on the Arena step.",
+    "three_chamber_novelty": "The new mouse's side is not given for this video, so the new-mouse and familiar-mouse "
+                             "measures are empty until you say which side holds the new stranger, on the Arena step.",
+}
+# the group table's column for the per-video choice, by test, and its values in words
+CHOICE_COLUMN = {"place_preference": "Drug-paired side", "novel_object": "Novel object",
+                 "object_location": "Moved object", "three_chamber_sociability": "Stranger side",
+                 "three_chamber_novelty": "Stranger side"}
+CHOICE_VALUE_WORDS = {"left": "left", "right": "right", "object_1": "object 1", "object_2": "object 2"}
+NOSE_FROM_OUTLINE = (
+    "Exploration needs the nose. Unless a pose model was run or DeepLabCut or SLEAP points were imported, the "
+    "nose here comes from the outline of the body, which has not been compared with a person's scoring of "
+    "exploration: compare a few minutes with your own scoring before relying on these numbers."
 )
 LD_HIDDEN = (
     "If the dark compartment is covered, the animal cannot be seen there. Time out of sight counts "

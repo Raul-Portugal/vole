@@ -47,6 +47,7 @@ class TrainResult:
     onnx_path: Path
     card_path: Path
     card: dict = field(default_factory=dict)
+    model: object = None  # the trained network (PyTorch), for further evaluation
 
 
 @dataclass
@@ -236,7 +237,7 @@ def train_model(
     card["vole_version"] = vv
     card_path = out_dir / f"{name}.json"
     card_path.write_text(json.dumps(card, indent=1), encoding="utf-8")
-    return TrainResult(onnx_path, card_path, card)
+    return TrainResult(onnx_path, card_path, card, model)
 
 
 def evaluate_held_out(model, store: LabelStore, idx: list[int], lengths: dict[str, float],  # noqa: ANN001

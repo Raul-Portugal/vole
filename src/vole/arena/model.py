@@ -89,7 +89,7 @@ class Arena:
         :func:`_band` (an open field's walls) only its outer edge, because the inner edge is the
         centre's outline and the cut joining them is not a real edge."""
         poly = self.zones[name]
-        if self.kind == "open_field" and name == "wall" and len(poly) == 10:
+        if self.kind in ("open_field", "object_box", "hole_board") and name == "wall" and len(poly) == 10:
             return [poly[:4]]
         return [poly]
 

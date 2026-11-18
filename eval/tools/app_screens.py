@@ -159,7 +159,8 @@ def compartment_validate_screens(validate, s, key: str, grab, out: Path, prefix:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "fz", "of", "zm", "ld", "wm", "pp", "bm", "tm", "cu", "new"),
+    ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "fz", "of", "zm", "ld", "wm", "pp", "bm", "tm", "cu",
+                                        "no", "ol", "tc", "hb", "new"),
                     default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
@@ -199,7 +200,7 @@ def main() -> int:
         # video is at hand): the interface only, not a test of freezing
         theme.apply(app, "light")
         code |= tst_pass(Path(args.tst_video), out, "freezing", "fz")
-    for prefix in ("of", "zm", "ld", "wm", "pp", "bm", "tm", "cu"):  # drawn videos: the real ones are not in 20261012/
+    for prefix in ("of", "zm", "ld", "wm", "pp", "bm", "tm", "cu", "no", "ol", "tc", "hb"):  # drawn videos: the real ones are not in 20261012/
         if args.maze in (prefix, "new"):
             theme.apply(app, "light")
             code |= position_pass(prefix, out)
@@ -776,7 +777,14 @@ POSITION_TESTS = {
     "bm": ("barnes_maze", "standard_barnes_maze_3min"),
     "tm": ("t_maze_alternation", "standard_t_maze_3min"),
     "cu": ("custom", "standard_open_field_10min"),  # a test built in the builder, on the drawn open field
+    # the tests explored with the nose, on the drawn open field (objects and holes are only drawn over it: the
+    # drawn mouse never explores them) and, for the three-chamber box, on the drawn place-preference box
+    "no": ("novel_object", "standard_open_field_10min"),
+    "ol": ("object_location", "standard_open_field_10min"),
+    "tc": ("three_chamber_sociability", "standard_place_preference_15min"),
+    "hb": ("hole_board", "standard_open_field_10min"),
 }
+CHOICE_PREFIXES = {"no": "object_2", "ol": "object_1", "tc": "right"}  # the per-video choice given late
 
 
 def corners_test():  # noqa: ANN201 - vole.measures.builder.BuiltTest
@@ -822,6 +830,21 @@ def position_fit(assay_id: str):  # noqa: ANN201
     cx, cy = 319.5, 239.5
     if assay_id == "custom":
         return corners_fit()
+    if assay_id in ("novel_object", "object_location", "hole_board"):  # the drawn open field: 40 cm, 10 px per cm
+        from vole.app.arena_fit_objects import HoleBoardFit, ObjectBoxFit
+
+        h = 200.0
+        corners = [(cx - h, cy - h), (cx + h, cy - h), (cx + h, cy + h), (cx - h, cy + h)]
+        if assay_id == "hole_board":
+            return HoleBoardFit(corners=corners, holes=4, hole_diameter_frac=0.08, side_cm=40.0)
+        return ObjectBoxFit(corners=corners, objects=[(cx - 100.0, cy - 100.0, 30.0), (cx + 100.0, cy + 100.0, 30.0)],
+                            side_cm=40.0)
+    if assay_id.startswith("three_chamber"):  # the drawn place-preference box: 50 x 20 cm at 10 px per cm
+        from vole.app.arena_fit_objects import ThreeChamberFit
+
+        a, b = 250.0, 100.0
+        return ThreeChamberFit(corners=[(cx - a, cy - b), (cx + a, cy - b), (cx + a, cy + b), (cx - a, cy + b)],
+                               cup_radius_frac=0.25, length_cm=50.0)
     if assay_id == "t_maze_alternation":  # 35 cm arms 7 cm wide at 6 px per cm, the junction near the top
         from vole.app.arena_fit import TMazeFit
 
@@ -974,8 +997,10 @@ def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
     win.advance(6)
 
     def results_ready() -> bool:
-        return (key in results._pictures and s.results[key].comparison is not None
-                and key in results._sensitivity)
+        from vole.app.page_results import has_rule_table
+
+        return (key in results._pictures and key in results._sensitivity
+                and (s.results[key].comparison is not None or not has_rule_table(s.arena_kind)))
 
     wait_until(results_ready, 300, "pictures, the entry-rule comparison and the outline check")
     area = results.findChild(QScrollArea)
@@ -987,6 +1012,18 @@ def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
     results.export()
     wait_until(lambda: results.status.text().startswith(("Saved", "Export failed")), 120, "the export")
     print(results.status.text())
+    if prefix in CHOICE_PREFIXES:  # the per-video choice given on the Arena step after the run: measures only
+        assert win.go(2), "the Arena step could not be shown"
+        wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+        side = arena_page.findChild(QScrollArea)
+        side.verticalScrollBar().setValue(side.verticalScrollBar().maximum())
+        (arena_page.choice_a if CHOICE_PREFIXES[prefix] in ("object_1", "left") else arena_page.choice_b).click()
+        assert s.good_videos[0].paired_side == CHOICE_PREFIXES[prefix]
+        grab("3_arena_choice")
+        side.verticalScrollBar().setValue(0)
+        assert win.go(7), "the Results step could not be shown"
+        wait_until(results_ready, 300, "results after the choice")
+        grab("8_results_choice")
 
     win.appearance.setCurrentIndex(win.appearance.findData("dark"))
     for step, name in ((2, "3_arena"), (7, "8_results")):

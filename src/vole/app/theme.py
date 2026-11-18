@@ -25,7 +25,10 @@ GROUP_WORDS = {"open": "Open arms", "closed": "Closed arms", "centre": "Centre",
 # and the inner edge of the band along the wall), by the zone whose outline is drawn; the same
 # colours as vole.plots.LAYER_COLOURS_BGR.
 LAYER_COLOURS = {"platform": "#D55E00", "near_platform": "#D55E00", "open_water": "#CC79A7",
-                 "target_hole": "#D55E00"}
+                 "target_hole": "#D55E00",
+                 # the tests explored with the nose: objects, cups and holes, by their layer (light grey,
+                 # as vole.plots.OTHER_COLOUR_BGR, with a dark edge so they read on any floor)
+                 "objects": "#C8C8C8", "cups": "#C8C8C8", "holes": "#C8C8C8"}
 LAYER_DASHED = {"near_platform", "open_water"}  # drawn dashed; the platform's own edge is solid
 # A Y-maze's arms are told apart, so each has its own colour (Okabe & Ito, as above); its centre
 # keeps the centre colour. The same colours are used by vole.plots for the pictures.
@@ -47,7 +50,13 @@ LEGENDS = {"plus_maze": [(GROUP_COLOURS[g], GROUP_WORDS[g]) for g in ("open", "c
            "t_maze": [(GROUP_COLOURS["left"], "Left arm"), (GROUP_COLOURS["right"], "Right arm"),
                       (GROUP_COLOURS["start"], "Start arm"), (GROUP_COLOURS["centre"], "Junction")],
            "place_preference": [(GROUP_COLOURS["left"], "Left compartment"), (GROUP_COLOURS["centre"], "Centre"),
-                                (GROUP_COLOURS["right"], "Right compartment")]}
+                                (GROUP_COLOURS["right"], "Right compartment")],
+           "object_box": [(GROUP_COLOURS["centre"], "Centre"), (GROUP_COLOURS["wall"], "Near the walls"),
+                          (LAYER_COLOURS["objects"], "Objects 1 and 2 (grey circles)")],
+           "three_chamber": [(GROUP_COLOURS["left"], "Left chamber"), (GROUP_COLOURS["centre"], "Centre chamber"),
+                             (GROUP_COLOURS["right"], "Right chamber"), (LAYER_COLOURS["cups"], "Cups (grey circles)")],
+           "hole_board": [(GROUP_COLOURS["centre"], "Centre"), (GROUP_COLOURS["wall"], "Near the walls"),
+                          (LAYER_COLOURS["holes"], "Holes (grey circles)")]}
 DARK_TEXT_ON = {"#E69F00", "#F0E442", "#56B4E9", "#4CBAC3"}  # fills light enough to need dark text on them
 # (the last is the dark theme's accent, the colour of "still" in a compartment test)
 

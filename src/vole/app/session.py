@@ -416,7 +416,14 @@ class Session(QObject):
 
         if self.arena_kind == "custom" and self.custom_test is not None:
             return zone_scheme(self.assay.title, [*self.custom_test.zones, "elsewhere"])
-        return scheme_for(self.arena_kind)
+        if self.arena_kind == "three_chamber":
+            from vole.scoring import Behaviour, ScoringScheme
+
+            return ScoringScheme(f"{self.assay.title}: which chamber", (
+                Behaviour("L", "left", "In the left chamber"), Behaviour("C", "centre", "In the centre chamber"),
+                Behaviour("R", "right", "In the right chamber")), exclusive=True)
+        # an object box and a hole-board are open fields: centre or near the walls
+        return scheme_for("open_field" if self.arena_kind in ("object_box", "hole_board") else self.arena_kind)
 
     @property
     def has_compartments(self) -> bool:
@@ -978,8 +985,10 @@ class Session(QObject):
             for k, name in enumerate(names):
                 row: dict[str, Any] = {"video": v.name, "animal": name, "group": groups[k], "treatment": treatments[k],
                                        "status": status if status != "error" else "could not be analysed"}
-                if self.arena_kind == "place_preference":
-                    row["paired_side"] = v.paired_side or "not given"
+                if self.arena_kind in SIDE_CHOICES:  # the per-video choice: drug-paired side, novel object ...
+                    from .assays import CHOICE_VALUE_WORDS
+
+                    row["paired_side"] = CHOICE_VALUE_WORDS.get(v.paired_side, v.paired_side) or "not given"
                 problems = self.label_problems(v.key)
                 if problems:
                     row["status"] = f"{row['status']}; " + "; ".join(problems)
@@ -1027,7 +1036,10 @@ class Session(QObject):
         from vole.export import write_group_table
 
         rows, measures, titles = self.group_rows()
-        labels = {"paired_side": "Drug-paired side"} if self.arena_kind == "place_preference" else None
+        from .assays import CHOICE_COLUMN
+
+        labels = ({"paired_side": CHOICE_COLUMN.get(self.assay_id, "Choice per video")}
+                  if self.arena_kind in SIDE_CHOICES else None)
         return write_group_table(path, rows, measures, titles, labels)
 
     def run_finished(self) -> bool:

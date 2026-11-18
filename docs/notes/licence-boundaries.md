@@ -11,3 +11,5 @@ Summary: Our source is BSD-3-Clause (pending user approval); this lists what we 
 **Safe to depend on:** PySide6 (LGPL, dynamically linked), OpenCV (Apache-2.0), NumPy/SciPy (BSD), ONNX Runtime (MIT), PyTorch (BSD), h5py, `movement` (BSD-3), sleap-io (BSD-3), MMPose/rtmlib code (Apache-2.0), AnimalTA (MIT), Bonsai (MIT). Importing DeepLabCut as an unmodified library is fine (LGPL).
 
 Re-check this note whenever a dependency is added. If the user chooses GPL-3 instead, the "do not copy" GPL-3 list no longer applies.
+
+**Data we use (all CC BY 4.0, credit the authors):** Sturman et al. 2020 videos and labels; DeepLabCut open-field labels (Mathis et al. 2018, Zenodo 4008504); Labouesse et al. 2022 labels (Zenodo 6448595); OpenBehavior light/dark box. A model trained on CC BY data may be shipped with attribution in its model card.

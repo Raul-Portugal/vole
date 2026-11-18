@@ -715,7 +715,7 @@ def t_maze_alternation() -> AssayDefinition:
 
 CUNNINGHAM_2006 = ("Cunningham CL, Gremel CM, Groblewski PA (2006). Drug-induced conditioned place preference "
                    "and aversion in mice. Nat Protoc 1:1662-1670. doi:10.1038/nprot.2006.279")
-_PAIRED_EMPTY = (" Empty until the drug-paired side of this animal is given in the Videos step (it is usually "
+_PAIRED_EMPTY = (" Empty until the drug-paired side of this animal is given on the Arena step (it is usually "
                  "counterbalanced, so it can differ between animals).")
 _CPP_SIDE = ("Left and right are as seen in the picture. ")
 
@@ -794,7 +794,7 @@ _EXPLORE_DEF = (
     "outline (and not more than 2 cm inside it), the head pointing at it (the line from between the ears "
     "through the nose, carried on, meets the object), and neither the body centre nor the tail base on the "
     "object (sitting or climbing on it is not exploring).")
-_ROLE_EMPTY = " Empty until this animal's {roles} objects are given in the Videos step."
+_ROLE_EMPTY = " Empty until this animal's {roles} objects are given on the Arena step."
 _POSE_NOTE = (
     "Exploration needs the nose and the head's direction. With a pose model (or imported DeepLabCut or "
     "SLEAP points) they come from the model; without one, from the outline of the body, which passed its "
@@ -863,7 +863,7 @@ def object_location() -> AssayDefinition:
 
 
 def _three_chamber(test_id: str, name: str, a_label: str, b_label: str, notes: str) -> AssayDefinition:
-    empty = " Empty until this animal's stranger side is given in the Videos step."
+    empty = " Empty until this animal's stranger side is given on the Arena step."
     sniff = ("Seconds in the window with the nose within 3 cm of the {w} cup's outline (Kaidanovich-Beilin "
              "et al. 2011 give a contact zone of 3-5 cm; the head's direction is not tested).")
     return AssayDefinition(
