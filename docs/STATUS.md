@@ -301,7 +301,10 @@ In the application:
   of the nose; the outline's nose stands in elsewhere); the model card says "kept aside", not "never saw"; training
   needs 20 labelled frames in the library as in the application; a missing labelled picture and a lost animal are
   explained in words; a false pointer to scoring exploration on Validate removed; stale texts updated.
-- Left: scoring exploration by hand on Validate (keys for sniffing each object); the learned whole-frame finder
+- **Exploration scored by hand on Validate** (keys 1/2 for the objects, L/R cups, H holes, X not exploring; the
+  comparison with the software in words; exported). Lets a user check exploration on their own videos. Not tried by
+  a person; screens made with a stand-in scoring.
+- Left: the learned whole-frame finder
   (DESIGN 6.3); a pass against the model's head-tail swaps (looked at: mostly not swaps); Barnes search strategy;
   a visit already running when the window opens is not counted by the Barnes errors (exploration counts it); frames
   with a nose but no head direction count as not exploring rather than unknown.
@@ -323,8 +326,8 @@ videos stay as they are (assumed arm lengths remain assumptions and are labelled
 2. Hand-score proofs on the owner's own videos (plus maze, Y-maze, tail suspension) will not come; their
    AI blind labels stay the reference there, and the reports say so.
 3. **Milestone 5, finishing** (see the section above): add more openly licensed labelled set-ups to the general
-   model, checked on a held-out lab each time; scoring exploration by hand
-   on Validate, so a user can check the exploration numbers on their own videos; then milestone 6 (several animals)
+   model (search: hand-labelled top-view mouse frames under CC BY / CC0 from other labs), checked on a held-out lab each time; scoring exploration by hand
+   then milestone 6 (several animals)
    by the design.
 4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
    several cylinders; speed to 5x on one core (4.6x now; 5.6x with cores free); a setup program; the packaged
@@ -360,12 +363,14 @@ scoring available"):
 
 ## Session 13 (2026-11-18): what was checked and what was not
 
-Checked: all fast tests and the lint; 26 new tests (import, pose model, exploration worked examples); a full
-training run on the DeepLabCut open-field labels and the model on 5 Sturman open-field videos (both recorded
-in `eval/results/pose/`). No tracker code changed, so the harness and real-video tracker checks were not
-rerun. Not checked: anything in the application (no screens were built); a real SLEAP file; any exploration
-measure on a real video; the `samples` tests; the packaged build (PyTorch and ONNX Runtime are new
-dependencies: ONNX Runtime in the main set, PyTorch and onnx in the `train` extra).
+Checked: all fast tests and the lint after every step (about 70 new tests); the accuracy harness `single` (2 bars
+missed) and `assay` (8), the same as the previous record (no tracker code changed; recorded in
+`eval/results/history.jsonl`); real files for import (Sturman's DeepLabCut CSV, `movement`'s SLEAP file) and a run
+repeated from its record; pose training on two public label sets and the model on Sturman's open field; the fast
+tracker on a fourth lab's plus maze against SLEAP; screens of every new step looked at (light and dark); the
+packaged build rebuilt and its self-check passed with the general pose model; an independent review (pass with
+fixes, acted on). Not checked: anything by a person; any exploration measure on a real video; the packaged build on
+a second computer; the `samples` tests.
 
 ## Session 12 (2026-11-18): what was checked and what was not
 
