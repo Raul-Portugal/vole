@@ -88,6 +88,7 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
             "answers": [a.to_dict() for a in r.answers.values()],
             "validation": r.validation,
             "manual_score": _layer_to_dict(r.manual_score),
+            "explore_score": _layer_to_dict(r.explore_score),
             "mouse_scores": {str(k): _layer_to_dict(v) for k, v in sorted(r.mouse_scores.items())},
             "manual_tracks": hand,
         }
@@ -234,6 +235,7 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
         r.answers = {a.frame: a for a in (Answer.from_dict(d) for d in saved.get("answers", []))}
         r.validation = saved.get("validation")
         r.manual_score = _layer_from_dict(saved.get("manual_score"))
+        r.explore_score = _layer_from_dict(saved.get("explore_score"))
         r.mouse_scores = {int(k): _layer_from_dict(v) for k, v in (saved.get("mouse_scores") or {}).items() if v}
         if saved.get("manual_tracks"):
             hand = folder / saved["manual_tracks"]

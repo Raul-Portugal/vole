@@ -654,3 +654,76 @@ def hand_measures(manual: IntervalLayer, automatic: IntervalLayer, labels: list[
             row[f"{who}_first_s"] = min(first) if first else math.nan
         rows.append(row)
     return rows
+
+
+NOT_EXPLORING = "not_exploring"
+# what is explored in each test, as (zone or role, key, words); NOSE_ONLY tests ignore the head's direction
+EXPLORED = {
+    "object_box": (("object_1", "1", "Exploring object 1"), ("object_2", "2", "Exploring object 2")),
+    "three_chamber": (("cup_left", "L", "Sniffing the left cup"), ("cup_right", "R", "Sniffing the right cup")),
+    "hole_board": (("all_holes", "H", "Nose in a hole (head dip)"),),
+}
+NOSE_ONLY_KINDS = ("three_chamber", "hole_board")
+
+
+def exploration_scheme(arena_kind: str) -> ScoringScheme:
+    """Keys for scoring exploration by hand (hold a key while the animal explores; X while it does not)."""
+    if arena_kind not in EXPLORED:
+        raise ValueError(f"exploration is not scored by hand in a {arena_kind} test")
+    return ScoringScheme("What the nose is exploring", tuple(
+        Behaviour(k, lab, w) for lab, k, w in EXPLORED[arena_kind]) + (
+        Behaviour("X", NOT_EXPLORING, "Not exploring"),), exclusive=True)
+
+
+def exploration_layer(time_s: np.ndarray, known: np.ndarray, flags: dict[str, np.ndarray],
+                      window_s: tuple[float, float], name: str = "exploration") -> IntervalLayer:
+    """The software's exploration on every frame as a behaviour layer over the window: the label of the
+    object explored (the first in ``flags`` if two at once), ``not_exploring`` otherwise, and no label
+    where the nose is not known (unscored in a comparison)."""
+    t = np.asarray(time_s, float)
+    lab = np.full(len(t), NOT_EXPLORING, dtype=object)
+    for label in reversed(list(flags)):
+        lab[np.asarray(flags[label], bool)] = label
+    lab[~np.asarray(known, bool)] = None
+    if len(t) == 0:
+        return IntervalLayer(name=name, source="auto:exploration", start_s=np.zeros(0), stop_s=np.zeros(0),
+                             label=[], individual=[])
+    step = float(np.median(np.diff(t))) if len(t) > 1 else 0.0
+    stop = np.concatenate([t[1:], [t[-1] + step]])
+    t0, t1 = float(window_s[0]), float(window_s[1])
+    starts: list[float] = []
+    stops: list[float] = []
+    labels: list[str] = []
+    for i in np.flatnonzero((stop > t0) & (t < t1)):
+        if lab[i] is None:
+            continue
+        a, b = max(float(t[i]), t0), min(float(stop[i]), t1)
+        if labels and labels[-1] == lab[i] and abs(stops[-1] - a) < 1e-9:
+            stops[-1] = b
+        elif b > a:
+            starts.append(a)
+            stops.append(b)
+            labels.append(str(lab[i]))
+    return IntervalLayer(name=name, source="auto:exploration", start_s=np.array(starts, float),
+                         stop_s=np.array(stops, float), label=labels, individual=[""] * len(labels))
+
+
+def software_exploration(tracks, arena: Arena, rule, window_s: tuple[float, float]) -> IntervalLayer:  # noqa: ANN001
+    """The exploration layer of a test from its tracks and arena, by the test's own rule
+    (``AssayDefinition.exploration_rule``)."""
+    from vole.measures.exploration import exploring
+
+    kind = arena.kind
+    if kind not in EXPLORED:
+        raise ValueError(f"exploration is not scored in a {kind} test")
+    flags: dict[str, np.ndarray] = {}
+    known = np.isfinite(tracks.point("nose")[:, 0]) if tracks.has_keypoint("nose") else np.zeros(tracks.n_frames, bool)
+    for label, _k, _w in EXPLORED[kind]:
+        names = arena.roles.get(label, [label])
+        f = np.zeros(tracks.n_frames, bool)
+        for n in names:
+            layer = arena.layer_of(n)
+            poly = arena.layers[layer][n] if layer is not None else arena.zones[n]
+            f |= exploring(tracks, poly, arena.px_per_cm, rule, nose_only=kind in NOSE_ONLY_KINDS).frames
+        flags[label] = f
+    return exploration_layer(tracks.time_s, known, flags, window_s)

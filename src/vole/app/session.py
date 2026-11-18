@@ -146,6 +146,7 @@ class VideoResult:
     answers: dict[int, Answer] = field(default_factory=dict)  # the user's answers, by frame number
     validation: dict[str, Any] | None = None  # the summary of the finished check
     manual_score: IntervalLayer | None = None  # the user's own scoring of where the animal is
+    explore_score: IntervalLayer | None = None  # the user's own scoring of exploration (nose-based tests)
     score_comparison: dict[str, Any] | None = None  # that scoring against the software's
     manual_tracks: Tracks | None = None  # the animal marked by hand on every Nth frame
     track_comparison: dict[str, Any] | None = None  # those marks against the tracking
@@ -995,6 +996,53 @@ class Session(QObject):
         return sum(1 for _, r in self.done_results() if r.validation is not None)
 
     # ------------------------------------------------------------------ scoring and tracking by hand
+    # ------------------------------------------------------------------ exploration scored by hand
+    def explores(self) -> bool:
+        """Whether this test's exploration can be scored by hand (novel object, object location,
+        three-chamber, hole-board)."""
+        from vole.scoring import EXPLORED
+
+        return self.arena_kind in EXPLORED
+
+    def exploration_scheme(self):  # noqa: ANN201 - vole.scoring.ScoringScheme
+        from vole.scoring import exploration_scheme
+
+        return exploration_scheme(self.arena_kind)
+
+    def set_explore_score(self, key: str, layer: IntervalLayer | None) -> None:
+        """Keep the user's own scoring of exploration for one video (None: forget it)."""
+        r = self.results.get(key)
+        if r is None or r.analysis is None:
+            return
+        r.explore_score = layer
+        self.changed.emit("manual")
+
+    def software_exploration(self, key: str) -> IntervalLayer | None:
+        """The software's exploration of this video, frame by frame, by the test's rule."""
+        r = self.results.get(key)
+        if r is None or r.analysis is None or not self.explores():
+            return None
+        from vole.measures.exploration import ExplorationRule
+        from vole.scoring import software_exploration
+
+        d = self.definition()
+        return software_exploration(r.analysis.tracks, self.arena(key), d.exploration_rule or ExplorationRule(),
+                                    tuple(r.analysis.result.window_s))
+
+    def exploration_comparison(self, key: str) -> dict | None:
+        """The hand scoring of exploration against the software's over the stretch scored by hand
+        (``vole.scoring.compare_layers``: seconds per object by each, agreement share, kappa), or None."""
+        r = self.results.get(key)
+        if r is None or r.explore_score is None:
+            return None
+        from vole.scoring import compare_layers, scored_stretch
+
+        stretch = scored_stretch(r.explore_score, tuple(r.analysis.result.window_s))
+        auto = self.software_exploration(key)
+        if stretch is None or auto is None:
+            return None
+        return compare_layers(r.explore_score, auto, *stretch)
+
     def set_manual_score(self, key: str, layer: IntervalLayer | None) -> None:
         """Keep the user's own scoring of where the animal was, and compare it with the software's."""
         r = self.results.get(key)

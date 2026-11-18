@@ -19,6 +19,7 @@ import numpy as np
 from vole.arena import Arena, hole_board, object_box, three_chamber
 from vole.arena.model import _map, _unit_square_to
 
+from . import arena_fit as _af
 from .arena_fit import F_HANDLES, _corners, _FloorFit
 
 OB_FIT_FORMAT = "vole-object-box-fit"
@@ -234,3 +235,12 @@ class HoleBoardFit(_FloorFit):
             raise ValueError("this file is not a saved hole-board fit")
         return cls(corners=data["corners"], holes=int(data.get("holes", 4)),
                    hole_diameter_frac=float(data.get("hole_diameter_frac", 0.06)), side_cm=data.get("side_cm"))
+
+
+_af.FIT_CLASSES.update({"object_box": ObjectBoxFit, "three_chamber": ThreeChamberFit, "hole_board": HoleBoardFit})
+_af.FIT_FORMATS.update({OB_FIT_FORMAT: "object_box", TC_FIT_FORMAT: "three_chamber", HB_FIT_FORMAT: "hole_board"})
+_af.MAZE_WORDS.update({"object_box": "object-box", "three_chamber": "three-chamber", "hole_board": "hole-board"})
+_af.TEST_WORDS.update({"object_box": "object test (novel object or object location)",
+                       "three_chamber": "three-chamber test", "hole_board": "hole-board"})
+_af.REAL_SIZE_FIELD.update({"object_box": "side_cm", "three_chamber": "length_cm", "hole_board": "side_cm"})
+
