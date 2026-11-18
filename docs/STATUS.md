@@ -323,7 +323,11 @@ videos stay as they are (assumed arm lengths remain assumptions and are labelled
 1. **Public scored data for what has none**: exploration (novel object, three-chamber), Y-maze
    alternation, zero maze, water maze, Barnes maze, T-maze, place preference (freezing found in session 14:
    BehaviorDEPOT's demo data; its novel-object and T-maze clips are real videos without a person's scoring,
-   a first run of those tests on real video, and its four-rater freezing scorings have no video). Searched in session 12 without
+   a first run of those tests on real video, and its four-rater freezing scorings have no video).
+   Next with the BehaviorDEPOT clips already downloaded (`eval/data/behaviordepot/`, each with the authors'
+   DeepLabCut tracking, nose included): the general pose model's nose on demo 6 (novel object, a fourth lab)
+   against their DeepLabCut nose, and Vole's exploration from both; the T-maze on demo 5 (first real T-maze
+   video); the plus maze on demo 3 against their DeepLabCut body centre (as `sturman_dlc.py`). Searched in session 12 without
    success for most; search again for each, wider (data papers, benchmark sets such as those in the
    DeepEthogram, SimBA, BehaviorDEPOT and Phobos papers, and their licences). Candidate for freezing and the
    light/dark box: von Ziegler et al. 2024, Zenodo 11235068 (CC BY 4.0, 15.2 GB, DeepLabCut tracking, no
@@ -374,8 +378,10 @@ BehaviorDEPOT's two demo videos (`eval/tools/bd_freezing.py`, recorded in `eval/
 new lagged signal in the compartment tracker (a worked test on a drawn video), the freezing words, methods
 text and tests; all fast tests, the `samples` tests and the lint. The compartment tracker's other two
 signals are computed as before (the same code), so tail suspension and forced swim do not change; not
-re-run on their videos. Not checked: freezing by more than one person, on more than two set-ups, or in the
-application's screens after the change (the words changed, the screens were not looked at again).
+re-run on their videos, except forced swim: re-tracked, it gave its recorded result exactly; with the 0.2 s
+lag it was worse (90.7% of seconds against 92.6%), so it keeps consecutive frames. Freezing's screens made
+again (`app_screens.py --maze fz`) and the Assay and Results steps looked at (light). Not checked: freezing by
+more than one person or on more than two set-ups; tail suspension with the lag.
 
 ## Session 13 (2026-11-18): what was checked and what was not
 
