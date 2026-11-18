@@ -41,7 +41,8 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 - Look at failures: `uv run python eval/tools/debug_sheet.py SCENARIO out.jpg`
 - Run the application: `uv run vole` (or `uv run python -m vole.app`)
 - Screens of every step on a real video (~8 min for all three tests, needs `20261012/`): `uv run python eval/tools/app_screens.py [--maze both|y|plus|tst]` (Y-maze screens are prefixed `y_`, tail suspension `t_`; `--maze fst` runs forced swim on Sturman's FST_1, `f_`; `--maze new` runs the open field, zero maze and light/dark box on drawn videos, `of_`, `zm_`, `ld_`; `--maze wm` the water maze, `wm_`; `--maze pp` place preference, `pp_`; `bm` Barnes maze, `tm` T-maze, `cu` a test built in the builder, `fz` freezing's screens on a tail-suspension video) → `eval/out/app_screens/`; then look at the PNGs
-- One-core speed: `uv run python eval/tools/speed_one_core.py [--free]` (idle machine)
+- One-core speed: `uv run python eval/tools/speed_one_core.py [--free]` (idle machine) (`--cv-threads N`, `--decode-threads NONE` for experiments; tracking caps OpenCV at 4 threads, `vole.tracking.limit_opencv_threads`)
+- One hour at 1080p: `uv run python eval/tools/long_video.py SOURCE OUT --minutes 60 --width 1920 --height 1080` (~19 min, mpeg4), then `uv run python eval/tools/long_run.py OUT eval/out/assay_dev/owner_fit.json DIR --scale 1.5` (~20 min: stage times, longest silence, peak memory)
 - Packaged build: `uv run python packaging/build_windows.py`; test it with `dist/Vole/Vole.exe --self-check VIDEO FIT.json OUT_DIR` (writes `self_check.json`)
 
 ## Conventions
