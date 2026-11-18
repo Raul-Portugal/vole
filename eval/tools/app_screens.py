@@ -96,6 +96,67 @@ def watch_screens(validate, s, key: str, grab, with_stand_in: bool) -> None:  # 
     validate.leave_watch()
 
 
+def compartment_validate_screens(validate, s, key: str, grab, out: Path, prefix: str) -> None:  # noqa: ANN001
+    """The Validate step of a compartment test: the scoring window cropped to the first mouse after
+    a few keys, then a stand-in hand scoring of that mouse (the software's still and moving, each
+    change 0.5 s later, as a person presses after seeing it, and 6 s of the wrong state in the middle
+    of the software's longest stretch), the page with the comparison, and the whole video at the first difference of 1 s
+    or more. The stand-in is taken away again so that later screens are unchanged."""
+    import numpy as np
+
+    from vole.app import theme
+    from vole.scoring import IMMOBILE, MOBILE, immobility_layer
+    from vole.tracks import IntervalLayer
+
+    r = s.results[key]
+    validate.mouse_combo.setCurrentIndex(0)
+    w0, w1 = r.analysis.results_by_animal[0][1].window_s
+    d = validate.make_score_dialog()
+    d.show()
+    keys = d.scheme.behaviours[0].key, "M"
+    for t, k in ((w0, keys[1]), (w0 + 20.0, keys[0]), (w0 + 31.0, keys[1]), (w0 + 36.0, keys[0])):
+        d.seek_time(t)
+        d.press_key(k)
+    at = min(w0 + 40.0, w1)  # the window can be shorter than 40 s
+    d.seek_time(at)
+    index = s.video(key).index
+    wait_until(lambda: d._shown == index.frame_at_time(at), 30, "the scoring frame")
+    d.grab().save(str(out / f"{prefix}_7_score_by_hand_{theme.current().name}.png"))
+    d.reject()
+    imm = s.immobility_of(key, 0)
+    auto = immobility_layer(r.analysis.tracks.time_s, imm.known, imm.immobile, (w0, w1))
+    starts, stops, labels = auto.start_s.copy(), auto.stop_s.copy(), list(auto.label)
+    starts[1:] += 0.5
+    stops[:-1] += 0.5
+    i = int(np.argmax(stops - starts))
+    wrong_at = (starts[i] + stops[i]) / 2 - 3.0
+    other = MOBILE if labels[i] == IMMOBILE else IMMOBILE
+    starts, stops = list(starts), list(stops)
+    starts.insert(i + 1, wrong_at)
+    stops.insert(i + 1, wrong_at + 6.0)
+    labels.insert(i + 1, other)
+    manual = IntervalLayer(name="manual", source="manual:screens", start_s=np.array(starts), stop_s=np.array(stops),
+                           label=labels, individual=[""] * len(labels))
+    s.set_mouse_score(key, 0, manual)
+    grab("7_validate_scored")
+    validate.watch()
+    first = int(validate.timeline.frame[0])
+    validate.watch_frame(first)
+    wait_until(lambda: validate.shown_frame == first, 30, "the first frame")
+    validate.jump_difference(1)
+    diffs = validate.timeline.differences(1.0)
+    if diffs:
+        wait_until(lambda: validate.shown_frame == diffs[0]["frame"], 30, "the first difference")
+    validate.watch_frame((validate._wanted or 0) + 25)
+    wait_until(lambda: validate.shown_frame == validate._wanted, 30, "a frame inside the difference")
+    grab("7_validate_watch_scored")
+    s.set_mouse_score(key, 0, None)
+    validate.watch_frame(index.frame_at_time(w0 + (w1 - w0) / 2))
+    wait_until(lambda: validate.shown_frame == validate._wanted, 30, "a frame of the whole video")
+    grab("7_validate_watch")
+    validate.watch(False)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "fz", "of", "zm", "ld", "wm", "pp", "bm", "tm", "cu", "new"),
@@ -362,7 +423,7 @@ def tst_pass(video: Path, out: Path, assay_id: str = "tail_suspension", prefix: 
     (``assay_id="forced_swim"``, ``prefix="f"``) takes the same steps on a Sturman et al. video."""
     from vole.app import theme
     from vole.app.arena_fit import CompartmentsFit
-    from vole.app.session import REVIEW
+    from vole.app.session import REVIEW, VALIDATE
     from vole.app.threads import busy_tasks
     from vole.app.window import MainWindow
 
@@ -426,7 +487,13 @@ def tst_pass(video: Path, out: Path, assay_id: str = "tail_suspension", prefix: 
     grab("6_review_smallest")
     win.resize(*SIZE)
     win.advance(5)
+    validate = win.page_for(VALIDATE)
+    wait_until(lambda: validate.shown_frame is not None, 30, "the validate frame")
     grab("7_validate")
+    compartment_validate_screens(validate, s, key, grab, out, prefix)
+    win.resize(1100, 700)
+    grab("7_validate_smallest")
+    win.resize(*SIZE)
     win.advance(6)
     wait_until(lambda: key in results._tile_pictures, 120, "the gallery picture")
     grab("8_results")
@@ -450,7 +517,11 @@ def tst_pass(video: Path, out: Path, assay_id: str = "tail_suspension", prefix: 
             wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
         if step == 5:
             wait_until(lambda: review.view.image() is not None, 30, "the review frame")
+        if step == 6:
+            wait_until(lambda: validate.shown_frame is not None, 30, "the validate frame")
         grab(name)
+        if step == 6:
+            compartment_validate_screens(validate, s, key, grab, out, prefix)
     results.body.grab().save(str(out / f"{prefix}_8_results_full_dark.png"))
     win.appearance.setCurrentIndex(win.appearance.findData("light"))
 

@@ -1,12 +1,13 @@
 """Score by hand: watch the video and press a key each time the animal moves to another part
-of the maze. The scoring is returned as a behaviour layer to compare with the software's."""
+of the maze (or, in a compartment test, each time one mouse starts or stops moving). The scoring
+is returned as a behaviour layer to compare with the software's."""
 
 from __future__ import annotations
 
 import time
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QImage, QKeyEvent
 from PySide6.QtWidgets import (
     QComboBox,
@@ -17,7 +18,14 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from vole.scoring import ManualScore, ScoringScheme, layer_seconds, plus_maze_scheme
+from vole.scoring import (
+    IMMOBILE,
+    MOBILE,
+    ManualScore,
+    ScoringScheme,
+    layer_seconds,
+    plus_maze_scheme,
+)
 from vole.tracks import IntervalLayer
 
 from . import theme
@@ -28,6 +36,10 @@ from .widgets import FrameView, card, label
 SPEEDS = (0.5, 1.0, 2.0, 4.0)
 DONE_TEXT = "Done"
 CONFIRM_TEXT = "Stop here and keep what is scored?"
+INTRO = ("Play the video and press a key each time the animal moves to another part of the maze. Your "
+         "scoring is then compared with the software's.")
+QUESTION = "Where is the animal?"
+PROMPT = "Press a key to say where the animal is"
 TALLY_NAMES = {"open": "open arms", "closed": "closed arms", "centre": "centre", "arm_a": "arm A",
                "arm_b": "arm B", "arm_c": "arm C"}
 
@@ -35,10 +47,16 @@ TALLY_NAMES = {"open": "open arms", "closed": "closed arms", "centre": "centre",
 class ScoreByHandDialog(QDialog):
     def __init__(self, video_path: Path, index, window_s: tuple[float, float],  # noqa: ANN001
                  scheme: ScoringScheme | None = None, scorer: str = "", parent=None,  # noqa: ANN001
-                 colours: dict[str, str] | None = None) -> None:
+                 colours: dict[str, str] | None = None, crop: QRectF | None = None, subject: str = "",
+                 intro: str = INTRO, question: str = QUESTION, prompt: str = PROMPT) -> None:
+        """``crop`` shows only that part of the picture (picture pixels: one mouse's compartment);
+        ``subject`` is a line saying who is being scored; ``intro``, ``question`` and ``prompt``
+        replace the words for scoring where the animal is (a compartment test scores still or
+        moving)."""
         super().__init__(parent)
         self.colours = dict(colours or {})  # label -> colour where not the usual (a built test's zones)
-        self.setWindowTitle("Score by hand")
+        self.prompt = prompt
+        self.setWindowTitle(f"Score by hand: {subject}" if subject else "Score by hand")
         self.resize(1100, 720)
         self.index = index
         self.window_s = (float(window_s[0]), float(window_s[1]))
@@ -63,14 +81,18 @@ class ScoreByHandDialog(QDialog):
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 16, 18, 16)
         root.setSpacing(10)
-        root.addWidget(label("Play the video and press a key each time the animal moves to another part of "
-                             "the maze. Your scoring is then compared with the software's.", "muted"))
+        self.subject_label = label(subject, "sectionTitle")
+        self.subject_label.setVisible(bool(subject))
+        root.addWidget(self.subject_label)
+        root.addWidget(label(intro, "muted"))
 
         body = QHBoxLayout()
         body.setSpacing(14)
         left = QVBoxLayout()
         left.setSpacing(8)
         self.view = FrameView()
+        if crop is not None:
+            self.view.set_view(QRectF(crop))
         left.addWidget(self.view, 1)
         self.progress = QProgressBar()
         self.progress.setRange(0, 1000)
@@ -105,7 +127,7 @@ class ScoreByHandDialog(QDialog):
 
         side, sl = card(margins=14)
         side.setFixedWidth(290)
-        sl.addWidget(label("Where is the animal?", "sectionTitle"))
+        sl.addWidget(label(question, "sectionTitle"))
         self.legend_labels: dict[str, object] = {}
         for b in self.scheme.behaviours:
             lab = label("", "")
@@ -319,7 +341,7 @@ class ScoreByHandDialog(QDialog):
                 f'<span style="color:{colour}; font-size:16pt;">&#9632;</span> '
                 f'<b>{b.key}</b> &nbsp;<span style="font-weight:{weight};">{b.words}</span>')
         if cur is None:
-            self.state_label.setText("Press a key to say where the animal is")
+            self.state_label.setText(self.prompt)
             self.state_label.setStyleSheet(f"color: {th.muted}; background: {th.sunken}; border-radius: 8px;"
                                            " padding: 8px; font-size: 11pt;")
         else:
@@ -333,7 +355,8 @@ class ScoreByHandDialog(QDialog):
         lines = []
         for b in self.scheme.behaviours:
             colour = self._colour(b.label, th.accent)
-            name = TALLY_NAMES.get(b.label, b.label.replace("_", " "))
+            name = (b.words.lower() if b.label in (IMMOBILE, MOBILE)
+                    else TALLY_NAMES.get(b.label, b.label.replace("_", " ")))
             lines.append(f'<span style="color:{colour};">&#9632;</span> {name}: '
                          f'<b>{secs.get(b.label, 0.0):.1f} s</b>')
         self.tally_label.setText("<br>".join(lines))

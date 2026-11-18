@@ -48,7 +48,8 @@ LEGENDS = {"plus_maze": [(GROUP_COLOURS[g], GROUP_WORDS[g]) for g in ("open", "c
                       (GROUP_COLOURS["start"], "Start arm"), (GROUP_COLOURS["centre"], "Junction")],
            "place_preference": [(GROUP_COLOURS["left"], "Left compartment"), (GROUP_COLOURS["centre"], "Centre"),
                                 (GROUP_COLOURS["right"], "Right compartment")]}
-DARK_TEXT_ON = {"#E69F00", "#F0E442", "#56B4E9"}  # fills light enough to need dark text on them
+DARK_TEXT_ON = {"#E69F00", "#F0E442", "#56B4E9", "#4CBAC3"}  # fills light enough to need dark text on them
+# (the last is the dark theme's accent, the colour of "still" in a compartment test)
 
 
 def label_colour(lab: str, default: str = "#9E9E9E") -> str:

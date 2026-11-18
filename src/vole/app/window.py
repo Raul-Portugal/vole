@@ -24,7 +24,8 @@ from .page_check import CheckPage
 from .page_results import ResultsPage
 from .page_review import ReviewPage
 from .page_run import RunPage
-from .page_tst import TstReviewPage, TstValidatePage
+from .page_tst import TstReviewPage
+from .page_tst_validate import TstValidatePage
 from .page_validate import ValidatePage
 from .page_videos import VideosPage
 from .session import RESULTS, REVIEW, RUN, STEPS, VALIDATE, Session

@@ -200,7 +200,8 @@ def test_the_review_timeline_shows_each_mouse(qapp, tst_drawn_video, tmp_path):
 
 # ------------------------------------------------------------------------------- validate, window
 def test_the_window_shows_the_tail_suspension_review_and_validate_pages(qapp, tst_drawn_video, tmp_path):
-    from vole.app.page_tst import TstReviewPage, TstValidatePage
+    from vole.app.page_tst import TstReviewPage
+    from vole.app.page_tst_validate import TstValidatePage
     from vole.app.window import MainWindow
 
     s, key = _analysed(tst_drawn_video, tmp_path / "results")
@@ -222,15 +223,6 @@ def test_the_window_shows_the_tail_suspension_review_and_validate_pages(qapp, ts
         assert win.page_for(REVIEW) is win.pages[REVIEW] and win.page_for(VALIDATE) is win.pages[VALIDATE]
     finally:
         win.close()
-
-
-def test_validate_says_the_check_by_hand_is_not_there_yet(qapp, analysed):
-    from vole.app.page_tst import VALIDATE_WORDS, TstValidatePage
-
-    s, _ = analysed
-    page = TstValidatePage(s)
-    texts = " ".join(lab.text() for lab in page.findChildren(type(page.status)))
-    assert VALIDATE_WORDS in texts and "not available yet" in texts
 
 
 # ------------------------------------------------------------------------------- results

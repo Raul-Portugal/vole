@@ -1,7 +1,7 @@
-"""Tail suspension: the Review and Validate steps (the other steps have a tail-suspension form
-inside their own page). Review shows, for each mouse of a video, when it was found, when it was
-immobile, its analysis window and how much it moved; there are no corrections in this version.
-Validate says that the check of immobility by hand is not there yet."""
+"""Tail suspension (and the other compartment tests): the Review step (the other steps have a
+compartment form inside their own page; Validate is ``page_tst_validate``). Review shows, for each
+mouse of a video, when it was found, when it was immobile, its analysis window and how much it
+moved; there are no corrections in this version."""
 
 from __future__ import annotations
 
@@ -35,10 +35,6 @@ from .widgets import FrameView, Legend, Page, card, label, polygon, qcolor
 
 NO_CORRECTIONS = ("Fixing the tracking by hand is not part of this version. If a mouse is not found or the "
                   "outline is wrong, change the compartments or the colour choice and run again.")
-VALIDATE_WORDS = (
-    "Checking the immobility against your own scoring is not available yet in this version. The Results "
-    "step states how the setting was checked (against a labelling of 4-second moments by an AI model, not "
-    "by a person) and says to check it on your own set-up. You can continue.")
 FOUND = "#3A9E7A"
 LOST = "#D55E00"
 THRESHOLD = "#E69F00"
@@ -464,22 +460,3 @@ class TstReviewPage(Page):
 
     def pause(self) -> None:
         """Nothing plays on this page; the window asks every Review page to pause when it is left."""
-
-
-class TstValidatePage(Page):
-    def __init__(self, session: Session) -> None:
-        super().__init__("Validate", "Checking the tracking against your own eyes.", scroll=False)
-        self.session = session
-        box, bl = card()
-        bl.addWidget(label("Not available yet for tail suspension", "sectionTitle"))
-        bl.addWidget(label(VALIDATE_WORDS, ""))
-        self.body_layout.addWidget(box)
-        self.body_layout.addStretch(1)
-        self.status = label("", "muted")
-        self.bar.addWidget(self.status, 1)
-        self.next_button = QPushButton("Continue")
-        self.next_button.setObjectName("primary")
-        self.bar.addWidget(self.next_button)
-
-    def shutdown(self) -> None:
-        pass
