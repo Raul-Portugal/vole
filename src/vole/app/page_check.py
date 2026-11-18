@@ -46,6 +46,7 @@ class CheckedFrame:
     image: QImage
     n_compartments: int = 0  # tail suspension: how many compartments, and which had no mouse
     empty: tuple[int, ...] = ()  # (1-based)
+    seen_length_cm: float | None = None  # how long the most animal-like region looks (see length_words)
 
     @property
     def words(self) -> str:
@@ -150,8 +151,24 @@ def run_check(path: Path, arena, polarity: str, animal_length_cm: float) -> list
     with VideoReader(path, index=index) as reader:
         for p in previews:
             rgb = thumbnail(reader.read(p.frame, "bgr"), arena, p)
-            out.append(CheckedFrame(p.frame, p.time_s, p.found, p.foreign_object, to_qimage(rgb)))
+            out.append(CheckedFrame(p.frame, p.time_s, p.found, p.foreign_object, to_qimage(rgb),
+                                    seen_length_cm=p.seen_length_cm))
     return out
+
+
+def length_words(checked: list[CheckedFrame], length_cm: float | None) -> str:
+    """A sentence when the animal looks much shorter or longer than the length set, else ''."""
+    from vole.tracking.classical.tracker import length_mismatch
+
+    if not length_cm:
+        return ""
+    seen = length_mismatch(checked, length_cm)  # type: ignore[arg-type]  # has seen_length_cm
+    if seen is None:
+        return ""
+    return (f"The animal looks about {seen:.0f} cm long on these frames (nose to tail base), but the animal "
+            f"length is set to {length_cm:g} cm. The software only accepts an animal of roughly the size it "
+            f"expects, so set the length to about {seen:.0f} cm and check again. If the animal really is "
+            f"{length_cm:g} cm long, check the real size given in the Arena step instead.")
 
 
 def summary_words_compartments(checked: list[CheckedFrame], placed: str = "hung") -> str:
@@ -165,11 +182,14 @@ def summary_words_compartments(checked: list[CheckedFrame], placed: str = "hung"
                    "check that the compartments hold the mice in the Arena step.")
 
 
-def summary_words(checked: list[CheckedFrame], placed: str = "hung") -> str:
+def summary_words(checked: list[CheckedFrame], placed: str = "hung", length_cm: float | None = None) -> str:
     if checked and checked[0].n_compartments:
         return summary_words_compartments(checked, placed)
     found = sum(c.found for c in checked)
     text = f"Animal found in {found} of {len(checked)} frames."
+    wrong_length = length_words(checked, length_cm)
+    if wrong_length:
+        return text + " " + wrong_length
     foreign = sum(c.foreign_object for c in checked)
     if foreign:
         text += f" A hand or other large object was in view on {foreign}."
@@ -372,7 +392,7 @@ class CheckPage(Page):
     def _checked(self, checked: list[CheckedFrame]) -> None:
         self._finish()
         self.checked = checked
-        self.summary.setText(summary_words(checked, self.session.assay.placed))
+        self.summary.setText(summary_words(checked, self.session.assay.placed, self.session.animal_length_cm))
         self._show_results()
         self.session.set_check_done(True)
 

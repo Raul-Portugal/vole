@@ -997,10 +997,13 @@ class Session(QObject):
             items.sort(key=lambda v: natural_key(v.name))
             choices = [str(done[v.key].analysis.result.texts.get("choice", "")) if v.key in done else ""
                        for v in items]
+            latencies = [float(getattr(done[v.key].analysis.result, "values", {}).get("choice_latency", math.nan))
+                         if v.key in done else math.nan for v in items]
             first = items[0]
             rows.append({"animal": animal, "group": first.group, "treatment": first.treatment,
                          "videos": " ".join(v.name for v in items),
-                         "not_analysed": sum(1 for v in items if v.key not in done), **trial_alternation(choices)})
+                         "not_analysed": sum(1 for v in items if v.key not in done),
+                         **trial_alternation(choices, latencies)})
         return rows
 
     def write_group_table(self, path: str | Path) -> Path:

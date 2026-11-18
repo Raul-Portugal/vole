@@ -455,5 +455,5 @@ def test_trials_table_puts_each_animals_videos_in_order(session, tmp_path, monke
     assert rows[1]["choices"] == "L R - L" and rows[1]["scored"] == 1 and rows[1]["not_analysed"] == 1
     assert rows[1]["alternation_pct"] == pytest.approx(100.0) and math.isnan(rows[1]["alternation_pct_complete"])
     table = list(csv.reader(write_trials_csv(tmp_path / "t.csv", rows).open(encoding="utf-8-sig")))
-    assert table[0][8:12] == ["alternation_pct", "alternation_pct_complete", "no_choice", "not_analysed"]
+    assert table[0][8:13] == ["alternation_pct", "alternation_pct_complete", "no_choice", "over_limit", "not_analysed"]
     assert table[1][5] == "L R R L" and table[2][9] == ""

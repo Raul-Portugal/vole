@@ -29,6 +29,7 @@ from .segment import Candidate, FrameScan, SearchArea, SegmentParams, scan_frame
 from .shape import BodyShape, analyse_shape
 
 MOUSE_AREA_SHARE = 0.27  # body area as a share of (nose-to-tail-base length) squared
+SEEN_MAX_AREA_RATIO = 12.0  # the Check step's length estimate ignores regions bigger than this (a hand)
 FAINT_SHARE = 1 / 3  # a region too big for an animal and fainter than this share of one is lighting
 GHOST_MIN_FRAMES = 2  # an absorbed animal must show up as a 'ghost' in at least this many sampled frames
 GHOST_ON_FLOOR_SHARE = 0.8  # ...and at least this share of the ghost must lie on the floor
@@ -428,6 +429,28 @@ class FramePreview:
     nose: tuple[float, float] | None = None
     tail_base: tuple[float, float] | None = None
     outline: np.ndarray | None = None  # (n, 2)
+    # How long the most animal-like region in view looks, nose to tail base, from its area (cm; None
+    # without a scale or with nothing in view). Measured whether or not it passed the size limits, so
+    # that a length set far from the animal's can be noticed (see ``length_mismatch``).
+    seen_length_cm: float | None = None
+
+
+def length_mismatch(previews: list[FramePreview], length_cm: float, min_frames: int = 3,
+                    factor: float = 1.6) -> float | None:
+    """If the animal looks much shorter or longer on the checked frames than the length the user set,
+    the length it looks (the median over frames where something was seen, cm); otherwise None.
+
+    The tracker accepts regions from 0.3 to 3 times the area expected from the set length, so a length
+    about twice the animal's loses the animal on most frames (the owner's first plus-maze video: found
+    in 98.5% of frames at 9 and 14 cm, 31% at 18 cm, none at 25 cm). The estimate comes from the
+    region's area, which a rearing or curled animal makes smaller, hence the wide ``factor``."""
+    seen = [p.seen_length_cm for p in previews if p.seen_length_cm is not None]
+    if len(seen) < min_frames or length_cm <= 0:
+        return None
+    typical = float(np.median(seen))
+    if typical * factor < length_cm or typical > factor * length_cm:
+        return typical
+    return None
 
 
 def preview_frames(
@@ -446,6 +469,12 @@ def preview_frames(
             cand, _, _, foreign = _pick(scan, st.expected_area, None, np.inf, params)
             preview = FramePreview(frame=i, time_s=float(reader.index.time_s[i]), found=False,
                                    foreign_object=bool(foreign))
+            if context.px_per_cm:  # a region "too big" may be the animal itself, with a length set too short
+                usable = [c for c in scan.candidates if c.core_area <= SEEN_MAX_AREA_RATIO * st.expected_area]
+                if usable:
+                    best = max(usable, key=lambda c: c.core_area * c.strength)
+                    length_px = float(np.sqrt(best.core_area / MOUSE_AREA_SHARE)) / st.scale
+                    preview.seen_length_cm = length_px / float(context.px_per_cm)
             shape = None
             if cand is not None:
                 shape = analyse_shape(cand.core, cand.loose, offset=(cand.x0, cand.y0),

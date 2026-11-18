@@ -156,7 +156,7 @@ def write_trials_csv(path: str | Path, rows: list[dict[str, Any]]) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     head = ["animal", "group", "treatment", "videos", "trials", "choices", "scored", "alternations",
-            "alternation_pct", "alternation_pct_complete", "no_choice", "not_analysed"]
+            "alternation_pct", "alternation_pct_complete", "no_choice", "over_limit", "not_analysed"]
     with path.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(head)

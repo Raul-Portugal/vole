@@ -187,7 +187,9 @@ T_TRIALS = (
     "Each video is taken as one trial. Alternation over trials is in t_maze_trials.csv when you export: each "
     "animal's videos in file-name order (name them so, e.g. T0, T1 ... T10), the first as the sample run, and "
     "each later choice counted as an alternation when it differs from the trial before. A trial without a "
-    "choice, or not analysed, breaks the chain; the second score is given only when every trial has a choice. "
+    "choice, or not analysed, breaks the chain, and so does a choice made after the time limit (60 s for the "
+    "sample run, 180 s for a choice run, as d'Isa et al. 2021); the second score is given only when every "
+    "trial has a choice. "
     "Left and right are the animal's, coming up the start arm. Name the animal in the Videos step so that its "
     "trials are put together."
 )

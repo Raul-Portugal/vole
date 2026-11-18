@@ -403,3 +403,16 @@ def test_alternation_over_trials():
     gap = trial_alternation(["L", "", "R", "L"])  # a run without a choice breaks the chain
     assert gap["scored"] == 1 and gap["no_choice"] == 1 and gap["choices"] == "L - R L"
     assert math.isnan(trial_alternation(["L"])["alternation_pct"])
+
+
+def test_a_choice_after_the_time_limit_counts_as_no_choice():
+    from vole.measures.trials import trial_alternation
+
+    # sample limit 60 s, choice limit 180 s (d'Isa et al. 2021)
+    out = trial_alternation(["L", "R", "L", "R"], [61.0, 20.0, 179.0, 181.0])
+    assert out["over_limit"] == 2 and out["choices"] == "- R L -" and out["no_choice"] == 2
+    assert out["scored"] == 1 and out["alternations"] == 1 and math.isnan(out["alternation_pct_complete"])
+    ok = trial_alternation(["L", "R"], [59.0, 180.0])
+    assert ok["over_limit"] == 0 and ok["alternation_pct_complete"] == pytest.approx(100.0)
+    free = trial_alternation(["L", "R"], [500.0, 500.0], sample_limit_s=None, choice_limit_s=None)
+    assert free["over_limit"] == 0 and free["scored"] == 1
