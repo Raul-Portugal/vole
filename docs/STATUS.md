@@ -326,9 +326,8 @@ videos stay as they are (assumed arm lengths remain assumptions and are labelled
 2. Hand-score proofs on the owner's own videos (plus maze, Y-maze, tail suspension) will not come; their
    AI blind labels stay the reference there, and the reports say so.
 3. **Milestone 5, finishing** (see the section above): add more openly licensed labelled set-ups to the general
-   model (search: hand-labelled top-view mouse frames under CC BY / CC0 from other labs), checked on a held-out lab each time; scoring exploration by hand
-   then milestone 6 (several animals)
-   by the design.
+   model (search: hand-labelled top-view mouse frames under CC BY / CC0 from other labs), checked on a held-out lab each time;
+   then milestone 6 (several animals) by the design.
 4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
    several cylinders; speed to 5x on one core (4.6x now; 5.6x with cores free); a setup program; the packaged
    build on a second computer (and rebuilt: not rebuilt in session 12); the snapping of the plus-maze outline
