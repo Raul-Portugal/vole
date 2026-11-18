@@ -49,7 +49,8 @@ class Arena:
             raise ValueError(f"the background zone {self.background!r} is not a zone of this arena")
         self.roles = {k: list(v) for k, v in self.roles.items()}
         for role, members in self.roles.items():
-            missing = [m for m in members if m not in self.zones]
+            in_layers = {z for zs in self.layers.values() for z in zs} if "layers" in self.__dict__ else set()
+            missing = [m for m in members if m not in self.zones and m not in in_layers]
             if missing:
                 raise ValueError(f"role {role!r} names zones that do not exist: {missing}")
             if role in self.zones or role in self.groups:
@@ -627,3 +628,104 @@ def y_maze(
     if arm_length_cm:
         arena.calibrate(sum(lengths.values()) / 3.0, arm_length_cm)
     return arena
+
+
+OBJECT_ROLES = {"novel_object": ("novel", "familiar"), "object_location": ("moved", "unmoved")}
+
+
+def object_box(
+    corners: np.ndarray | list,
+    objects: dict[str, tuple[tuple[float, float], float]] | dict[str, np.ndarray],
+    side_cm: float | None = None,
+    roles: dict[str, list[str]] | None = None,
+    centre_share: float = 0.5,
+    name: str = "Object box",
+) -> Arena:
+    """An open box holding objects (novel object, object location). The floor is an open field
+    from its four corners (``centre`` and ``wall`` zones); the objects form the layer ``objects``,
+    each given as ``(centre, radius_px)`` (drawn as a circle) or as a polygon. ``roles`` name the
+    objects for this animal, e.g. ``{"novel": ["object_2"], "familiar": ["object_1"]}``; until
+    given, the roles of both tests exist and name nothing."""
+    arena = open_field(corners, centre_share=centre_share, side_cm=side_cm, name=name)
+    layer = {}
+    for oname, spec in objects.items():
+        if isinstance(spec, tuple) and len(spec) == 2 and np.ndim(spec[1]) == 0:
+            layer[oname] = _circle(np.asarray(spec[0], float), float(spec[1]), 32)
+        else:
+            layer[oname] = np.asarray(spec, float).reshape(-1, 2)
+    all_roles = {r: [] for pair in OBJECT_ROLES.values() for r in pair}
+    all_roles.update(roles or {})
+    return Arena(name=name, zones=arena.zones, px_per_cm=arena.px_per_cm, groups=arena.groups,
+                 kind="object_box", notes=arena.notes + f"; objects={len(layer)}",
+                 layers={"objects": layer}, roles=all_roles)
+
+
+def three_chamber(
+    corners: np.ndarray | list,
+    cup_radius_frac: float = 0.12,
+    length_cm: float | None = None,
+    stranger_side: str | None = None,
+    name: str = "Three-chamber box",
+) -> Arena:
+    """A three-chamber social box from the four corners of the whole floor (top-left, top-right,
+    bottom-right, bottom-left): chambers ``left``, ``centre``, ``right`` (thirds of the length) and
+    the layer ``cups`` with a wire cup in the middle of each side chamber (``cup_left``,
+    ``cup_right``; radius as a share of the floor's width). ``stranger_side`` (``left``, ``right``
+    or None) sets the roles ``stranger``/``empty`` (cups) and ``stranger_chamber``/``empty_chamber``.
+    For the social-novelty phase the stranger is the new mouse and the "empty" cup holds the
+    familiar one. Give ``length_cm`` (the whole floor) to set the scale."""
+    if stranger_side not in (None, "", "left", "right"):
+        raise ValueError("stranger_side must be 'left', 'right' or None")
+    corners = np.asarray(corners, float).reshape(4, 2)
+    h = _unit_square_to(corners)
+    a, b = 1 / 3, 2 / 3
+    zones = {"left": _map(h, np.array([[0, 0], [a, 0], [a, 1], [0, 1]])),
+             "centre": _map(h, np.array([[a, 0], [b, 0], [b, 1], [a, 1]])),
+             "right": _map(h, np.array([[b, 0], [1, 0], [1, 1], [b, 1]]))}
+    ang = np.linspace(0, 2 * np.pi, 32, endpoint=False)
+    width = float(np.hypot(*(corners[3] - corners[0]) ) + np.hypot(*(corners[2] - corners[1]))) / 2
+    length = float(np.hypot(*(corners[1] - corners[0])) + np.hypot(*(corners[2] - corners[3]))) / 2
+    rx, ry = cup_radius_frac * width / length, cup_radius_frac
+
+    def cup(cx: float) -> np.ndarray:
+        return _map(h, np.stack([cx + rx * np.cos(ang), 0.5 + ry * np.sin(ang)], 1))
+
+    cups = {"cup_left": cup(1 / 6), "cup_right": cup(5 / 6)}
+    other = {"left": "right", "right": "left"}
+    roles = {"stranger": [f"cup_{stranger_side}"] if stranger_side else [],
+             "empty": [f"cup_{other[stranger_side]}"] if stranger_side else [],
+             "stranger_chamber": [stranger_side] if stranger_side else [],
+             "empty_chamber": [other[stranger_side]] if stranger_side else []}
+    arena = Arena(name=name, zones=zones, kind="three_chamber", groups={z: [z] for z in zones},
+                  layers={"cups": cups}, roles=roles,
+                  notes=f"stranger_side={stranger_side or 'not given'}")
+    if length_cm:
+        arena.calibrate(length, length_cm)
+    return arena
+
+
+def hole_board(
+    corners: np.ndarray | list,
+    holes: int = 4,
+    hole_diameter_frac: float = 0.06,
+    side_cm: float | None = None,
+    name: str = "Hole-board",
+) -> Arena:
+    """A hole-board from the four corners of its floor: an open field (``centre``, ``wall``) and
+    the layer ``holes`` with ``holes`` x ``holes`` evenly spaced holes (``hole_1`` ... numbered
+    row by row from the top left; diameter as a share of the floor's side)."""
+    arena = open_field(corners, side_cm=side_cm, name=name)
+    h = _unit_square_to(np.asarray(corners, float).reshape(4, 2))
+    ang = np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    r = hole_diameter_frac / 2
+    layer = {}
+    k = 1
+    for row in range(holes):
+        for col in range(holes):
+            cx, cy = (col + 0.5) / holes, (row + 0.5) / holes
+            layer[f"hole_{k}"] = _map(h, np.stack([cx + r * np.cos(ang), cy + r * np.sin(ang)], 1))
+            k += 1
+    return Arena(name=name, zones=arena.zones, px_per_cm=arena.px_per_cm, groups=arena.groups,
+                 kind="hole_board", notes=arena.notes + f"; holes={holes}x{holes}",
+                 layers={"holes": layer}, roles={"all_holes": list(layer)})
+

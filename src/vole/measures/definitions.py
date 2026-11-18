@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import math
 
-from .engine import AssayDefinition, MeasureSpec
+from .engine import NOSE_ONLY, AssayDefinition, MeasureSpec
+from .exploration import ExplorationRule
 from .immobility import ImmobilityRule
 from .kinematics import MotionRule
 from .zones import ZoneRule
@@ -777,8 +778,185 @@ def place_preference() -> AssayDefinition:
     )
 
 
+LUEPTOW_2017 = ("Lueptow LM (2017). Novel object recognition test for the investigation of learning and memory in "
+                "mice. J Vis Exp 126:55718, doi:10.3791/55718")
+LEGER_2013 = ("Leger M et al. (2013). Object recognition test in mice. Nat Protoc 8:2531, "
+              "doi:10.1038/nprot.2013.155")
+BEHAVIORDEPOT = ("Gabriel CJ et al. (2022). BehaviorDEPOT is a simple, flexible tool for automated behavioral "
+                 "detection based on markerless pose tracking. eLife 11:e74314 (rule reimplemented from the paper)")
+KAIDANOVICH_2011 = ("Kaidanovich-Beilin O et al. (2011). Assessment of social interaction behaviors. J Vis Exp "
+                    "48:2473, doi:10.3791/2473")
+FILE_WARDILL_1975 = ("File SE, Wardill AG (1975). Validity of head-dipping as a measure of exploration in a "
+                     "modified hole-board. Psychopharmacologia 44:53")
+
+_EXPLORE_DEF = (
+    "Seconds in the window when the animal explored the object: the nose within 2 cm of the object's "
+    "outline (and not more than 2 cm inside it), the head pointing at it (the line from between the ears "
+    "through the nose, carried on, meets the object), and neither the body centre nor the tail base on the "
+    "object (sitting or climbing on it is not exploring).")
+_ROLE_EMPTY = " Empty until this animal's {roles} objects are given in the Videos step."
+_POSE_NOTE = (
+    "Exploration needs the nose and the head's direction. With a pose model (or imported DeepLabCut or "
+    "SLEAP points) they come from the model; without one, from the outline of the body, which passed its "
+    "bar on one public open-field set but has not been compared with a person's scoring of exploration. "
+    "Compare a few minutes with a hand scoring (Validate) before relying on these numbers.")
+
+
+def _object_test(test_id: str, name: str, a: str, b: str, cite: str) -> AssayDefinition:
+    empty = _ROLE_EMPTY.format(roles=f"{a} and {b}")
+    return AssayDefinition(
+        id=test_id,
+        name=name,
+        version=1,
+        arena_kind="object_box",
+        duration_s=600.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        exploration_rule=ExplorationRule(distance_cm=2.0),
+        measures=[
+            MeasureSpec(f"explore_{a}", f"Exploration of the {a} object", "explore_time", "s",
+                        _EXPLORE_DEF + empty, (a,), citation=LUEPTOW_2017),
+            MeasureSpec(f"explore_{b}", f"Exploration of the {b} object", "explore_time", "s",
+                        _EXPLORE_DEF + empty, (b,), citation=LUEPTOW_2017),
+            MeasureSpec("explore_total", "Exploration of both objects", "explore_time", "s",
+                        "Seconds exploring either object, by the same rule.", ("object_1", "object_2"),
+                        citation=LUEPTOW_2017, warn_below=20.0,
+                        warn_text="Lueptow (2017) excludes animals that explore the objects for less than 20 s."),
+            MeasureSpec("discrimination_index", "Discrimination index", "formula", "ratio",
+                        f"({a} - {b}) / ({a} + {b}) exploration time, from -1 to +1; above 0 means more time "
+                        f"at the {a} object.",
+                        expression=f"(explore_{a} - explore_{b}) / (explore_{a} + explore_{b})", citation=cite),
+            MeasureSpec("recognition_index", "Recognition index (%)", "formula", "%",
+                        f"100 x {a} / ({a} + {b}) exploration time; 50% is no preference.",
+                        expression=f"100 * explore_{a} / (explore_{a} + explore_{b})", citation=cite),
+            MeasureSpec("explore_difference", f"{a.capitalize()} minus {b}", "formula", "s",
+                        f"Exploration of the {a} object minus the {b} one, in seconds (d1).",
+                        expression=f"explore_{a} - explore_{b}", citation=LUEPTOW_2017),
+            MeasureSpec(f"bouts_{a}", f"Visits to the {a} object", "explore_bouts", "count",
+                        "Number of separate stretches of exploring it that begin in the window." + empty, (a,)),
+            MeasureSpec(f"bouts_{b}", f"Visits to the {b} object", "explore_bouts", "count",
+                        "Number of separate stretches of exploring it that begin in the window." + empty, (b,)),
+            MeasureSpec(f"latency_{a}", f"Latency to explore the {a} object", "explore_latency", "s",
+                        "Seconds from the start of the window to the first exploration of it; empty if never."
+                        + empty, (a,)),
+            MeasureSpec("explore_object_1", "Exploration of object 1", "explore_time", "s",
+                        "As above, for the object drawn first, whatever its role (for training sessions, "
+                        "where both objects are the same).", ("object_1",), citation=LUEPTOW_2017),
+            MeasureSpec("explore_object_2", "Exploration of object 2", "explore_time", "s",
+                        "As above, for the object drawn second.", ("object_2",), citation=LUEPTOW_2017),
+            MeasureSpec("distance", "Distance travelled", "distance", "cm", _DISTANCE_DEF),
+            MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+        ],
+        notes=_POSE_NOTE + " The per-frame rule follows " + BEHAVIORDEPOT + ". Lueptow (2017) scores 10 minutes; "
+              "some labs score until 20 s of exploration is reached: set the length in the Assay step.",
+    )
+
+
+def novel_object() -> AssayDefinition:
+    """Novel object recognition, test session, 10 minutes from the trial start."""
+    return _object_test("novel_object", "Novel object recognition", "novel", "familiar", LUEPTOW_2017)
+
+
+def object_location() -> AssayDefinition:
+    """Object location, test session: exploration of the moved and unmoved objects."""
+    return _object_test("object_location", "Object location", "moved", "unmoved", LEGER_2013)
+
+
+def _three_chamber(test_id: str, name: str, a_label: str, b_label: str, notes: str) -> AssayDefinition:
+    empty = " Empty until this animal's stranger side is given in the Videos step."
+    sniff = ("Seconds in the window with the nose within 3 cm of the {w} cup's outline (Kaidanovich-Beilin "
+             "et al. 2011 give a contact zone of 3-5 cm; the head's direction is not tested).")
+    return AssayDefinition(
+        id=test_id,
+        name=name,
+        version=1,
+        arena_kind="three_chamber",
+        duration_s=600.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        exploration_rule=ExplorationRule(distance_cm=3.0, max_inside_cm=3.0),
+        measures=[
+            MeasureSpec("chamber_a_time", f"Time in the {a_label} chamber", "time_in", "s",
+                        f"Seconds in the chamber with the {a_label} cup." + empty, ("stranger_chamber",),
+                        citation=KAIDANOVICH_2011),
+            MeasureSpec("chamber_b_time", f"Time in the {b_label} chamber", "time_in", "s",
+                        f"Seconds in the chamber with the {b_label} cup." + empty, ("empty_chamber",),
+                        citation=KAIDANOVICH_2011),
+            MeasureSpec("centre_time", "Time in the centre chamber", "time_in", "s",
+                        "Seconds in the middle chamber.", ("centre",)),
+            MeasureSpec("sniff_a", f"Sniffing the {a_label} cup", "explore_time", "s",
+                        sniff.format(w=a_label) + empty, ("stranger",), options=(NOSE_ONLY,),
+                        citation=KAIDANOVICH_2011),
+            MeasureSpec("sniff_b", f"Sniffing the {b_label} cup", "explore_time", "s",
+                        sniff.format(w=b_label) + empty, ("empty",), options=(NOSE_ONLY,),
+                        citation=KAIDANOVICH_2011),
+            MeasureSpec("sniff_index", "Preference index (sniffing)", "formula", "ratio",
+                        f"({a_label} - {b_label}) / ({a_label} + {b_label}) sniffing time, from -1 to +1. An index "
+                        "used by software vendors; the primary protocols compare the raw times.",
+                        expression="(sniff_a - sniff_b) / (sniff_a + sniff_b)"),
+            MeasureSpec("chamber_index", "Preference index (chamber time)", "formula", "ratio",
+                        f"({a_label} - {b_label}) / ({a_label} + {b_label}) chamber time, from -1 to +1 (vendor "
+                        "index).", expression="(chamber_a_time - chamber_b_time) / (chamber_a_time + chamber_b_time)"),
+            MeasureSpec("entries_a", f"Entries into the {a_label} chamber", "entries", "count",
+                        "Number of entries: the body centre 2 cm past the doorway." + empty, ("stranger_chamber",)),
+            MeasureSpec("entries_b", f"Entries into the {b_label} chamber", "entries", "count",
+                        "Number of entries, counted the same way." + empty, ("empty_chamber",)),
+            MeasureSpec("distance", "Distance travelled", "distance", "cm", _DISTANCE_DEF),
+            MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+        ],
+        notes=notes + " Chamber entry by the body centre approximates 'head and four paws' (Kaidanovich-Beilin "
+              "et al. 2011). " + _POSE_NOTE,
+    )
+
+
+def three_chamber_sociability() -> AssayDefinition:
+    return _three_chamber("three_chamber_sociability", "Three-chamber: sociability", "stranger", "empty",
+                          "Sociability phase (10 min): a stranger mouse under one cup, the other cup empty.")
+
+
+def three_chamber_novelty() -> AssayDefinition:
+    return _three_chamber("three_chamber_novelty", "Three-chamber: social novelty", "new mouse", "familiar mouse",
+                          "Social-novelty phase (10 min): give the side of the new stranger as the stranger side; "
+                          "the other cup holds the now familiar mouse.")
+
+
+def hole_board() -> AssayDefinition:
+    """Hole-board: head dips (the nose over a hole) and their duration, 5 minutes."""
+    return AssayDefinition(
+        id="hole_board",
+        name="Hole-board",
+        version=1,
+        arena_kind="hole_board",
+        duration_s=300.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        exploration_rule=ExplorationRule(distance_cm=0.0, max_inside_cm=10.0, min_bout_s=0.2, max_gap_s=0.1),
+        measures=[
+            MeasureSpec("head_dips", "Head dips", "explore_bouts", "count",
+                        "Number of times the nose went over a hole for at least 0.2 s (gaps up to 0.1 s joined). "
+                        "From above, a nose over a hole is taken as a head dip; a camera cannot see the head go "
+                        "down, so check a few against the video.", ("all_holes",), options=(NOSE_ONLY,),
+                        citation=FILE_WARDILL_1975),
+            MeasureSpec("head_dip_time", "Head-dip time", "explore_time", "s",
+                        "Seconds with the nose over a hole, counted the same way.", ("all_holes",),
+                        options=(NOSE_ONLY,), citation=FILE_WARDILL_1975),
+            MeasureSpec("head_dip_latency", "Latency to the first head dip", "explore_latency", "s",
+                        "Seconds from the start of the window to the first head dip; empty if none.",
+                        ("all_holes",), options=(NOSE_ONLY,)),
+            MeasureSpec("distance", "Distance travelled", "distance", "cm", _DISTANCE_DEF),
+            MeasureSpec("centre_time", "Time in the centre", "time_in", "s",
+                        "Seconds in the middle half of the floor.", ("centre",)),
+            MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+        ],
+        notes=_POSE_NOTE,
+    )
+
+
 BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_maze_alternation,
             "tail_suspension": tail_suspension, "forced_swim": forced_swim, "open_field": open_field, "zero_maze": zero_maze,
             "light_dark_box": light_dark_box, "water_maze": water_maze,
             "place_preference": place_preference, "barnes_maze": barnes_maze,
-            "t_maze_alternation": t_maze_alternation, "freezing": freezing}
+            "t_maze_alternation": t_maze_alternation, "freezing": freezing,
+            "novel_object": novel_object, "object_location": object_location,
+            "three_chamber_sociability": three_chamber_sociability,
+            "three_chamber_novelty": three_chamber_novelty, "hole_board": hole_board}

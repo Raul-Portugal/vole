@@ -1,0 +1,149 @@
+"""Crops, decoding, label files, a tiny training run and running a model over a video."""
+
+from __future__ import annotations
+
+from fractions import Fraction
+from pathlib import Path
+
+import av
+import cv2
+import numpy as np
+import pytest
+
+from vole.pose import crops as C
+from vole.pose.labels import PRESETS, LabelledFrame, LabelStore, Skeleton
+from vole.tracks.model import BODY_CENTRE, NOSE, TAIL_BASE, FrameState, Tracks
+
+
+def test_decode_recovers_a_gaussian_peak() -> None:
+    kp = np.array([[100.3, 57.9], [13.0, 250.0]], np.float32)
+    hm, w = C.gaussian_targets(kp)
+    p, s = C.decode(hm[None])
+    assert w.tolist() == [1.0, 1.0]
+    assert np.abs(p[0] - kp).max() < 0.05 and s.min() > 0.9
+
+
+def test_crop_matrix_round_trip() -> None:
+    m = C.crop_matrix(np.array([300.0, 200.0]), 100.0, angle_deg=30, zoom=1.1, flip=True)
+    pts = np.array([[300.0, 200.0], [350.0, 180.0]])
+    back = C.apply(C.invert(m), C.apply(m, pts))
+    assert np.allclose(back, pts, atol=1e-3)
+    assert np.allclose(C.apply(m, pts[:1]), [[128, 128]], atol=1e-3)
+    # an animal of 100 px becomes 128 crop px long (zoom 1)
+    m1 = C.crop_matrix(np.array([0.0, 0.0]), 100.0)
+    assert np.linalg.norm(C.apply(m1, np.array([[100.0, 0.0]])) - C.apply(m1, np.zeros((1, 2)))) \
+        == pytest.approx(128.0)
+
+
+def test_skeleton_checks_and_flip() -> None:
+    sk = PRESETS["mouse_topview_8"]
+    perm = sk.flip_permutation()
+    assert sk.points[perm[sk.points.index("left_ear")]] == "right_ear"
+    with pytest.raises(ValueError):
+        Skeleton("bad", ["a"], [("a", "b")])
+
+
+def test_label_store_round_trip(tmp_path: Path) -> None:
+    sk = PRESETS["mouse_4"]
+    xy = np.array([[1, 2], [np.nan, np.nan], [3, 4], [5, 6]], np.float32)
+    st = LabelStore(sk, [LabelledFrame(xy, video="v.mp4", frame=7),
+                         LabelledFrame(xy, image="d/x.png")])
+    p = st.save(tmp_path / "labels.json")
+    back = LabelStore.load(p)
+    assert back.skeleton == sk and back.frames[0].frame == 7 and back.frames[0].group == "v"
+    assert back.frames[1].group == "d"
+    assert np.isnan(back.frames[0].xy[1]).all() and back.frames[0].xy[3].tolist() == [5, 6]
+    with pytest.raises(ValueError):
+        LabelledFrame(xy)
+
+
+def _mouse_picture(rng: np.random.Generator, size: int = 200) -> tuple[np.ndarray, np.ndarray]:
+    img = np.full((size, size), 60, np.uint8)
+    c = rng.uniform(70, 130, 2)
+    a = rng.uniform(0, 2 * np.pi)
+    d = np.array([np.cos(a), np.sin(a)])
+    nose, tail = c + 25 * d, c - 25 * d
+    cv2.ellipse(img, (int(c[0]), int(c[1])), (27, 12), np.degrees(a), 0, 360, 200, -1)
+    cv2.circle(img, (int(nose[0]), int(nose[1])), 3, 255, -1)
+    ears = c + 12 * d + 9 * np.array([-d[1], d[0]]), c + 12 * d - 9 * np.array([-d[1], d[0]])
+    return img, np.array([nose, ears[0], ears[1], tail], np.float32)
+
+
+def test_tiny_training_run_writes_a_model(tmp_path: Path) -> None:
+    pytest.importorskip("torch")
+    pytest.importorskip("onnx")
+    from vole.pose.run import PoseModel
+    from vole.pose.train import TrainSettings, train_model
+
+    rng = np.random.default_rng(1)
+    frames = []
+    for g in range(2):
+        for j in range(6):
+            img, kp = _mouse_picture(rng)
+            p = tmp_path / f"rec{g}" / f"{j}.png"
+            p.parent.mkdir(exist_ok=True)
+            cv2.imwrite(str(p), img)
+            frames.append(LabelledFrame(kp, image=str(p)))
+    st = LabelStore(PRESETS["mouse_4"], frames)
+    seen = []
+    r = train_model(st, tmp_path / "m", "tiny", TrainSettings(steps=2, batch=2, device="cpu"),
+                    progress=lambda s, n, loss: seen.append(s))
+    assert r.onnx_path.exists() and r.card["trained"]["steps"] == 2 and seen[-1] == 2
+    assert r.card["held_out_error"]["n_frames"] == 1  # a tenth of 12, rounded
+    m = PoseModel.load(r.onnx_path, threads=1)
+    pts, sc = m.predict_image(cv2.imread(str(frames[0].image), 0), np.array([100.0, 100.0]), 50)
+    assert pts.shape == (4, 2) and sc.shape == (4,)
+
+
+class _FakeSession:
+    """Answers every crop with a peak at fixed crop coordinates."""
+
+    def __init__(self, crop_pts: np.ndarray) -> None:
+        self.hm = C.gaussian_targets(crop_pts)[0]
+
+    def run(self, _names, feeds):  # noqa: ANN001, ANN201
+        n = feeds["crop"].shape[0]
+        return [np.repeat(self.hm[None], n, 0)]
+
+
+def _video(path: Path, n: int = 6) -> None:
+    with av.open(str(path), "w") as out:
+        s = out.add_stream("mpeg4", rate=25)
+        s.width, s.height, s.pix_fmt = 320, 240, "yuv420p"
+        s.time_base = Fraction(1, 25)
+        for i in range(n):
+            f = av.VideoFrame.from_ndarray(np.full((240, 320, 3), 90, np.uint8), format="rgb24")
+            f.pts = i
+            for pkt in s.encode(f):
+                out.mux(pkt)
+        for pkt in s.encode():
+            out.mux(pkt)
+
+
+def test_run_pose_places_points_back_in_the_image(tmp_path: Path) -> None:
+    from vole.pose.run import PoseModel, run_pose
+    from vole.video.index import load_or_build_index
+
+    v = tmp_path / "v.mp4"
+    _video(v)
+    idx = load_or_build_index(v)
+    tr = Tracks.empty(idx.time_s)
+    tr.position[:, 0, tr.keypoint_index(BODY_CENTRE)] = [160, 120]
+    tr.position[:, 0, tr.keypoint_index(NOSE)] = [180, 120]
+    tr.position[:, 0, tr.keypoint_index(TAIL_BASE)] = [140, 120]
+    tr.state[:] = FrameState.GOOD
+    tr.state[2] = FrameState.NOT_FOUND
+    tr.position[2] = np.nan
+    sk = PRESETS["mouse_4"]
+    # crop side = 2 x 40 px, so 1 image px = 3.2 crop px; nose 25 image px right of the centre
+    crop_pts = np.array([[128 + 80, 128], [128 + 32, 128 - 16], [128 + 32, 128 + 16],
+                         [128 - 80, 128]], np.float32)
+    model = PoseModel(tmp_path / "x.onnx", {"held_out_error": {}}, sk, _FakeSession(crop_pts))
+    out = run_pose(model, v, tr)
+    assert out.keypoints[:3] == tr.keypoints and out.keypoints[3:] == ["left_ear", "right_ear"]
+    assert np.allclose(out.point(NOSE)[0], [185, 120], atol=0.1)  # replaced by the model's
+    assert np.allclose(out.point("left_ear")[0], [170, 115], atol=0.1)
+    assert np.allclose(out.point(BODY_CENTRE)[0], [160, 120])  # the tracker's, kept
+    assert np.isnan(out.position[2]).all() and out.state[2, 0] == FrameState.NOT_FOUND
+    assert tr.point(NOSE)[0].tolist() == [180, 120]  # the tracker's tracks untouched
+    assert out.orientation[0, 0] == pytest.approx(0.0, abs=1e-3)

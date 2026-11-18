@@ -28,6 +28,7 @@ import numpy as np
 from vole.arena import Arena
 from vole.tracks import Tracks
 
+from .exploration import ExplorationRule, exploration_measures, exploring
 from .immobility import ImmobilityRule, immobility, immobility_measures
 from .kinematics import Motion, MotionRule, motion
 from .zones import UNKNOWN, ZoneOccupancy, ZoneRule, assign_zones
@@ -44,8 +45,10 @@ PLACE_KINDS = ("mean_distance", "cumulative_distance")
 # sight for at least ESCAPE_UNSEEN_S, or until the video ends: seconds from the window's start
 ESCAPE_KINDS = ("escape_latency",)
 ESCAPE_UNSEEN_S = 5.0
+# exploring an object with the nose (vole.measures.exploration): seconds, bouts, latency to the first
+EXPLORE_KINDS = ("explore_time", "explore_bouts", "explore_latency")
 KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", "path_to_entry",
-         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS)
+         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS, *EXPLORE_KINDS)
 # options of the sequence kinds
 WITH_START = "with_start"  # the zone the animal was in when the window opened counts as the first entry
 NO_REPEATS = "no_repeats"  # leaving a zone and coming back into it is not a new entry
@@ -53,7 +56,9 @@ PER_ENTRY = "per_entry"  # alternation %: divide by all entries, not by the numb
 # latency: an animal that never got there is given the length of the window (a water maze's escape
 # latency, by convention the trial's cap), not "not defined"
 CAPPED = "capped"
-OPTIONS = (WITH_START, NO_REPEATS, PER_ENTRY, CAPPED)
+# exploration: the nose near the zone is enough (no heading or on-top test): hole-board holes, contact zones
+NOSE_ONLY = "nose_only"
+OPTIONS = (WITH_START, NO_REPEATS, PER_ENTRY, CAPPED, NOSE_ONLY)
 
 
 @dataclass(frozen=True)
@@ -88,7 +93,7 @@ class MeasureSpec:
             raise ValueError(f"measure {self.id!r}: name the zones whose order of entry is meant")
         if self.kind == "formula" and not self.expression:
             raise ValueError(f"measure {self.id!r}: a formula needs an expression")
-        if self.kind in (*PLACE_KINDS, *ESCAPE_KINDS, "path_to_entry") and not self.zones:
+        if self.kind in (*PLACE_KINDS, *ESCAPE_KINDS, *EXPLORE_KINDS, "path_to_entry") and not self.zones:
             raise ValueError(f"measure {self.id!r}: name the zone it is about")
         if CAPPED in self.options and self.kind not in ("latency", *ESCAPE_KINDS):
             raise ValueError(f"measure {self.id!r}: only a latency can be capped")
@@ -110,9 +115,12 @@ class AssayDefinition:
     measures: list[MeasureSpec]
     notes: str = ""
     immobility_rule: ImmobilityRule | None = None  # for the immobility kinds
+    exploration_rule: ExplorationRule | None = None  # for the exploration kinds
 
     def to_dict(self) -> dict[str, Any]:
         extra = {"immobility_rule": self.immobility_rule.to_dict()} if self.immobility_rule is not None else {}
+        if self.exploration_rule is not None:
+            extra["exploration_rule"] = self.exploration_rule.to_dict()
         return {**extra,
             "format": "vole-assay", "format_version": DEFINITION_FORMAT_VERSION,
             "id": self.id, "name": self.name, "version": self.version, "arena_kind": self.arena_kind,
@@ -137,6 +145,8 @@ class AssayDefinition:
                                      "options": tuple(m.get("options", ()))}) for m in data["measures"]],
             notes=data.get("notes", ""),
             immobility_rule=ImmobilityRule(**data["immobility_rule"]) if data.get("immobility_rule") else None,
+            exploration_rule=(ExplorationRule(**data["exploration_rule"])
+                              if data.get("exploration_rule") else None),
         )
 
 
@@ -273,6 +283,9 @@ def compute_assay(
 
     def partition(names: tuple[str, ...]) -> tuple[ZoneOccupancy, set[int]]:
         """The zone assignment the named zones belong to (the arena's own, or one of its layers)."""
+        names = tuple(z for n in names for z in (arena.roles[n] if n in arena.roles else [n]))
+        if not names:
+            return occ, set()
         layers = {arena.layer_of(n) for n in names}
         if len(layers) > 1:
             raise ValueError(f"the zones {list(names)} belong to different layers of the arena")
@@ -319,7 +332,36 @@ def compute_assay(
             values.update({f"{k}{suffix}": v for k, v in part.items()})
             sub = np.clip(np.minimum(frame_end, stop) - np.maximum(frame_start, start_s + later), 0.0, None)
             values[f"window_duration{suffix}"] = float(sub.sum())
+    explore_cache: dict[tuple, dict[str, float]] = {}
     for m in definition.measures:
+        if m.kind in EXPLORE_KINDS:
+            names = tuple(z for n in m.zones for z in (arena.roles[n] if n in arena.roles else [n]))
+            if not names:  # a role naming no object for this animal
+                values[m.id] = math.nan
+                continue
+            key = (names, NOSE_ONLY in m.options)
+            if key not in explore_cache:
+                ex_rule = definition.exploration_rule or ExplorationRule()
+                flags, known, bouts = None, None, []
+                for n in names:
+                    ex = exploring(tracks, _zone_polygon(arena, n), arena.px_per_cm, ex_rule, individual,
+                                   nose_only=NOSE_ONLY in m.options)
+                    flags = ex.frames if flags is None else flags | ex.frames
+                    known = ex.known
+                    bouts += ex.bouts
+                if len(names) > 1:  # bouts of the union: recount from the joined frames
+                    from .exploration import _bouts
+                    step = float(np.median(np.diff(time_s))) if len(time_s) > 1 else 0.0
+                    flags, bouts = _bouts(flags, time_s, step, 0.0, 0.0)
+                from .exploration import Exploring
+                explore_cache[key] = exploration_measures(Exploring(flags, known, bouts), time_s, start_s, end_s)
+                if NOSE_ONLY not in m.options and "pose_model" not in tracks.attrs and                         not str(tracks.attrs.get("tracker", "")).startswith("import:"):
+                    msg = ("The nose comes from the outline of the body (no pose model was run); it passed its bar on "
+                           "one public open-field set but has not been checked on this set-up.")
+                    if msg not in warnings:
+                        warnings.append(msg)
+            values[m.id] = explore_cache[key][m.kind]
+            continue
         if m.kind in IMMOBILITY_KINDS:
             values[m.id] = values[f"{m.kind}{_part_suffix(m.from_s, m.to_s)}" if (m.from_s or m.to_s) else m.kind]
             continue
@@ -394,7 +436,9 @@ def compute_assay(
         settings={"start_s": float(start_s), "duration_s": duration, "px_per_cm": arena.px_per_cm,
                   "zone_rule": definition.zone_rule.to_dict(), "motion_rule": definition.motion_rule.to_dict(),
                   "assay": definition.id, "assay_version": definition.version,
-                  **({"immobility_rule": definition.immobility_rule.to_dict()} if imm is not None else {})},
+                  **({"immobility_rule": definition.immobility_rule.to_dict()} if imm is not None else {}),
+                  **({"exploration_rule": (definition.exploration_rule or ExplorationRule()).to_dict()}
+                     if explore_cache else {})},
     )
 
 
