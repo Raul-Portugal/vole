@@ -523,6 +523,8 @@ def barnes_maze(
     target_zone_cm: float = 5.0,
     name: str = "Barnes maze",
     points: int = 144,
+    holes: int = 0,
+    hole_diameter_cm: float = 5.0,
 ) -> Arena:
     """A Barnes maze from the table's centre and radius in the picture (its outer edge) and the
     centre of the target hole, the one with the escape tunnel under it (or where it was, for a
@@ -533,7 +535,12 @@ def barnes_maze(
     and ``opposite``. Layer ``target_hole``: zones ``target_hole`` (within ``target_zone_cm`` of the
     hole's centre, cut to the table; the circle drawn around the target hole in Pitts 2018) and
     ``away_from_target``. The animal is usually not seen inside the tunnel: the assay's zone rule
-    treats the target hole as a zone it can go into out of sight. The real diameter sets the scale."""
+    treats the target hole as a zone it can go into out of sight. The real diameter sets the scale.
+
+    With ``holes`` (20 or 40 on common tables), layer ``holes`` holds every hole as a circle of
+    ``hole_diameter_cm``, evenly spaced on the circle through the target hole: ``hole_1`` is the target,
+    then ``hole_2`` ... going round the table (clockwise on screen); role ``all_holes`` names them all.
+    Nose visits to the holes (errors) are measured from this layer."""
     c = np.asarray(centre, float)
     tg = np.asarray(target, float)
     r = float(radius_px)
@@ -553,11 +560,26 @@ def barnes_maze(
         zones[zname] = np.vstack([c, np.stack([np.cos(a), np.sin(a)], axis=1) * r + c])
     table = _circle(c, r, points)
     hole = _inside_pool(_circle(tg, target_zone_cm * px_per_cm, 48), c, r)
+    layers = {"target_hole": {"target_hole": hole, "away_from_target": _band(table, hole)}}
+    roles: dict[str, list[str]] = {"all_holes": []}  # empty until the holes are laid out
+    if holes:
+        if not 4 <= int(holes) <= 100:
+            raise ValueError("a Barnes table here has 4 to 100 holes")
+        ring = float(np.hypot(*(tg - c)))
+        hr = hole_diameter_cm * px_per_cm / 2.0
+        if not 0 < hr < ring * np.pi / int(holes):
+            raise ValueError("the holes are too large for that many around the table")
+        a0 = np.arctan2(tg[1] - c[1], tg[0] - c[0])
+        layers["holes"] = {f"hole_{k + 1}": _circle(c + ring * np.array([np.cos(a0 + 2 * np.pi * k / holes),
+                                                                         np.sin(a0 + 2 * np.pi * k / holes)]),
+                                                     hr, 24)
+                           for k in range(int(holes))}
+        roles["all_holes"] = list(layers["holes"])
     return Arena(
         name=name, zones=zones, px_per_cm=px_per_cm, kind="barnes_maze",
         groups={"target": ["target"], "adjacent": ["adjacent_1", "adjacent_2"], "opposite": ["opposite"]},
-        layers={"target_hole": {"target_hole": hole, "away_from_target": _band(table, hole)}},
-        notes=f"target_zone_cm={target_zone_cm:g}")
+        layers=layers, roles=roles,
+        notes=f"target_zone_cm={target_zone_cm:g}" + (f"; holes={int(holes)}, {hole_diameter_cm:g} cm" if holes else ""))
 
 
 Y_ARMS = ("a", "b", "c")

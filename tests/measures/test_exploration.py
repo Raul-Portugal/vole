@@ -140,3 +140,29 @@ def test_hole_board_head_dips() -> None:
     r = compute_assay(tr, a, hole_board_def(), start_s=0)
     assert r.values["head_dips"] == 1 and r.values["head_dip_time"] == pytest.approx(0.5)
     assert r.values["head_dip_latency"] == pytest.approx(0.5)
+
+
+def test_barnes_hole_visits_worked_example() -> None:
+    from vole.arena import barnes_maze
+    from vole.measures.definitions import barnes_maze as barnes_def
+
+    # a 100 cm table at 4 px per cm, 20 holes on the circle through the target (to the right)
+    a = barnes_maze((300, 300), 200, (470, 300), diameter_cm=100, holes=20)
+    holes = a.layers["holes"]
+    assert len(holes) == 20 and np.allclose(holes["hole_1"].mean(0), (470, 300), atol=0.5)
+    h = {k: v.mean(0) for k, v in holes.items()}
+    tr = _tracks(100)
+    far = (300, 300)
+    _put(tr, slice(0, 100), far, (310, 300), (320, 300), (340, 300))
+    for name, frames in (("hole_6", slice(10, 15)), ("hole_7", slice(20, 25)), ("hole_6", slice(30, 31)),
+                         ("hole_1", slice(50, 55)), ("hole_11", slice(70, 75))):
+        p = h[name]
+        _put(tr, frames, p, p + [0, 8], p + [0, 16], p + [0, 30])
+    r = compute_assay(tr, a, barnes_def(), start_s=0)
+    v = r.values
+    # hole_6 then hole_7 before the target (the 0.1 s touch of hole_6 is too short), hole_11 after it
+    assert v["primary_errors"] == 2 and v["wrong_hole_visits"] == 3
+    assert v["primary_hole_distance"] == 5  # hole_6 is 5 holes from the target
+    # without holes laid out the errors are empty
+    b = barnes_maze((300, 300), 200, (470, 300), diameter_cm=100)
+    assert math.isnan(compute_assay(tr, b, barnes_def(), start_s=0).values["primary_errors"])

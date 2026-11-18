@@ -47,8 +47,11 @@ ESCAPE_KINDS = ("escape_latency",)
 ESCAPE_UNSEEN_S = 5.0
 # exploring an object with the nose (vole.measures.exploration): seconds, bouts, latency to the first
 EXPLORE_KINDS = ("explore_time", "explore_bouts", "explore_latency")
+# a Barnes maze's holes checked with the nose (vole.measures.exploration.hole_measures); zones: the role or
+# zones naming every hole, the target hole first
+HOLE_KINDS = ("primary_errors", "wrong_hole_visits", "primary_hole_distance", "first_target_visit_s")
 KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", "path_to_entry",
-         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS, *EXPLORE_KINDS)
+         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS, *EXPLORE_KINDS, *HOLE_KINDS)
 # options of the sequence kinds
 WITH_START = "with_start"  # the zone the animal was in when the window opened counts as the first entry
 NO_REPEATS = "no_repeats"  # leaving a zone and coming back into it is not a new entry
@@ -333,7 +336,22 @@ def compute_assay(
             sub = np.clip(np.minimum(frame_end, stop) - np.maximum(frame_start, start_s + later), 0.0, None)
             values[f"window_duration{suffix}"] = float(sub.sum())
     explore_cache: dict[tuple, dict[str, float]] = {}
+    hole_cache: dict[tuple, dict[str, float]] = {}
     for m in definition.measures:
+        if m.kind in HOLE_KINDS:
+            names = tuple(z for n in m.zones for z in (arena.roles[n] if n in arena.roles else [n]))
+            if not names:  # the table's holes were not laid out
+                values[m.id] = math.nan
+                continue
+            if names not in hole_cache:
+                from .exploration import hole_measures, hole_visits
+
+                polys = {n: _zone_polygon(arena, n) for n in names}
+                visits = hole_visits(tracks, polys, arena.px_per_cm, definition.exploration_rule or ExplorationRule(),
+                                     individual)
+                hole_cache[names] = hole_measures(visits, names[0], list(names), start_s, end_s)
+            values[m.id] = hole_cache[names][m.kind]
+            continue
         if m.kind in EXPLORE_KINDS:
             names = tuple(z for n in m.zones for z in (arena.roles[n] if n in arena.roles else [n]))
             if not names:  # a role naming no object for this animal

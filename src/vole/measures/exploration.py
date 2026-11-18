@@ -178,3 +178,36 @@ def exploration_measures(ex: Exploring, time_s: np.ndarray, start_s: float, end_
         "explore_latency": (first - start_s) if first is not None else math.nan,
         "nose_unknown": float(inside[~ex.known].sum()),
     }
+
+
+def hole_visits(tracks: Tracks, holes: dict[str, np.ndarray], px_per_cm: float | None, rule: ExplorationRule,
+                individual: int = 0) -> list[tuple[float, str]]:
+    """Every nose visit to a hole: (start time, hole name), in time order. A visit is a stretch with the
+    nose within ``rule.distance_cm`` of the hole (``nose_only``: heading not tested)."""
+    out: list[tuple[float, str]] = []
+    for name, poly in holes.items():
+        ex = exploring(tracks, poly, px_per_cm, rule, individual, nose_only=True)
+        out += [(a, name) for a, _ in ex.bouts]
+    return sorted(out)
+
+
+def hole_measures(visits: list[tuple[float, str]], target: str, order: list[str], start_s: float, end_s: float
+                  ) -> dict[str, float]:
+    """Barnes maze errors from the nose visits within the window (Pitts 2018): visits to other holes
+    before the first visit to ``target`` (primary errors; all of the window's if it was never visited),
+    all visits to other holes, and how many holes from the target the first hole checked was
+    (primary hole distance, 0 for the target itself, at most half the number of holes)."""
+    inside = [(t, h) for t, h in visits if start_s <= t < end_s]
+    first_target = next((t for t, h in inside if h == target), None)
+    wrong = [(t, h) for t, h in inside if h != target]
+    primary = [v for v in wrong if first_target is None or v[0] < first_target]
+    if inside:
+        n = len(order)
+        k = abs(order.index(inside[0][1]) - order.index(target))
+        dist = float(min(k, n - k))
+    else:
+        dist = math.nan
+    return {"primary_errors": float(len(primary)), "wrong_hole_visits": float(len(wrong)),
+            "primary_hole_distance": dist,
+            "first_target_visit_s": (first_target - start_s) if first_target is not None else math.nan}
+

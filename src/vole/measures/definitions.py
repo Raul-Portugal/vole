@@ -586,6 +586,10 @@ _BARNES_POINT = ("The body centre counts (the nose is not tracked yet), so 'reac
                  "its nose into the hole is usually that close.")
 
 
+_HOLE_NOSE = (" The nose comes from a pose model or imported points when there are any, else from the outline "
+              "of the body.")
+
+
 def barnes_maze() -> AssayDefinition:
     """Barnes maze, one trial per video: 3 minutes from when the mouse is let out of the start
     chamber (Pitts 2018; set 1 minute for the probe trial). Path measures only: hole checks
@@ -594,7 +598,7 @@ def barnes_maze() -> AssayDefinition:
     return AssayDefinition(
         id="barnes_maze",
         name="Barnes maze",
-        version=1,
+        version=2,  # 2: errors and primary hole distance from nose visits to the holes
         arena_kind="barnes_maze",
         duration_s=180.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5,
@@ -636,13 +640,27 @@ def barnes_maze() -> AssayDefinition:
                         expression="100 * target_time / window_duration"),
             MeasureSpec("opposite_time", "Time in the opposite quadrant", "time_in", "s",
                         "Seconds in the quadrant opposite the target.", ("opposite",)),
+            MeasureSpec("primary_errors", "Primary errors (holes checked before the target)", "primary_errors",
+                        "count", "Nose visits to holes other than the target before the nose first reached the "
+                        "target hole (Pitts 2018); all of the window's if it never did. A visit is the nose within "
+                        "1 cm of a hole for at least 0.2 s; each visit counts, also to the same hole again. Empty "
+                        "unless the table's holes are laid out on the Arena step." + _HOLE_NOSE,
+                        ("all_holes",), citation=PITTS_2018),
+            MeasureSpec("wrong_hole_visits", "Holes checked, other than the target", "wrong_hole_visits", "count",
+                        "All nose visits to holes other than the target in the window, counted the same way."
+                        + _HOLE_NOSE, ("all_holes",), citation=PITTS_2018),
+            MeasureSpec("primary_hole_distance", "Primary hole distance", "primary_hole_distance", "holes",
+                        "How many holes away from the target the first hole the nose checked was: 0 if it was the "
+                        "target, at most half the number of holes (Pitts 2018). Empty if no hole was checked."
+                        + _HOLE_NOSE, ("all_holes",), citation=PITTS_2018),
             MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s",
                         _UNKNOWN_DEF + " Time in the escape tunnel is counted here as well (after the first "
                                        "0.5 s out of sight, which stays in the last quadrant), since the animal is in no "
                                        "quadrant then."),
         ],
-        notes="One trial per video. Not measured: errors (holes checked), primary hole distance and the "
-              "search strategy; they need where the nose is, which comes with pose mode. Acquisition trials "
+        exploration_rule=ExplorationRule(distance_cm=1.0, max_inside_cm=10.0, min_bout_s=0.2, max_gap_s=0.1),
+        notes="One trial per video. Errors (holes checked) need the holes laid out and the nose; the search "
+              "strategy (spatial, serial, random) is not classified yet. Acquisition trials "
               "are capped at 3 minutes and the probe at 1 minute in Pitts (2018): set the window in the "
               "Assay step.",
     )

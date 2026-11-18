@@ -1037,9 +1037,12 @@ class BarnesFit:
     target: tuple[float, float]
     diameter_cm: float | None = None
     target_zone_cm: float = 5.0
+    holes: int = 0  # holes around the table, laid out from the target hole (0: not laid out, no errors)
+    hole_diameter_cm: float = 5.0
 
     def __post_init__(self) -> None:
         self.centre = (float(self.centre[0]), float(self.centre[1]))
+        self.holes = int(self.holes)
         self.radius_px = max(float(self.radius_px), 4.0 * MIN_WIDTH_PX)
         self.target = self._inside(float(self.target[0]), float(self.target[1]))
 
@@ -1067,7 +1070,7 @@ class BarnesFit:
         diameter = self.diameter_cm if self.diameter_cm and self.diameter_cm > 0 else PROVISIONAL_TABLE_CM
         zone = min(self.target_zone_cm, 0.2 * diameter)
         arena = barnes_maze(self.centre, self.radius_px, self.target, diameter_cm=diameter, target_zone_cm=zone,
-                            name=name)
+                            name=name, holes=self.holes, hole_diameter_cm=self.hole_diameter_cm)
         if not (self.diameter_cm and self.diameter_cm > 0):
             arena.px_per_cm = None
         return arena
@@ -1082,7 +1085,8 @@ class BarnesFit:
         if data.get("format") != B_FIT_FORMAT:
             raise ValueError("this file is not a saved Barnes maze fit")
         return cls(centre=tuple(data["centre"]), radius_px=float(data["radius_px"]), target=tuple(data["target"]),
-                   diameter_cm=data.get("diameter_cm"), target_zone_cm=float(data.get("target_zone_cm", 5.0)))
+                   diameter_cm=data.get("diameter_cm"), target_zone_cm=float(data.get("target_zone_cm", 5.0)),
+                   holes=int(data.get("holes", 0)), hole_diameter_cm=float(data.get("hole_diameter_cm", 5.0)))
 
     def save(self, path: str | Path) -> Path:
         path = Path(path)
