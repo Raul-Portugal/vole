@@ -1,0 +1,45 @@
+{
+ "video": "single-mouse_EPM_video.mp4",
+ "frames": 18485,
+ "sleap_row_offset": 0,
+ "mouse_length_px": 126.0,
+ "assumed_px_per_cm": 8.733,
+ "vole_found_share": 0.9931,
+ "sleap_confident_share": 0.6842,
+ "sleap_share_over_0.6": 0.973,
+ "unknown_time_s": {
+  "vole": 0.0,
+  "sleap": 1.37
+ },
+ "centre_distance_px": {
+  "median": 7.21,
+  "p95": 20.75,
+  "median_pct_length": 5.72,
+  "share_over_quarter_length": 0.0068,
+  "n": 12637
+ },
+ "trial_start_s": 6.166655555555556,
+ "measures": {
+  "open_time": {
+   "vole": 100.1,
+   "sleap": 112.17
+  },
+  "closed_time": {
+   "vole": 136.97,
+   "sleap": 136.1
+  },
+  "centre_time": {
+   "vole": 62.93,
+   "sleap": 50.37
+  },
+  "open_entries": {
+   "vole": 15.0,
+   "sleap": 16.0
+  },
+  "closed_entries": {
+   "vole": 13.0,
+   "sleap": 13.0
+  }
+ },
+ "zone_same_share_where_both_sure": 0.9683
+}
