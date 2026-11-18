@@ -278,8 +278,14 @@ In the application:
   labels** (adding Labouesse et al. 2022, CC BY 4.0): held-out mice 3.86 and 3.33 px; on a third lab's set-up
   (Sturman, 5 videos) the nose is a median 0.35-0.56 cm from their DeepLabCut nose, 90th percentile 0.67-1.07 cm,
   against 1.7-2.0 cm for Vole's outline nose (`docs/notes/pose-model-needs-several-labs-labels.md`). The reference
-  is another program, not people. The two-lab model is not shipped (decide packaging first: PyTorch is large;
-  ONNX Runtime alone runs a model).
+  is another program, not people. **Shipped** as the general top-view mouse model (`vole.pose.general`; "Use the
+  general mouse model" on the Run step; its card credits the data; the `.onnx` is rebuilt from the public data by
+  `eval/tools/pose_general.py --install`, not kept in git). On the owner's first plus-maze video (a set-up it never
+  saw) it was sure of the nose in 83% of the frames where the mouse was found; the outline's nose stands in for the
+  rest and Results says how much.
+- **Packaged build rebuilt (session 13):** 154 MB zip, 378 MB folder; carries ONNX Runtime (44 MB) and the general
+  model (17 MB), not PyTorch (training says it needs the add-on). Its self-check, which now runs the general model
+  too, passed on the owner's first plus-maze video in 96 s. Not tried on a second computer.
 - **Nose-based tests** in every step: novel object, object location, three-chamber (sociability, social novelty),
   hole-board, and Barnes maze errors (holes laid out from the target hole on the Arena step; primary errors, all
   wrong-hole checks, primary hole distance; Pitts 2018). Exploration rule: nose within 2 cm, head pointing at the
@@ -289,7 +295,7 @@ In the application:
   was found (`docs/research/exploration-and-sleap-data-search.md`).
 - Proof (DESIGN section 13): pose bars met against DeepLabCut output (not people); import tests on a real DeepLabCut
   and a real SLEAP file met (single animal only); **exploration compared with manual scoring: not met** (no such
-  data); general model: trained and measured, not shipped.
+  data); general model: trained, measured against another program and shipped.
 - Review fixes made: a nose from a pose model now carries its own caution (its error on frames kept aside, "likely
   too kind" when those frames come from the training recordings, and the share of frames where the model was sure
   of the nose; the outline's nose stands in elsewhere); the model card says "kept aside", not "never saw"; training
@@ -316,9 +322,8 @@ videos stay as they are (assumed arm lengths remain assumptions and are labelled
    hand scoring): download when it answers a question.
 2. Hand-score proofs on the owner's own videos (plus maze, Y-maze, tail suspension) will not come; their
    AI blind labels stay the reference there, and the reports say so.
-3. **Milestone 5, finishing** (see the section above): ship the two-lab general model (decide how the installer
-   carries ONNX Runtime and the model file, and PyTorch for training or not; credit the data in the model card);
-   add more openly licensed labelled set-ups to it, checked on a held-out lab each time; scoring exploration by hand
+3. **Milestone 5, finishing** (see the section above): add more openly licensed labelled set-ups to the general
+   model, checked on a held-out lab each time; scoring exploration by hand
    on Validate, so a user can check the exploration numbers on their own videos; then milestone 6 (several animals)
    by the design.
 4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
