@@ -274,7 +274,7 @@ identically on a Sturman video), labelling and training.
   (DeepLabCut published 3.09 px on a random split; bar 4.6 px), 2000 steps in 21.5 min on the laptop CPU.
   **On another lab's set-up** (5 Sturman open-field videos, against their DeepLabCut points): nose median
   0.42-0.67 cm, no better than Vole's outline nose (0.50-0.60), more large misses, tail base sometimes at the
-  head end. One lab's labels are not a general model (`docs/notes/one-labs-pose-labels-are-not-a-general-model.md`).
+  head end. One lab's labels are not a general model (`docs/notes/pose-model-needs-several-labs-labels.md`). **Trained on two labs' labels** (adding Labouesse et al. 2022, CC BY 4.0) the model beats the outline on Sturman's set-up: nose median 0.35-0.56 cm, 90th percentile 0.67-1.07 cm against the outline's 1.7-2.0 cm (against Sturman's DeepLabCut points, not people); held-out mice 3.86 px, within the bar.
 - Exploration by the nose (`vole.measures.exploration`, kinds `explore_time`, `explore_bouts`,
   `explore_latency`, option `nose_only`): nose within 2 cm of the object, head pointing at it, not on it
   (Lueptow 2017; per-frame rule reimplemented from BehaviorDEPOT, Gabriel et al. 2022). New tests: novel

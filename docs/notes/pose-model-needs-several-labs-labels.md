@@ -1,4 +1,4 @@
-Summary: Vole's pose model trained on the DeepLabCut open-field labels reaches DeepLabCut's accuracy on held-out mice of that set-up, but on another lab's set-up its nose is no better than the outline nose and its tail base flips; on a new set-up, label its own frames.
+Summary: a pose model trained on one lab's labels does not transfer to another set-up (no better than the outline nose), but trained on two labs' labels it beats the outline nose on a third lab's set-up; more set-ups is the way to a general model.
 
 - Product code (`vole.pose`), 2000 steps on the laptop CPU (21.5 min, with other work running), mice m4 and
   m8 held out as in milestone 0: mean error 3.39 px (median 2.17, 90th percentile 7.18; 1.87% of the
@@ -23,3 +23,14 @@ Summary: Vole's pose model trained on the DeepLabCut open-field labels reaches D
   not help much; labels from the user's own set-up would.
 - Not tried yet: training with Sturman's frames (their labels are not in the downloaded files), labels from
   many set-ups (Zenodo 6448595 and 8186065, CC BY 4.0, are candidates), more steps.
+
+- **Two labs (session 13, later):** the same network trained on the DeepLabCut open-field labels plus
+  Labouesse et al. 2022 (Zenodo 6448595, CC BY 4.0; 1,882 frames from 53 videos, several recording
+  conditions), skeleton nose, ears, body centre, tail base; 2,000 steps on the CPU; held out mice m4, m8 and 9
+  Labouesse videos. Held-out error: DeepLabCut set 3.86 px (was 3.39 trained on it alone; bar 4.6), Labouesse
+  set 3.33 px (4.5% of length: small mice in the picture). On the same 5 Sturman videos: **nose median
+  0.35-0.56 cm, 90th percentile 0.67-1.07 cm** (outline nose 1.7-2.0; one-lab model 2.1-3.1); tail base 90th
+  percentile 0.68-1.24 cm (one-lab model 3.1-6.4); ears 0.72-1.09 cm. Measured against DeepLabCut points, not
+  people. `eval/results/pose/general_2lab_2000steps_card.json`, `transfer_sturman_oft_5videos_general_2lab.json`.
+- So a shipped general top-view mouse model is worth building: add more openly licensed labelled set-ups
+  (Zenodo 8186065 has DeepLabCut output, not hand labels), check the transfer on a held-out lab each time.
