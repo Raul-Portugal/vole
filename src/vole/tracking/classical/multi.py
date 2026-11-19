@@ -56,6 +56,7 @@ from .tracker import (
 )
 
 MAX_ANIMALS = 4
+BODY_SPLIT = False  # split touching animals along their bodies of the frame before (else between centres)
 MIN_PIECE = 0.25  # a separate strong piece this share of an animal's size counts as an animal of its own
 CONTACT_GAP_S = 0.3  # contact frames this close in time belong to one contact
 CLOSE_PASS_MARGIN = 0.35  # body lengths: a match that the other way round would cost less than this more
@@ -64,11 +65,13 @@ MAX_CARRY_S = 1.0  # entry and exit motion is carried across at most this long (
 APPEARANCE_CLEAR = 4.0  # animals differ in look by this many within-animal spreads: appearance decides
 DECIDED_MARGIN = 0.6  # body lengths of evidence by which the kept names must beat any exchange
 APPEARANCE_CONFLICT = 1.0  # spreads: the look favours an exchange by this much: the contact is listed
+BACKWARD_SEED_S = 0.3  # the backward pass starts from this long after a contact and ends this long before it
 LONG_CONTACT_S = 2.0  # longer contacts are always listed unless appearance decides
 # The frame-to-frame match inside a contact never came closer than this (body lengths) to giving the
-# animals the other way round: the names are taken as kept. Set on the drawn 'tune' videos (144 contacts
-# of look-alike mice: none kept wrongly at 0.85 or more), checked on the 'test' videos.
-ONLINE_SURE = 0.9
+# animals the other way round, and the backward pass agrees: the names are taken as kept. Set on the drawn
+# 'tune' videos (none kept wrongly at 0.85 or more; at 0.8 one), checked on the 'test' videos (0.9 before
+# the backward pass existed).
+ONLINE_SURE = 0.85
 
 
 @dataclass
@@ -89,11 +92,46 @@ class ContactEvent:
     # how much better (within-animal spreads) the names kept fit each animal's look before and after than
     # the best exchange; negative when the look favours an exchange
     appearance_margin: float | None = None
+    # the contact followed again backwards in time, from just after it to just before it: "agree" (the
+    # same names as the forward pass), "disagree", or "" (could not be followed)
+    backward: str = ""
+    backward_exchange: list[int] = field(default_factory=list)  # the names the backward pass gives (as ``exchange``)
 
     def to_dict(self, names: list[str]) -> dict:
         d = asdict(self)
         d["animal_names"] = [names[i] for i in self.animals]
         return d
+
+
+@dataclass
+class _Centre:
+    """Where a part of a region is, for the backward pass (no shape measured)."""
+
+    centre: tuple[float, float]
+
+
+@dataclass
+class _Stored:
+    """A region kept from the forward pass, small: its strong pixels, packed."""
+
+    x0: int
+    y0: int
+    shape: tuple[int, int]
+    bits: bytes
+    core_area: int
+    strength: float
+    centroid: tuple[float, float]
+
+    @classmethod
+    def of(cls, c: Candidate) -> _Stored:
+        return cls(c.x0, c.y0, c.core.shape, np.packbits(c.core).tobytes(), int(c.core_area), float(c.strength),
+                   c.centroid)
+
+    def candidate(self) -> Candidate:
+        h, w = self.shape
+        core = np.unpackbits(np.frombuffer(self.bits, np.uint8), count=h * w).reshape(h, w).astype(bool)
+        return Candidate(x0=self.x0, y0=self.y0, loose=core, core=core, difference=None, area=self.core_area,
+                         core_area=self.core_area, strength=self.strength, centroid=self.centroid, boundary=core & False)
 
 
 @dataclass
@@ -103,28 +141,42 @@ class _Detection:
     strength: float
     region: int  # index of the region (candidate) it came from
     shared: int  # how many animals that region was split among (1 = alone)
+    pts: np.ndarray | None = None  # (N, 2) some of its strong pixels, working coordinates: its body
 
 
-def _split(cand: Candidate, seeds: np.ndarray, iterations: int = 6) -> list[tuple[np.ndarray, np.ndarray]]:
-    """Split a region among ``len(seeds)`` animals: each pixel of the core goes to the nearest
-    part centre, the centres move to their pixels' mean, a few times over. The loose pixels follow
-    their nearest core part. Returns ``(core, loose)`` crops per part, in the order of ``seeds``
-    (crop coordinates; seeds are in full-frame working pixels)."""
+def _split(cand: Candidate, seeds: np.ndarray, iterations: int = 6,
+           bodies: list[np.ndarray] | None = None) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Split a region among ``len(seeds)`` animals. With ``bodies`` (each animal's strong pixels on the
+    frame before, moved by its predicted movement), each pixel goes to the animal whose body it lies
+    nearest: the cut follows the bodies' shapes, so two long bodies lying side by side are not cut across.
+    Otherwise each pixel goes to the nearest part centre, the centres move to their pixels' mean, a few
+    times over. The loose pixels follow their nearest core part. Returns ``(core, loose)`` crops per
+    part, in the order of ``seeds`` (crop coordinates; seeds are in full-frame working pixels)."""
     ys, xs = np.nonzero(cand.core)
     pts = np.c_[xs + cand.x0, ys + cand.y0].astype(np.float64)
+    ly, lx = np.nonzero(cand.loose)
+    lpts = np.c_[lx + cand.x0, ly + cand.y0].astype(np.float64)
     centres = np.asarray(seeds, np.float64).copy()
     k = len(centres)
+    shapes = bodies if bodies is not None and len(bodies) == k and all(b is not None for b in bodies) else None
+
+    def dist(q: np.ndarray) -> np.ndarray:  # (N, k): plain, or along each animal's own body shape
+        diff = q[:, None, :] - centres[None]
+        if shapes is None:
+            return (diff ** 2).sum(-1)
+        return np.stack([np.einsum("ni,ij,nj->n", diff[:, j], shapes[j], diff[:, j]) for j in range(k)], 1)
+
     for _ in range(iterations):
-        d = ((pts[:, None, :] - centres[None]) ** 2).sum(-1)
-        lab = d.argmin(1)
+        lab = dist(pts).argmin(1)
         for j in range(k):
             if np.any(lab == j):
                 centres[j] = pts[lab == j].mean(0)
-    d = ((pts[:, None, :] - centres[None]) ** 2).sum(-1)
-    lab = d.argmin(1)
-    ly, lx = np.nonzero(cand.loose)
-    lpts = np.c_[lx + cand.x0, ly + cand.y0].astype(np.float64)
-    llab = ((lpts[:, None, :] - centres[None]) ** 2).sum(-1).argmin(1)
+    lab = dist(pts).argmin(1)
+    llab = dist(lpts).argmin(1)
+    return _parts(cand, ys, xs, lab, ly, lx, llab, k)
+
+
+def _parts(cand: Candidate, ys, xs, lab, ly, lx, llab, k: int) -> list[tuple[np.ndarray, np.ndarray]]:  # noqa: ANN001
     out = []
     for j in range(k):
         core = np.zeros_like(cand.core)
@@ -133,6 +185,13 @@ def _split(cand: Candidate, seeds: np.ndarray, iterations: int = 6) -> list[tupl
         loose[ly[llab == j], lx[llab == j]] = True
         out.append((core, loose | core))
     return out
+
+
+def _body_points(core: np.ndarray, c: Candidate, most: int = 300) -> np.ndarray:
+    """Some of a part's strong pixels (evenly picked), in working coordinates."""
+    ys, xs = np.nonzero(core)
+    step = max(1, len(xs) // most)
+    return np.c_[xs[::step] + c.x0, ys[::step] + c.y0].astype(np.float64)
 
 
 def _largest_piece(mask: np.ndarray) -> np.ndarray:
@@ -148,6 +207,17 @@ class _Motion:
 
     def __init__(self) -> None:
         self.history: list[tuple[float, np.ndarray]] = []
+        self.body: np.ndarray | None = None  # inverse covariance of its body, last seen alone (its shape)
+
+    def set_body(self, d: _Detection) -> None:
+        """Remember the body's shape (length and direction) from a frame where the animal was alone."""
+        if d.shared != 1 or d.pts is None or len(d.pts) < 10:
+            return
+        cov = np.cov(d.pts.T) + np.eye(2) * 0.5
+        self.body = np.linalg.inv(cov / np.sqrt(np.linalg.det(cov)))  # shape only, not size
+
+    def body_at(self, pred: np.ndarray | None) -> np.ndarray | None:
+        return self.body if pred is not None else None
 
     def add(self, t: float, p: tuple[float, float]) -> None:
         self.history.append((t, np.asarray(p, np.float64)))
@@ -238,6 +308,8 @@ def track_video_multi(
         own_area: float | None = None
         cancelled = False
         initialised = False
+        stored: list[list[_Stored] | None] = [None] * T  # each frame's regions, for the backward pass
+        units = np.full(T, np.nan)
 
         for i, frame in reader.frames():
             analysed[i] = True
@@ -252,6 +324,8 @@ def track_video_multi(
                 lo = params.min_area_ratio * expected_area
                 hi = group_params.max_area_ratio * max(expected_area, own_area or 0.0)
                 regions = [c for c in scan.candidates if lo <= c.core_area <= hi]
+                stored[i] = [_Stored.of(c) for c in regions]
+                units[i] = unit
                 if regions:
                     preds = [m.predict(t, params.lost_reset_s) for m in motions]
                     if not initialised and len(regions) < n:
@@ -270,19 +344,28 @@ def track_video_multi(
                         for a, det in enumerate(found):
                             if det is not None:
                                 motions[a].add(t, det.shape.centre)
+                                if BODY_SPLIT:
+                                    motions[a].set_body(det)
             if progress is not None and i % 200 == 0 and progress(i / T) is False:
                 cancelled = True
                 break
 
     events = _contact_events(time_s, contact, kind, margin, n)
+    for ev in events:
+        ev.backward, ev.backward_exchange = _backward(ev, stored, units, dets, time_s, n, body_px, max_speed_px,
+                                                      params.lost_reset_s)
     events = _decide(events, dets, time_s, body_px, n)
     perm = _label_map(events, time_s, n)
+    # the tracker followed internal labels; after an exchange a label carries another animal. Each
+    # contact is reported by the animals it involved under their final names (as entering it).
+    reported = [_as_animals(ev, perm, time_s) for ev in events]
 
     in_contact = np.zeros((T, n), bool)  # online label in a contact (the whole event, gaps included)
     for ev in events:
         sel = (time_s >= ev.start_s) & (time_s <= ev.stop_s)
         for lab in ev.animals:
             in_contact[sel, lab] = True
+    events = reported
     tracks = Tracks.empty(time_s, keypoints=CLASSICAL_KEYPOINTS, individuals=names)
     polygons: list[list[np.ndarray | None]] = [[None] * n for _ in range(T)]
     for a in range(n):
@@ -349,6 +432,17 @@ def track_video_multi(
     return tracks
 
 
+def _as_animals(ev: ContactEvent, perm: np.ndarray, time_s: np.ndarray) -> ContactEvent:
+    """A copy of a contact with its labels turned into the animals they carried as it began."""
+    from dataclasses import replace
+
+    f = max(int(np.searchsorted(time_s, ev.start_s)) - 1, 0)
+    animal_of = {int(lab): a for a, lab in enumerate(perm[f])}
+    return replace(ev, animals=[animal_of[lab] for lab in ev.animals],
+                   exchange=[animal_of[lab] for lab in ev.exchange],
+                   backward_exchange=[animal_of[lab] for lab in ev.backward_exchange])
+
+
 def _label_map(events: list[ContactEvent], time_s: np.ndarray, n: int) -> np.ndarray:
     """``perm[f, a]``: the online label that carries animal ``a`` on frame ``f``, after applying
     each contact's decision from its end onward. A contact's ``exchange[x]`` is the label that,
@@ -371,8 +465,9 @@ def _label_map(events: list[ContactEvent], time_s: np.ndarray, n: int) -> np.nda
 
 def _assign(regions: list[Candidate], preds: list[np.ndarray | None], unit: float, n: int,
             body_px: float, max_speed_px: float, motions: list[_Motion], t: float,
-            ) -> list[_Detection | None] | None:
-    """Give the regions (split where they hold several animals) to the animals."""
+            light: bool = False) -> list[_Detection | None] | None:
+    """Give the regions (split where they hold several animals) to the animals. ``light``: positions only
+    (the middle of each part's strong pixels), no body shape: for the backward pass."""
     reach = 1.5 * body_px
     k = _counts(regions, unit, n, preds, reach)
     parts: list[tuple[Candidate, np.ndarray, np.ndarray, int, int]] = []  # cand, core, loose, region, shared
@@ -381,10 +476,12 @@ def _assign(regions: list[Candidate], preds: list[np.ndarray | None], unit: floa
             parts.append((c, c.core, c.loose, r, 1))
             continue
         # seeds: the predicted positions nearest this region, else spread along its long axis
-        known = [p for p in preds if p is not None]
-        known.sort(key=lambda p: np.hypot(p[0] - c.centroid[0], p[1] - c.centroid[1]))
-        seeds = [p for p in known[:kr]
-                 if np.hypot(p[0] - c.centroid[0], p[1] - c.centroid[1]) <= reach + body_px]
+        known = [(a, p) for a, p in enumerate(preds) if p is not None]
+        known.sort(key=lambda ap: np.hypot(ap[1][0] - c.centroid[0], ap[1][1] - c.centroid[1]))
+        chosen = [(a, p) for a, p in known[:kr]
+                  if np.hypot(p[0] - c.centroid[0], p[1] - c.centroid[1]) <= reach + body_px]
+        seeds = [p for _, p in chosen]
+        bodies = [motions[a].body_at(p) for a, p in chosen] if len(chosen) == kr else None
         if len(seeds) < kr:
             ys, xs = np.nonzero(c.core)
             pts = np.c_[xs + c.x0, ys + c.y0].astype(np.float64)
@@ -395,17 +492,24 @@ def _assign(regions: list[Candidate], preds: list[np.ndarray | None], unit: floa
             seeds = (seeds + [e for e in extra if all(np.hypot(*(e - s)) > 0.3 * body_px for s in seeds)])[:kr]
             while len(seeds) < kr:
                 seeds.append(mean + u * (len(seeds) - kr / 2))
-        for core, loose in _split(c, np.array(seeds)):
+        for core, loose in _split(c, np.array(seeds), bodies=bodies):
             core = _largest_piece(core)
             if core.sum() >= 4:
                 parts.append((c, core, loose, r, kr))
     detections: list[_Detection] = []
     for c, core, loose, r, shared in parts:
+        if light:
+            ys, xs = np.nonzero(core)
+            if not len(xs):
+                continue
+            detections.append(_Detection(_Centre((float(xs.mean()) + c.x0, float(ys.mean()) + c.y0)),  # type: ignore[arg-type]
+                                         float(core.sum()), c.strength, r, shared, _body_points(core, c)))
+            continue
         shape = analyse_shape(core, loose, offset=(c.x0, c.y0), difference=c.difference, boundary=c.boundary)
         if shape is None:
             continue
         strength = float(np.median(c.difference[core])) if core.any() else c.strength
-        detections.append(_Detection(shape, float(core.sum()), strength, r, shared))
+        detections.append(_Detection(shape, float(core.sum()), strength, r, shared, _body_points(core, c)))
     if not detections:
         return None
     out: list[_Detection | None] = [None] * n
@@ -466,6 +570,78 @@ def _mark_contacts(i: int, found: list[_Detection | None], preds: list[np.ndarra
             if np.hypot(c[0] - p[0], c[1] - p[1]) <= 1.2 * body_px:
                 mark(gone, there, 2)
                 margin[i, gone, there] = margin[i, there, gone] = 0.0
+
+
+def _backward(ev: ContactEvent, stored: list, units: np.ndarray, dets: list[list[_Detection | None]],
+              time_s: np.ndarray, n: int, body_px: float, max_speed_px: float, lost_reset_s: float
+              ) -> tuple[str, list[int]]:
+    """Follow a contact's animals backwards in time, from the forward pass's positions just after it to just
+    before it, with the same splitting and matching (time reversed), and compare the names reached with the
+    forward pass's names there. A mistake of the forward pass at a contact is usually made where the animals
+    come apart; followed backwards they come apart where the forward pass saw them meet, so the two passes'
+    mistakes rarely coincide."""
+    who = ev.animals
+    after = np.flatnonzero((time_s > ev.stop_s) & (time_s <= ev.stop_s + BACKWARD_SEED_S))
+    before = np.flatnonzero((time_s < ev.start_s) & (time_s >= ev.start_s - BACKWARD_SEED_S))
+    if not len(after) or not len(before):
+        return "", []
+    motions = [_Motion() for _ in range(n)]
+    for f in after[::-1]:  # seed with the positions after the contact, in reversed time
+        for a in range(n):
+            d = dets[f][a]
+            if d is not None:
+                motions[a].add(-float(time_s[f]), d.shape.centre)
+                if BODY_SPLIT:
+                    motions[a].set_body(d)
+    if any(motions[a].last() is None for a in who):
+        return "", []
+    inside = np.flatnonzero((time_s <= ev.stop_s) & (time_s >= ev.start_s - BACKWARD_SEED_S))[::-1]
+    reached: dict[int, tuple[float, float]] = {}
+    for f in inside:
+        regions = stored[f]
+        if not regions:
+            continue
+        t = -float(time_s[f])
+        preds = [m.predict(t, lost_reset_s) for m in motions]
+        found = _assign([r.candidate() for r in regions], preds, float(units[f]), n, body_px, max_speed_px,
+                        motions, t, light=True)
+        if found is None:
+            continue
+        for a, d in enumerate(found):
+            if d is not None:
+                motions[a].add(t, d.shape.centre)
+                if BODY_SPLIT:
+                    motions[a].set_body(d)
+                if f in before:
+                    reached.setdefault(a, d.shape.centre)  # nearest the contact first
+        if f <= before[0] and all(a in reached for a in who):
+            break
+    first = before[-1]  # the forward pass's names just before the contact
+    if any(a not in reached for a in who) or any(dets[first][a] is None for a in who):
+        return "", []
+    cost = np.array([[np.hypot(*(np.array(reached[a]) - np.array(dets[first][b].shape.centre))) for b in who]
+                     for a in who])
+    rows, cols = linear_sum_assignment(cost)
+    if cost[rows, cols].max() > 0.5 * body_px:
+        return "", []
+    # the animal named who[c] before the contact is, by the backward pass, the one named who[r] after it
+    exchange = [0] * len(who)
+    for r, c in zip(rows, cols, strict=True):
+        exchange[c] = who[r]
+    return ("agree" if exchange == list(who) else "disagree"), exchange
+
+
+def _backward_word(ev: ContactEvent) -> None:
+    """The backward pass's say on a contact the look did not decide. Only names both directions agree on
+    are left off the list (every contact left off on the drawn videos had them agree). Where they
+    disagree, the backward pass's names are taken and the contact listed: on the drawn videos the forward
+    pass was the wrong one 6 times in 8, on the tuning and on the test videos alike."""
+    if ev.backward == "disagree":
+        ev.exchange = list(ev.backward_exchange)
+        ev.decided_by = ""
+    elif ev.backward != "agree":
+        ev.decided_by = ""
+    ev.listed = not ev.decided_by
 
 
 def _contact_events(time_s: np.ndarray, contact: np.ndarray, kind: np.ndarray, margin: np.ndarray,
@@ -637,9 +813,9 @@ def _decide(events: list[ContactEvent], dets: list[list[_Detection | None]], tim
             ev.decided_by = "motion" if confirmed else ("tracking" if ev.online_margin >= ONLINE_SURE else "")
             if conflict:
                 ev.decided_by = ""
-            ev.listed = not ev.decided_by
+            _backward_word(ev)
         else:
             ev.exchange = list(who)
             ev.decided_by = "tracking" if ev.online_margin >= ONLINE_SURE and not conflict else ""
-            ev.listed = not ev.decided_by
+            _backward_word(ev)
     return sorted(events, key=lambda e: e.start_s)

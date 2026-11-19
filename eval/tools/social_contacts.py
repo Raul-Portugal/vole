@@ -62,7 +62,7 @@ def main() -> None:
             rows.append(c)
             print(f"{name:28s} {c['start_s']:6.1f}-{c['stop_s']:6.1f} {c['kind']:7s} n={len(c['animals'])} "
                   f"om={c['online_margin']:5.2f} mm={c['margin']:5.2f} am={c['appearance_margin'] if c['appearance_margin'] is None else round(c['appearance_margin'], 1)} by={c['decided_by'] or '-':10s} "
-                  f"listed={int(c['listed'])} right={c['right']}")
+                  f"bw={c.get('backward', '')} listed={int(c['listed'])} right={c['right']}")
     (out_dir / f"{args.group}.json").write_text(json.dumps(rows, indent=1))
     judged = [r for r in rows if r["right"] is not None]
     wrong = [r for r in judged if not r["right"]]
