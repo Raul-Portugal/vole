@@ -63,6 +63,7 @@ VELOCITY_WINDOW_S = 0.25  # direction of travel just before and after a contact,
 MAX_CARRY_S = 1.0  # entry and exit motion is carried across at most this long (mice stop and turn)
 APPEARANCE_CLEAR = 4.0  # animals differ in look by this many within-animal spreads: appearance decides
 DECIDED_MARGIN = 0.6  # body lengths of evidence by which the kept names must beat any exchange
+APPEARANCE_CONFLICT = 1.0  # spreads: the look favours an exchange by this much: the contact is listed
 LONG_CONTACT_S = 2.0  # longer contacts are always listed unless appearance decides
 # The frame-to-frame match inside a contact never came closer than this (body lengths) to giving the
 # animals the other way round: the names are taken as kept. Set on the drawn 'tune' videos (144 contacts
@@ -85,6 +86,9 @@ class ContactEvent:
     # the smallest margin of the frame-to-frame match inside the contact (body lengths): how close the
     # tracker came, on its worst frame, to giving the animals the other way round
     online_margin: float = 0.0
+    # how much better (within-animal spreads) the names kept fit each animal's look before and after than
+    # the best exchange; negative when the look favours an exchange
+    appearance_margin: float | None = None
 
     def to_dict(self, names: list[str]) -> dict:
         d = asdict(self)
@@ -172,7 +176,7 @@ def _counts(regions: list[Candidate], unit: float, n: int, preds: list[np.ndarra
     predicted positions lie in."""
     ratio = [c.core_area / unit for c in regions]
     k = [int(np.clip(np.floor(r + 0.4), 1, n)) for r in ratio]
-    while sum(k) > n:  # more than there are: take back from the least full
+    while sum(k) > n and any(x > 1 for x in k):  # more than there are: take back from the least full
         j = min((i for i in range(len(k)) if k[i] > 1), key=lambda i: ratio[i] / k[i])
         k[j] -= 1
     known = [p for p in preds if p is not None]
@@ -609,6 +613,12 @@ def _decide(events: list[ContactEvent], dets: list[list[_Detection | None]], tim
 
         identity = perms.index(tuple(range(len(who))))
         duration = ev.stop_s - ev.start_s
+        conflict = False
+        if app_cost is not None:
+            ev.appearance_margin = float(min(c for j, c in enumerate(app_cost) if j != identity) - app_cost[identity])
+            # the look says the names were exchanged, even if the animals do not differ clearly enough for
+            # appearance to decide: nothing else may then confirm the names kept
+            conflict = ev.appearance_margin <= -APPEARANCE_CONFLICT
         if app_cost is not None and distinct >= APPEARANCE_CLEAR:
             best = int(np.argmin(app_cost))
             second = min(c for j, c in enumerate(app_cost) if j != best)
@@ -625,9 +635,11 @@ def _decide(events: list[ContactEvent], dets: list[list[_Detection | None]], tim
             ev.exchange = list(who)
             confirmed = best == identity and ev.margin >= DECIDED_MARGIN and duration <= LONG_CONTACT_S
             ev.decided_by = "motion" if confirmed else ("tracking" if ev.online_margin >= ONLINE_SURE else "")
+            if conflict:
+                ev.decided_by = ""
             ev.listed = not ev.decided_by
         else:
             ev.exchange = list(who)
-            ev.decided_by = "tracking" if ev.online_margin >= ONLINE_SURE else ""
+            ev.decided_by = "tracking" if ev.online_margin >= ONLINE_SURE and not conflict else ""
             ev.listed = not ev.decided_by
     return sorted(events, key=lambda e: e.start_s)

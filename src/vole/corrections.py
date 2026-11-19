@@ -21,6 +21,11 @@ What a correction does to a frame:
 * ``interpolate`` - the frames strictly between the two ends get positions on a straight line
   in time between the positions at the ends, and become ``INTERPOLATED``. Both ends must have a
   position.
+* ``exchange_names`` - animals sharing an arena: from this frame on (to the end, or to ``last_frame``)
+  everything the tracking says about ``individual`` belongs to ``other`` and the other way round. The
+  one-key fix for a contact after which the tracker gave the names the wrong way round.
+* ``names_checked`` - a person looked at the contact ending at this frame and the names are right.
+  Changes nothing in the tracks; the contact is no longer counted as still to check.
 
 Corrections are applied in the order they were made and a later one wins: a straight line
 drawn across a stretch earlier marked "not visible" replaces that mark.
@@ -42,7 +47,10 @@ from vole.tracks import BODY_CENTRE, NOSE, TAIL_BASE, FrameState, Outlines, Trac
 SET_POINT = "set_point"
 NOT_VISIBLE = "not_visible"
 INTERPOLATE = "interpolate"
-KINDS = (SET_POINT, NOT_VISIBLE, INTERPOLATE)
+EXCHANGE = "exchange_names"
+NAMES_CHECKED = "names_checked"
+KINDS = (SET_POINT, NOT_VISIBLE, INTERPOLATE, EXCHANGE, NAMES_CHECKED)
+CONTACT_SLACK_S = 1.0  # a name check or exchange this soon after a contact's end answers that contact
 
 
 class CorrectionError(ValueError):
@@ -63,6 +71,7 @@ class Correction:
     y: float | None = None
     individual: str = ""  # "" means the first animal
     made_at: str = ""  # when the user made it (UTC), for the record
+    other: str = ""  # exchange_names, names_checked: the second animal
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -75,6 +84,8 @@ class Correction:
                                   "starts and where it ends.")
         if self.last_frame is not None and self.last_frame < self.frame:
             raise CorrectionError("A stretch must end on or after the frame it starts on.")
+        if self.kind in (EXCHANGE, NAMES_CHECKED) and (not self.other or self.other == self.individual):
+            raise CorrectionError("Exchanging or checking names needs two different animals.")
 
     @property
     def end_frame(self) -> int:
@@ -103,6 +114,18 @@ def interpolate(frame: int, last_frame: int, point: str = BODY_CENTRE, individua
 
 
 # ---------------------------------------------------------------------------- applying
+def exchange_names(frame: int, individual: str, other: str, last_frame: int | None = None) -> Correction:
+    """From ``frame`` on (to the end of the video, or to ``last_frame``) the two animals' names are
+    exchanged."""
+    return Correction(EXCHANGE, int(frame), None if last_frame is None else int(last_frame),
+                      individual=individual, other=other, made_at=_now())
+
+
+def names_checked(frame: int, individual: str, other: str) -> Correction:
+    """A person looked at the contact ending at ``frame``: the names are right."""
+    return Correction(NAMES_CHECKED, int(frame), individual=individual, other=other, made_at=_now())
+
+
 def _copy(tracks: Tracks) -> Tracks:
     return Tracks(
         time_s=tracks.time_s.copy(), frame=tracks.frame.copy(), individuals=list(tracks.individuals),
@@ -156,8 +179,25 @@ def apply_corrections(tracks: Tracks, corrections: list[Correction]) -> Tracks:
         return out
     dropped = np.zeros(tracks.n_frames * tracks.n_individuals, bool)
     n_i = tracks.n_individuals
+    source = np.arange(tracks.n_frames * n_i)  # which of the tracker's outline slots each slot shows
     for c in corrections:
         i = _animal(out, c.individual)
+        if c.kind == NAMES_CHECKED:
+            _animal(out, c.other)
+            continue
+        if c.kind == EXCHANGE:
+            j = _animal(out, c.other)
+            rows = np.flatnonzero((out.frame >= c.frame) & (out.frame <= (c.last_frame if c.last_frame is not None
+                                                                          else out.frame[-1])))
+            if len(rows) == 0:
+                raise CorrectionError("None of the frames from there on was analysed, so no names can be exchanged.")
+            for arr in (out.position, out.confidence, out.state, out.frame_confidence, out.area, out.orientation,
+                        out.length, out.width, *out.signals.values()):
+                arr[rows, i], arr[rows, j] = arr[rows, j].copy(), arr[rows, i].copy()
+            si, sj = rows * n_i + i, rows * n_i + j
+            source[si], source[sj] = source[sj].copy(), source[si].copy()
+            dropped[si], dropped[sj] = dropped[sj].copy(), dropped[si].copy()
+            continue
         if c.kind == SET_POINT:
             row = _row(out, c.frame)
             k = out.keypoint_index(c.point) if out.has_keypoint(c.point) else None
@@ -208,7 +248,12 @@ def apply_corrections(tracks: Tracks, corrections: list[Correction]) -> Tracks:
             out.state[rows, i] = FrameState.INTERPOLATED
             _clear_shape(out, rows, i)
             dropped[rows * n_i + i] = True
-    out.outlines = _without_outlines(tracks.outlines, dropped)
+    if np.any(source != np.arange(len(source))):
+        polys = [[None if dropped[f * n_i + a] else tracks.outlines.get(*divmod(int(source[f * n_i + a]), n_i))
+                  for a in range(n_i)] for f in range(tracks.n_frames)]
+        out.outlines = Outlines.from_polygons([[p if p is not None and len(p) else None for p in row] for row in polys])
+    else:
+        out.outlines = _without_outlines(tracks.outlines, dropped)
     out.attrs["corrections"] = [c.to_dict() for c in corrections]
     out.validate()
     return out
@@ -235,6 +280,11 @@ def describe(correction: Correction, tracks: Tracks | None = None) -> str:
         return f"Frame {c.frame}{when(c.frame)}: {part}{who} placed by hand"
     stretch = (f"Frames {c.frame} to {c.end_frame}{when(c.frame)[:-1]} to {when(c.end_frame)[2:]}"
                if when(c.frame) and when(c.end_frame) else f"Frames {c.frame} to {c.end_frame}")
+    if c.kind == EXCHANGE:
+        until = f" to frame {c.last_frame}" if c.last_frame is not None else ""
+        return f"From frame {c.frame}{when(c.frame)}{until}: {c.individual} and {c.other} exchanged"
+    if c.kind == NAMES_CHECKED:
+        return f"Frame {c.frame}{when(c.frame)}: names of {c.individual} and {c.other} checked, right as tracked"
     if c.kind == NOT_VISIBLE:
         if c.end_frame == c.frame:
             return f"Frame {c.frame}{when(c.frame)}: animal{who} marked as not visible"
@@ -245,6 +295,29 @@ def describe(correction: Correction, tracks: Tracks | None = None) -> str:
 def corrections_from_attrs(tracks: Tracks) -> list[Correction]:
     """The corrections recorded in corrected tracks (empty for a tracker's own output)."""
     return [Correction.from_dict(d) for d in tracks.attrs.get("corrections", [])]
+
+
+def contacts_to_check(tracks: Tracks, corrections: list[Correction] | None = None) -> list[dict[str, Any]]:
+    """The contacts the tracker listed for review that no name check or exchange has answered yet.
+    A correction answers a contact when it names two of its animals and is made on a frame from the
+    contact's start to ``CONTACT_SLACK_S`` after its end."""
+    corrections = corrections if corrections is not None else corrections_from_attrs(tracks)
+    answers = [c for c in corrections if c.kind in (EXCHANGE, NAMES_CHECKED)]
+    out = []
+    for ev in tracks.attrs.get("contacts", []):
+        if not ev.get("listed"):
+            continue
+        names = set(ev.get("animal_names", []))
+        lo, hi = ev["start_s"], ev["stop_s"] + CONTACT_SLACK_S
+        answered = False
+        for c in answers:
+            row = int(np.searchsorted(tracks.frame, c.frame))
+            if row < tracks.n_frames and {c.individual, c.other} <= names and lo <= tracks.time_s[row] <= hi:
+                answered = True
+                break
+        if not answered:
+            out.append(ev)
+    return out
 
 
 def count_by_state(tracks: Tracks, individual: int = 0) -> dict[str, int]:

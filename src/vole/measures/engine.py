@@ -31,6 +31,7 @@ from vole.tracks import Tracks
 from .exploration import ExplorationRule, exploration_measures, exploring
 from .immobility import ImmobilityRule, immobility, immobility_measures
 from .kinematics import Motion, MotionRule, motion
+from .social import SOCIAL_KINDS, SocialRule, social_frames, social_measures
 from .zones import UNKNOWN, ZoneOccupancy, ZoneRule, assign_zones
 
 DEFINITION_FORMAT_VERSION = 1
@@ -51,7 +52,8 @@ EXPLORE_KINDS = ("explore_time", "explore_bouts", "explore_latency")
 # zones naming every hole, the target hole first
 HOLE_KINDS = ("primary_errors", "wrong_hole_visits", "primary_hole_distance", "first_target_visit_s")
 KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", "path_to_entry",
-         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS, *EXPLORE_KINDS, *HOLE_KINDS)
+         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS, *EXPLORE_KINDS, *HOLE_KINDS,
+         *SOCIAL_KINDS)
 # options of the sequence kinds
 WITH_START = "with_start"  # the zone the animal was in when the window opened counts as the first entry
 NO_REPEATS = "no_repeats"  # leaving a zone and coming back into it is not a new entry
@@ -119,11 +121,14 @@ class AssayDefinition:
     notes: str = ""
     immobility_rule: ImmobilityRule | None = None  # for the immobility kinds
     exploration_rule: ExplorationRule | None = None  # for the exploration kinds
+    social_rule: SocialRule | None = None  # for the social kinds (animals sharing an arena)
 
     def to_dict(self) -> dict[str, Any]:
         extra = {"immobility_rule": self.immobility_rule.to_dict()} if self.immobility_rule is not None else {}
         if self.exploration_rule is not None:
             extra["exploration_rule"] = self.exploration_rule.to_dict()
+        if self.social_rule is not None:
+            extra["social_rule"] = self.social_rule.to_dict()
         return {**extra,
             "format": "vole-assay", "format_version": DEFINITION_FORMAT_VERSION,
             "id": self.id, "name": self.name, "version": self.version, "arena_kind": self.arena_kind,
@@ -150,6 +155,7 @@ class AssayDefinition:
             immobility_rule=ImmobilityRule(**data["immobility_rule"]) if data.get("immobility_rule") else None,
             exploration_rule=(ExplorationRule(**data["exploration_rule"])
                               if data.get("exploration_rule") else None),
+            social_rule=SocialRule(**data["social_rule"]) if data.get("social_rule") else None,
         )
 
 
@@ -360,7 +366,19 @@ def compute_assay(
             values[f"window_duration{suffix}"] = float(sub.sum())
     explore_cache: dict[tuple, dict[str, float]] = {}
     hole_cache: dict[tuple, dict[str, float]] = {}
+    social: dict[str, float] | None = None
+    if any(m.kind in SOCIAL_KINDS for m in definition.measures):
+        s_rule = definition.social_rule or SocialRule()
+        # per-frame facts are the same for every animal of the video: worked out once per tracks
+        key = ("social_frames", tuple(sorted(s_rule.to_dict().items())), arena.px_per_cm)
+        cache = tracks.__dict__.setdefault("_measure_cache", {})
+        if key not in cache:
+            cache[key] = social_frames(tracks, arena.px_per_cm, s_rule)
+        social = social_measures(tracks, individual, arena.px_per_cm, s_rule, start_s, end_s, cache[key])
     for m in definition.measures:
+        if m.kind in SOCIAL_KINDS:
+            values[m.id] = social[m.kind] if social is not None else math.nan
+            continue
         if m.kind in HOLE_KINDS:
             names = tuple(z for n in m.zones for z in (arena.roles[n] if n in arena.roles else [n]))
             if not names:  # the table's holes were not laid out
@@ -478,7 +496,8 @@ def compute_assay(
                   "assay": definition.id, "assay_version": definition.version,
                   **({"immobility_rule": definition.immobility_rule.to_dict()} if imm is not None else {}),
                   **({"exploration_rule": (definition.exploration_rule or ExplorationRule()).to_dict()}
-                     if explore_cache else {})},
+                     if explore_cache else {}),
+                  **({"social_rule": (definition.social_rule or SocialRule()).to_dict()} if social is not None else {})},
     )
 
 

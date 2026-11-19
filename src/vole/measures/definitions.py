@@ -8,6 +8,7 @@ from .engine import NOSE_ONLY, AssayDefinition, MeasureSpec
 from .exploration import ExplorationRule
 from .immobility import ImmobilityRule
 from .kinematics import MotionRule
+from .social import DEEPOF_2023, FILE_SETH_2003, MARS_2021, SocialRule
 from .zones import ZoneRule
 
 _WF = "Walf & Frye 2007, Nat Protoc 2:322, doi:10.1038/nprot.2007.44"
@@ -981,3 +982,73 @@ BUILT_IN = {"elevated_plus_maze": elevated_plus_maze, "y_maze_alternation": y_ma
             "novel_object": novel_object, "object_location": object_location,
             "three_chamber_sociability": three_chamber_sociability,
             "three_chamber_novelty": three_chamber_novelty, "hole_board": hole_board}
+
+
+_NAMES_NOTE = ("Needs the animals' names to be right: after any contact still listed for review the names may "
+               "have been exchanged, so check those contacts first.")
+
+
+def social_interaction() -> AssayDefinition:
+    """Two to four animals sharing an open field, 10 minutes from the trial start (File & Seth 2003 review
+    the test; 10 minutes is a common length). Measures that need the animals' names are kept apart from
+    those that do not."""
+    rule = SocialRule()
+    contact = (f"Bodies in contact: the two body outlines (tail left out) at most {rule.contact_cm:g} cm apart, "
+               "or overlapping.")
+    nose = f"a nose within {rule.nose_cm:g} cm of"
+    return AssayDefinition(
+        id="social_interaction",
+        name="Social interaction",
+        version=1,
+        arena_kind="open_field",
+        duration_s=600.0,
+        zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
+        motion_rule=MotionRule(),
+        social_rule=rule,
+        measures=[
+            # the group: the same whichever animal is called what
+            MeasureSpec("contact_time", "Time in contact (any two animals)", "contact_time", "s",
+                        "Seconds during which at least two animals' bodies were in contact. " + contact
+                        + " Does not need the names.", citation=FILE_SETH_2003),
+            MeasureSpec("contact_time_pct", "Time in contact (% of test)", "formula", "%",
+                        "100 x time in contact / length of the analysis window. Does not need the names.",
+                        expression="100 * contact_time / window_duration"),
+            MeasureSpec("contact_bouts", "Contacts (any two animals)", "contact_bouts", "count",
+                        f"Number of separate periods of contact, each at least {rule.min_bout_s:g} s long. " + contact
+                        + " Does not need the names."),
+            MeasureSpec("mean_distance_between", "Mean distance between animals", "mean_distance_between", "cm",
+                        "Distance between body centres, averaged over the time both were seen (with three or "
+                        "four animals, the mean over every pair). Does not need the names."),
+            MeasureSpec("apart_time", "Time apart", "apart_time", "s",
+                        "Seconds during which every animal was seen and no two were in contact. Does not need "
+                        "the names."),
+            # this animal: needs the names
+            MeasureSpec("contact_time_own", "Time in contact with another (this animal)", "contact_time_own", "s",
+                        "Seconds during which this animal's body was in contact with another's. " + contact
+                        + " " + _NAMES_NOTE),
+            MeasureSpec("nose_nose_time", "Nose to nose (this animal)", "nose_nose_time", "s",
+                        f"Seconds with this animal's nose within {rule.nose_cm:g} cm of another's nose. "
+                        + _NAMES_NOTE, citation=DEEPOF_2023),
+            MeasureSpec("nose_tail_time", "Nose to the other's tail base (this animal)", "nose_tail_time", "s",
+                        f"Seconds with {nose} another animal's tail base: sniffing the anogenital region. "
+                        + _NAMES_NOTE, citation=MARS_2021),
+            MeasureSpec("nose_body_time", "Nose to the other's body (this animal)", "nose_body_time", "s",
+                        f"Seconds with {nose} another animal's body outline, not near its nose or tail base. "
+                        + _NAMES_NOTE, citation=DEEPOF_2023),
+            MeasureSpec("approaches", "Approaches made (this animal)", "approaches", "count",
+                        f"Contacts this animal brought about: the body centres were at least "
+                        f"{rule.approach_from_cm:g} cm apart at most {rule.approach_within_s:g} s before the contact, "
+                        "and this animal moved at least twice as far towards the other as the other moved towards "
+                        "it. " + _NAMES_NOTE),
+            MeasureSpec("approached", "Approached by another (this animal)", "approached", "count",
+                        "Contacts another animal brought about, by the same rule. " + _NAMES_NOTE),
+            MeasureSpec("distance_total", "Distance travelled (this animal)", "distance", "cm", _DISTANCE_DEF,
+                        citation=SEIBENHENER_2015),
+            MeasureSpec("mean_speed", "Mean speed (this animal)", "speed", "cm/s", _SPEED_DEF),
+            MeasureSpec("unknown_time", "Time not accounted for (this animal)", "time_unknown", "s", _UNKNOWN_DEF),
+        ],
+        notes="The nose and tail base come from the body outline unless a pose model is used; with animals "
+              "touching, the outline of each is a share of the joined shape, so sniffing measures are less "
+              "certain than contact time. Contact time, contacts, distance between animals and time apart do "
+              "not depend on which animal is called what.",
+    )

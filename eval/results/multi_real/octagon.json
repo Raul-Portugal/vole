@@ -1,0 +1,506 @@
+{
+ "clip": "octagon",
+ "video": "two-mice_octagon_video.mp4",
+ "reference": "SLEAP_two-mice_octagon.analysis.h5",
+ "reference_proofread_by_a_person": false,
+ "n_animals": 2,
+ "duration_s": 179.98,
+ "body_length_px": 82.51337432861328,
+ "px_per_cm": 9.168152703179253,
+ "position_against_reference": {
+  "found": {
+   "rate_when_present": 0.9835880660989228,
+   "positions_when_absent": 246
+  },
+  "centre_error": {
+   "mm": {
+    "median": 14.674254772892171
+   },
+   "percent_body_length": {
+    "p95": 40.86266213649632
+   }
+  }
+ },
+ "identity_against_reference": {
+  "identity_accuracy": 0.5657441369345337,
+  "name_changes": 14,
+  "unlisted_name_changes": 0,
+  "contacts": 17,
+  "contacts_listed": 12,
+  "listed_share": 0.7058823529411765,
+  "contacts_per_hour": 340.03778197577515,
+  "listed_per_hour": 240.02666962995892,
+  "found_share": 0.9996666666666667,
+  "changes": [
+   {
+    "name": "animal_1",
+    "from_s": 9.4,
+    "to_s": 11.16,
+    "listed": true
+   },
+   {
+    "name": "animal_1",
+    "from_s": 20.32,
+    "to_s": 20.86,
+    "listed": true
+   },
+   {
+    "name": "animal_1",
+    "from_s": 59.36,
+    "to_s": 65.76,
+    "listed": true
+   },
+   {
+    "name": "animal_1",
+    "from_s": 77.32000000000001,
+    "to_s": 77.76,
+    "listed": true
+   },
+   {
+    "name": "animal_1",
+    "from_s": 93.78,
+    "to_s": 94.08,
+    "listed": true
+   },
+   {
+    "name": "animal_1",
+    "from_s": 120.12,
+    "to_s": 120.38,
+    "listed": true
+   },
+   {
+    "name": "animal_1",
+    "from_s": 159.28,
+    "to_s": 159.84,
+    "listed": true
+   },
+   {
+    "name": "animal_2",
+    "from_s": 9.4,
+    "to_s": 11.16,
+    "listed": true
+   },
+   {
+    "name": "animal_2",
+    "from_s": 20.32,
+    "to_s": 20.86,
+    "listed": true
+   },
+   {
+    "name": "animal_2",
+    "from_s": 59.36,
+    "to_s": 65.76,
+    "listed": true
+   },
+   {
+    "name": "animal_2",
+    "from_s": 77.32000000000001,
+    "to_s": 77.76,
+    "listed": true
+   },
+   {
+    "name": "animal_2",
+    "from_s": 93.78,
+    "to_s": 94.08,
+    "listed": true
+   },
+   {
+    "name": "animal_2",
+    "from_s": 120.12,
+    "to_s": 120.38,
+    "listed": true
+   },
+   {
+    "name": "animal_2",
+    "from_s": 159.28,
+    "to_s": 159.84,
+    "listed": true
+   }
+  ]
+ },
+ "naming": {
+  "animal_1": "ref_2",
+  "animal_2": "ref_1"
+ },
+ "contacts": [
+  {
+   "start_s": 9.42,
+   "stop_s": 11.14,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 2.1460223717915383,
+   "online_margin": 0.4517689347267151,
+   "appearance_margin": -4.8445649451170585,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 20.34,
+   "stop_s": 20.84,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 1.382905204959344,
+   "online_margin": 0.2140687108039856,
+   "appearance_margin": -6.0987634028164885,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 22.76,
+   "stop_s": 27.36,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": false,
+   "decided_by": "appearance",
+   "margin": 2.7854548820518943,
+   "online_margin": 0.5379521250724792,
+   "appearance_margin": 2.7854548820518943,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 40.9,
+   "stop_s": 41.34,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 0.38941689928798984,
+   "online_margin": 0.851596474647522,
+   "appearance_margin": 1.1626711098295655,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 46.980000000000004,
+   "stop_s": 47.86,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 0.007134978842131101,
+   "online_margin": 0.28134018182754517,
+   "appearance_margin": 0.9322399830673169,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 56.46,
+   "stop_s": 56.58,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 0.5884793515816784,
+   "online_margin": 0.8738476037979126,
+   "appearance_margin": 1.127343525169386,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 59.38,
+   "stop_s": 65.74,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 0.19773669129858895,
+   "online_margin": 0.7161145210266113,
+   "appearance_margin": -1.7073900450641124,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 77.34,
+   "stop_s": 77.74,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 0.6930370104871768,
+   "online_margin": 0.6145535111427307,
+   "appearance_margin": -2.3378272723230182,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 90.34,
+   "stop_s": 90.52,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": false,
+   "decided_by": "motion",
+   "margin": 0.8176904572234984,
+   "online_margin": 0.23182837665081024,
+   "appearance_margin": 1.8834042359331995,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 91.36,
+   "stop_s": 92.10000000000001,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 0.5139286501838494,
+   "online_margin": 0.10526692867279053,
+   "appearance_margin": 2.405331371094765,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 93.8,
+   "stop_s": 94.06,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 0.4462479553501242,
+   "online_margin": 0.5110269784927368,
+   "appearance_margin": -4.582501816896203,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 114.68,
+   "stop_s": 114.88,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": false,
+   "decided_by": "motion",
+   "margin": 1.646822817195664,
+   "online_margin": 1.3111191987991333,
+   "appearance_margin": 4.844177700881302,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 120.14,
+   "stop_s": 120.36,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 0.6126534795537755,
+   "online_margin": 0.657927393913269,
+   "appearance_margin": -4.368985220959597,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 130.52,
+   "stop_s": 132.2,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": false,
+   "decided_by": "motion",
+   "margin": 1.3631564843189496,
+   "online_margin": 0.2478763610124588,
+   "appearance_margin": 2.882002664874289,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 142.92000000000002,
+   "stop_s": 144.74,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 0.5501297081562102,
+   "online_margin": 0.40760019421577454,
+   "appearance_margin": 2.9075240719499753,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 159.3,
+   "stop_s": 159.82,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 2.107423907496653,
+   "online_margin": 0.8422489762306213,
+   "appearance_margin": -4.026583391632878,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  },
+  {
+   "start_s": 172.92000000000002,
+   "stop_s": 173.76,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": false,
+   "decided_by": "tracking",
+   "margin": 0.10107410231846758,
+   "online_margin": 0.9587157368659973,
+   "appearance_margin": 3.42310510513512,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  }
+ ],
+ "contacts_listed": 12,
+ "found_per_animal": [
+  0.9994444444444445,
+  0.9998888888888889
+ ]
+}

@@ -1,0 +1,137 @@
+{
+ "clip": "aeon",
+ "video": "three-mice_Aeon_video.avi",
+ "reference": "SLEAP_three-mice_Aeon_proofread.analysis.h5",
+ "reference_proofread_by_a_person": true,
+ "n_animals": 3,
+ "duration_s": 12.0,
+ "body_length_px": 46.67887054591589,
+ "px_per_cm": 5.186541171768432,
+ "position_against_reference": {
+  "found": {
+   "rate_when_present": 0.9988907376594565,
+   "positions_when_absent": 0
+  },
+  "centre_error": {
+   "mm": {
+    "median": 4.102571738948863
+   },
+   "percent_body_length": {
+    "p95": 12.334005127626948
+   }
+  }
+ },
+ "identity_against_reference": {
+  "identity_accuracy": 0.6801776790671848,
+  "name_changes": 3,
+  "unlisted_name_changes": 0,
+  "contacts": 3,
+  "contacts_listed": 2,
+  "listed_share": 0.6666666666666666,
+  "contacts_per_hour": 899.9999999999999,
+  "listed_per_hour": 600.0,
+  "found_share": 0.9988907376594565,
+  "changes": [
+   {
+    "name": "animal_1",
+    "from_s": 5.0200000000000005,
+    "to_s": 8.9,
+    "listed": true
+   },
+   {
+    "name": "animal_2",
+    "from_s": 5.0200000000000005,
+    "to_s": 8.9,
+    "listed": true
+   },
+   {
+    "name": "animal_3",
+    "from_s": 5.0200000000000005,
+    "to_s": 8.9,
+    "listed": true
+   }
+  ]
+ },
+ "naming": {
+  "animal_1": "ref_AEON3B_TP2",
+  "animal_2": "ref_AEON3B_NTP",
+  "animal_3": "ref_AEON3B_TP1"
+ },
+ "contacts": [
+  {
+   "start_s": 3.7600000000000002,
+   "stop_s": 4.5200000000000005,
+   "animals": [
+    1,
+    2
+   ],
+   "kind": "merged",
+   "exchange": [
+    1,
+    2
+   ],
+   "listed": true,
+   "decided_by": "appearance",
+   "margin": 0.812236899969089,
+   "online_margin": 0.0,
+   "appearance_margin": 0.812236899969089,
+   "animal_names": [
+    "animal_2",
+    "animal_3"
+   ]
+  },
+  {
+   "start_s": 5.04,
+   "stop_s": 8.88,
+   "animals": [
+    0,
+    1,
+    2
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1,
+    2
+   ],
+   "listed": true,
+   "decided_by": "",
+   "margin": 0.16930706170383214,
+   "online_margin": 0.8045783638954163,
+   "appearance_margin": -1.409745579635386,
+   "animal_names": [
+    "animal_1",
+    "animal_2",
+    "animal_3"
+   ]
+  },
+  {
+   "start_s": 11.8,
+   "stop_s": 12.0,
+   "animals": [
+    0,
+    1
+   ],
+   "kind": "merged",
+   "exchange": [
+    0,
+    1
+   ],
+   "listed": false,
+   "decided_by": "tracking",
+   "margin": 0.0,
+   "online_margin": 1.8039031028747559,
+   "appearance_margin": null,
+   "animal_names": [
+    "animal_1",
+    "animal_2"
+   ]
+  }
+ ],
+ "contacts_listed": 2,
+ "found_per_animal": [
+  1.0,
+  0.9966722129783694,
+  1.0
+ ]
+}

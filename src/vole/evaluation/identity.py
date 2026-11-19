@@ -6,7 +6,8 @@
   best, the share of frames with a tracked position where the position is the right animal's.
 * **Name changes.** Following one tracked name through the video over the frames where it is clearly
   on one animal (matched and not in a contact), each change of the true animal behind it is a name
-  change. Each name change is **listed** if a contact listed for review involving that name lies
+  change, counted once the name has stayed on the new animal for half a second (shorter stretches
+  are flickers of the matching, not a name moving). Each name change is **listed** if a contact listed for review involving that name lies
   between the last frame on the old animal and the first on the new one, and **unlisted** otherwise.
   An exchange of two animals' names is two name changes. Bar (docs/DESIGN.md section 12): no
   unlisted name change on synthetic crossings.
@@ -23,6 +24,7 @@ from scipy.optimize import linear_sum_assignment
 from vole.tracks import Tracks
 
 BODY_CENTRE = "body_centre"
+MIN_RUN_S = 0.5  # a name is on an animal once it stays there this long
 
 
 def _match(pred: Tracks, truth: Tracks, body_px: float) -> np.ndarray:
@@ -106,7 +108,11 @@ def identity_metrics(pred: Tracks, truth: Tracks, body_px: float) -> dict[str, A
     changes = []
     for a in range(n_p):
         idx = np.flatnonzero((m[:, a] >= 0) & ~in_contact[:, a])
-        for f0, f1 in zip(idx[:-1], idx[1:], strict=True):
+        # runs of frames on one true animal; runs shorter than MIN_RUN_S are flickers, not a name moving
+        runs = np.split(idx, np.flatnonzero(np.diff(m[idx, a]) != 0) + 1) if len(idx) else []
+        runs = [r for r in runs if t[r[-1]] - t[r[0]] >= MIN_RUN_S]
+        ends = [(r[-1], r[0]) for r in runs]
+        for (f0, _), (_, f1) in zip(ends[:-1], ends[1:], strict=True):
             if m[f0, a] != m[f1, a]:
                 listed = any(lab == "listed" and pred.individuals[a] in who.split("+")
                              and s <= t[f1] + 1e-9 and e >= t[f0] - 1e-9
