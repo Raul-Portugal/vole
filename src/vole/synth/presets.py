@@ -144,3 +144,33 @@ def light_dark_covered(name: str, seed: int, duration_s: float = 300.0) -> Scena
     spec = ArenaSpec.light_dark()
     return Scenario(name=name, duration_s=duration_s, seed=seed, arena=spec, animals=(MouseSpec(unstick=True),),
                     conditions=Conditions(occluders=(light_dark_cover(spec),)))
+
+
+def social_scenarios(group: str = "test") -> dict[str, Scenario]:
+    """Animals sharing an open field (milestone 6): look-alike pairs that seek each other and touch,
+    a pair that also climbs over each other, a pair told apart by coat (one mouse paler), three and four
+    mice. ``group="tune"`` gives the videos the contact rules were set on; ``"test"`` (the harness's
+    ``social`` suite) gives others, made the same way with other seeds, kept for checking."""
+    seeds = {"tune": 300, "test": 500}[group]
+
+    def mice(n: int, sep: float | None = 0.4, greys: tuple[float, ...] = ()) -> tuple[MouseSpec, ...]:
+        out = []
+        for k in range(n):
+            kw = {"contrast": greys[k]} if k < len(greys) else {}
+            out.append(MouseSpec(name=f"mouse_{k + 1}", unstick=True, min_separation_lengths=sep,
+                                 follow=None if k == 0 else k - 1, **kw))
+        return tuple(out)
+
+    def sc(name: str, i: int, animals: tuple[MouseSpec, ...], minutes: float = 3.0) -> Scenario:
+        return Scenario(name=name, duration_s=60.0 * minutes, seed=seeds + i, arena=ArenaSpec.open_field(),
+                        animals=animals)
+
+    out = [
+        sc("social_pair", 1, mice(2)),
+        sc("social_pair_b", 2, mice(2)),
+        sc("social_pair_climbing", 3, mice(2, sep=0.15)),
+        sc("social_pair_marked", 4, mice(2, greys=(-90.0, -50.0))),
+        sc("social_trio", 5, mice(3)),
+        sc("social_four", 6, mice(4), minutes=2.0),
+    ]
+    return {(f"tune_{s.name}" if group == "tune" else s.name): s for s in out}

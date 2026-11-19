@@ -27,12 +27,20 @@ import numpy as np
 
 from vole import __version__
 from vole.measures import motion
-from vole.synth import Scenario, SynthResult, assay_scenarios, render_scenario, standard_scenarios
+from vole.synth import (
+    Scenario,
+    SynthResult,
+    assay_scenarios,
+    render_scenario,
+    social_scenarios,
+    standard_scenarios,
+)
 from vole.tracking.context import TrackerContext
-from vole.tracks import BODY_CENTRE, Tracks, load_tracks
+from vole.tracks import BODY_CENTRE, FrameState, Tracks, load_tracks
 from vole.video import VideoReader
 
 from .assay_check import assay_measures
+from .identity import identity_metrics, position_metrics
 from .metrics import STILL_SPEED_BODY_LENGTHS_PER_S, compare_tracks
 
 REPO = Path(__file__).resolve().parents[3]
@@ -97,6 +105,18 @@ BARS: tuple[Bar, ...] = (
     # applies only to mazes whose zones are arms entered in an order that matters (the Y-maze)
     Bar("order of arm entries: differences from the truth (count)", "assay.arm_sequence_differences", "==", 0,
         required=False),
+)
+
+# Animals sharing an arena (docs/DESIGN.md section 12, "Do identities hold?"). Gated on every social case.
+SOCIAL_BARS: tuple[Bar, ...] = (
+    Bar("no position when no animal is present", "found.positions_when_absent", "==", 0, standard_only=False),
+    Bar("name changes not listed for review (count)", "identity.unlisted_name_changes", "==", 0, standard_only=False),
+    # listing every contact would meet the bar above trivially: the review burden must stay below half
+    Bar("contacts listed for review (share)", "identity.listed_share", "<=", 0.5, standard_only=False),
+    # where the animals are, whatever their names (true and tracked animals paired frame by frame)
+    Bar("animals found when present (share of animal-frames)", "found.rate_when_present", ">=", 0.98,
+        standard_only=False),
+    Bar("centre error, median (mm)", "centre_error.mm.median", "<=", 2.0, standard_only=False),
 )
 
 SMOKE = ("standard_open_field", "standard_plus_maze", "standard_y_maze")
@@ -188,6 +208,8 @@ def run_case(name: str, scenario: Scenario, tracker: Tracker, work_dir: Path = D
     elapsed = time.perf_counter() - t0
     pred.validate()
     truth = result.truth
+    if len(scenario.animals) > 1:
+        return _social_case(name, scenario, result, pred, elapsed)
     metrics = compare_tracks(
         pred, truth, visible_fraction=result.extras.get("visible_fraction"), px_per_cm=context.px_per_cm
     )
@@ -208,6 +230,28 @@ def run_case(name: str, scenario: Scenario, tracker: Tracker, work_dir: Path = D
         times_real_time=duration / elapsed if elapsed > 0 else float("inf"),
         bars=bars,
     )
+
+
+def _social_case(name: str, scenario: Scenario, result: SynthResult, pred: Tracks, elapsed: float) -> CaseResult:
+    """Score a video of several animals: names kept (identity metrics), and each animal's position under
+    the naming that fits the whole video best (worst animal reported)."""
+    truth = result.truth
+    body_px = float(np.median([a.length_cm for a in scenario.animals])) * result.px_per_cm
+    ident = identity_metrics(pred, truth, body_px)
+    ident.pop("naming")
+    metrics: dict[str, Any] = {"identity": ident, **position_metrics(pred, truth, body_px, result.px_per_cm)}
+    metrics["doubtful"] = {"share_of_frames_marked": float(np.mean(
+        pred.state[pred.state > 0] == FrameState.DOUBTFUL)) if np.any(pred.state > 0) else float("nan")}
+    bars = []
+    for bar in SOCIAL_BARS:
+        passed, value = bar.check(metrics)
+        if passed is None and bar.required:
+            passed = False
+        bars.append({"name": bar.name, "value": value, "passed": passed, "gated": True})
+    duration = float(truth.time_s[-1] - truth.time_s[0]) if truth.n_frames > 1 else 0.0
+    return CaseResult(name=name, standard=False, metrics=metrics,
+                      frames_per_second=truth.n_frames / elapsed if elapsed > 0 else float("inf"),
+                      times_real_time=duration / elapsed if elapsed > 0 else float("inf"), bars=bars)
 
 
 def _distance_measure(pred: Tracks, truth: Tracks, px_per_cm: float | None) -> dict[str, float]:
@@ -246,7 +290,8 @@ def _distance_measure(pred: Tracks, truth: Tracks, px_per_cm: float | None) -> d
 def suite(name: str) -> dict[str, Scenario]:
     """Named groups of scenarios: ``smoke`` (three short standard arenas), ``single`` (every
     short single-animal scenario), ``assay`` (full-length plus-maze and Y-maze tests, for the zone
-    measures and the order of arm entries), ``all``."""
+    measures and the order of arm entries), ``social`` (animals sharing an open field: do names hold
+    through contacts), ``all``."""
     scenarios = standard_scenarios()
     if name == "smoke":
         return {k: scenarios[k] for k in SMOKE}
@@ -254,9 +299,13 @@ def suite(name: str) -> dict[str, Scenario]:
         return {k: v for k, v in scenarios.items() if len(v.animals) == 1}
     if name == "assay":
         return assay_scenarios()
+    if name == "social":
+        return social_scenarios("test")
+    if name == "social-tune":
+        return social_scenarios("tune")
     if name == "all":
-        return scenarios | assay_scenarios()
-    raise ValueError("suite must be 'smoke', 'single', 'assay' or 'all'")
+        return scenarios | assay_scenarios() | social_scenarios("test")
+    raise ValueError("suite must be 'smoke', 'single', 'assay', 'social' or 'all'")
 
 
 def _git(*args: str) -> str:
@@ -317,6 +366,10 @@ def format_report(report: dict[str, Any]) -> str:
         ("zone t %", "assay.time_worst_zone_error_percent_of_test", 1, "{:7.2f}"),
         ("entries", "assay.entries_truth_total", 1, "{:5.0f}"),
         ("wrong", "assay.entries_wrong", 1, "{:5.0f}"),
+        ("contacts", "identity.contacts", 1, "{:5.0f}"),
+        ("listed", "identity.contacts_listed", 1, "{:5.0f}"),
+        ("unlisted", "identity.unlisted_name_changes", 1, "{:5.0f}"),
+        ("ident %", "identity.identity_accuracy", 100, "{:6.1f}"),
     ]
     lines = [
         f"tracker: {report['tracker']}   suite: {report['suite']}   revision: {report['revision']}"

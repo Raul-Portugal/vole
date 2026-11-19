@@ -205,6 +205,15 @@ class MouseSpec:
     # (every path started too near the wall) and stayed there for good, which is why drawn mice
     # rarely changed arms. True lets it leave; False (older scenarios) keeps their videos as recorded.
     unstick: bool = False
+    # Social scenarios (milestone 6): the index of an earlier animal in the scenario's list that this
+    # one seeks out. With probability ``follow_share`` a bout heads for that animal, steering after it
+    # as it moves, and ends once the body centres are ``contact_lengths`` body lengths apart (touching).
+    follow: int | None = None
+    follow_share: float = 0.6
+    contact_lengths: float = 0.6
+    # body centres never step closer than this many body lengths to another animal's (None: they may
+    # walk over each other, as in scenarios made before 2026-11-19)
+    min_separation_lengths: float | None = None
 
     def __post_init__(self) -> None:
         self.speed_cm_s = (float(self.speed_cm_s[0]), float(self.speed_cm_s[1]))
@@ -373,6 +382,11 @@ class Scenario:
         """JSON-ready description. A custom background given as an array cannot be stored and
         must be written separately (see :func:`save_scenario`)."""
         d = asdict(self)
+        social = {"follow": None, "follow_share": 0.6, "contact_lengths": 0.6, "min_separation_lengths": None}
+        for a in d["animals"]:  # unchanged files (and harness caches) for scenarios without them
+            for key, default in social.items():
+                if a.get(key) == default:
+                    a.pop(key)
         if isinstance(self.arena.background, np.ndarray):
             d["arena"]["background"] = None
         return d

@@ -495,14 +495,16 @@ def track_video(
     params: ClassicalParams | None = None,
     progress: Callable[[float], bool | None] | None = None,
 ) -> Tracks:
-    """Track one animal through a video.
+    """Track one animal through a video (two to four sharing an arena: ``multi.track_video_multi``).
 
     ``progress`` is called with a fraction between 0 and 1; if it returns ``False`` tracking
     stops early and the frames not reached are left as "not analysed".
     """
     params = params or ClassicalParams()
-    if context.n_animals != 1:
-        raise NotImplementedError("the fast tracker follows one animal per arena for now")
+    if context.n_animals != 1:  # animals sharing the arena: see multi.py
+        from .multi import track_video_multi
+
+        return track_video_multi(video_path, context, params, progress)
     from vole.tracking import limit_opencv_threads
 
     limit_opencv_threads()

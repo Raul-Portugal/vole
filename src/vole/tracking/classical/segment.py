@@ -129,11 +129,18 @@ def scan_frame(
     background: BackgroundModel,
     params: SegmentParams | None = None,
     area: SearchArea | np.ndarray | None = None,
+    pieces: bool = False,
+    min_piece: float = 0.0,
 ) -> FrameScan:
     """Find the animal-like regions in ``frame`` and measure what is going on around the arena.
 
     ``area`` is a :class:`SearchArea` (preferred: built once per video), or a plain floor mask,
     or ``None`` to search the whole picture.
+
+    With ``pieces`` (several animals in one arena), a region whose strong part falls into separate
+    pieces of at least ``min_piece`` pixels gives one candidate per piece: two animals joined only by
+    a tail or a faint rim are two candidates. Each piece takes the faint pixels nearest it. Without
+    it, a region keeps its largest piece only (one animal: the rest is tail, shadow or noise).
     """
     params = params or SegmentParams()
     if not isinstance(area, SearchArea):
@@ -182,6 +189,9 @@ def scan_frame(
         nc, cl, cs, cc = cv2.connectedComponentsWithStats(core.astype(np.uint8), connectivity=8)
         if nc <= 1:
             continue
+        if pieces:
+            out.extend(_pieces(x0, y0, loose, cl, cs, cc, dd, region & area.edge[window], params, min_piece))
+            continue
         k = 1 + int(np.argmax(cs[1:, cv2.CC_STAT_AREA]))  # the largest piece of the core
         # What counts as silhouette scales with the animal's own contrast: a strongly contrasting
         # animal sheds its faint shadow, a faint animal keeps everything above the noise.
@@ -201,6 +211,38 @@ def scan_frame(
         )
     out.sort(key=lambda c: c.area, reverse=True)
     return FrameScan(candidates=out, outside_area=outside_area, outside_beside_animal=beside)
+
+
+def _pieces(x0: int, y0: int, loose: np.ndarray, cl: np.ndarray, cs: np.ndarray, cc: np.ndarray,
+            dd: np.ndarray, boundary: np.ndarray, params: SegmentParams, min_piece: float) -> list[Candidate]:
+    """One candidate per sizeable piece of a region's strong part (see ``scan_frame``)."""
+    keep_ids = [j for j in range(1, len(cs)) if cs[j, cv2.CC_STAT_AREA] >= max(min_piece, 1)]
+    if not keep_ids:
+        keep_ids = [1 + int(np.argmax(cs[1:, cv2.CC_STAT_AREA]))]
+    strong = float(np.percentile(dd[loose], 90))
+    if params.loose_fraction > 0:
+        keep = loose & (dd >= params.loose_fraction * strong)
+    else:
+        keep = loose
+    # nearest piece for every pixel: distance to each kept piece's pixels
+    if len(keep_ids) == 1:
+        owner = np.full(cl.shape, keep_ids[0])
+    else:
+        dist = np.stack([cv2.distanceTransform((cl != j).astype(np.uint8), cv2.DIST_L2, 3) for j in keep_ids])
+        owner = np.asarray(keep_ids)[dist.argmin(0)]
+    nl, ll = cv2.connectedComponents(keep.astype(np.uint8), connectivity=8)
+    out = []
+    for j in keep_ids:
+        core = cl == j
+        mine = keep & (owner == j)
+        ids = np.unique(ll[core & mine])
+        part = mine & np.isin(ll, ids[ids > 0]) | core
+        out.append(Candidate(
+            x0=x0, y0=y0, loose=part, core=core, difference=dd.copy(), area=int(part.sum()),
+            core_area=int(cs[j, cv2.CC_STAT_AREA]), strength=float(np.median(dd[core])),
+            centroid=(float(cc[j, 0]) + x0, float(cc[j, 1]) + y0), boundary=boundary,
+        ))
+    return out
 
 
 def find_candidates(

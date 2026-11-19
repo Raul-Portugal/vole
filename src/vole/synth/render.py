@@ -16,7 +16,7 @@ from vole.tracks import CLASSICAL_KEYPOINTS, FrameState, Outlines, Tracks, save_
 
 from .arena import Arena, build_arena, wall_normals
 from .body import TAIL_SEGMENTS, U_HEAD, BodyGeometry, build_bodies, drag_tail, tail_polygon
-from .motion import simulate
+from .motion import simulate_group
 from .scenario import Scenario, save_scenario
 
 _SUB = 16  # sub-pixel steps used when filling polygons (shift = 4)
@@ -175,9 +175,11 @@ class SceneRenderer:
         names = sc.animal_names()
         animals = []
         starts: list[np.ndarray] = []
-        for spec, name, seed in zip(sc.animals, names, seeds, strict=True):
+        rngs = []
+        for spec, seed in zip(sc.animals, seeds, strict=True):
             rng = np.random.default_rng(seed)
-            length, width = spec.length_cm * ppc, spec.body_width_cm * ppc
+            rngs.append(rng)
+            width = spec.body_width_cm * ppc
             if spec.start_px is not None:
                 start = np.asarray(spec.start_px, np.float64)
             else:
@@ -186,10 +188,15 @@ class SceneRenderer:
                 for _ in range(50):
                     i = rng_start.integers(len(xs))
                     start = np.array([xs[i], ys[i]], np.float64)
-                    if all(np.hypot(*(start - s)) > length for s in starts):
+                    if all(np.hypot(*(start - s)) > spec.length_cm * ppc for s in starts):
                         break
             starts.append(start)
-            traj = simulate(spec, arena, self.times, sc.conditions.absent_s, start, rng)
+        for i, spec in enumerate(sc.animals):
+            if spec.follow is not None and not (0 <= spec.follow < len(sc.animals) and spec.follow != i):
+                raise ValueError("an animal can only follow another animal of the scenario")
+        trajectories = simulate_group(list(sc.animals), arena, self.times, sc.conditions.absent_s, starts, rngs)
+        for spec, name, traj in zip(sc.animals, names, trajectories, strict=True):
+            length, width = spec.length_cm * ppc, spec.body_width_cm * ppc
             idx = np.nonzero(traj.present)[0]
             bend, yaw = traj.bend[idx].copy(), traj.head_yaw[idx].copy()
             # The body centre must stay on the floor: straighten any body that would not.

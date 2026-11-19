@@ -110,6 +110,34 @@ def simulate(
     rng: np.random.Generator,
 ) -> Trajectory:
     """Simulate one animal on the nominal frame times; absent before ``appear_s``."""
+    return simulate_group([spec], arena, times, appear_s, [start], [rng])[0]
+
+
+def simulate_group(
+    specs: list[MouseSpec], arena: Arena, times: np.ndarray, appear_s: float, starts: list[np.ndarray],
+    rngs: list[np.random.Generator],
+) -> list[Trajectory]:
+    """Simulate several animals together, step by step, so that each can see where the others are.
+
+    An animal with ``follow`` set heads for that animal on a share of its bouts; an animal with
+    ``min_separation_lengths`` set does not step closer to another than that (bodies touch but do not
+    pile up). Each animal draws from its own random generator in the same order as when simulated
+    alone, so an animal without either setting moves exactly as it would alone."""
+    n = len(times)
+    out = [Trajectory(present=times >= appear_s, anchor=np.full((n, 2), np.nan), heading=np.zeros(n),
+                      bend=np.zeros(n), head_yaw=np.zeros(n)) for _ in specs]
+    where: list[np.ndarray | None] = [None] * len(specs)
+    steppers = [_steps(i, spec, arena, times, appear_s, start, rng, out[i], where)
+                for i, (spec, start, rng) in enumerate(zip(specs, starts, rngs, strict=True))]
+    for _ in np.nonzero(times >= appear_s)[0]:
+        for g in steppers:
+            next(g)
+    return out
+
+
+def _steps(me: int, spec: MouseSpec, arena: Arena, times: np.ndarray, appear_s: float, start: np.ndarray,
+           rng: np.random.Generator, out: Trajectory, where: list[np.ndarray | None]):
+    """One animal's motion, one frame per ``next()``; ``where`` holds every animal's current position."""
     n = len(times)
     walker = _Walker(spec, arena, rng)
     ppc = arena.px_per_cm
@@ -122,22 +150,26 @@ def simulate(
         still_at = appear_s + max(0.0, (float(times[-1] + dt) - appear_s - still_dur) / 2)
     still_pending = still_dur > 0
 
-    out = Trajectory(
-        present=times >= appear_s, anchor=np.full((n, 2), np.nan), heading=np.zeros(n),
-        bend=np.zeros(n), head_yaw=np.zeros(n),
-    )
     p = np.asarray(start, np.float64).copy()
+    where[me] = p
     heading = float(rng.uniform(-np.pi, np.pi))
     v = omega = bend = head_ou = 0.0
     mode, timer, pending_pause = "pause", float(rng.uniform(0.3, 2.0)), 0.0
     target: np.ndarray | None = None
+    chasing = False
+    contact_px = spec.contact_lengths * walker.length_px
+    keep_apart = (spec.min_separation_lengths or 0.0) * walker.length_px
     cruise = bout_left = 0.0
     pause_bend = 0.0
+
+    def other(j: int | None) -> np.ndarray | None:
+        return where[j] if j is not None and j != me and where[j] is not None else None
 
     for k in np.nonzero(out.present)[0]:
         t = float(times[k])
         out.anchor[k], out.heading[k], out.bend[k] = p, heading, bend
         out.head_yaw[k] = np.clip(head_ou + 0.12 * omega, -MAX_HEAD_YAW, MAX_HEAD_YAW)
+        leader = other(spec.follow)
 
         if still_pending and t >= still_at:
             still_pending = False
@@ -149,13 +181,22 @@ def simulate(
             v = 0.0
             timer -= dt
             if timer <= 0:
-                target = walker.choose_target(p, heading)
+                chasing = (leader is not None and rng.random() < spec.follow_share
+                           and np.hypot(*(leader - p)) > 1.5 * contact_px)
+                target = leader.copy() if chasing else walker.choose_target(p, heading)
                 lo, hi = spec.speed_cm_s
                 cruise = float(rng.uniform(lo, hi)) * ppc
                 bout_left = _lognormal(rng, spec.bout_mean_s)
                 mode = "move" if target is not None else "pause"
                 timer = 0.5
         else:
+            if mode == "move" and chasing:
+                if leader is not None:
+                    target = leader.copy()
+                if target is None or np.hypot(*(target - p)) < contact_px:
+                    chasing, target = False, None  # touching: stop and stay a while
+                else:
+                    bout_left = max(bout_left, dt)  # a chase lasts until it reaches the other
             if mode == "move":
                 bout_left -= dt
                 if bout_left <= 0 or target is None:
@@ -178,12 +219,19 @@ def simulate(
         omega = float(np.clip(omega_want, omega - dw, omega + dw))
         heading += omega * dt
         new_p = p + v * dt * np.array([np.cos(heading), np.sin(heading)])
-        if walker.clearance(new_p) < walker.move_margin:
+        crowded = keep_apart > 0 and any(
+            q is not None and j != me and np.hypot(*(new_p - q)) < keep_apart
+            and np.hypot(*(new_p - q)) < np.hypot(*(p - q)) for j, q in enumerate(where))
+        if walker.clearance(new_p) < walker.move_margin or crowded:
             v = 0.0
-            target = walker.choose_target(p, heading) if mode == "move" else None
+            if crowded and chasing:
+                chasing, target = False, None  # reached the other: stop beside it
+            elif not chasing:
+                target = walker.choose_target(p, heading) if mode == "move" else None
         else:
             p = new_p
-        if mode == "move" and target is not None and np.hypot(*(target - p)) < max(
+        where[me] = p
+        if mode == "move" and not chasing and target is not None and np.hypot(*(target - p)) < max(
             0.15 * walker.length_px, 2.0
         ):
             target = walker.choose_target(p, heading)
@@ -193,4 +241,4 @@ def simulate(
         bend += (bend_want - bend) * min(1.0, dt / BEND_TAU)
         sigma = 0.25 if mode == "pause" else 0.12
         head_ou += -head_ou * dt / HEAD_TAU + sigma * np.sqrt(2 * dt / HEAD_TAU) * rng.normal()
-    return out
+        yield
