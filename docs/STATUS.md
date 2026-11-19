@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-19, fifteenth working session. Read this first when resuming.
+Last updated: 2026-11-19, sixteenth working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -39,7 +39,7 @@ tail suspension also export the last 4 minutes (many labs score only those): on 
 centre across two floor colours (gap 1) and the sensitivity to the arena fit (gap 2). **Freezing was
 checked against a person for the first time in session 14** (BehaviorDEPOT's two scored demo videos): the
 provisional rule found no freezing at all on real video; the new rule (frames 0.2 s apart, threshold 0.9)
-agrees with the person on 85-88% of seconds with the threshold chosen on the other video. Nothing
+agrees with the person on 85-88% of seconds with the threshold chosen on the other video. **Milestone 6 (animals sharing an arena) was built in session 16**: two to four mice followed together, every contact after which names may be exchanged listed for review (none missed on drawn videos, but over half listed for climbing mice and groups), social measures with and without the names; see its section. Nothing
 has been published; the repository is local only.
 
 ## What exists and how well it works
@@ -260,7 +260,51 @@ In the application:
 
 - A setup program (the build is a folder and a zip), code signing, macOS and Linux builds.
 - The four-corner fit for a camera that is not overhead; the arena editor for other assays.
-- Milestones 6–7, the milestone 2 parts listed above, and milestone 5's screens (below).
+- Milestone 7 and the milestone 2 parts listed above.
+
+## Milestone 6 (animals sharing an arena), built in session 16: what exists, what is left
+
+**Built, in the library and the application; independent review pass with fixes, acted on. Not closed:** the
+review burden misses its bar for look-alike mice that climb over each other and for three or four mice, and the
+real-video proof rests on two short clips.
+- **Tracker** (`tracking/classical/multi.py`; `track_video` hands over when the context has 2-4 animals): every
+  animal found each frame (a region whose strong part falls into separate pieces is one candidate per piece:
+  a tail touching another mouse had made one region and lost a mouse); animals per touching group from size and
+  predicted positions; a group split around the predicted positions; best overall match frame to frame;
+  contact frames joined into *contacts*. A contact is listed for the user unless the frame-to-frame match never
+  came within 0.9 body lengths of the other naming, or motion across it confirms the names kept, or the animals
+  look clearly different (appearance then decides); a look favouring an exchange forbids confirming. Motion
+  never exchanges names (wrong 5 times in 6 when it did). See `docs/notes/several-animals-names-and-contacts.md`.
+- **Drawn test videos** (`synth.social_scenarios`, harness suite `social`; rules set on the separate `social-tune`
+  videos): six videos, 2-4 mice, 2-3 min. **No name change left unlisted** (bar met; 152 contacts, 18 ended with
+  the names exchanged, all listed). Positions: median 1.1-1.5 mm, found 99.98-100%. Contacts listed: 0% (marked
+  pair), 10-28% (look-alike pairs that touch), **56%, 56%, 63%** for a pair that climbs over each other, three and
+  four mice (bar: at most half; **not met**). Names right before checking: 100% for pairs that touch and the marked
+  pair, 60-74% in the hard cases. Speed 2.6-5.5x real time at 640x480. One-animal harness (`single`, `assay`)
+  identical on all 30 cases.
+- **Real clips** (`movement` test data, CC BY 4.0, `eval/tools/multi_real.py`, `eval/results/multi_real/`):
+  three mice in Project Aeon's arena, 12 s, names proofread by a person: found 99.9%, centre a median 4.1 mm from
+  the person's, one exchange (all three huddled 5-9 s), listed; two exchanges correct it on Review. Two mice in a
+  dim octagon, 3 min, against SLEAP (not proofread): found 98.4%, centres a median 15 mm from SLEAP's (the outline
+  sits on a grey-lit mouse's dark underside), 14 name changes against SLEAP all at listed contacts, 12 of 17
+  contacts listed. Neither is long enough for a swap rate.
+- **Social measures** (`measures/social.py`, the `social_interaction` test, 10 min): not needing the names: time in
+  contact (outlines within 1 cm), contacts, mean distance between animals, time apart; per animal, needing them:
+  contact time, nose to nose, nose to the other's tail base, nose to its body (2 cm), approaches made and
+  received. A hand-worked example; the reviewer's own code gave the same contact time, distance, time apart and
+  nose-to-nose on the Aeon clip. **Not compared with a person's scoring.**
+- **Corrections**: `exchange_names` (from a frame on, everything about two animals exchanged) and `names_checked`;
+  an answer belongs to the one contact on whose end frame it is made; names at a contact follow earlier exchanges.
+- **Application**: Assay (2-4 animals), Videos (names by commas), Review (every animal in its colour with its name;
+  Contacts card with Names right (R) and Exchange names (X), a pair chosen for three or four), Validate (a plain
+  message: the check by hand follows one animal), Results (one column per animal, the measures that do not need the
+  names apart, a warning while contacts are unchecked, every animal's path), export one row per animal, methods text
+  (contacts found, listed, checked, exchanges). Screens built by a subagent on a tested session interface, looked at
+  in both themes (`eval/tools/app_screens.py --maze so`). Not tried by a person.
+- **Left:** the review burden for climbing and groups (a whole-video pass joining stretches by appearance, DESIGN 6.2;
+  splitting lying mice by shape); the Check step's preview shows one animal; no check by hand for several animals;
+  undoing an exchange that a later hand-placed point depends on moves that point to the other animal without a
+  warning; a longer real clip with a person's names for a swap rate; sniffing and approaches against a person.
 
 ## Milestone 5 (pose mode), built in session 13: what exists, what is left
 
@@ -316,6 +360,10 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
+0. **Milestone 6, finishing** (section above): lower the review burden for climbing mice and groups (a pass
+   joining stretches by appearance), a longer openly licensed real clip of several mice with a person's names
+   (none found yet beyond the 12 s Aeon clip), then milestone 7 (release).
+
 **The owner will not provide videos, hand scoring or manual tracking (said 2026-11-18, session 13).** Accuracy
 against people comes only from public datasets with a person's scoring, fetched from trusted sources (the
 authors' Zenodo, OSF, Figshare, Dryad or GitHub records) under an open licence, without asking first; check
@@ -339,8 +387,7 @@ videos stay as they are (assumed arm lengths remain assumptions and are labelled
 3. **Milestone 5, finishing** (see the section above): the general model has three labs (session 15). Further
    openly licensed hand-labelled top-view sets were not found (the large pooled ones are non-commercial); add one
    when found, taking only the points whose meaning matches (nose, tail base), and judge it with the four checks
-   of session 15. Then milestone 6 (several animals) by the
-   design. Offered to the owner, not started: draw the pose model's ears and tail base on Review and Validate, and
+   of session 15. Milestone 6 (several animals) was built in session 16 (section above). Offered to the owner, not started: draw the pose model's ears and tail base on Review and Validate, and
    mark which frames' nose came from the model.
 4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
    several cylinders; speed to 5x on one core (4.6x now; 5.6x with cores free); a setup program; the packaged
