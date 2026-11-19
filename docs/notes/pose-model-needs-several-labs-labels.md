@@ -58,3 +58,11 @@ Summary: a pose model trained on one lab's labels does not transfer (no better t
 - Tools: `eval/tools/pose_on_labels.py` (any model against a DeepLabCut project's hand labels),
   `pose_transfer_bdepot.py`, `pose_transfer_movement.py`.
 - Not usable for a shipped model: SuperAnimal-TopViewMouse-5K (non-commercial), MARS (CC BY-NC).
+- **Labs disagree on where "the ears" are** (session 15, measured on their labels, as a share of the
+  nose-to-tail-base length): ears behind the nose 0.08 (DeepLabCut open field), 0.25 (Labouesse), 0.33 (Chan,
+  head caps), 0.19 (SLEAP on the `movement` plus maze); ear spacing 0.18, 0.33, 0.37, 0.20. The Chan lab's
+  "ears" are near the shoulders, which is what the three-lab model learned. Nose and tail base are the
+  landmarks every lab means the same way. 4,000 steps on all three labs' points improved the held-out errors
+  (DeepLabCut set 3.46 px, Labouesse 3.28, Chan 8.35) but left the plus-maze head dips as bad (between the
+  ears off by a tenth of the length in 15% of frames). Take from a new lab only the points whose meaning
+  matches (`pose_general.py --chan-points`, default nose and tail base).

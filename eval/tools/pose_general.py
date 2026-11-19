@@ -21,6 +21,8 @@ import shutil
 import sys
 from pathlib import Path
 
+import numpy as np
+
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 
@@ -57,6 +59,9 @@ def main() -> int:
     ap.add_argument("--install", action="store_true", help="install the model as Vole's general model")
     ap.add_argument("--labs", default="dlc,lab,chan", help="label sources: dlc, lab (Labouesse), chan (Chan lab)")
     ap.add_argument("--name", default=None)
+    ap.add_argument("--chan-points", default="nose,tail_base",
+                    help="the Chan lab's points to train on: its ears sit near the shoulders (head caps) and its "
+                         "centre elsewhere than the other labs', so by default only nose and tail base")
     a = ap.parse_args()
     labs = a.labs.split(",")
     name = a.name or f"general_{len(labs)}lab"
@@ -74,8 +79,12 @@ def main() -> int:
     if "chan" in labs:
         chan = relabel(from_dlc_labels(sorted(glob.glob(str(CHAN / "labeled-data" / "*" / "CollectedData_*.csv"))),
                                        CHAN), sk)
+        keep = set(a.chan_points.split(","))
         for f in chan.frames:
             f.group = "chan_" + f.group
+            for k, p in enumerate(sk.points):
+                if p not in keep:
+                    f.xy[k] = np.nan
         held += chan_held_out(chan)
         stores["chan"] = chan
     store = merge([stores[k] for k in labs])

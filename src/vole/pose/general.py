@@ -1,8 +1,8 @@
 """The general top-view mouse model that ships with Vole, if it was built.
 
-It is trained by ``eval/tools/pose_general.py`` on openly licensed hand-labelled frames of two laboratories
+It is trained by ``eval/tools/pose_general.py`` on openly licensed hand-labelled frames of three laboratories
 (the DeepLabCut open-field labels, Mathis et al. 2018, Zenodo 4008504; Labouesse et al. 2022, Zenodo 6448595;
-both CC BY 4.0) and installed here as ``general_mouse_topview.onnx`` with its card (``.json``), which credits
+the Chan lab's open-field labels, Zenodo 4556331, nose and tail base only; all CC BY 4.0) and installed here as ``general_mouse_topview.onnx`` with its card (``.json``), which credits
 the data and records its measured error. The ``.onnx`` file is not kept in git (it is rebuilt from the public
 data by that script); the packaged application carries it.
 """
@@ -14,7 +14,8 @@ from pathlib import Path
 
 NAME = "general_mouse_topview"
 CREDIT = ("Trained on hand-labelled frames shared under CC BY 4.0 by Mathis et al. (2018, DeepLabCut open-field "
-          "labels, Zenodo 4008504) and Labouesse, Gershbaum, Greenwald & Kellendonk (2022, Zenodo 6448595).")
+          "labels, Zenodo 4008504), Labouesse, Gershbaum, Greenwald & Kellendonk (2022, Zenodo 6448595) and the "
+          "Chan lab, Northwestern University (DeepLabCut open-field model and labels, Zenodo 4556331).")
 
 
 def models_dir() -> Path:

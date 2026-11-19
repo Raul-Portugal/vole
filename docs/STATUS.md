@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-18, fourteenth working session. Read this first when resuming.
+Last updated: 2026-11-19, fifteenth working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -281,7 +281,9 @@ In the application:
   labels** (adding Labouesse et al. 2022, CC BY 4.0): held-out mice 3.86 and 3.33 px; on a third lab's set-up
   (Sturman, 5 videos) the nose is a median 0.35-0.56 cm from their DeepLabCut nose, 90th percentile 0.67-1.07 cm,
   against 1.7-2.0 cm for Vole's outline nose (`docs/notes/pose-model-needs-several-labs-labels.md`). The reference
-  is another program, not people. **Shipped** as the general top-view mouse model (`vole.pose.general`; "Use the
+  is another program, not people. **Session 15: replaced by a three-lab model** (the Chan lab's labels, Zenodo
+4556331, CC BY 4.0, nose and tail base only; 4,000 steps): equal or better on four set-ups it never saw, see the
+session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.general`; "Use the
   general mouse model" on the Run step; its card credits the data; the `.onnx` is rebuilt from the public data by
   `eval/tools/pose_general.py --install`, not kept in git). On the owner's first plus-maze video (a set-up it never
   saw) it was sure of the nose in 83% of the frames where the mouse was found; the outline's nose stands in for the
@@ -334,9 +336,12 @@ videos stay as they are (assumed arm lengths remain assumptions and are labelled
    hand scoring): download when it answers a question.
 2. Hand-score proofs on the owner's own videos (plus maze, Y-maze, tail suspension) will not come; their
    AI blind labels stay the reference there, and the reports say so.
-3. **Milestone 5, finishing** (see the section above): add more openly licensed labelled set-ups to the general
-   model (search: hand-labelled top-view mouse frames under CC BY / CC0 from other labs), checked on a held-out lab each time;
-   then milestone 6 (several animals) by the design.
+3. **Milestone 5, finishing** (see the section above): the general model has three labs (session 15). Further
+   openly licensed hand-labelled top-view sets were not found (the large pooled ones are non-commercial); add one
+   when found, taking only the points whose meaning matches (nose, tail base), and judge it with the four checks
+   of session 15. Rebuild the packaged build to carry the new model. Then milestone 6 (several animals) by the
+   design. Offered to the owner, not started: draw the pose model's ears and tail base on Review and Validate, and
+   mark which frames' nose came from the model.
 4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
    several cylinders; speed to 5x on one core (4.6x now; 5.6x with cores free); a setup program; the packaged
    build on a second computer (and rebuilt: not rebuilt in session 12); the snapping of the plus-maze outline
@@ -369,6 +374,32 @@ scoring available"):
   citation; the reviewer found nothing wrong in the conventions that are cited.
 - Not recomputed independently by the reviewer: zero maze, light/dark hidden-zone rule, water maze, Barnes,
   place preference, T-maze trials, freezing, forced swim (each has worked-example tests).
+
+## Session 15 (2026-11-19): the general pose model grown to three labs
+
+- **New data:** the Chan lab's open-field labels (Zenodo 4556331, CC BY 4.0; 1,627 frames, 46 recordings,
+  tethered mice). Not usable for a shipped model: SuperAnimal-TopViewMouse-5K (non-commercial), MARS (CC BY-NC).
+- **Labs disagree on where "the ears" are** (behind the nose by 0.08 to 0.33 of the length, and the Chan lab's
+  near the shoulders); a model trained on all of the Chan lab's points put the ears at the shoulders when the
+  mouse dipped its head over a plus maze's open arm (11-15% of frames off by a tenth of the length, against
+  3.5%), with 2,000 or 4,000 steps. Rejected. Trained instead on the Chan lab's nose and tail base only
+  (`eval/tools/pose_general.py --chan-points`, the default), 4,000 steps: **shipped**.
+- **Measured, new model against the two-lab one** (reference: a person where said, otherwise another program;
+  errors as a share of the nose-to-tail-base length):
+  - Held-out Chan recordings, **against the person's labels**: nose median 2.3% (2.5%), 90th percentile 13%
+    (26%); sure of the nose in 100% of frames (95%).
+  - Held-out DeepLabCut and Labouesse mice: 3.66 px and 3.22 px (3.86, 3.33).
+  - `movement` plus maze (SLEAP): nose median 2.5% (2.1%), 90th percentile 4.4% (4.1%), off by a tenth 0.6%
+    (0.9%); between the ears 3.2% of frames off by a tenth (3.5%); tail base better in the worst frames.
+  - BehaviorDEPOT novel object: nose median 2.7% (2.7%), 90th percentile 3.9% (4.2%). T-maze with an implant:
+    nose 90th percentile 10.5% (13.1%), sure of it in 97% of frames (92%).
+  - Sturman open field (DeepLabCut, 5 videos): within 0.01 cm on every video.
+  - The owner's three plus-maze videos: sure of the nose in 87-89% of found frames (82-86%).
+  - Files: `eval/results/pose/` (`*_3lab_nt*`, `transfer_bdepot.json`, `transfer_movement_epm.json`; the rejected
+    models' files are marked `rejected`). New tools: `pose_on_labels.py`, `pose_transfer_bdepot.py`,
+    `pose_transfer_movement.py`.
+- **Not done:** the packaged build still carries the two-lab model (rebuild it); tests pass (the general model's
+  4.6 px bar is now applied to the DeepLabCut set it was set on). No person has scored exploration on a real video.
 
 ## Session 14 (2026-11-18): what was checked and what was not
 
