@@ -1052,3 +1052,6 @@ def social_interaction() -> AssayDefinition:
               "certain than contact time. Contact time, contacts, distance between animals and time apart do "
               "not depend on which animal is called what.",
     )
+
+
+BUILT_IN["social_interaction"] = social_interaction

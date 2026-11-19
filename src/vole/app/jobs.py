@@ -33,6 +33,7 @@ class Job:
     # where the points come from besides the fast tracker (vole.pipeline.points_kwargs): None, or
     # {"pose_model": {"path", "sha256"}} or {"import": {"path", "sha256", "options"}}
     points: dict[str, Any] | None = None
+    n_animals: int = 1  # animals sharing the arena (social tests): 2 to 4
 
 
 
@@ -69,7 +70,7 @@ def run_job(job: Job, queue: Any, cancel: Any) -> None:
 
         analysis = analyse_video(job.video, arena, definition, polarity=job.polarity,
                                  animal_length_cm=job.animal_length_cm, progress=progress,
-                                 **points_kwargs(job.points))
+                                 n_animals=job.n_animals, **points_kwargs(job.points))
         if cancel.is_set() or analysis.tracks.attrs.get("cancelled"):
             queue.put(("cancelled", job.key, None))
             return

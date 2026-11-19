@@ -6,7 +6,7 @@ import hashlib
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -87,16 +87,18 @@ def code_revision() -> str:
 def track(
     video: str | Path, arena: Arena, polarity: str = "dark", animal_length_cm: float = 9.0,
     params: ClassicalParams | None = None, progress: Callable[[float], bool | None] | None = None,
+    n_animals: int = 1,
 ) -> Tracks:
-    """Track the animal in one video with the fast tracker."""
-    return track_video(video, _context(video, arena, polarity, animal_length_cm), params, progress)
+    """Track the animal in one video with the fast tracker (``n_animals`` sharing the arena: 1 to 4)."""
+    return track_video(video, _context(video, arena, polarity, animal_length_cm, n_animals), params, progress)
 
 
-def _context(video: str | Path, arena: Arena, polarity: str, animal_length_cm: float) -> TrackerContext:
+def _context(video: str | Path, arena: Arena, polarity: str, animal_length_cm: float,
+             n_animals: int = 1) -> TrackerContext:
     index = build_index(video)
     return TrackerContext(
         arena_mask=arena.floor_mask(index.width, index.height), px_per_cm=arena.px_per_cm,
-        polarity=polarity, animal_length_cm=animal_length_cm, zones=dict(arena.zones),
+        polarity=polarity, animal_length_cm=animal_length_cm, zones=dict(arena.zones), n_animals=int(n_animals),
     )
 
 
@@ -264,6 +266,7 @@ def _base_record(video: str | Path, tracks: Tracks, arena: Arena, definition: As
             "animal_length_cm": tracks.attrs.get("animal_length_cm"),
             "working_scale": tracks.attrs.get("working_scale"),
             "trial_start_found_s": found_start,
+            **({"n_animals": int(tracks.attrs["n_animals"])} if tracks.attrs.get("n_animals") else {}),
             **_pose_record(tracks),
         },
         "arena": arena.to_dict(),
@@ -277,7 +280,8 @@ def _measure_animals(video: str | Path, tracks: Tracks, used: Tracks, arena: Are
     """Several animals in one video, one per compartment: the measures of each over its own
     window (from its own start unless ``start_s`` says otherwise: one number for all, or a
     list with one start or None per animal). The record's ``quality`` is the worst animal's."""
-    found = tracks.attrs.get("trial_starts_s") or [None] * used.n_individuals
+    # one start per compartment (tail suspension), or one for every animal sharing an arena
+    found = tracks.attrs.get("trial_starts_s") or [tracks.attrs.get("trial_start_s")] * used.n_individuals
     starts = list(start_s) if isinstance(start_s, (list, tuple)) else [start_s] * used.n_individuals
     results, animals = [], []
     for i, name in enumerate(used.individuals):
@@ -288,6 +292,15 @@ def _measure_animals(video: str | Path, tracks: Tracks, used: Tracks, arena: Are
         animals.append({"name": name, "window_s": list(r.window_s), "start_source": source,
                         "trial_start_found_s": found[i], "quality": quality(used, r.window_s, i),
                         "warnings": list(r.warnings)})
+    if tracks.attrs.get("contacts") is not None:  # animals sharing an arena: which contacts are still unchecked
+        from vole.corrections import contacts_to_check
+
+        left = contacts_to_check(used, corrections)
+        for r in results:
+            if left:
+                r.warnings.append(f"{len(left)} contact{'s' if len(left) != 1 else ''} after which the animals' "
+                                  "names may have been exchanged still to be checked on the Review step; the "
+                                  "measures of each animal depend on its name.")
     qs = [a["quality"] for a in animals]
     worst = {
         "found_share": min((q["found_share"] for q in qs if q["found_share"] is not None), default=None),
@@ -305,6 +318,12 @@ def _measure_animals(video: str | Path, tracks: Tracks, used: Tracks, arena: Are
         "validation": validation,
         "warnings": sorted({w for r in results for w in r.warnings}),
     }
+    if tracks.attrs.get("contacts") is not None:
+        from vole.corrections import contacts_to_check
+
+        record["contacts"] = {"found": len(tracks.attrs["contacts"]),
+                              "listed": int(sum(bool(c.get("listed")) for c in tracks.attrs["contacts"])),
+                              "still_to_check": len(contacts_to_check(used, corrections))}
     return Analysis(video=Path(video), tracks=used, result=results[0], record=record,
                     raw_tracks=tracks if corrections else None, corrections=corrections,
                     animal_results=results)
@@ -385,6 +404,7 @@ def analyse_video(
     progress: Callable[[float], bool | None] | None = None,
     pose_model: str | Path | None = None,
     import_file: str | Path | None = None, import_options: dict[str, Any] | None = None,
+    n_animals: int = 1,
 ) -> Analysis:
     """Track one video and compute an assay's measures. An assay on compartments (tail
     suspension) uses the compartment tracker: one animal per compartment. With ``import_file``
@@ -398,7 +418,7 @@ def analyse_video(
 
         tracks = track_compartments(video, arena, CompartmentParams(polarity=polarity), progress=progress)
         return measure(video, tracks, arena, definition, start_s, duration_s)
-    tracks = track(video, arena, polarity, animal_length_cm, params, progress)
+    tracks = track(video, arena, polarity, animal_length_cm, params, progress, n_animals=n_animals)
     if pose_model is not None:
         tracks = run_pose_model(video, tracks, pose_model)
     return measure(video, tracks, arena, definition, start_s, duration_s)
@@ -474,14 +494,17 @@ def reproduce(video: str | Path, record: dict[str, Any],
                        validation=record.get("validation"))
     if tracker.get("name") == "compartments":
         return _reproduce_compartments(video, record, progress)
-    if tracker.get("name") != "classical":
+    if tracker.get("name") not in ("classical", "classical_multi"):
         raise ReproduceError(f"this record was made with the tracker {tracker.get('name')!r}, which "
                              "cannot be run again from a record")
     if tracker.get("animal_length_cm") is None or tracker.get("params") is None:
         raise ReproduceError("this record was written by an older version and does not hold every "
                              "tracker setting, so it cannot be run again exactly")
     tracks = track(video, arena, tracker.get("polarity") or "dark", float(tracker["animal_length_cm"]),
-                   params_from_dict(tracker["params"]), progress)
+                   params_from_dict(tracker["params"]), progress, n_animals=int(tracker.get("n_animals") or 1))
+    names = [a["name"] for a in record.get("animals", [])]
+    if tracks.n_individuals > 1 and len(names) == tracks.n_individuals:
+        tracks = replace(tracks, individuals=names)  # the names the animals were given
     if "pose_model" in tracker:
         pm = tracker["pose_model"]
         path = Path(pm.get("path", ""))

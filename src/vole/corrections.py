@@ -307,7 +307,9 @@ def contacts_to_check(tracks: Tracks, corrections: list[Correction] | None = Non
     for ev in tracks.attrs.get("contacts", []):
         if not ev.get("listed"):
             continue
-        names = set(ev.get("animal_names", []))
+        # the animals by their place in the tracks: names given later (the user's) replace the tracker's
+        names = ({tracks.individuals[k] for k in ev["animals"] if k < tracks.n_individuals} if "animals" in ev
+                 else set(ev.get("animal_names", [])))
         lo, hi = ev["start_s"], ev["stop_s"] + CONTACT_SLACK_S
         answered = False
         for c in answers:

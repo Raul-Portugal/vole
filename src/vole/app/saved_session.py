@@ -104,6 +104,7 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
         "entry_rule": session.entry_rule, "entry_depth_cm": session.entry_depth_cm,
         "fit": session.fit.to_dict() if session.fit is not None else None,
         "polarity": session.polarity, "animal_length_cm": session.animal_length_cm,
+        **({"shared_animals": session.shared_animals} if session.is_social else {}),
         "pose_model": session.pose_model, "pose_model_sha256": session.pose_model_sha256,
         "points_files": {str(v.path): {"file": v.points_file, "options": v.points_options,
                                         "sha256": v.points_sha256}
@@ -169,6 +170,7 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
             f"{session.entry_depth_cm:g} cm into the arm, and it keeps that rule. The default is now "
             "85% of the body in the arm (Assay step); the results files say which rule was used.")
     session.polarity, session.animal_length_cm = state["polarity"], float(state["animal_length_cm"])
+    session._shared_animals = int(state.get("shared_animals", 2))
     session.pose_model = state.get("pose_model", "") or ""
     session.pose_model_sha256 = state.get("pose_model_sha256", "") or ""
     labels_file = Path(folder) / "vole_labels.json"

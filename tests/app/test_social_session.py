@@ -1,0 +1,108 @@
+"""The social test in the session (no screens): animals sharing an open field, their names, the contacts
+listed for review and the answers to them, the measures per animal, saving and opening again."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from vole.app.session import Session
+
+
+@pytest.fixture(scope="module")
+def social_video(tmp_path_factory):
+    """A drawn 15 s open field with two look-alike mice, one seeking the other, and its tracks."""
+    from vole.evaluation.harness import context_for
+    from vole.synth import ArenaSpec, MouseSpec, Scenario, render_scenario
+    from vole.tracking.classical.multi import track_video_multi
+
+    sc = Scenario(name="pair", duration_s=15.0, seed=307, arena=ArenaSpec.open_field(), animals=(
+        MouseSpec(name="a", unstick=True, min_separation_lengths=0.4),
+        MouseSpec(name="b", unstick=True, min_separation_lengths=0.4, follow=0, follow_share=1.0)))
+    res = render_scenario(sc, tmp_path_factory.mktemp("social"))
+    tracks = track_video_multi(res.video_path, context_for(res, n_animals=2))
+    return res, tracks
+
+
+def _session(qapp, social_video, tmp_path) -> tuple[Session, str]:
+    from vole.app.arena_fit import OpenFieldFit
+    from vole.video import build_index
+
+    res, tracks = social_video
+    s = Session()
+    s.set_assay_choice("social_interaction")
+    s.out_dir = tmp_path / "results"
+    v = s.add_video(res.video_path)
+    s.set_index(v.key, build_index(v.path))
+    # the drawn floor: 40 cm square centred in the 640 x 480 picture, 10 px per cm
+    c = np.array([[120, 40], [520, 40], [520, 440], [120, 440]], float) - 0.5
+    s.set_fit(OpenFieldFit(corners=c, side_cm=40.0))
+    s.duration_min = 0.0  # the whole video
+    s.set_subject(v.key, animal="Rex, Tom")
+    s.set_tracks(v.key, tracks)
+    return s, v.key
+
+
+def test_choice_animals_and_names(qapp, social_video, tmp_path):
+    s, key = _session(qapp, social_video, tmp_path)
+    assert s.is_social and s.shared_animals == 2 and s.compartment_count() == 2
+    assert s.animal_names(key) == ["Rex", "Tom"]
+    a = s.results[key].analysis
+    assert [n for n, _ in a.results_by_animal] == ["Rex", "Tom"]
+    for _, r in a.results_by_animal:
+        assert "contact_time" in r.values and "nose_tail_time" in r.values
+    # the group measures do not depend on the names: the same for both
+    (_, r1), (_, r2) = a.results_by_animal
+    assert r1.values["contact_time"] == r2.values["contact_time"] > 0
+    assert a.record["tracker"]["n_animals"] == 2
+    with pytest.raises(ValueError):
+        s.set_shared_animals(5)
+    other = Session()
+    assert other.shared_animals == 1  # not a social test
+
+
+def test_contacts_answered_right_or_exchanged(qapp, social_video, tmp_path):
+    s, key = _session(qapp, social_video, tmp_path)
+    contacts = s.contacts(key)
+    assert contacts and all(set(c["names"]) == {"Rex", "Tom"} for c in contacts)
+    listed = [i for i, c in enumerate(contacts) if c["listed"]]
+    before = s.contacts_to_check(key)
+    assert before == len(listed)
+    i = listed[0] if listed else 0
+    rex_before = s.results[key].analysis.tracks.point("body_centre", 0).copy()
+    s.answer_contact(key, i, "exchanged")
+    assert s.contacts(key)[i]["answer"] == "exchanged"
+    after = s.results[key].analysis.tracks.point("body_centre", 0)
+    f = int(np.searchsorted(s.results[key].tracks.frame, contacts[i]["frame"]))
+    tom_tracker = s.results[key].tracks.point("body_centre", 1)
+    assert np.allclose(after[f:], tom_tracker[f:], equal_nan=True)  # Rex now carries what was Tom's
+    assert np.allclose(after[:f], rex_before[:f], equal_nan=True)
+    # answering again replaces the first answer
+    s.answer_contact(key, i, "right")
+    assert s.contacts(key)[i]["answer"] == "right"
+    assert np.allclose(s.results[key].analysis.tracks.point("body_centre", 0), rex_before, equal_nan=True)
+    assert len(s.results[key].corrections) == 1
+    assert s.contacts_to_check(key) == max(before - (1 if listed else 0), 0)
+    with pytest.raises(ValueError):
+        s.answer_contact(key, i, "maybe")
+
+
+def test_saved_and_opened_again(qapp, social_video, tmp_path):
+    from vole.app.saved_session import apply_state, read_state, save_session
+    from vole.tracks import save_tracks
+
+    s, key = _session(qapp, social_video, tmp_path)
+    s.set_shared_animals(3)
+    s.set_shared_animals(2)  # back: results reset
+    s.set_tracks(key, social_video[1])
+    path = s.results[key]
+    track_file = tmp_path / "tracks.h5"
+    save_tracks(social_video[1], track_file)
+    path.paths = {"tracks": str(track_file)}
+    s.answer_contact(key, 0, "right")
+    saved = save_session(s)
+    t = Session()
+    problems = apply_state(t, read_state(saved), saved.parent)
+    assert not problems
+    assert t.is_social and t.shared_animals == 2
+    assert t.contacts(key)[0]["answer"] == "right"

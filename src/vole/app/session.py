@@ -201,6 +201,7 @@ class Session(QObject):
         self.immobility_rule: ImmobilityRule = ImmobilityRule()  # tail suspension: when a mouse is immobile
         self.camera_reference: str | None = None  # the video the maze was fitted on
         self.camera_checks: dict[str, CameraCheck] = {}  # other videos compared with it
+        self._shared_animals: int = 2  # animals sharing the arena, for a social test (2 to 4)
 
     # ------------------------------------------------------------------ videos
     @property
@@ -455,7 +456,99 @@ class Session(QObject):
         self.changed.emit("assay")
 
     def compartment_count(self) -> int:
-        return int(getattr(self.fit, "n", 1)) if self.has_compartments else 1
+        """Animals per video: one per compartment, the animals sharing the arena of a social test, else one."""
+        if self.has_compartments:
+            return int(getattr(self.fit, "n", 1))
+        return self.shared_animals
+
+    # ------------------------------------------------------------------ animals sharing an arena
+    @property
+    def is_social(self) -> bool:
+        """Several animals share one arena (the social test): contacts to check, names to keep."""
+        return self.assay_id == "social_interaction"
+
+    @property
+    def shared_animals(self) -> int:
+        """How many animals share the arena: 2 to 4 for a social test, otherwise 1."""
+        return self._shared_animals if self.is_social else 1
+
+    def set_shared_animals(self, n: int) -> None:
+        """Set how many animals share the arena (2 to 4). Results are reset: the videos are tracked again."""
+        n = int(n)
+        if not 2 <= n <= 4:
+            raise ValueError("two to four animals can share the arena")
+        if n == self._shared_animals:
+            return
+        self._shared_animals = n
+        self._reset_from(ARENA, results=True)
+        self.changed.emit("assay")
+
+    def contacts(self, key: str) -> list[dict]:
+        """The contacts of a finished social video, in order of time, each with ``start_s``, ``stop_s``,
+        ``frame`` (the first frame after the contact, where a name exchange starts), ``names`` (the animals
+        involved, by the names the user gave), ``kind``, ``listed`` (the software was not sure of the names
+        after it) and ``answer``: "" (not looked at), "right" (names checked) or "exchanged"."""
+        from vole.corrections import CONTACT_SLACK_S, EXCHANGE, NAMES_CHECKED
+
+        r = self.results.get(key)
+        if r is None or r.tracks is None or r.analysis is None:
+            return []
+        names = r.analysis.tracks.individuals  # the names the user gave, in the tracker's order
+        out = []
+        for ev in r.tracks.attrs.get("contacts", []):
+            who = [names[k] for k in ev.get("animals", []) if k < len(names)]
+            after = int(np.searchsorted(r.tracks.time_s, ev["stop_s"], side="right"))
+            after = min(after, r.tracks.n_frames - 1)
+            frame = int(r.tracks.frame[after])
+            answer = ""
+            for c in r.corrections:
+                if c.kind not in (EXCHANGE, NAMES_CHECKED) or not {c.individual, c.other} <= set(who):
+                    continue
+                row = int(np.searchsorted(r.tracks.frame, c.frame))
+                if row < r.tracks.n_frames and ev["start_s"] <= r.tracks.time_s[row] <= ev["stop_s"] + CONTACT_SLACK_S:
+                    answer = "exchanged" if c.kind == EXCHANGE else "right"
+            out.append({"start_s": float(ev["start_s"]), "stop_s": float(ev["stop_s"]), "frame": frame,
+                        "names": who, "kind": ev.get("kind", ""), "listed": bool(ev.get("listed")),
+                        "decided_by": ev.get("decided_by", ""), "answer": answer})
+        return out
+
+    def contacts_to_check(self, key: str) -> int:
+        """Listed contacts of a video nobody has answered yet."""
+        return sum(1 for c in self.contacts(key) if c["listed"] and not c["answer"])
+
+    def answer_contact(self, key: str, index: int, answer: str, pair: tuple[str, str] | None = None) -> None:
+        """Answer contact ``index`` of a video: "right" (the names are as tracked) or "exchanged" (two of
+        its animals carry each other's names from the contact's end on). With three or four animals in the
+        contact, ``pair`` names the two to exchange; with two it may be left out. A second answer to the
+        same contact replaces the first."""
+        from vole.corrections import exchange_names, names_checked
+
+        contacts = self.contacts(key)
+        if not 0 <= index < len(contacts):
+            raise IndexError("no such contact")
+        c = contacts[index]
+        if answer not in ("right", "exchanged"):
+            raise ValueError("a contact is answered 'right' or 'exchanged'")
+        a, b = pair if pair is not None else tuple(c["names"][:2])
+        if {a, b} - set(c["names"]) or a == b:
+            raise ValueError("name two different animals of this contact")
+        if c["answer"]:  # replace the earlier answer to this contact
+            self._remove_answer(key, c)
+        made = exchange_names(c["frame"], a, b) if answer == "exchanged" else names_checked(c["frame"], a, b)
+        self.add_correction(key, made)
+
+    def _remove_answer(self, key: str, contact: dict) -> None:
+        from vole.corrections import CONTACT_SLACK_S, EXCHANGE, NAMES_CHECKED
+
+        r = self.results[key]
+        for i in range(len(r.corrections) - 1, -1, -1):
+            c = r.corrections[i]
+            if c.kind not in (EXCHANGE, NAMES_CHECKED) or not {c.individual, c.other} <= set(contact["names"]):
+                continue
+            row = int(np.searchsorted(r.tracks.frame, c.frame))
+            if row < r.tracks.n_frames and contact["start_s"] <= r.tracks.time_s[row] <= contact["stop_s"] + CONTACT_SLACK_S:
+                self.remove_correction(key, i)
+                return
 
     def animal_names(self, key: str) -> list[str]:
         """The names of the animals in a video, left to right. For one animal: what the user
@@ -467,6 +560,11 @@ class Session(QObject):
         if entry is None:
             return []
         n = self.compartment_count()
+        if self.is_social:  # names typed separated by commas, one per animal; else Animal 1, 2, ...
+            typed = [a.strip() for a in entry.animal.split(",")] if entry.animal else []
+            if len(typed) == n and all(typed) and len(set(typed)) == n:
+                return typed
+            return [f"Animal {k + 1}" for k in range(n)]
         if not self.has_compartments:
             return [entry.animal or entry.path.stem]
         typed = [a.strip() for a in entry.animal.split(",")] if entry.animal else []
@@ -498,7 +596,7 @@ class Session(QObject):
     def label_problems(self, key: str) -> list[str]:
         """Plain words for a group or treatment list that does not match the number of animals."""
         entry = self.video(key)
-        if entry is None or not self.has_compartments:
+        if entry is None or not (self.has_compartments or self.is_social):
             return []
         n = self.compartment_count()
         out = []
@@ -816,11 +914,7 @@ class Session(QObject):
         arena = self.arena(key)
         if r is None or r.tracks is None or arena is None:
             return
-        tracks = r.tracks
-        if tracks.n_individuals > 1:  # one per compartment: name them as the user did
-            names = self.animal_names(key)
-            if len(names) == tracks.n_individuals and len(set(names)) == len(names):
-                tracks = replace(tracks, individuals=list(names))
+        tracks = self._named(key, r.tracks)
         r.analysis = measure(Path(key), tracks, arena, self.definition(), start_s=r.start_s,
                              corrections=r.corrections, validation=r.validation)
         r.comparison = None
@@ -831,6 +925,15 @@ class Session(QObject):
         self._compare_mouse_scores(r)
         if emit:
             self.changed.emit("measures")
+
+    def _named(self, key: str, tracks: Tracks) -> Tracks:
+        """The tracks with the animals named as the user named them (several animals in one video: one
+        per compartment, or sharing the arena); corrections name animals by these names."""
+        if tracks.n_individuals > 1:
+            names = self.animal_names(key)
+            if len(names) == tracks.n_individuals and len(set(names)) == len(names):
+                return replace(tracks, individuals=list(names))
+        return tracks
 
     def remeasure_all(self) -> None:
         for key, r in self.results.items():
@@ -859,7 +962,7 @@ class Session(QObject):
         r = self.results.get(key)
         if r is None or r.tracks is None:
             return
-        apply_corrections(r.tracks, [*r.corrections, correction])  # raises if it does not apply
+        apply_corrections(self._named(key, r.tracks), [*r.corrections, correction])  # raises if it does not apply
         r.corrections.append(correction)
         r.undone.clear()
         self.remeasure(key, emit=False)
@@ -898,7 +1001,7 @@ class Session(QObject):
             return
         rest = r.corrections[:index] + r.corrections[index + 1:]
         try:
-            apply_corrections(r.tracks, rest)
+            apply_corrections(self._named(key, r.tracks), rest)
         except CorrectionError as e:
             raise CorrectionError("A later correction depends on this one, so it cannot be taken back "
                                   f"on its own. Take the later one back first. ({e})") from None

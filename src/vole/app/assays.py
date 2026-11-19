@@ -155,6 +155,29 @@ T_MAZE = AssayChoice(
     shift_measures=("left_time", "right_time", "centre_time", "start_time", "choice_latency"),
     rule_measures=("goal_entries", "choice_latency", "goal_sequence"),
 )
+SOCIAL = AssayChoice(
+    id="social_interaction", kind="open_field", title="Social interaction (2 to 4 animals together)",
+    summary="Two to four animals sharing an open field, filmed from above. Time in contact and the distance "
+            "between them, which do not depend on which animal is which; and per animal, sniffing the other's "
+            "nose or tail base and approaches, which do. Contacts after which the names may have been "
+            "exchanged are listed for you to check.",
+    share=0.8,
+    zone_words={"centre": "centre", "wall": "near the walls"},
+    shift_measures=(),
+    place="the centre",
+    rule_measures=(),
+    arena_words="Fit the four corners of the floor and enter the real length of a side. The animals should look "
+                "alike or not: marked animals (a tail mark, a shaved patch, different coats) are told apart "
+                "more surely.",
+)
+SOCIAL_CHECKED = (
+    "How far this has been checked: on drawn videos of two, three and four mice, no animal ended a contact "
+    "under another's name without that contact being listed for review (152 contacts, 18 of them ended with the "
+    "names exchanged, all listed); 38% of contacts were listed. On one real 12-second video of three mice whose "
+    "names a person had checked, the one exchange (a huddle of all three) was listed. With look-alike animals "
+    "that climb over each other, or three or four animals, more than half the contacts can be listed: marking "
+    "the animals makes this much easier. Measures marked as needing the names are only as right as the names."
+)
 CUSTOM = AssayChoice(
     id="custom", kind="custom", title="Your own test",
     summary="Build a test of your own: name its zones, pick its measures from a list and combine them with "
@@ -223,7 +246,7 @@ ASSAYS: dict[str, AssayChoice] = {a.id: a for a in (PLUS_MAZE, Y_MAZE, TAIL_SUSP
                                                     ZERO_MAZE, LIGHT_DARK, WATER_MAZE, PLACE_PREFERENCE, BARNES,
                                                     T_MAZE, NOVEL_OBJECT, OBJECT_LOCATION,
                                                     THREE_CHAMBER_SOCIABILITY, THREE_CHAMBER_NOVELTY, HOLE_BOARD,
-                                                    CUSTOM)}
+                                                    SOCIAL, CUSTOM)}
 
 
 def custom_choice(test) -> AssayChoice:  # noqa: ANN001 - vole.measures.builder.BuiltTest

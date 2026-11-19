@@ -57,7 +57,7 @@ MIN_MATCH = 0.5  # below this the two pictures are not the same set-up
 # ----------------------------------------------------------------------------- creating a batch
 
 def _record(arena: Arena, definition: AssayDefinition, polarity: str, animal_length_cm: float,
-            arena_id: int, points: dict[str, Any] | None = None) -> dict[str, Any]:
+            arena_id: int, points: dict[str, Any] | None = None, n_animals: int = 1) -> dict[str, Any]:
     from . import __version__
 
     # the version is part of the request: a newer program analyses the video again rather than
@@ -65,7 +65,8 @@ def _record(arena: Arena, definition: AssayDefinition, polarity: str, animal_len
     return {"format": "vole-batch-request", "format_version": 1, "arena_id": arena_id,
             "arena": arena.to_dict(), "definition": definition.to_dict(), "polarity": polarity,
             "animal_length_cm": float(animal_length_cm), "version": __version__,
-            **({"points": points} if points else {})}
+            **({"points": points} if points else {}),
+            **({"n_animals": int(n_animals)} if n_animals > 1 else {})}
 
 
 def open_project(project_dir: str | Path, name: str = "Study") -> Project:
@@ -85,12 +86,13 @@ def tracking_key(record: dict[str, Any]) -> dict[str, Any]:
     return {"zones": arena.get("zones"), "layers": arena.get("layers", {}), "px_per_cm": arena.get("px_per_cm"),
             "compartments": definition.get("arena_kind") == "compartments",
             "polarity": record.get("polarity"), "animal_length_cm": record.get("animal_length_cm"),
-            "version": record.get("version"), "points": record.get("points")}
+            "version": record.get("version"), "points": record.get("points"),
+            "n_animals": record.get("n_animals", 1)}
 
 
 def request(project: Project, video: str | Path, arena: Arena, definition: AssayDefinition,
             polarity: str = "dark", animal_length_cm: float = 9.0, index: Any = None,
-            same_tracking: bool = False, points: dict[str, Any] | None = None) -> int:
+            same_tracking: bool = False, points: dict[str, Any] | None = None, n_animals: int = 1) -> int:
     """Ask for one analysis of one video and return its run id. If an analysis with exactly these
     settings is already waiting, running or done, that one is returned instead (the newest) and
     nothing is queued. ``index`` is the video's ``VideoIndex`` if it was already built.
@@ -110,7 +112,7 @@ def request(project: Project, video: str | Path, arena: Arena, definition: Assay
         project.resolve_video(video_id)
     except VideoNotFound:  # the same recording, moved since it was added: follow it
         project.relink_video(video_id, path, index.fingerprint)
-    record = _record(arena, definition, polarity, animal_length_cm, _arena_id(project, arena), points)
+    record = _record(arena, definition, polarity, animal_length_cm, _arena_id(project, arena), points, n_animals)
     asked = _already_asked(project, video_id, record)
     if asked is None and same_tracking:
         asked = _already_tracked(project, video_id, record)
@@ -354,7 +356,8 @@ def _run_one(project: Project, run: Any, worker_id: str, progress: Callable[[flo
         arena = Arena.from_dict(rec["arena"])
         analysis = analyse_video(path, arena, AssayDefinition.from_dict(rec["definition"]),
                                  polarity=rec["polarity"], animal_length_cm=rec["animal_length_cm"],
-                                 progress=progress, **points_kwargs(rec.get("points")))
+                                 progress=progress, n_animals=int(rec.get("n_animals", 1)),
+                                 **points_kwargs(rec.get("points")))
         if lost[0] or alive.lost:
             return "lost"
         if analysis.tracks.attrs.get("cancelled"):
