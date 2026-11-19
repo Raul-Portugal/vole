@@ -339,7 +339,7 @@ videos stay as they are (assumed arm lengths remain assumptions and are labelled
 3. **Milestone 5, finishing** (see the section above): the general model has three labs (session 15). Further
    openly licensed hand-labelled top-view sets were not found (the large pooled ones are non-commercial); add one
    when found, taking only the points whose meaning matches (nose, tail base), and judge it with the four checks
-   of session 15. Rebuild the packaged build to carry the new model. Then milestone 6 (several animals) by the
+   of session 15. Then milestone 6 (several animals) by the
    design. Offered to the owner, not started: draw the pose model's ears and tail base on Review and Validate, and
    mark which frames' nose came from the model.
 4. Left over: re-tracking a stretch (the last milestone 2 part with no screen); forced swim on a video with
@@ -398,7 +398,8 @@ scoring available"):
   - Files: `eval/results/pose/` (`*_3lab_nt*`, `transfer_bdepot.json`, `transfer_movement_epm.json`; the rejected
     models' files are marked `rejected`). New tools: `pose_on_labels.py`, `pose_transfer_bdepot.py`,
     `pose_transfer_movement.py`.
-- **Not done:** the packaged build still carries the two-lab model (rebuild it); tests pass (the general model's
+- **Packaged build rebuilt** (161 MB zip) with the new model; its self-check ran the owner's first plus-maze
+  video with the general model in 96 s and wrote all files. Not tried on a second computer. Tests pass (the general model's
   4.6 px bar is now applied to the DeepLabCut set it was set on). No person has scored exploration on a real video.
 
 ## Session 14 (2026-11-18): what was checked and what was not
