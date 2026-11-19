@@ -17,11 +17,12 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QRadioButton,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
-from .assays import ASSAYS, Y_CONVENTIONS
+from .assays import ASSAYS, SOCIAL_CHECKED, SOCIAL_NAMES_HINT, Y_CONVENTIONS
 from .session import ENTRY_DEPTH, ENTRY_SHARE, Session
 from .widgets import Page, card, label
 
@@ -178,6 +179,26 @@ class AssayPage(Page):
         self.defaults_words = label("", "muted")
         ibl.addWidget(self.defaults_words)
         sl.addWidget(self.immo_box)
+
+        # the social test: how many animals share the arena, and how to name them
+        self.social_box = QWidget()
+        sbl = QVBoxLayout(self.social_box)
+        sbl.setContentsMargins(0, 0, 0, 0)
+        sbl.setSpacing(6)
+        srow = QHBoxLayout()
+        srow.addWidget(QLabel("Animals in the arena"))
+        self.shared_animals = QSpinBox()
+        self.shared_animals.setRange(2, 4)
+        self.shared_animals.setValue(2)
+        self.shared_animals.setToolTip("How many animals share the arena in every video (2 to 4)")
+        srow.addWidget(self.shared_animals)
+        srow.addStretch(1)
+        sbl.addLayout(srow)
+        sbl.addWidget(label(SOCIAL_NAMES_HINT, "muted"))
+        sbl.addSpacing(4)
+        self.social_checked = label(SOCIAL_CHECKED, "warning")
+        sbl.addWidget(self.social_checked)
+        sl.addWidget(self.social_box)
         sl.addStretch(1)
         right.addWidget(settings, 1)
         top.addLayout(right, 3)
@@ -203,6 +224,7 @@ class AssayPage(Page):
             w.valueChanged.connect(self._changed)
         for w in (self.threshold, self.smooth, self.min_bout):
             w.valueChanged.connect(self._immobility_changed)
+        self.shared_animals.valueChanged.connect(self._shared_changed)
         self.rule_group.buttonToggled.connect(lambda *_: self._changed())
         self.assay_group.buttonToggled.connect(self._assay_toggled)
         self._show_choice()
@@ -237,8 +259,13 @@ class AssayPage(Page):
         self.rule_share.setText(f"at least {100 * s.assay.share:.0f}% of the body is in {place}")
         self.conventions.setVisible(s.arena_kind == "y_maze")
         tst = s.has_compartments
-        self.rule_box.setVisible(not tst)
+        self.rule_box.setVisible(not tst and not s.is_social)  # the social test has no zone entries
         self.immo_box.setVisible(tst)
+        self.social_box.setVisible(s.is_social)
+        if s.is_social:
+            self.shared_animals.blockSignals(True)
+            self.shared_animals.setValue(s.shared_animals)
+            self.shared_animals.blockSignals(False)
         self.duration_words.setText(f"from the moment each mouse is {s.assay.placed}" if tst
                                     else "from the start of the test")
         self.immo_title.setText(f"A mouse counts as {s.assay.still} when:")
@@ -321,6 +348,10 @@ class AssayPage(Page):
         self.custom_error.setVisible(False)
         self._show_choice()
         return True
+
+    def _shared_changed(self, n: int) -> None:
+        if self.session.is_social:
+            self.session.set_shared_animals(n)
 
     def _immobility_changed(self) -> None:
         self.session.set_immobility(self.threshold.value(), self.smooth.value(), self.min_bout.value())

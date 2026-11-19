@@ -24,6 +24,7 @@ from .page_check import CheckPage
 from .page_results import ResultsPage
 from .page_review import ReviewPage
 from .page_run import RunPage
+from .page_social import SocialValidatePage
 from .page_tst import TstReviewPage
 from .page_tst_validate import TstValidatePage
 from .page_validate import ValidatePage
@@ -107,6 +108,11 @@ class MainWindow(QMainWindow):
         for i, page in self.tst_pages.items():
             self.stack.addWidget(page)
             page.next_button.clicked.connect(lambda _=False, step=i: self.advance(step))
+        # animals sharing an arena: Validate says why the check by hand of one animal is not offered
+        self.social_pages: dict[int, Page] = {VALIDATE: SocialValidatePage(s)}
+        for i, page in self.social_pages.items():
+            self.stack.addWidget(page)
+            page.next_button.clicked.connect(lambda _=False, step=i: self.advance(step))
         self.current = 0
         self._shown: Page = self.pages[0]
         # the work is saved to the results folder a moment after every change, and on closing
@@ -125,6 +131,8 @@ class MainWindow(QMainWindow):
         """The page of a step: tail suspension has its own Review and Validate pages."""
         if self.session.has_compartments and step in self.tst_pages:
             return self.tst_pages[step]
+        if self.session.is_social and step in self.social_pages:
+            return self.social_pages[step]
         return self.pages[step]
 
     def go(self, step: int) -> bool:

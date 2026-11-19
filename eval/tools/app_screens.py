@@ -4,11 +4,12 @@ plus-maze video, then on a tail-suspension video (pictures prefixed ``t_``); ``-
 open field, zero maze, light/dark box, water maze and place preference on drawn videos (``of_``, ``zm_``,
 ``ld_``, ``wm_``, ``pp_``); ``--maze cu`` builds a test of its own in the test builder (two corners of a
 drawn open field, ``cu_``); ``--maze pose`` shows pose mode on Sturman et al.'s open-field video OFT_11
-(points from DeepLabCut, a pose model, labelling and training, ``p_``). Also shows the trust tools: a corrected stretch on the Review page, the
+(points from DeepLabCut, a pose model, labelling and training, ``p_``); ``--maze so`` the social test on a
+drawn video of two look-alike mice sharing an open field (the contacts to check, ``so_``). Also shows the trust tools: a corrected stretch on the Review page, the
 two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
 on how much the numbers rest on the maze outline, and the methods text.
 
-    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|bm|tm|cu|new|pose] [--video PATH] [--y-video PATH]
+    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|bm|tm|cu|new|pose|so] [--video PATH] [--y-video PATH]
                                             [--out eval/out/app_screens]
 
 Really tracks the videos (about two minutes each). The arenas are the hand fits used by
@@ -204,7 +205,7 @@ def compartment_validate_screens(validate, s, key: str, grab, out: Path, prefix:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "fz", "of", "zm", "ld", "wm", "pp", "bm", "tm", "cu",
-                                        "no", "ol", "tc", "hb", "new", "pose"),
+                                        "no", "ol", "tc", "hb", "new", "pose", "so"),
                     default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
@@ -247,6 +248,9 @@ def main() -> int:
     if args.maze == "pose":  # pose mode on Sturman et al.'s open-field video OFT_11
         theme.apply(app, "light")
         code |= pose_pass(out)
+    if args.maze == "so":  # the social test on a drawn video of two mice
+        theme.apply(app, "light")
+        code |= social_pass(out)
     for prefix in ("of", "zm", "ld", "wm", "pp", "bm", "tm", "cu", "no", "ol", "tc", "hb"):  # drawn videos: the real ones are not in 20261012/
         if args.maze in (prefix, "new"):
             theme.apply(app, "light")
@@ -1091,6 +1095,126 @@ def position_pass(prefix: str, out: Path, seconds: float = 60.0) -> int:
                "entry_rules": r.comparison, "check": r.validation["random"] if r.validation else None}
     (out / f"{prefix}_summary.json").write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")
     print(json.dumps(summary, indent=1, default=str))
+    win.close()
+    return 0
+
+
+def social_pass(out: Path, seconds: float = 60.0) -> int:
+    """The social test on a drawn video of two look-alike mice sharing an open field (``so_*.png``): the
+    Assay step with the number of animals, the Arena, the Check step's note, the Review step with the
+    contacts card and a contact chosen (and with every contact shown), the Validate step's message, and the
+    Results in two parts, before and after the contacts are answered. Light and dark."""
+    from dataclasses import replace
+
+    from PySide6.QtWidgets import QScrollArea
+
+    from vole.app import theme
+    from vole.app.threads import busy_tasks
+    from vole.app.window import MainWindow
+    from vole.synth import render_scenario, social_scenarios
+
+    sc = replace(social_scenarios("test")["social_pair"], duration_s=seconds)
+    video = Path(render_scenario(sc, out / "videos" / "social_pair").video_path)
+    win = MainWindow(appearance="light")
+    win.resize(*SIZE)
+    win.show()
+    s = win.session
+    videos, assay, arena_page, check, run, review, validate, results = win.pages
+
+    def grab(name: str) -> None:
+        wait_until(lambda: busy_tasks() == 0, 300, "background tasks")
+        path = out / f"so_{name}_{theme.current().name}.png"
+        win.grab().save(str(path))
+        print("saved", path, flush=True)
+
+    videos.add_files([video])
+    wait_until(lambda: s.is_complete(0), 60, "the video to be read")
+    key = s.good_videos[0].key
+    assay_step = 1
+    assay.assay_buttons["social_interaction"].click()  # chosen first, so the Videos step shows its hint
+    win.go(0)
+    s.set_subject(key, animal="Rex, Tom")  # as typed in the Animal column
+    videos.refresh()
+    grab("1_videos")
+    win.advance(0)
+    assay.shared_animals.setValue(2)
+    grab("2_assay")
+    win.advance(assay_step)
+    arena_page.refresh()
+    wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+    s.set_fit(position_fit("open_field"))
+    arena_page.refresh()
+    grab("3_arena")
+    win.advance(2)
+    check.start_check()
+    wait_until(lambda: s.check_done, 300, "the tracking check")
+    grab("4_check")
+    win.advance(3)
+    s.out_dir = out / "so_results"
+    run.refresh()
+    run.start()
+    wait_until(lambda: s.run_finished(), 900, "the analysis")
+    failed = [r.message for r in s.results.values() if r.status != "done"]
+    if failed:
+        print("FAILED:", failed)
+        return 1
+    contacts = s.contacts(key)
+    listed = [i for i, c in enumerate(contacts) if c["listed"]]
+    print(f"{len(contacts)} contacts, {len(listed)} listed", flush=True)
+    win.advance(4)
+    card = review.contacts
+    wait_until(lambda: review.view.image() is not None, 30, "the review frame")
+    if listed:
+        target = contacts[card.selected_index()]["frame"] if card.selected_index() is not None else None
+        if target is not None:
+            wait_until(lambda: review.current == target, 30, "the frame after the contact")
+    grab("6_review")
+    card.show_all.setChecked(True)
+    grab("6_review_all")
+    card.show_all.setChecked(False)
+    win.advance(5)
+    grab("7_validate")
+    win.advance(6)
+
+    def results_ready() -> bool:
+        return key in results._pictures
+
+    wait_until(results_ready, 300, "the picture of the paths")
+    area = results.findChild(QScrollArea)
+    grab("8_results")
+    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+    grab("8_results_end")
+    area.verticalScrollBar().setValue(0)
+    results.body.grab().save(str(out / "so_8_results_full_light.png"))
+    results.export()
+    wait_until(lambda: results.status.text().startswith(("Saved", "Export failed")), 120, "the export")
+    print(results.status.text())
+
+    win.appearance.setCurrentIndex(win.appearance.findData("dark"))
+    for step, name in ((1, "2_assay"), (2, "3_arena"), (5, "6_review"), (6, "7_validate"), (7, "8_results")):
+        assert win.go(step), f"step {step} could not be shown"
+        if step == 2:
+            wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+        if step == 5:
+            wait_until(lambda: review.view.image() is not None, 30, "the review frame")
+        if step == 7:
+            wait_until(results_ready, 120, "results")
+        grab(name)
+    win.appearance.setCurrentIndex(win.appearance.findData("light"))
+    # every listed contact answered (names right), then the Results again: no warning about the names
+    assert win.go(5)
+    for i in listed:
+        card.select(i)
+        card.answer("right")
+    grab("6_review_answered")
+    assert win.go(7)
+    wait_until(results_ready, 120, "results")
+    grab("8_results_answered")
+    summary = {"video": video.name, "contacts": len(contacts), "listed": len(listed),
+               "animals": {n: {k: (round(v, 2) if v == v else None) for k, v in r.values.items()}
+                           for n, r in s.results[key].analysis.results_by_animal}}
+    (out / "so_summary.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    print(json.dumps(summary, indent=1))
     win.close()
     return 0
 

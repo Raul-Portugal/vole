@@ -106,3 +106,13 @@ def test_saved_and_opened_again(qapp, social_video, tmp_path):
     assert not problems
     assert t.is_social and t.shared_animals == 2
     assert t.contacts(key)[0]["answer"] == "right"
+
+
+def test_methods_text_describes_animals_sharing_the_arena(qapp, social_video, tmp_path):
+    from vole.methods import methods_text
+
+    s, key = _session(qapp, social_video, tmp_path)
+    text = methods_text(s.results[key].analysis.record)
+    assert "2 animals shared the apparatus" in text
+    assert "listed for checking" in text and "had not been checked" in text
+    assert "The centre was the square" not in text and "A change of zone" not in text

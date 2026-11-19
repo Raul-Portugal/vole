@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from .page_arena import VideoChooser
+from .page_social import ContactsCard, draw_animals, worst_state
 from .session import Session, VideoResult, format_duration
 from .threads import FrameDecoder
 from .widgets import (
@@ -75,6 +76,17 @@ def not_found_warning(missing: float) -> str:
     return (f"The animal was not found in {missing * 100:.1f}% of the analysis window. Do not use the "
             "results for this video until the tracking has been checked: look at the red stretches "
             "of the timeline.")
+
+
+def social_quality_words(r: VideoResult) -> str:
+    """Animals sharing an arena: the share of the analysis window in which each was found."""
+    animals = (r.analysis.record.get("animals") or []) if r.analysis is not None else []
+    parts = []
+    for a in animals:
+        share = (a.get("quality") or {}).get("found_share")
+        if share is not None:
+            parts.append(f"{a['name']} {100 * share:.1f}%")
+    return ("Found in the analysis window: " + ", ".join(parts) + ".") if parts else ""
 
 
 def track_comparison_words(c: dict | None) -> str:
@@ -219,6 +231,13 @@ class ReviewPage(Page):
         self.warning = label("", "warning")
         self.warning.setVisible(False)
         side.addWidget(self.warning)
+        # animals sharing an arena: the contacts after which the names may have been exchanged
+        self.contacts = ContactsCard(session)
+        self.contacts.go_to.connect(self._go_to_contact)
+        self.contacts.span.connect(self._contact_span)
+        self.contacts.said.connect(self.status_say)
+        self.contacts.setVisible(False)
+        side.addWidget(self.contacts)
 
         start, sl = card(margins=14)
         sl.addWidget(label("Is this when the test starts?", "sectionTitle"))
@@ -262,7 +281,8 @@ class ReviewPage(Page):
         sl.addWidget(self.window_words)
         side.addWidget(start)
         side.addWidget(self._fix_card())
-        side.addWidget(self._hand_card())
+        self.hand_card = self._hand_card()
+        side.addWidget(self.hand_card)
         self._update_fix_controls()
         side.addStretch(1)
         self.side_scroll = scroll = QScrollArea()
@@ -282,21 +302,27 @@ class ReviewPage(Page):
 
     def _fix_card(self) -> QWidget:
         box, fl = card(margins=14)
-        fl.addWidget(label("Fix the tracking", "sectionTitle"))
+        self.fix_title = label("Fix the tracking", "sectionTitle")
+        fl.addWidget(self.fix_title)
+        self.social_fix_words = label("With several animals, the fixes are your answers to the contacts above. "
+                                      "They are listed here, and each can be taken back.", "muted")
+        self.social_fix_words.setVisible(False)
+        fl.addWidget(self.social_fix_words)
         self.move_button = QPushButton("Move the body centre")
         self.move_button.setCheckable(True)
         self.move_button.setToolTip("While this is on, click the video to put the body centre of the frame "
                                     "on show there")
         self.move_button.toggled.connect(self.set_move_mode)
         fl.addWidget(self.move_button)
-        fl.addWidget(label("Click the middle of the body, not the tail.", "muted"))
+        move_words = label("Click the middle of the body, not the tail.", "muted")
+        fl.addWidget(move_words)
         self.hide_button = QPushButton("Animal not visible on this frame")
         self.hide_button.setToolTip("Say that the animal cannot be seen on the frame on show; it gets no position")
         self.hide_button.clicked.connect(self.not_visible_here)
         fl.addWidget(self.hide_button)
 
-        fl.addSpacing(4)
-        fl.addWidget(label("A stretch of frames", "", wrap=False))
+        stretch_title = label("A stretch of frames", "", wrap=False)
+        fl.addWidget(stretch_title)
         ends = QGridLayout()
         ends.setHorizontalSpacing(6)
         self.stretch_start_button = QPushButton("Start of a stretch here")
@@ -320,6 +346,10 @@ class ReviewPage(Page):
         self.stretch_forget_button.clicked.connect(self.forget_stretch)
         for b in (self.stretch_hide_button, self.stretch_line_button, self.stretch_forget_button):
             fl.addWidget(b)
+        # the fixes of one animal's position: not offered when several animals share the arena
+        self._position_fixes = [self.move_button, move_words, self.hide_button, stretch_title,
+                                self.stretch_start_button, self.stretch_end_button, self.stretch_words,
+                                self.stretch_hide_button, self.stretch_line_button, self.stretch_forget_button]
 
         fl.addSpacing(4)
         undo = QHBoxLayout()
@@ -381,6 +411,7 @@ class ReviewPage(Page):
 
     # ------------------------------------------------------------------ opening
     def refresh(self) -> None:
+        self._apply_mode()
         self.chooser.set_items([(v.key, v.name) for v, _ in self.session.done_results()])
         r = self._result()
         if self.chooser.key() != self.key or (r is not None and r.tracks is not self._tracks):
@@ -389,10 +420,34 @@ class ReviewPage(Page):
             self._refresh_tracks()
             self._show_result()
 
+    def _apply_mode(self) -> None:
+        """One animal, or several sharing the arena: the contacts card instead of the fixes of one position."""
+        social = self.session.is_social
+        self.contacts.setVisible(social)
+        self.social_fix_words.setVisible(social)
+        self.fix_title.setText("Your answers" if social else "Fix the tracking")
+        for w in self._position_fixes:
+            w.setVisible(not social)
+        self.hand_card.setVisible(not social)
+        if social:
+            self.move_button.setChecked(False)
+
+    def status_say(self, text: str) -> None:
+        self.status.setText(text)
+
+    def _go_to_contact(self, frame: int) -> None:
+        self.pause()
+        self.seek_frame(frame)
+
+    def _contact_span(self, span) -> None:  # noqa: ANN001 - (start_s, stop_s) or None
+        self.timeline.set_stretch(*(span if span is not None else (None, None)))
+
     def _session_changed(self, what: str) -> None:
         if self.key is None:
             return
         if what == "corrections":
+            if self.session.is_social:
+                self.contacts.rebuild(self.contacts.selected_index())
             self._refresh_tracks()
         elif what == "manual":
             self._update_fix_controls()
@@ -405,8 +460,8 @@ class ReviewPage(Page):
         tracks = r.shown_tracks if r is not None else None
         if tracks is None:
             return
-        self.timeline.set_data(tracks.time_s, tracks.state[:, 0],
-                               r.analysis.result.window_s if r.analysis else None)
+        state = worst_state(tracks.state) if self.session.is_social else tracks.state[:, 0]
+        self.timeline.set_data(tracks.time_s, state, r.analysis.result.window_s if r.analysis else None)
         self._show_zones()
         self._update_fix_controls()
         self.view.update()
@@ -450,14 +505,20 @@ class ReviewPage(Page):
             self.start_view.set_view(QRectF(x0, y0, x1 - x0, y1 - y0))
         self._show_result()
         self.seek_frame(self._frame_of(r.analysis.result.window_s[0]) if r.analysis else 0)
+        if self.session.is_social:  # opens on the first contact still to check, if any
+            self.contacts.set_video(key)
 
     def _show_zones(self) -> None:
         """The zone strip: the software's zone over the whole video (and, once scored by hand, the
         person's and where they differ), drawn from the measures as they are now."""
         from . import theme
 
-        timeline = self.session.zone_timeline(self.key) if self.key else None
+        timeline = self.session.zone_timeline(self.key) if self.key and not self.session.is_social else None
         self.lanes.setVisible(timeline is not None)
+        for k in range(self.zone_legend_box.count()):
+            w = self.zone_legend_box.itemAt(k).widget()
+            if w is not None:
+                w.setVisible(timeline is not None)
         if timeline is not None:
             arena = self.session.arena()
             self.lanes.set_timeline(timeline, titles=("Zone", "You", "Differ"),
@@ -496,7 +557,9 @@ class ReviewPage(Page):
         if self.start_decoder is not None:
             self.start_decoder.request(self._frame_of(w0))
         missing, doubtful = window_quality(r)
-        if np.isfinite(missing):
+        if self.session.is_social:
+            self.quality.setText(social_quality_words(r))
+        elif np.isfinite(missing):
             self.quality.setText(f"Animal found in {100 * (1 - missing):.1f}% of the analysis window; "
                                  f"{100 * doubtful:.1f}% is worth a look.")
         warning = not_found_warning(missing)
@@ -590,7 +653,7 @@ class ReviewPage(Page):
         tracks = r.shown_tracks if r is not None else None
         if tracks is None:
             return
-        state = tracks.state[:, 0]
+        state = worst_state(tracks.state) if self.session.is_social else tracks.state[:, 0]
         bad = (state == FrameState.NOT_FOUND) | (state == FrameState.DOUBTFUL)
         starts = np.flatnonzero(bad & ~np.concatenate([[False], bad[:-1]]))
         frames = tracks.frame[starts]
@@ -614,6 +677,10 @@ class ReviewPage(Page):
         elif event.matches(QKeySequence.StandardKey.Redo) or (
                 event.key() == Qt.Key.Key_Y and event.modifiers() & Qt.KeyboardModifier.ControlModifier):
             self.redo()
+        elif self.session.is_social and event.key() == Qt.Key.Key_R and not event.modifiers():
+            self.contacts.answer("right")
+        elif self.session.is_social and event.key() == Qt.Key.Key_X and not event.modifiers():
+            self.contacts.answer("exchanged")
         elif event.key() == Qt.Key.Key_Space:
             self.toggle_play()
         elif event.key() == Qt.Key.Key_Left:
@@ -927,6 +994,11 @@ class ReviewPage(Page):
         arena = self.session.arena()
         if arena is not None:
             draw_arena(p, arena, s, fill_alpha=25)
+        if self.session.is_social:  # every animal, in its own colour, with its name
+            r = self._result()
+            if r is not None and r.shown_tracks is not None:
+                draw_animals(p, s, r.shown_tracks, self.current)
+            return
         animal = self._animal_at(self.current)
         if animal is None:
             return

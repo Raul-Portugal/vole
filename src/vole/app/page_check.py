@@ -282,6 +282,9 @@ class CheckPage(Page):
         res.addWidget(label("What the software found", "sectionTitle"))
         self.res_words = label("", "muted")
         res.addWidget(self.res_words)
+        self.social_words = label("", "warning")  # animals sharing the arena: the preview shows one
+        self.social_words.setVisible(False)
+        res.addWidget(self.social_words)
         self.placeholder = label("Press Check to see what the software finds on 8 frames spread across "
                                  "your video.", "muted")
         res.addWidget(self.placeholder)
@@ -337,6 +340,12 @@ class CheckPage(Page):
             "Turquoise outline: the mouse it found. Compartments are drawn thin." if tst else
             "Turquoise outline: the body it found. Turquoise dot: body centre. Red dot: nose. "
             "Zone edges are drawn thin.")
+        social = self.session.is_social
+        self.social_words.setVisible(social)
+        if social:
+            from .assays import SOCIAL_PREVIEW
+
+            self.social_words.setText(SOCIAL_PREVIEW.format(n=self.session.shared_animals))
         self.advanced.setVisible(not tst)  # no animal length is needed: one mouse per compartment
         if tst:
             self.advanced_box.setVisible(False)

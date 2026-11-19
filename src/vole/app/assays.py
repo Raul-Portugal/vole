@@ -178,6 +178,33 @@ SOCIAL_CHECKED = (
     "that climb over each other, or three or four animals, more than half the contacts can be listed: marking "
     "the animals makes this much easier. Measures marked as needing the names are only as right as the names."
 )
+# the social test's group measures: the same whichever animal is called what (vole.measures.social_interaction)
+SOCIAL_GROUP_MEASURES = ("contact_time", "contact_time_pct", "contact_bouts", "mean_distance_between", "apart_time")
+SOCIAL_GROUP_WORDS = "Do not depend on which animal is which"
+SOCIAL_NAMED_WORDS = "Depend on the names being right"
+SOCIAL_NAMES_HINT = (
+    "Type the animals' names on the Videos step, separated by commas, one per animal (for example: Rex, Tom). "
+    "Marked animals (a tail mark, a shaved patch, different coats) are told apart more surely."
+)
+SOCIAL_VALIDATE = (
+    "The two-minute check by hand follows one animal, so it is not offered when several animals share the "
+    "arena; a check by hand of several animals is not available yet. What matters most here is that each "
+    "animal keeps its own name: check the contacts listed on the Review step, then continue."
+)
+SOCIAL_PREVIEW = (
+    "With several animals in the arena, this preview shows only one animal on each frame. The full run "
+    "follows all {n} animals."
+)
+# what the software decided about a contact, in plain words (Session.contacts: "decided_by")
+CONTACT_DECIDED = {
+    "appearance": "names kept: the animals look different",
+    "motion": "names kept: clear from their movement",
+    "tracking": "names kept: they never came close to being confused",
+}
+CONTACT_LISTED = "not sure: please check"
+CONTACT_ANSWERS = {"right": "you said: names right", "exchanged": "you said: names exchanged"}
+
+
 CUSTOM = AssayChoice(
     id="custom", kind="custom", title="Your own test",
     summary="Build a test of your own: name its zones, pick its measures from a list and combine them with "

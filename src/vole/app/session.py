@@ -1333,7 +1333,7 @@ class Session(QObject):
             r = self.results.get(v.key)
             status = r.status if r is not None else "not analysed"
             names, groups, treatments = self.animal_names(v.key), self.animal_groups(v.key), self.animal_treatments(v.key)
-            if not self.has_compartments:
+            if not (self.has_compartments or self.is_social):  # one animal: one row
                 names, groups, treatments = [v.animal or v.path.stem], [v.group], [v.treatment]
             done = r is not None and r.status == "done" and r.analysis is not None
             per_animal = r.analysis.results_by_animal if done else [None] * len(names)

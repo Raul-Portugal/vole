@@ -100,6 +100,15 @@ def zone_colours_for(arena) -> dict[str, str] | None:  # noqa: ANN001 - vole.are
     if arena is None or getattr(arena, "kind", "") != "custom":
         return None
     return custom_zone_colours(arena.zone_names)
+# Animals sharing an arena (the social test): one colour per animal, kept with its name; unlike the
+# open field's zone colours (purple centre, blue walls) and bright enough to read on a video frame.
+ANIMAL_COLOURS = ("#E69F00", "#56B4E9", "#F0E442", "#009E73")
+
+
+def animal_colour(i: int) -> str:
+    return ANIMAL_COLOURS[i % len(ANIMAL_COLOURS)]
+
+
 STATE_COLOURS = {"good": "#3A9E7A", "doubtful": "#E2B33C", "not_found": "#D55E00", "none": "#8A9099",
                  "corrected": "#56B4E9"}  # corrected by the user, or filled in between corrections
 

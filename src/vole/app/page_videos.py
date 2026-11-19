@@ -44,6 +44,24 @@ SUBJECT_FIELDS = {ANIMAL: "animal", GROUP: "group", TREATMENT: "treatment"}
 SUBJECT_HINT = ("Name the animal and its group to get a table with one row per animal and the mean of "
                 "each group (Results step). Optional. For tail suspension with several mice in one video, type "
                 "their names or groups separated by commas, left to right.")
+SOCIAL_SUBJECT_HINT = ("Animals sharing the arena: in the Animal column type their names separated by commas, one per "
+                       "animal (for example: Rex, Tom). Groups and treatments: one for all, or one per animal, "
+                       "separated by commas. Without names they are called Animal 1, Animal 2 ...")
+
+
+def social_names_problem(session: Session, v) -> str:  # noqa: ANN001 - VideoEntry
+    """For animals sharing an arena: plain words when the names typed do not fit the number of animals."""
+    if not session.is_social or not v.animal.strip():
+        return ""
+    n = session.compartment_count()
+    typed = [a.strip() for a in v.animal.split(",")]
+    if len(typed) == n and all(typed) and len(set(typed)) == n:
+        return ""
+    numbered = ", ".join(f"Animal {k + 1}" for k in range(n))
+    if len(set(typed)) != len(typed) and len(typed) == n:
+        return f"two animals have the same name, so they are called {numbered}"
+    return (f"{len(typed)} name{'s' if len(typed) != 1 else ''} typed for {n} animals, so they are called "
+            f"{numbered}; type one name per animal, separated by commas")
 
 
 class GroupDelegate(QStyledItemDelegate):
@@ -206,6 +224,9 @@ class VideosPage(Page):
         if v.error:
             return v.error, True
         problems = self.session.label_problems(v.key)
+        names = social_names_problem(self.session, v)
+        if names:
+            problems = [names, *problems]
         if problems:  # a group or treatment list that does not fit the number of mice, said while typing
             return "; ".join(p[:1].upper() + p[1:] for p in problems) + ".", True
         return v.note or "Frame timing is regular.", False
@@ -285,6 +306,10 @@ class VideosPage(Page):
         self.table.blockSignals(False)
         self.table.resizeRowsToContents()
         self.empty_hint.setVisible(not videos)
+        self.subject_hint.setText(SOCIAL_SUBJECT_HINT if self.session.is_social else SUBJECT_HINT)
+        animal_head = self.table.horizontalHeaderItem(ANIMAL)
+        if animal_head is not None:
+            animal_head.setToolTip("Names separated by commas, one per animal" if self.session.is_social else "")
         self.remove_button.setEnabled(bool(videos))
         loading = sum(v.loading for v in videos)
         good = len(self.session.good_videos)

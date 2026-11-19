@@ -37,6 +37,10 @@ from .assays import (
     NOT_CHECKED_ON_VIDEO,
     OF_CHECKED_ON_VIDEO,
     PLUS_MAZE,
+    SOCIAL_CHECKED,
+    SOCIAL_GROUP_MEASURES,
+    SOCIAL_GROUP_WORDS,
+    SOCIAL_NAMED_WORDS,
     T_TRIALS,
     Y_NOT_VALIDATED,
     arm_letters,
@@ -47,6 +51,7 @@ from .assays import (
 )
 from .page_arena import VideoChooser
 from .page_review import not_found_warning, window_quality
+from .page_social import social_paths_picture
 from .page_tst import plain_warnings
 from .session import SIDE_CHOICES, Session
 from .threads import run_in_thread, to_qimage
@@ -140,6 +145,7 @@ PATH_WORDS = {
 }
 
 
+SOCIAL_COLOUR_WORDS = ("orange", "light blue", "yellow", "green")  # theme.ANIMAL_COLOURS in words
 TILE_WIDTH = 160  # the path picture on a gallery tile
 TILE_HEIGHT = 110
 TILE_SPACING = 12
@@ -315,6 +321,15 @@ def make_pictures(video: Path, index, arena, tracks, result) -> tuple[np.ndarray
             result_heatmap_picture(frame, arena, tracks, result))
 
 
+def social_picture(video: Path, index, arena, analysis) -> np.ndarray:  # noqa: ANN001
+    """Animals sharing an arena: every animal's path over the analysis window, in its own colour (BGR)."""
+    from vole.video import VideoReader
+
+    with VideoReader(video, index=index) as reader:
+        frame = reader.read(min(PICTURE_FRAME, reader.n_frames - 1), "bgr")
+    return social_paths_picture(frame, arena, analysis.tracks, analysis.result.window_s)
+
+
 def compartments_picture(frame: np.ndarray, arena) -> np.ndarray:  # noqa: ANN001
     """A frame of a tail-suspension video with the compartments drawn and numbered (BGR)."""
     img = frame.copy()
@@ -330,6 +345,8 @@ def compartments_picture(frame: np.ndarray, arena) -> np.ndarray:  # noqa: ANN00
 def tile_picture(video: Path, index, arena, analysis) -> np.ndarray:  # noqa: ANN001
     """The picture on a gallery tile (BGR): the path of a maze video; for tail suspension a frame
     from when every mouse has been hung, with the compartments."""
+    if analysis.animal_results and arena.kind != "compartments":  # animals sharing an arena
+        return social_picture(video, index, arena, analysis)
     if arena.kind != "compartments":
         return make_pictures(video, index, arena, analysis.tracks, analysis.result)[0]
     from vole.video import VideoReader
@@ -479,7 +496,8 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     arena = session.arena()
     done = session.done_results()
-    if arena.kind == "compartments":  # a result per mouse, named "video mouse"
+    per_animal = arena.kind == "compartments" or session.is_social  # several animals in each video
+    if per_animal:  # a result per animal, named "video animal"
         results = {f"{v.name} {name}": res for v, r in done for name, res in r.analysis.results_by_animal}
     else:
         results = {v.name: r.analysis.result for v, r in done}
@@ -502,7 +520,7 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     for v, r in done:
         a = r.analysis
         stem = v.path.stem
-        if arena.kind == "compartments":
+        if per_animal:  # one row per frame per animal
             from vole.export import write_immobility_frames_csv
 
             written.append(write_immobility_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks,
@@ -512,7 +530,7 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
                                             manual=r.manual_score))
         written.append(write_run_record(out_dir / f"{stem}_run.json", a.record))
         # the measures as they are now (corrections, a paired side given after the run)
-        per_video = ({f"{v.name} {name}": res for name, res in a.results_by_animal} if arena.kind == "compartments"
+        per_video = ({f"{v.name} {name}": res for name, res in a.results_by_animal} if per_animal
                      else {v.name: a.result})
         written.append(write_long_csv(out_dir / f"{stem}_measures_long.csv", per_video))
         written.append(write_wide_csv(out_dir / f"{stem}_measures_wide.csv", per_video))
@@ -547,8 +565,12 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
                 written.append(write_run_record(out_dir / f"{stem}_tracked_by_hand.json", r.track_comparison))
         if arena.kind == "compartments":
             continue  # no path or heat map: the mice hang in place
-        path_img, heat_img = make_pictures(v.path, v.index, arena, a.tracks, a.result)
-        for suffix, img in (("path", path_img), ("heatmap", heat_img)):
+        if session.is_social:  # every animal's path in one picture
+            pictures = (("paths", social_picture(v.path, v.index, arena, a)),)
+        else:
+            path_img, heat_img = make_pictures(v.path, v.index, arena, a.tracks, a.result)
+            pictures = (("path", path_img), ("heatmap", heat_img))
+        for suffix, img in pictures:
             target = out_dir / f"{stem}_{suffix}.png"
             ok, buf = cv2.imencode(".png", img)
             if not ok:
@@ -660,6 +682,12 @@ class ResultsPage(Page):
         self._tile_running: set[str] = set()
         self.body_layout.addWidget(gallery)
 
+        self.contacts_warning = label("", "warning")  # animals sharing an arena: contacts still to check
+        f = self.contacts_warning.font()
+        f.setBold(True)
+        self.contacts_warning.setFont(f)
+        self.contacts_warning.setVisible(False)
+        self.body_layout.addWidget(self.contacts_warning)
         self.warning = label("", "warning")
         self.warning.setVisible(False)
         self.body_layout.addWidget(self.warning)
@@ -686,6 +714,7 @@ class ResultsPage(Page):
         self.table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.table.itemSelectionChanged.connect(self._explain)
         self._table_mice = 0  # 0: the usual three columns; else one column per mouse (tail suspension)
+        self._row_tips: list[tuple[str, str]] | None = None  # the social test: each row's title and definition
         ml.addWidget(self.table)
         self.explain = label("Select a measure to see its definition.", "muted")
         self.explain.setMinimumHeight(60)
@@ -883,8 +912,12 @@ class ResultsPage(Page):
         r = self.session.results.get(key) if key else None
         entry = self.session.video(key) if key else None
         tst = self.session.has_compartments
-        self._set_layout_for(tst)
-        if tst:
+        social = self.session.is_social
+        self._set_layout_for(tst, social)
+        self._row_tips = None
+        self.table.clearSpans()
+        self.contacts_warning.setVisible(False)
+        if tst or social:
             self.agreement_card.setVisible(False)
         else:
             self._show_agreement()
@@ -894,6 +927,9 @@ class ResultsPage(Page):
             return
         if tst:
             self._show_tst(r)
+            return
+        if social:
+            self._show_social(key, entry, r)
             return
         result = r.analysis.result
         measures = result.definition.measures
@@ -971,20 +1007,30 @@ class ResultsPage(Page):
         self._show_methods()
 
     # ------------------------------------------------------------------ tail suspension
-    def _set_layout_for(self, tst: bool) -> None:
+    def _set_layout_for(self, tst: bool, social: bool = False) -> None:
         """Show the cards that suit the chosen test: mazes have pictures, entry rules and the
-        effect of the arena's place; tail suspension has none of these."""
-        for w in (self.path_pic, self.heat_pic, self.path_words, self.pictures_title):
+        effect of the arena's place; tail suspension has none of these; animals sharing an arena
+        have one picture of every animal's path."""
+        several = tst or social
+        self.pictures_title.setText("Paths" if social else "Path and time spent")
+        for w in (self.path_pic, self.path_words, self.pictures_title):
             w.setVisible(not tst)
-        self.rules_card.setVisible(not tst)
-        self.shift_card.setVisible(not tst)
-        self.checked_title.setText("Was the immobility setting checked?" if tst else "Was the tracking checked?")
-        # one column per mouse needs the width: the settings go below the table, not beside it
+        self.heat_pic.setVisible(not several)
+        self.rules_card.setVisible(not several)
+        self.shift_card.setVisible(not several)
+        self.checked_title.setText("Was the immobility setting checked?" if tst else
+                                   "Were the names checked?" if social else "Was the tracking checked?")
+        # one column per animal needs the width: the settings go below the table, not beside it
         row = self.measures_row
-        row.setDirection(QBoxLayout.Direction.TopToBottom if tst else QBoxLayout.Direction.LeftToRight)
-        row.setStretch(0, 0 if tst else 5)
-        row.setStretch(1, 0 if tst else 6)
-        if tst:
+        row.setDirection(QBoxLayout.Direction.TopToBottom if several else QBoxLayout.Direction.LeftToRight)
+        row.setStretch(0, 0 if several else 5)
+        row.setStretch(1, 0 if several else 6)
+        if social:
+            for w in (self.score_line, self.score_lag, self.track_line):
+                w.setVisible(False)
+            self.check_warnings.setVisible(False)
+            self.corrections_line.setVisible(True)
+        elif tst:
             for w in (self.corrections_line, self.score_line, self.score_lag, self.track_line):
                 w.setVisible(False)
             self.check_warnings.setVisible(False)
@@ -1075,6 +1121,115 @@ class ResultsPage(Page):
         self.check_words.setText(checked_words(s.assay))
         self._show_methods()
 
+    # ------------------------------------------------------------------ animals sharing an arena
+    def _show_social(self, key: str, entry, r) -> None:  # noqa: ANN001
+        """One column per animal: the measures that do not depend on which animal is which, shown once,
+        apart from those that do; the contacts still to check above everything."""
+        by_animal = r.analysis.results_by_animal
+        names = [n for n, _ in by_animal]
+        n = len(names)
+        self._table_columns(names)
+        measures = by_animal[0][1].definition.measures
+        group = [m for m in measures if m.id in SOCIAL_GROUP_MEASURES]
+        named = [m for m in measures if m.id not in SOCIAL_GROUP_MEASURES]
+        animals = r.analysis.record.get("animals") or []
+        found = []
+        for k in range(n):
+            share = (animals[k].get("quality") or {}).get("found_share") if k < len(animals) else None
+            found.append(f"{100 * share:.1f}" if share is not None else "")
+        right = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        centre = Qt.AlignmentFlag.AlignCenter
+        rows: list = [("head", SOCIAL_GROUP_WORDS), *(("group", m) for m in group),
+                      ("head", SOCIAL_NAMED_WORDS), *(("named", m) for m in named), ("found", None)]
+        self.table.clearSpans()
+        self.table.setRowCount(len(rows))
+        tips: list[tuple[str, str]] = []
+        for i, (kind, what) in enumerate(rows):
+            if kind == "head":
+                item = QTableWidgetItem(what)
+                f = item.font()
+                f.setBold(True)
+                item.setFont(f)
+                item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                item.setBackground(self.palette().alternateBase())
+                self.table.setItem(i, 0, item)
+                for c in range(1, n + 2):
+                    self.table.setItem(i, c, QTableWidgetItem(""))
+                self.table.setSpan(i, 0, 1, n + 2)
+                tips.append((what, "The measures below " + what[0].lower() + what[1:] + "."))
+                continue
+            if kind == "found":
+                title, unit = "Animal found in the window", "% of the window"
+                tip = ("The share of the analysis window, by time, in which the animal was found. The rest "
+                       "could not be scored.")
+                cells = [title, *found, unit]
+            else:
+                m = what
+                title, unit = m.label, m.unit
+                tip = m.definition + (f"\n\nSource: {m.citation}" if m.citation else "")
+                if kind == "group":  # the same for every animal: shown once, across the animals' columns
+                    cells = [m.label, measure_text(by_animal[0][1], m), *[""] * (n - 1), m.unit]
+                else:
+                    cells = [m.label, *(measure_text(res, m) for _, res in by_animal), m.unit]
+            for c, text in enumerate(cells):
+                item = QTableWidgetItem(text)
+                item.setToolTip(tip)
+                if 0 < c <= n:
+                    item.setTextAlignment(centre if kind == "group" else right)
+                self.table.setItem(i, c, item)
+            if kind == "group" and n > 1:
+                self.table.setSpan(i, 1, 1, n)
+            tips.append((title, tip if kind == "found" else what.definition + (
+                f"<br><span style='color:gray'>Source: {what.citation}</span>" if what.citation else "")))
+        self._row_tips = tips
+        head = self.table.horizontalHeader()
+        for c in range(1, n + 1):  # room for the numbers under each name, and for the group values across them
+            head.setSectionResizeMode(c, QHeaderView.ResizeMode.Fixed)
+            self.table.setColumnWidth(c, max(96, self.table.sizeHintForColumn(c) + 16))
+        self._table_mice = -1  # these widths are the social test's: the next test sets its own columns
+        self._fit_table(self.table)
+
+        s = self.session
+        left = s.contacts_to_check(key)
+        listed = sum(1 for c in s.contacts(key) if c["listed"])
+        if left:
+            self.contacts_warning.setText(
+                f"{left} contact{'s' if left != 1 else ''} after which the animals' names may have been exchanged "
+                f"{'are' if left != 1 else 'is'} still to check on the Review step. Until then, the measures that "
+                "depend on the names may belong to the wrong animal.")
+        self.contacts_warning.setVisible(bool(left))
+        warnings: list[str] = []
+        for _, res in by_animal:  # the contacts are said above; the same words for every animal once
+            for w in res.warnings:
+                if "still to be checked on the Review step" in w or w in warnings:
+                    continue
+                warnings.append(w)
+        for k, name in enumerate(names):
+            share = (animals[k].get("quality") or {}).get("found_share") if k < len(animals) else None
+            if share is not None and share < 1 - 0.05:
+                warnings.append(f"{name} was not found in {100 * (1 - share):.1f}% of the analysis window. Do not "
+                                "use these results until you have looked at the tracking (Review step).")
+        self.warning.setText("\n".join(warnings))
+        self.warning.setVisible(bool(warnings))
+        w0, w1 = by_animal[0][1].window_s
+        self.notes.setText(
+            f"Analysis window: {w0:.2f} s to {w1:.2f} s of the video ({s.duration_words()}).\n"
+            f"Animals in the arena: {n} ({', '.join(names)}).\n"
+            f"Scale: {s.fit.px_per_cm:.2f} pixels per cm, {scale_source(s.fit)}.\n"
+            f"{by_animal[0][1].definition.notes}")
+        self.pictures_title.setText("Paths")
+        self.path_words.setText("The path of each animal's body centre during the analysis window, in its own "
+                                "colour: " + ", ".join(f"{nm} {SOCIAL_COLOUR_WORDS[k % len(SOCIAL_COLOUR_WORDS)]}"
+                                                       for k, nm in enumerate(names)) + ".")
+        self._show_pictures(key, entry, r)
+        self.check_words.setText(SOCIAL_CHECKED)
+        answered = listed - left
+        self.corrections_line.setText(
+            "No contact needed checking." if not listed else
+            f"You have checked {answered} of the {listed} listed contact{'s' if listed != 1 else ''} on the "
+            "Review step.")
+        self._show_methods()
+
     # ------------------------------------------------------------------ gallery
     def _show_gallery(self) -> None:
         """One tile per video, worst first; pictures of the finished ones are drawn in the background."""
@@ -1086,7 +1241,8 @@ class ResultsPage(Page):
             w.deleteLater()
         self.tile_widgets = []
         for c in cards:
-            tile = GalleryTile(c, self._tile_pictures.get(c.key), self.session.has_compartments)
+            tile = GalleryTile(c, self._tile_pictures.get(c.key),
+                               self.session.has_compartments or self.session.is_social)
             tile.clicked.connect(self.select_video)
             self.tile_widgets.append(tile)
         self._place_tiles()
@@ -1179,6 +1335,11 @@ class ResultsPage(Page):
         r = self.session.results.get(self.key) if self.key else None
         if not rows or r is None or r.analysis is None:
             return
+        if self._row_tips is not None:  # animals sharing an arena: rows in two parts, and headings
+            title, tip = self._row_tips[min(min(rows), len(self._row_tips) - 1)]
+            self.explain.setTextFormat(Qt.TextFormat.RichText)
+            self.explain.setText(f"<b>{title}</b>: {tip}")
+            return
         measures = r.analysis.result.definition.measures
         if min(rows) >= len(measures):  # tail suspension: the rows for the window and the share found
             title, _, _, tip = self._tst_extra_rows(r)[min(rows) - len(measures)]
@@ -1200,7 +1361,11 @@ class ResultsPage(Page):
         analysis = r.analysis
 
         def work():
-            path_img, heat_img = make_pictures(entry.path, entry.index, arena, analysis.tracks, analysis.result)
+            if analysis.animal_results:  # animals sharing an arena: every path in one picture
+                path_img = social_picture(entry.path, entry.index, arena, analysis)
+                heat_img = path_img
+            else:
+                path_img, heat_img = make_pictures(entry.path, entry.index, arena, analysis.tracks, analysis.result)
             return tuple(to_qimage(cv2.cvtColor(crop_to_arena(i, arena), cv2.COLOR_BGR2RGB))
                          for i in (path_img, heat_img))
 

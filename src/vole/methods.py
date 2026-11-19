@@ -262,6 +262,29 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
                  "Frames in which no plausible animal was present were recorded as not found and "
                  "were not given a position.")
         parts.append(text)
+    elif tracker == "classical_multi":
+        animals = sorted({int((r.get("tracker") or {}).get("n_animals") or 0) for r in records})
+        how_many = f"{animals[0]}" if len(animals) == 1 else "two to four"
+        parts.append(
+            f"{how_many.capitalize()} animals shared the apparatus. In every frame they were detected by comparing "
+            "the image with a model of the apparatus without the animals, estimated from frames spread across the "
+            "same video; a detected region holding several touching animals was divided among them around the "
+            "positions predicted from their previous movement, and each animal kept its name from frame to frame "
+            "by the best overall match of predicted and detected positions. The body centre was computed from each "
+            "outline with the tail excluded; animals not visible were recorded as not found. Periods in which two "
+            "or more animals touched or passed close enough for their names to be confused were recorded as "
+            "contacts; where neither the frame-to-frame match, the animals' movement across the contact nor their "
+            "appearance made the names certain, the contact was listed for the experimenter to check.")
+        contacts = [r.get("contacts") for r in records if r.get("contacts")]
+        if contacts:
+            found = sum(c["found"] for c in contacts)
+            listed = sum(c["listed"] for c in contacts)
+            left = sum(c["still_to_check"] for c in contacts)
+            parts.append(f"Over {_n_videos(n)} there were {found} contacts, {listed} of them listed for checking; "
+                         + (f"{left} listed contact{'s' if left != 1 else ''} had not been checked when these numbers were computed, so "
+                            "measures attributed to individual animals may belong to another animal."
+                            if left else "the experimenter checked every listed contact and corrected the names "
+                            "where they had been exchanged."))
     elif tracker == "manual":
         parts.append("The position of the animal was marked by hand and filled in on a straight line "
                      "between marked frames.")
@@ -302,14 +325,25 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
                    "experimenter (the run records say which).")
     parts.append(window)
 
+    social = all((r.get("assay") or {}).get("id") == "social_interaction" for r in records)
     same_rule, rule = _same(records, "assay", "zone_rule")
-    if same_rule and rule:
+    if social:
+        sr = (records[0].get("assay") or {}).get("social_rule") or {}
+        parts.append(
+            f"Two animals were in contact when their body outlines (tail excluded) were at most "
+            f"{sr.get('contact_cm', 1.0):g} cm apart or overlapped; sniffing was scored when an animal's nose was within "
+            f"{sr.get('nose_cm', 2.0):g} cm of the other's nose, tail base or body outline; an approach was a contact "
+            f"reached within {sr.get('approach_within_s', 3.0):g} s of the body centres being at least "
+            f"{sr.get('approach_from_cm', 10.0):g} cm apart, credited to the animal that moved at least twice as far "
+            "towards the other. Time in contact, contacts, distance between animals and time apart do not depend on "
+            "which animal is which; the measures of each animal do.")
+    elif same_rule and rule:
         parts.append(_zone_rule_words(rule))
     else:
         parts.append("The rule for being in a zone differed between videos; see the run records.")
     if all((r.get("assay") or {}).get("id") == "y_maze_alternation" for r in records):
         parts.append(Y_MAZE_ALTERNATION_WORDS)
-    if all((r.get("arena") or {}).get("kind") == "open_field" for r in records):
+    if not social and all((r.get("arena") or {}).get("kind") == "open_field" for r in records):
         shares = {_note(r["arena"].get("notes", ""), "centre_share") for r in records}
         if len(shares) == 1 and None not in shares:
             parts.append(f"The centre was the square in the middle of the floor holding "
