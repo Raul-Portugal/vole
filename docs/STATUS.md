@@ -274,19 +274,22 @@ real-video proof rests on two short clips.
   contact frames joined into *contacts*. A contact is listed for the user unless the frame-to-frame match never
   came within 0.9 body lengths of the other naming, or motion across it confirms the names kept, or the animals
   look clearly different (appearance then decides); a look favouring an exchange forbids confirming. Motion
-  never exchanges names (wrong 5 times in 6 when it did). See `docs/notes/several-animals-names-and-contacts.md`.
+  never exchanges names (wrong 5 times in 6 when it did). Each contact is also followed backwards in time; only
+  contacts on which both directions agree can be left off the list, and where they disagree the backward names
+  are taken (right 6 times in 8). See `docs/notes/several-animals-names-and-contacts.md`.
 - **Drawn test videos** (`synth.social_scenarios`, harness suite `social`; rules set on the separate `social-tune`
-  videos): six videos, 2-4 mice, 2-3 min. **No name change left unlisted** (bar met; 152 contacts, 18 ended with
+  videos): six videos, 2-4 mice, 2-3 min. **No name change left unlisted** (bar met; 152 contacts, 15 ended with
   the names exchanged, all listed). Positions: median 1.1-1.5 mm, found 99.98-100%. Contacts listed: 0% (marked
-  pair), 10-28% (look-alike pairs that touch), **56%, 56%, 63%** for a pair that climbs over each other, three and
-  four mice (bar: at most half; **not met**). Names right before checking: 100% for pairs that touch and the marked
-  pair, 60-74% in the hard cases. Speed 2.6-5.5x real time at 640x480. One-animal harness (`single`, `assay`)
+  pair), 9% and 24% (look-alike pairs that touch), **56%, 56%, 58%** for a pair that climbs over each other, three and
+  four mice (bar: at most half; **not met**; before the backward pass 56%, 56%, 63%). Names right before checking:
+  100% for pairs that touch and the marked pair, 60%, 83%, 60% in the hard cases. Attempts to lower the burden
+  further are in the note: no evidence the tracker has separates right from wrong there. Speed 2.6-5.5x real time at 640x480. One-animal harness (`single`, `assay`)
   identical on all 30 cases.
 - **Real clips** (`movement` test data, CC BY 4.0, `eval/tools/multi_real.py`, `eval/results/multi_real/`):
   three mice in Project Aeon's arena, 12 s, names proofread by a person: found 99.9%, centre a median 4.1 mm from
-  the person's, one exchange (all three huddled 5-9 s), listed; two exchanges correct it on Review. Two mice in a
-  dim octagon, 3 min, against SLEAP (not proofread): found 98.4%, centres a median 15 mm from SLEAP's (the outline
-  sits on a grey-lit mouse's dark underside), 14 name changes against SLEAP all at listed contacts, 12 of 17
+  the person's, one exchange (all three huddled 5-9 s), listed (3 of 3 contacts listed); two exchanges correct it on Review. Two
+  mice in a dim octagon, 3 min, against SLEAP (not proofread): found 98.4%, centres a median 15 mm from SLEAP's (the
+  outline sits on a grey-lit mouse's dark underside), 12 name changes against SLEAP all at listed contacts, 10 of 17
   contacts listed. Neither is long enough for a swap rate.
 - **Social measures** (`measures/social.py`, the `social_interaction` test, 10 min): not needing the names: time in
   contact (outlines within 1 cm), contacts, mean distance between animals, time apart; per animal, needing them:

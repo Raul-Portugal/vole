@@ -173,9 +173,9 @@ SOCIAL = AssayChoice(
 SOCIAL_CHECKED = (
     "How far this has been checked: mostly on drawn videos, made by the same program whose rules were set on "
     "other drawn videos. On six of them (two, three and four mice), no animal ended a contact under another's "
-    "name without that contact being listed for you (152 contacts; 18 ended with the names exchanged, all "
+    "name without that contact being listed for you (152 contacts; 15 ended with the names exchanged, all "
     "listed). Before you check them, names were right 100% of the time for pairs that only touch and for a "
-    "marked pair, but only 60-74% for look-alike mice that climb over each other and for three or four mice, "
+    "marked pair, but only 60-83% for look-alike mice that climb over each other and for three or four mice, "
     "where more than half the contacts were listed. On real video: one 12-second clip of three mice whose names "
     "a person had checked (its one exchange, a huddle of all three, was listed), and one 3-minute clip of two "
     "mice compared with another program. Marking the animals makes this much easier. Sniffing and approaches "

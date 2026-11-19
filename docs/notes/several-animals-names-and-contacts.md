@@ -1,4 +1,4 @@
-With several look-alike mice in one arena, frame-to-frame following keeps the names better than any rule applied afterwards: motion across a contact must never exchange names (wrong 5 times in 6), only confirm them; a contact is listed unless the following never came near the other naming (0.9 body lengths), motion confirms it, or the animals look clearly different, and the look may veto a confirmation.
+With several look-alike mice in one arena, frame-to-frame following keeps the names better than any rule applied afterwards: motion across a contact must never exchange names (wrong 5 times in 6), only confirm them; following the contact again backwards is the one second witness that helps (where the two directions disagree the backward one was right 6 times in 8), and a contact may only be left off the list when both directions agree. The review burden for climbing mice and groups could not be brought under half without leaving wrong names unlisted.
 
 Session 16 (2026-11-19), milestone 6. Code: `src/vole/tracking/classical/multi.py`; measures of names kept:
 `src/vole/evaluation/identity.py`; contact-by-contact evidence: `eval/tools/social_contacts.py --group tune|test`;
@@ -38,6 +38,23 @@ mice in a dim octagon against SLEAP (not proofread, 3 min): found 98.4%; centres
 (the outline sits on the dark underside of a grey-lit mouse); 14 name changes against SLEAP, all at
 listed contacts, 12 of 17 contacts listed. A name change is counted once a name stays on the other animal
 for 0.5 s: shorter runs are flicker of the matching, not names moving.
+
+**Lowering the review burden (session 16, later).** Among listed contacts, nothing the tracker measured
+(margin, motion, duration, look, number of animals) separated the right from the wrong: every rule found on
+the tuning videos that left no wrong contact unlisted freed at most 4 of 59. What was added:
+- *Backward pass* (`_backward`): each contact followed again from the forward positions just after it to
+  just before it. Disagreement: forward wrong 6 of 8 (tune) and 6 of 8 (test): the backward names are taken,
+  the contact stays listed. Agreement is not proof (7 of 51 listed tune contacts agreed and were wrong), but
+  every contact left off the list on both sets had it, so it is now required, and with it the margin
+  threshold came down to 0.85 (none wrong on tune; 0.8 left one).
+- *Reporting bug*: after an exchange, later contacts were reported by internal labels; the backward pass made
+  exchanges common and it showed as an unlisted name change. Contacts are now reported under final names.
+- Tried, off (`BODY_SPLIT`): cutting a joined shape along the previous frame's bodies (three mice much better,
+  pairs and four mice worse: a bad cut carries forward), or along each animal's shape when last alone (worse).
+Result on the test videos: wrong names after contacts 18 -> 15, listed 57 -> 54; per video 9% and 24% (pairs),
+0% (marked), 56% (climbing), 56% (three), 58% (four). Names right before checking: three mice 74% -> 83%.
+Octagon 10 of 17 listed (12), name changes against SLEAP 12 (14). The remaining burden is the look-alike
+case itself: identical drawn silhouettes that overlap give a person nothing to tell them apart by either.
 
 **Not done.** Splitting by shape (two mice lying side by side are split by nearest predicted centre only);
 a whole-video pass that joins fragments by appearance (DESIGN 6.2); the Check step's preview shows one animal.
