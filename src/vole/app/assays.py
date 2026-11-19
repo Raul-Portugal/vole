@@ -166,17 +166,21 @@ SOCIAL = AssayChoice(
     shift_measures=(),
     place="the centre",
     rule_measures=(),
-    arena_words="Fit the four corners of the floor and enter the real length of a side. The animals should look "
-                "alike or not: marked animals (a tail mark, a shaved patch, different coats) are told apart "
-                "more surely.",
+    arena_words="Fit the four corners of the floor and enter the real length of a side. Animals that look alike "
+                "are the hardest to keep apart; marking them (a tail mark, a shaved patch, different coats) helps "
+                "the software keep their names.",
 )
 SOCIAL_CHECKED = (
-    "How far this has been checked: on drawn videos of two, three and four mice, no animal ended a contact "
-    "under another's name without that contact being listed for review (152 contacts, 18 of them ended with the "
-    "names exchanged, all listed); 38% of contacts were listed. On one real 12-second video of three mice whose "
-    "names a person had checked, the one exchange (a huddle of all three) was listed. With look-alike animals "
-    "that climb over each other, or three or four animals, more than half the contacts can be listed: marking "
-    "the animals makes this much easier. Measures marked as needing the names are only as right as the names."
+    "How far this has been checked: mostly on drawn videos, made by the same program whose rules were set on "
+    "other drawn videos. On six of them (two, three and four mice), no animal ended a contact under another's "
+    "name without that contact being listed for you (152 contacts; 18 ended with the names exchanged, all "
+    "listed). Before you check them, names were right 100% of the time for pairs that only touch and for a "
+    "marked pair, but only 60-74% for look-alike mice that climb over each other and for three or four mice, "
+    "where more than half the contacts were listed. On real video: one 12-second clip of three mice whose names "
+    "a person had checked (its one exchange, a huddle of all three, was listed), and one 3-minute clip of two "
+    "mice compared with another program. Marking the animals makes this much easier. Sniffing and approaches "
+    "have not been compared with a person's scoring; measures marked as needing the names are only as right "
+    "as the names."
 )
 # the social test's group measures: the same whichever animal is called what (vole.measures.social_interaction)
 SOCIAL_GROUP_MEASURES = ("contact_time", "contact_time_pct", "contact_bouts", "mean_distance_between", "apart_time")

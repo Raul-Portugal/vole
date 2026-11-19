@@ -8,6 +8,9 @@ import pytest
 from vole.corrections import (
     CorrectionError,
     apply_corrections,
+    contact_answers,
+    contact_end_frame,
+    contact_names,
     contacts_to_check,
     describe,
     exchange_names,
@@ -59,10 +62,41 @@ def test_a_point_set_before_an_exchange_moves_with_the_name():
 
 
 def test_contacts_still_to_check():
+    """An answer belongs to the one contact whose end frame (the frame just after it) it is made on."""
     tr = _pair()
     assert [c["start_s"] for c in contacts_to_check(tr, [])] == [0.3, 0.7]
-    assert [c["start_s"] for c in contacts_to_check(tr, [names_checked(4, "a", "b")])] == [0.7]
-    assert contacts_to_check(tr, [names_checked(4, "a", "b"), exchange_names(8, "b", "a")]) == []
+    assert [contact_end_frame(tr, c) for c in tr.attrs["contacts"][:2]] == [5, 8]
+    assert [c["start_s"] for c in contacts_to_check(tr, [names_checked(5, "a", "b")])] == [0.7]
+    assert contacts_to_check(tr, [names_checked(5, "a", "b"), exchange_names(8, "b", "a")]) == []
+    # an answer made near, but not on, a contact's end answers nothing (the review's case: two contacts
+    # under a second apart, one exchange after the second answered both)
+    assert len(contacts_to_check(tr, [exchange_names(6, "a", "b")])) == 2
+
+
+def test_names_at_a_contact_follow_earlier_exchanges():
+    """Three animals: after a and b are exchanged at one contact, a later contact the tracker saw between
+    its places 0 and 2 is between b and c, as the user sees it."""
+    T = 10
+    tr = Tracks.empty(np.arange(T) / 10.0, individuals=["a", "b", "c"], keypoints=CLASSICAL_KEYPOINTS)
+    tr.state[:] = FrameState.GOOD
+    tr.position[:] = 1.0
+    later = {"start_s": 0.6, "stop_s": 0.7, "animals": [0, 2], "listed": True}
+    tr.attrs["contacts"] = [{"start_s": 0.1, "stop_s": 0.2, "animals": [0, 1], "listed": True}, later]
+    first = exchange_names(3, "a", "b")
+    assert contact_names(tr, later, []) == ["a", "c"]
+    assert contact_names(tr, later, [first]) == ["b", "c"]
+    assert contact_names(tr, tr.attrs["contacts"][0], [first]) == ["a", "b"]  # its own answer does not rename it
+    # two exchanges answer one contact of three (a cycle needs two)
+    trio = {"start_s": 0.1, "stop_s": 0.2, "animals": [0, 1, 2], "listed": True}
+    two = [exchange_names(3, "a", "b"), exchange_names(3, "b", "c")]
+    assert contact_answers(tr, trio, two) == [0, 1]
+    out = apply_corrections(tr, two)
+    assert out.individuals == ["a", "b", "c"]
+
+
+def test_a_name_check_beyond_the_video_is_refused():
+    with pytest.raises(CorrectionError):
+        apply_corrections(_pair(), [names_checked(99, "a", "b")])
 
 
 def test_refused_and_described():

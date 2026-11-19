@@ -50,7 +50,6 @@ INTERPOLATE = "interpolate"
 EXCHANGE = "exchange_names"
 NAMES_CHECKED = "names_checked"
 KINDS = (SET_POINT, NOT_VISIBLE, INTERPOLATE, EXCHANGE, NAMES_CHECKED)
-CONTACT_SLACK_S = 1.0  # a name check or exchange this soon after a contact's end answers that contact
 
 
 class CorrectionError(ValueError):
@@ -184,6 +183,7 @@ def apply_corrections(tracks: Tracks, corrections: list[Correction]) -> Tracks:
         i = _animal(out, c.individual)
         if c.kind == NAMES_CHECKED:
             _animal(out, c.other)
+            _row(out, c.frame)
             continue
         if c.kind == EXCHANGE:
             j = _animal(out, c.other)
@@ -297,29 +297,41 @@ def corrections_from_attrs(tracks: Tracks) -> list[Correction]:
     return [Correction.from_dict(d) for d in tracks.attrs.get("corrections", [])]
 
 
-def contacts_to_check(tracks: Tracks, corrections: list[Correction] | None = None) -> list[dict[str, Any]]:
-    """The contacts the tracker listed for review that no name check or exchange has answered yet.
-    A correction answers a contact when it names two of its animals and is made on a frame from the
-    contact's start to ``CONTACT_SLACK_S`` after its end."""
-    corrections = corrections if corrections is not None else corrections_from_attrs(tracks)
-    answers = [c for c in corrections if c.kind in (EXCHANGE, NAMES_CHECKED)]
-    out = []
-    for ev in tracks.attrs.get("contacts", []):
-        if not ev.get("listed"):
+def contact_end_frame(tracks: Tracks, contact: dict[str, Any]) -> int:
+    """The video frame just after a contact: where its answer (a name check or exchange) is made."""
+    row = min(int(np.searchsorted(tracks.time_s, contact["stop_s"], side="right")), tracks.n_frames - 1)
+    return int(tracks.frame[row])
+
+
+def contact_names(tracks: Tracks, contact: dict[str, Any], corrections: list[Correction]) -> list[str]:
+    """The names of a contact's animals as the user sees them at that contact: the tracks' names by the
+    tracker's places, carried through every exchange made before the contact's end."""
+    carry = list(tracks.individuals)
+    end = contact_end_frame(tracks, contact)
+    for c in corrections:
+        if c.kind != EXCHANGE or c.frame >= end or (c.last_frame is not None and c.last_frame < end):
             continue
-        # the animals by their place in the tracks: names given later (the user's) replace the tracker's
-        names = ({tracks.individuals[k] for k in ev["animals"] if k < tracks.n_individuals} if "animals" in ev
-                 else set(ev.get("animal_names", [])))
-        lo, hi = ev["start_s"], ev["stop_s"] + CONTACT_SLACK_S
-        answered = False
-        for c in answers:
-            row = int(np.searchsorted(tracks.frame, c.frame))
-            if row < tracks.n_frames and {c.individual, c.other} <= names and lo <= tracks.time_s[row] <= hi:
-                answered = True
-                break
-        if not answered:
-            out.append(ev)
-    return out
+        carry = [c.other if n == c.individual else c.individual if n == c.other else n for n in carry]
+    if "animals" in contact:
+        return [carry[k] for k in contact["animals"] if k < len(carry)]
+    return list(contact.get("animal_names", []))
+
+
+def contact_answers(tracks: Tracks, contact: dict[str, Any], corrections: list[Correction]) -> list[int]:
+    """Which corrections (their places in the list) answer this contact: name checks and exchanges made
+    on its end frame, between two of its animals. Each answer belongs to exactly one contact."""
+    end = contact_end_frame(tracks, contact)
+    names = set(contact_names(tracks, contact, corrections))
+    return [i for i, c in enumerate(corrections)
+            if c.kind in (EXCHANGE, NAMES_CHECKED) and c.frame == end and {c.individual, c.other} <= names]
+
+
+def contacts_to_check(tracks: Tracks, corrections: list[Correction] | None = None) -> list[dict[str, Any]]:
+    """The contacts the tracker listed for review that no name check or exchange has answered yet
+    (``contact_answers``)."""
+    corrections = corrections if corrections is not None else corrections_from_attrs(tracks)
+    return [ev for ev in tracks.attrs.get("contacts", [])
+            if ev.get("listed") and not contact_answers(tracks, ev, corrections)]
 
 
 def count_by_state(tracks: Tracks, individual: int = 0) -> dict[str, int]:

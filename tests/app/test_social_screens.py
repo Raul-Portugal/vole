@@ -273,3 +273,20 @@ def test_export_writes_one_row_per_animal(qapp, pair_video, tmp_path):
     with open(out / f"{stem}_frames.csv", encoding="utf-8-sig") as f:
         animals = {r["animal"] for r in csv.DictReader(f)}
     assert animals == {"Rex", "Tom"}
+
+
+def test_three_animals_all_misnamed_need_two_exchanges(qapp, trio_video, tmp_path):
+    """A contact of three can end with all three names moved round (the real Aeon clip's huddle): two
+    exchanges answer it, both kept; the same pair again takes its exchange back; 'right' replaces both."""
+    s, key = _session(trio_video, "A, B, C", tmp_path)
+    contacts = s.contacts(key)
+    i = next(k for k, c in enumerate(contacts) if len(c["names"]) == 3)
+    s.answer_contact(key, i, "exchanged", pair=("A", "B"))
+    s.answer_contact(key, i, "exchanged", pair=("B", "C"))
+    c = s.contacts(key)[i]
+    assert c["answer"] == "exchanged" and len(c["exchanges"]) == 2
+    s.answer_contact(key, i, "exchanged", pair=("C", "B"))
+    assert s.contacts(key)[i]["exchanges"] == [("A", "B")]
+    s.answer_contact(key, i, "right")
+    assert s.contacts(key)[i]["answer"] == "right" and s.contacts(key)[i]["exchanges"] == []
+    assert len(s.results[key].corrections) == 1

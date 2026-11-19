@@ -33,11 +33,12 @@ GROUP_KINDS = ("contact_time", "contact_bouts", "mean_distance_between", "apart_
 SOCIAL_KINDS = (*OWN_KINDS, *GROUP_KINDS)
 
 FILE_SETH_2003 = ("File SE, Seth P (2003) A review of 25 years of the social interaction test. "
-                  "Eur J Pharmacol 463:35-53.")
+                  "Eur J Pharmacol 463:35-53. (The test; the distance that counts as contact is Vole's.)")
 DEEPOF_2023 = ("Miranda L et al. (2023) DeepOF: a Python package for supervised and unsupervised pattern "
-               "recognition in mice motion tracking data. Nat Commun 14:5084 (rule-based annotations).")
+               "recognition in mice motion tracking data. Nat Commun 14:5084 (rule-based annotations; the distances "
+               "here are Vole's).")
 MARS_2021 = ("Segalin C et al. (2021) The Mouse Action Recognition System (MARS) software pipeline for automated "
-             "analysis of social behaviors in mice. eLife 10:e63720.")
+             "analysis of social behaviors in mice. eLife 10:e63720. (The behaviour; the distance here is Vole's.)")
 
 
 @dataclass(frozen=True)

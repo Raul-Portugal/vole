@@ -280,11 +280,18 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
             found = sum(c["found"] for c in contacts)
             listed = sum(c["listed"] for c in contacts)
             left = sum(c["still_to_check"] for c in contacts)
-            parts.append(f"Over {_n_videos(n)} there were {found} contacts, {listed} of them listed for checking; "
-                         + (f"{left} listed contact{'s' if left != 1 else ''} had not been checked when these numbers were computed, so "
-                            "measures attributed to individual animals may belong to another animal."
-                            if left else "the experimenter checked every listed contact and corrected the names "
-                            "where they had been exchanged."))
+            exchanged = sum(c.get("exchanges_made", 0) for c in contacts)
+            text = f"Over {_n_videos(n)} there were {found} contacts, {listed} of them listed for checking"
+            if not listed:
+                text += "."
+            elif left:
+                text += (f"; {left} listed contact{'s' if left != 1 else ''} had not been checked when these numbers "
+                         "were computed, so measures attributed to individual animals may belong to another animal.")
+            else:
+                text += ("; the experimenter checked every listed contact" + (
+                    f" and exchanged the names {exchanged} time{'s' if exchanged != 1 else ''} where the software had "
+                    "given them the wrong way round." if exchanged else " and found the names right."))
+            parts.append(text)
     elif tracker == "manual":
         parts.append("The position of the animal was marked by hand and filled in on a straight line "
                      "between marked frames.")

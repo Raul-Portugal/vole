@@ -116,3 +116,14 @@ def test_methods_text_describes_animals_sharing_the_arena(qapp, social_video, tm
     assert "2 animals shared the apparatus" in text
     assert "listed for checking" in text and "had not been checked" in text
     assert "The centre was the square" not in text and "A change of zone" not in text
+
+
+def test_methods_text_after_every_contact_was_checked(qapp, social_video, tmp_path):
+    from vole.methods import methods_text
+
+    s, key = _session(qapp, social_video, tmp_path)
+    for i, c in enumerate(s.contacts(key)):
+        if c["listed"]:
+            s.answer_contact(key, i, "right")
+    text = methods_text(s.results[key].analysis.record)
+    assert "found the names right" in text and "exchanged the names" not in text

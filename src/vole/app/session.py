@@ -485,31 +485,26 @@ class Session(QObject):
 
     def contacts(self, key: str) -> list[dict]:
         """The contacts of a finished social video, in order of time, each with ``start_s``, ``stop_s``,
-        ``frame`` (the first frame after the contact, where a name exchange starts), ``names`` (the animals
-        involved, by the names the user gave), ``kind``, ``listed`` (the software was not sure of the names
-        after it) and ``answer``: "" (not looked at), "right" (names checked) or "exchanged"."""
-        from vole.corrections import CONTACT_SLACK_S, EXCHANGE, NAMES_CHECKED
+        ``frame`` (the first frame after the contact, where its answer is made), ``names`` (the animals
+        involved, by the names the user sees there: given names carried through earlier exchanges),
+        ``kind``, ``listed`` (the software was not sure of the names after it), ``decided_by`` and
+        ``answer``: "" (not looked at), "right" (names checked) or "exchanged" (one or more exchanges),
+        with ``exchanges``: the pairs exchanged there."""
+        from vole.corrections import EXCHANGE, contact_answers, contact_end_frame, contact_names
 
         r = self.results.get(key)
         if r is None or r.tracks is None or r.analysis is None:
             return []
-        names = r.analysis.tracks.individuals  # the names the user gave, in the tracker's order
+        named = self._named(key, r.tracks)
         out = []
         for ev in r.tracks.attrs.get("contacts", []):
-            who = [names[k] for k in ev.get("animals", []) if k < len(names)]
-            after = int(np.searchsorted(r.tracks.time_s, ev["stop_s"], side="right"))
-            after = min(after, r.tracks.n_frames - 1)
-            frame = int(r.tracks.frame[after])
-            answer = ""
-            for c in r.corrections:
-                if c.kind not in (EXCHANGE, NAMES_CHECKED) or not {c.individual, c.other} <= set(who):
-                    continue
-                row = int(np.searchsorted(r.tracks.frame, c.frame))
-                if row < r.tracks.n_frames and ev["start_s"] <= r.tracks.time_s[row] <= ev["stop_s"] + CONTACT_SLACK_S:
-                    answer = "exchanged" if c.kind == EXCHANGE else "right"
-            out.append({"start_s": float(ev["start_s"]), "stop_s": float(ev["stop_s"]), "frame": frame,
-                        "names": who, "kind": ev.get("kind", ""), "listed": bool(ev.get("listed")),
-                        "decided_by": ev.get("decided_by", ""), "answer": answer})
+            answers = [r.corrections[i] for i in contact_answers(named, ev, r.corrections)]
+            pairs = [(c.individual, c.other) for c in answers if c.kind == EXCHANGE]
+            answer = "exchanged" if pairs else ("right" if answers else "")
+            out.append({"start_s": float(ev["start_s"]), "stop_s": float(ev["stop_s"]),
+                        "frame": contact_end_frame(named, ev), "names": contact_names(named, ev, r.corrections),
+                        "kind": ev.get("kind", ""), "listed": bool(ev.get("listed")),
+                        "decided_by": ev.get("decided_by", ""), "answer": answer, "exchanges": pairs})
         return out
 
     def contacts_to_check(self, key: str) -> int:
@@ -517,11 +512,11 @@ class Session(QObject):
         return sum(1 for c in self.contacts(key) if c["listed"] and not c["answer"])
 
     def answer_contact(self, key: str, index: int, answer: str, pair: tuple[str, str] | None = None) -> None:
-        """Answer contact ``index`` of a video: "right" (the names are as tracked) or "exchanged" (two of
-        its animals carry each other's names from the contact's end on). With three or four animals in the
-        contact, ``pair`` names the two to exchange; with two it may be left out. A second answer to the
-        same contact replaces the first."""
-        from vole.corrections import exchange_names, names_checked
+        """Answer contact ``index`` of a video. "right": the names are as shown (replaces every earlier
+        answer to it). "exchanged": two of its animals carry each other's names from the contact's end on;
+        with three or four animals ``pair`` names the two, and several exchanges may answer one contact (three
+        animals all misnamed need two). Exchanging the same pair again takes that exchange back."""
+        from vole.corrections import EXCHANGE, contact_answers, exchange_names, names_checked
 
         contacts = self.contacts(key)
         if not 0 <= index < len(contacts):
@@ -532,23 +527,24 @@ class Session(QObject):
         a, b = pair if pair is not None else tuple(c["names"][:2])
         if {a, b} - set(c["names"]) or a == b:
             raise ValueError("name two different animals of this contact")
-        if c["answer"]:  # replace the earlier answer to this contact
-            self._remove_answer(key, c)
+        r = self.results[key]
+        ev = r.tracks.attrs["contacts"][index]
+        named = self._named(key, r.tracks)
+        earlier = contact_answers(named, ev, r.corrections)
+        if answer == "right":
+            drop = earlier
+        else:
+            drop = [i for i in earlier if r.corrections[i].kind != EXCHANGE
+                    or {r.corrections[i].individual, r.corrections[i].other} == {a, b}]
+        same_pair_again = answer == "exchanged" and any(
+            r.corrections[i].kind == EXCHANGE and {r.corrections[i].individual, r.corrections[i].other} == {a, b}
+            for i in earlier)
+        for i in sorted(drop, reverse=True):
+            self.remove_correction(key, i)
+        if same_pair_again:
+            return
         made = exchange_names(c["frame"], a, b) if answer == "exchanged" else names_checked(c["frame"], a, b)
         self.add_correction(key, made)
-
-    def _remove_answer(self, key: str, contact: dict) -> None:
-        from vole.corrections import CONTACT_SLACK_S, EXCHANGE, NAMES_CHECKED
-
-        r = self.results[key]
-        for i in range(len(r.corrections) - 1, -1, -1):
-            c = r.corrections[i]
-            if c.kind not in (EXCHANGE, NAMES_CHECKED) or not {c.individual, c.other} <= set(contact["names"]):
-                continue
-            row = int(np.searchsorted(r.tracks.frame, c.frame))
-            if row < r.tracks.n_frames and contact["start_s"] <= r.tracks.time_s[row] <= contact["stop_s"] + CONTACT_SLACK_S:
-                self.remove_correction(key, i)
-                return
 
     def animal_names(self, key: str) -> list[str]:
         """The names of the animals in a video, left to right. For one animal: what the user
