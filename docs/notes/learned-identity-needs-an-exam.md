@@ -49,6 +49,8 @@ spans 20 s, so the far exam has nothing to compare and the look can never reach 
 judged on the person's frames: light network 95.1%, deep network 97.8-98.4% of frames on the right group;
 fragments with a margin of 4 or more 98.9%. Confirm mode, deep network, pairs only: **66 of 130 contacts listed
 (was 91), 54 decided by the look (the 7 the person's frames can judge all right), no name change unlisted.**
+Forced onto the processor (`VOLE_DEVICE=cpu`, light network, 3200 batches in its 900 s limit): 69 of 130 listed,
+52 decided by the look, none unlisted (`eval/results/udmt/mice_3_auto_cpu.json`).
 Before the exam existed it decided 78 contacts and made names worse (54.5% right against 58.7%).
 **Caveat:** the margin of 4 and the pairs-only rule were set looking at this same video; no second real video
 of 2-4 look-alike mice with a person's names was found within scope (UDMT's rat-and-mice video mixes sizes, its

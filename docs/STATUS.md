@@ -289,7 +289,8 @@ already work, use a GPU where it helps and say so in the application.**
   **Real UDMT mice (GPU, deep network, 474 s of training): near exam passed, far never possible (no chain of
   certain contacts spans 20 s); 66 of 130 contacts listed (51%; was 91, 70%), 54 decided by the look (all 7 the
   person's frames can judge right), no name change unlisted.** What it learned puts 97.8% of the person's frames
-  on the right group. Caveat: the margin and the pairs-only rule were set on this same video (one confirmed
+  on the right group. On the processor alone (light network, stopped at its 15-minute limit): 69 of 130 listed
+  (53%), 52 decided by the look, none unlisted; 95.1% of frames on the right group. Caveat: the margin and the pairs-only rule were set on this same video (one confirmed
   three-mouse heap kept wrong names before the pairs-only rule); no second real video of 2-4 look-alike mice with a
   person's names was found. When training is slowed (three runs sharing the GPU) it stops at 15 minutes, the
   groups are unclear and the look is not used: listed as without it.
