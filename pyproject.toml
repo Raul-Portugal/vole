@@ -30,7 +30,7 @@ vole = "vole.app.main:main"
 [project.optional-dependencies]
 train = [
     "onnx>=1.23.2",
-    "torch>=2.15.0",
+    "torch>=2.14.1",
 ]
 
 [dependency-groups]
@@ -40,6 +40,17 @@ dev = [
     "ruff>=0.6",
     "xarray>=2024.6",
 ]
+
+# PyTorch for training and learned identity: the CUDA 12.6 build on Windows and Linux (runs on an NVIDIA
+# GPU when there is one, on the CPU otherwise; CUDA 12.6 supports drivers from 2022 on), the default
+# build on macOS (Apple GPU through MPS).
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/vole"]

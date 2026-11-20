@@ -25,11 +25,11 @@
   "identity_accuracy": 0.5620762476381016,
   "name_changes": 12,
   "unlisted_name_changes": 0,
-  "contacts": 17,
-  "contacts_listed": 10,
-  "listed_share": 0.5882352941176471,
-  "contacts_per_hour": 340.03778197577515,
-  "listed_per_hour": 200.02222469163243,
+  "contacts": 18,
+  "contacts_listed": 11,
+  "listed_share": 0.6111111111111112,
+  "contacts_per_hour": 360.04000444493835,
+  "listed_per_hour": 220.02444716079566,
   "found_share": 0.9996666666666667,
   "changes": [
    {
@@ -127,12 +127,14 @@
    "decided_by": "",
    "margin": 2.1460223717915383,
    "online_margin": 0.4517689347267151,
-   "appearance_margin": -4.8445649451170585,
+   "appearance_margin": -4.84485397434123,
    "backward": "agree",
    "backward_exchange": [
     0,
     1
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_1",
     "animal_2"
@@ -153,13 +155,15 @@
    "listed": true,
    "decided_by": "",
    "margin": 1.382905204959344,
-   "online_margin": 0.2140687108039856,
-   "appearance_margin": -6.0987634028164885,
+   "online_margin": 0.0,
+   "appearance_margin": -6.099183920503947,
    "backward": "disagree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_1",
     "animal_2"
@@ -177,7 +181,7 @@
     1,
     0
    ],
-   "listed": false,
+   "listed": true,
    "decided_by": "appearance",
    "margin": 2.7854548820518943,
    "online_margin": 0.5379521250724792,
@@ -187,6 +191,8 @@
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -208,12 +214,14 @@
    "decided_by": "tracking",
    "margin": 0.38941689928798984,
    "online_margin": 0.851596474647522,
-   "appearance_margin": 1.1626711098295655,
+   "appearance_margin": 1.1626711098295663,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -234,13 +242,15 @@
    "listed": true,
    "decided_by": "",
    "margin": 0.007134978842131101,
-   "online_margin": 0.28134018182754517,
-   "appearance_margin": 0.9322399830673169,
+   "online_margin": 0.0,
+   "appearance_margin": 0.9322399830673167,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -262,12 +272,14 @@
    "decided_by": "tracking",
    "margin": 0.5884793515816784,
    "online_margin": 0.8738476037979126,
-   "appearance_margin": 1.127343525169386,
+   "appearance_margin": 1.1273696779930433,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -289,12 +301,14 @@
    "decided_by": "",
    "margin": 0.19773669129858895,
    "online_margin": 0.7161145210266113,
-   "appearance_margin": -1.7073900450641124,
+   "appearance_margin": -1.707493282438596,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -316,19 +330,21 @@
    "decided_by": "",
    "margin": 0.6930370104871768,
    "online_margin": 0.6145535111427307,
-   "appearance_margin": -2.3378272723230182,
+   "appearance_margin": -2.3305734418341113,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
    ]
   },
   {
-   "start_s": 90.34,
+   "start_s": 90.32000000000001,
    "stop_s": 90.52,
    "animals": [
     1,
@@ -341,14 +357,16 @@
    ],
    "listed": false,
    "decided_by": "motion",
-   "margin": 0.8176904572234984,
-   "online_margin": 0.23182837665081024,
-   "appearance_margin": 1.8834042359331995,
+   "margin": 0.8708903491025223,
+   "online_margin": 0.0,
+   "appearance_margin": 1.8736927802339869,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -370,12 +388,14 @@
    "decided_by": "",
    "margin": 0.5139286501838494,
    "online_margin": 0.10526692867279053,
-   "appearance_margin": 2.405331371094765,
+   "appearance_margin": 2.4055265161922272,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -397,12 +417,14 @@
    "decided_by": "",
    "margin": 0.4462479553501242,
    "online_margin": 0.5110269784927368,
-   "appearance_margin": -4.582501816896203,
+   "appearance_margin": -4.582951022951185,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -424,12 +446,14 @@
    "decided_by": "motion",
    "margin": 1.646822817195664,
    "online_margin": 1.3111191987991333,
-   "appearance_margin": 4.844177700881302,
+   "appearance_margin": 4.844730946981519,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -451,12 +475,14 @@
    "decided_by": "",
    "margin": 0.6126534795537755,
    "online_margin": 0.657927393913269,
-   "appearance_margin": -4.368985220959597,
+   "appearance_margin": -4.369483963486248,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -478,12 +504,14 @@
    "decided_by": "motion",
    "margin": 1.3631564843189496,
    "online_margin": 0.2478763610124588,
-   "appearance_margin": 2.882002664874289,
+   "appearance_margin": 2.8822666730098074,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -505,12 +533,43 @@
    "decided_by": "",
    "margin": 0.5501297081562102,
    "online_margin": 0.40760019421577454,
-   "appearance_margin": 2.9075240719499753,
+   "appearance_margin": 0.4452079362576997,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
+   "animal_names": [
+    "animal_2",
+    "animal_1"
+   ]
+  },
+  {
+   "start_s": 150.88,
+   "stop_s": 150.9,
+   "animals": [
+    1,
+    0
+   ],
+   "kind": "hidden",
+   "exchange": [
+    1,
+    0
+   ],
+   "listed": false,
+   "decided_by": "motion",
+   "margin": 2.6053970126948327,
+   "online_margin": 0.0,
+   "appearance_margin": 2.4850364820859125,
+   "backward": "agree",
+   "backward_exchange": [
+    1,
+    0
+   ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -532,12 +591,14 @@
    "decided_by": "",
    "margin": 2.107423907496653,
    "online_margin": 0.8422489762306213,
-   "appearance_margin": -4.026583391632878,
+   "appearance_margin": -4.596240689888829,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
@@ -559,19 +620,21 @@
    "decided_by": "tracking",
    "margin": 0.10107410231846758,
    "online_margin": 0.9587157368659973,
-   "appearance_margin": 3.42310510513512,
+   "appearance_margin": 3.4231744227508414,
    "backward": "agree",
    "backward_exchange": [
     1,
     0
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_1"
    ]
   }
  ],
- "contacts_listed": 10,
+ "contacts_listed": 11,
  "found_per_animal": [
   0.9996666666666667,
   0.9996666666666667

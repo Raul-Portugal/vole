@@ -1152,6 +1152,7 @@ def social_pass(out: Path, seconds: float = 60.0) -> int:
     win.advance(3)
     s.out_dir = out / "so_results"
     run.refresh()
+    grab("5_run_before")
     run.start()
     wait_until(lambda: s.run_finished(), 900, "the analysis")
     failed = [r.message for r in s.results.values() if r.status != "done"]

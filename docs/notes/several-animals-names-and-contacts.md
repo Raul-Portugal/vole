@@ -1,4 +1,4 @@
-With several look-alike mice in one arena, frame-to-frame following keeps the names better than any rule applied afterwards: motion across a contact must never exchange names (wrong 5 times in 6), only confirm them; following the contact again backwards is the one second witness that helps (where the two directions disagree the backward one was right 6 times in 8), and a contact may only be left off the list when both directions agree. The review burden for climbing mice and groups could not be brought under half without leaving wrong names unlisted.
+With several look-alike mice in one arena, frame-to-frame following keeps the names better than any rule applied afterwards: motion across a contact must never exchange names (wrong 5 times in 6), only confirm them; following the contact again backwards is the one second witness that helps; and on real video most unlisted name changes came not from contacts but from mice lost and found again (several at once, or one coming back where another was), which are now contacts too. The review burden for climbing mice and groups could not be brought under half without leaving wrong names unlisted.
 
 Session 16 (2026-11-19), milestone 6. Code: `src/vole/tracking/classical/multi.py`; measures of names kept:
 `src/vole/evaluation/identity.py`; contact-by-contact evidence: `eval/tools/social_contacts.py --group tune|test`;
@@ -55,6 +55,20 @@ Result on the test videos: wrong names after contacts 18 -> 15, listed 57 -> 54;
 0% (marked), 56% (climbing), 56% (three), 58% (four). Names right before checking: three mice 74% -> 83%.
 Octagon 10 of 17 listed (12), name changes against SLEAP 12 (14). The remaining burden is the look-alike
 case itself: identical drawn silhouettes that overlap give a person nothing to tell them apart by either.
+
+**Real video, session 17: names lost away from contacts.** UDMT's three black mice (7 min, a person's names
+every 4.5 s, `eval/tools/udmt_real.py`): the session-16 tracker left 16 name changes unlisted (50 in all).
+- Whole frames thrown away as a hand when the three bunched at the floor's edge (the size limit was also set
+  from a wrongly typed mouse length in my tool: 55 px instead of the 84 the Check step estimates): every mouse
+  lost for up to a second, names given out again by position. Now any stretch with two or more animals lost at
+  once is a contact ("lost", `_mark_lost`).
+- One mouse lost alone for 0.3 s, far from the others, came back on the mouse another name was following, which
+  leapt to the third: an animal found again within 1.5 body lengths of where another just was, or a one-frame
+  leap of over half a body length beside another, is now a contact ("hidden", `_mark_reappear`).
+- The brightness-and-size rule decided when its choice won by 2 spreads; on these mice it won by 0-4.9 and
+  exchanged names wrongly. It now needs 10 spreads (drawn mice told apart by coat: 77-93, none wrong).
+After the three: unlisted name changes 16 -> 8 -> 1 -> see STATUS; contacts listed rose to about two thirds.
+A person's frames inside a contact are not used to judge (the boxes overlap; the nearest box is a guess).
 
 **Not done.** Splitting by shape (two mice lying side by side are split by nearest predicted centre only);
 a whole-video pass that joins fragments by appearance (DESIGN 6.2); the Check step's preview shows one animal.

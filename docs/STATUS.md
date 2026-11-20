@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-19, sixteenth working session. Read this first when resuming.
+Last updated: 2026-11-20, seventeenth working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -39,7 +39,7 @@ tail suspension also export the last 4 minutes (many labs score only those): on 
 centre across two floor colours (gap 1) and the sensitivity to the arena fit (gap 2). **Freezing was
 checked against a person for the first time in session 14** (BehaviorDEPOT's two scored demo videos): the
 provisional rule found no freezing at all on real video; the new rule (frames 0.2 s apart, threshold 0.9)
-agrees with the person on 85-88% of seconds with the threshold chosen on the other video. **Milestone 6 (animals sharing an arena) was built in session 16**: two to four mice followed together, every contact after which names may be exchanged listed for review (none missed on drawn videos, but over half listed for climbing mice and groups), social measures with and without the names; see its section. Nothing
+agrees with the person on 85-88% of seconds with the threshold chosen on the other video. **Milestone 6 (animals sharing an arena) was built in session 16**: two to four mice followed together, every contact after which names may be exchanged listed for review (none missed on drawn videos, but over half listed for climbing mice and groups), social measures with and without the names; see its section. **Session 17** checked it on a real 7-minute video of three black mice with a person's names (UDMT): the tracker had left 16 name changes unlisted; fixed (mice lost together, or one coming back where another was, are now contacts): none unlisted, but 70% of contacts listed. It also added learned identity (idtracker.ai's method, on a GPU when there is one), which may decide contacts only after passing an exam; it does on drawn pairs that differ a little, not yet on any real video. Nothing
 has been published; the repository is local only.
 
 ## What exists and how well it works
@@ -264,6 +264,32 @@ In the application:
 
 ## Milestone 6 (animals sharing an arena), built in session 16: what exists, what is left
 
+**Session 17 (2026-11-19/20), asked by the owner: make the tracking of several animals work well, learn from tools that
+already work, use a GPU where it helps and say so in the application.**
+- **First real check with a person's names over minutes** (UDMT, Zenodo 14580256 / 20355567, CC BY 4.0: three
+  unmarked black mice on bedding, 7 min at 67 fps, a person's box and identity every 4.5 s; `eval/tools/udmt_real.py`,
+  `eval/results/udmt/`). The session-16 tracker left **16 name changes unlisted** (the drawn videos had none). Causes
+  and fixes (`docs/notes/several-animals-names-and-contacts.md`): several mice lost at once (frames taken for a hand
+  when the three bunched at the floor's edge) and one mouse lost alone coming back on another's mouse are now contacts;
+  the brightness-and-size rule needs 10 spreads instead of 2 to decide (it exchanged names wrongly at 2.2).
+  **After: no name change unlisted** (16 -> 8 -> 1 -> 0), mice found in 98.4-98.7% of frames (was 95.5%), but
+  **91 of 130 contacts listed (70%; about 780 per hour)**: the review burden on real look-alike mice is heavy. Judged
+  only on the person's frames, not within 0.3 s of a contact. One video, one lab.
+- Unchanged after the fixes: drawn social suite (no unlisted name change; listed 9%, 24%, 56%, 0%, 56%, 58%, the
+  same bar missed), Aeon clip (3 contacts, all listed, none missed), octagon (18 contacts, 11 listed, none missed).
+- **Learned identity** (`vole.identity`, `docs/notes/learned-identity-needs-an-exam.md`): idtracker.ai's 2025
+  contrastive method, reimplemented from the paper. Runs when PyTorch is installed (the `train` extra, now the CUDA
+  build on Windows and Linux), on an NVIDIA or Apple GPU when there is one, else on the processor; the Run step says
+  which. It may decide contacts only after an exam it was not trained on (the contacts the tracking was certain of:
+  neighbours 95% of at least 8, and stretches joined by them 20 s apart, 95% and under 1% likely by chance).
+  Drawn mice that differ slightly (two faint marks, sizes within 0.4 cm; `synth.identity_scenarios`): it passes on
+  the pairs (tune and test) and the tune trio, every verdict right, **contacts listed 0** (identical mice: 9-24%,
+  56%); climbing pair, test trio and both groups of four: too few stretches 20 s apart in 2-3 minutes, not used,
+  listed as before. Identical drawn mice: never passes (before the exam it decided 21 and 13 contacts wrongly).
+  **Real UDMT mice: never passes** (no chain of certain contacts 20 s long among 130 contacts in 7 minutes; 40x40 and
+  64x64 pictures alike), so nothing changes there. Training on the RTX 4060 laptop GPU: 8-75 s per 2-3 minute video;
+  on the processor about 0.4-0.6 s per batch (300-1400 batches: a few minutes to about 15).
+
 **Built, in the library and the application; independent review pass with fixes, acted on. Not closed:** the
 review burden misses its bar for look-alike mice that climb over each other and for three or four mice, and the
 real-video proof rests on two short clips.
@@ -363,9 +389,14 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
-0. **Milestone 6, finishing** (section above): lower the review burden for climbing mice and groups (a pass
-   joining stretches by appearance), a longer openly licensed real clip of several mice with a person's names
-   (none found yet beyond the 12 s Aeon clip), then milestone 7 (release).
+0. **Milestone 6, finishing** (section above): the review burden is now the problem, worst on real video (70% of
+   contacts on UDMT's mice). Ways to lower it that keep no wrong name unlisted: let learned identity pass its exam on
+   real mice (an exam that does not need long chains of certain contacts, e.g. stretches held out of training;
+   pictures at the animal's own size; training also on the stretches the tracker is sure of); splitting lying mice
+   by shape. More real data: UDMT's 5-mouse videos have the same annotations (beyond the 4 animals Vole follows), and
+   idtracker.ai's mouse videos with full ground truth (Google Drive, no licence stated: ask the authors). Pose
+   inference on the GPU (ONNX Runtime: the DirectML build stops at 1.24, the CUDA build replaces the normal package;
+   to be decided with packaging). Then milestone 7 (release).
 
 **The owner will not provide videos, hand scoring or manual tracking (said 2026-11-18, session 13).** Accuracy
 against people comes only from public datasets with a person's scoring, fetched from trusted sources (the

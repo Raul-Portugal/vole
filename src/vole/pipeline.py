@@ -325,6 +325,8 @@ def _measure_animals(video: str | Path, tracks: Tracks, used: Tracks, arena: Are
                               "listed": int(sum(bool(c.get("listed")) for c in tracks.attrs["contacts"])),
                               "still_to_check": len(contacts_to_check(used, corrections)),
                               "exchanges_made": sum(1 for c in corrections if c.kind == "exchange_names")}
+        if tracks.attrs.get("learned_identity") is not None:
+            record["learned_identity"] = tracks.attrs["learned_identity"]
     return Analysis(video=Path(video), tracks=used, result=results[0], record=record,
                     raw_tracks=tracks if corrections else None, corrections=corrections,
                     animal_results=results)

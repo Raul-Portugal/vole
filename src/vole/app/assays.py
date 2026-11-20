@@ -201,6 +201,7 @@ SOCIAL_PREVIEW = (
 )
 # what the software decided about a contact, in plain words (Session.contacts: "decided_by")
 CONTACT_DECIDED = {
+    "identity": "names from what each animal looks like (learned from this video)",
     "appearance": "names kept: the animals look different",
     "motion": "names kept: clear from their movement",
     "tracking": "names kept: they never came close to being confused",

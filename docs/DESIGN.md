@@ -139,6 +139,8 @@ Gaps are not silently filled. Short gaps may be interpolated up to a limit the u
 
 Learned identity for look-alike animals, as idtracker.ai does it, needs a GPU and is not in this phase.
 
+*Amended 2026-11-19 (session 17, the owner asked for multiple-animal tracking to work well, and for GPU use wherever it helps, said in the application):* learned identity is added after all, following idtracker.ai's 2025 contrastive method (reimplemented from the paper). It runs when PyTorch is installed (the `train` add-on), on an NVIDIA or Apple GPU when there is one and on the processor otherwise (minutes instead of seconds; the Run step says which). It may decide a contact only after passing an exam it was not trained on: agreeing with the contacts the frame-to-frame match was certain of (at least 8, 95%). Identical animals fail that exam, and everything above still holds for them.
+
 ### 6.3 Pose mode: several body parts per animal
 
 The slow part of DeepLabCut and SLEAP on a CPU is running a large network over the whole frame. We avoid that:

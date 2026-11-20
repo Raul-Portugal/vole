@@ -15,7 +15,16 @@ import numpy as np
 from vole.tracks import CLASSICAL_KEYPOINTS, FrameState, Outlines, Tracks, save_tracks
 
 from .arena import Arena, build_arena, wall_normals
-from .body import TAIL_SEGMENTS, U_HEAD, BodyGeometry, build_bodies, drag_tail, tail_polygon
+from .body import (
+    HALF_WIDTH,
+    TAIL_SEGMENTS,
+    U_HEAD,
+    BodyGeometry,
+    U,
+    build_bodies,
+    drag_tail,
+    tail_polygon,
+)
 from .motion import simulate_group
 from .scenario import Scenario, save_scenario
 
@@ -42,6 +51,8 @@ class _Animal:
     grey: float | None
     contrast: float
     speed_cm_s: np.ndarray  # (T,)
+    marks: tuple = ()
+    width_px: float = 0.0
 
 
 def _raster(polys: list[np.ndarray], pad: int, blur: float) -> tuple[np.ndarray, int, int]:
@@ -224,7 +235,7 @@ class SceneRenderer:
             animals.append(_Animal(
                 name=name, present=traj.present, body=full, tail=tail,
                 tail_root_px=0.14 * width, tail_tip_px=0.04 * width, grey=spec.grey,
-                contrast=spec.contrast, speed_cm_s=speed))
+                contrast=spec.contrast, speed_cm_s=speed, marks=spec.marks, width_px=width))
         return animals
 
     def _static_scene(self) -> np.ndarray:
@@ -275,6 +286,8 @@ class SceneRenderer:
             _paint(img, ta, tx, ty, value if a.grey is not None else value - 0.15 * a.contrast)
             ba, bx, by = _raster([a.body.outline[k]], 2, _EDGE_BLUR)
             _paint(img, ba, bx, by, value)
+            if a.marks:
+                self._draw_marks(img, a, k, value, ba, bx, by)
             bodies.append((ba, bx, by))
             c = _clip(img.shape, ba, bx, by)
             total = float(ba.sum())
@@ -304,6 +317,31 @@ class SceneRenderer:
         np.clip(img, 0, 255, out=img)
         img += 0.5
         return RenderedFrame(img.astype(np.uint8), visible, overlap)
+
+    def _draw_marks(self, img: np.ndarray, a: _Animal, k: int, value: float, ba: np.ndarray, bx: int,
+                    by: int) -> None:
+        """The animal's own faint marks, kept inside its body."""
+        mid = a.body.midline[k]
+        n = len(mid) - 1
+        for u, v, radius, grey in a.marks:
+            x = float(np.clip(u, 0, 1)) * n
+            i0 = min(int(x), n - 1)
+            p = mid[i0] + (x - i0) * (mid[i0 + 1] - mid[i0])
+            d = mid[i0 + 1] - mid[i0]
+            d = d / max(float(np.hypot(*d)), 1e-9)
+            half = float(np.interp(u, U, HALF_WIDTH)) * a.width_px / 2
+            c = p + np.array([-d[1], d[0]]) * v * half
+            r = max(radius * a.width_px, 1.0)
+            ang = np.linspace(0, 2 * np.pi, 16, endpoint=False)
+            alpha, x0, y0 = _raster([c + r * np.c_[np.cos(ang), np.sin(ang)]], int(r) + 2, 0.4 * r)
+            # within the body only
+            h, w = alpha.shape
+            sub = np.zeros_like(alpha)
+            ys0, xs0 = max(y0 - by, 0), max(x0 - bx, 0)
+            ys1, xs1 = min(y0 - by + h, ba.shape[0]), min(x0 - bx + w, ba.shape[1])
+            if ys0 < ys1 and xs0 < xs1:
+                sub[ys0 - (y0 - by):ys1 - (y0 - by), xs0 - (x0 - bx):xs1 - (x0 - bx)] = ba[ys0:ys1, xs0:xs1]
+            _paint(img, alpha * sub, x0, y0, value + grey)
 
     def _tail_poly(self, a: _Animal, k: int) -> np.ndarray:
         return tail_polygon(a.tail[k], a.tail_root_px, a.tail_tip_px)

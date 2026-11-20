@@ -275,6 +275,16 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
             "or more animals touched or passed close enough for their names to be confused were recorded as "
             "contacts; where neither the frame-to-frame match, the animals' movement across the contact nor their "
             "appearance made the names certain, the contact was listed for the experimenter to check.")
+        learned = [r.get("learned_identity") for r in records if (r.get("learned_identity") or {}).get("used")]
+        if learned:
+            parts.append(
+                f"In {_n_videos(len(learned)) if len(learned) != n else 'every video'}, what each animal looks like "
+                "was learned from the video itself, following the contrastive method of idtracker.ai (Torrents, Costa "
+                "and de Polavieja 2025): pictures of each animal alone, aligned to its body, were mapped by a small "
+                "neural network trained so that pictures from one stretch between contacts lay close together and "
+                "pictures of animals seen at the same moment lay far apart; the pictures were then grouped into one "
+                "group per animal, and a contact was decided by these groups when every stretch entering and leaving "
+                "it was assigned with a probability of at least 0.99.")
         contacts = [r.get("contacts") for r in records if r.get("contacts")]
         if contacts:
             found = sum(c["found"] for c in contacts)

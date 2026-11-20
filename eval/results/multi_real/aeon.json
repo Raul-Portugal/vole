@@ -80,6 +80,8 @@
     1,
     2
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_2",
     "animal_3"
@@ -110,6 +112,8 @@
     1,
     2
    ],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_1",
     "animal_2",
@@ -135,6 +139,8 @@
    "appearance_margin": null,
    "backward": "",
    "backward_exchange": [],
+   "identity_exchange": [],
+   "identity_sure": 0.0,
    "animal_names": [
     "animal_1",
     "animal_2"

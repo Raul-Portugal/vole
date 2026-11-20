@@ -65,6 +65,10 @@ MAX_CARRY_S = 1.0  # entry and exit motion is carried across at most this long (
 APPEARANCE_CLEAR = 4.0  # animals differ in look by this many within-animal spreads: appearance decides
 DECIDED_MARGIN = 0.6  # body lengths of evidence by which the kept names must beat any exchange
 APPEARANCE_CONFLICT = 1.0  # spreads: the look favours an exchange by this much: the contact is listed
+# appearance leaves a contact off the list only when its choice wins by this many spreads. Drawn mice told
+# apart by coat: 77-93 (45 contacts, none wrong); three real black mice of one strain (UDMT, session 17):
+# 0-4.9, and above 2 (the old bar) it exchanged names wrongly.
+APPEARANCE_SURE = 10.0
 BACKWARD_SEED_S = 0.3  # the backward pass starts from this long after a contact and ends this long before it
 LONG_CONTACT_S = 2.0  # longer contacts are always listed unless appearance decides
 # The frame-to-frame match inside a contact never came closer than this (body lengths) to giving the
@@ -72,6 +76,24 @@ LONG_CONTACT_S = 2.0  # longer contacts are always listed unless appearance deci
 # 'tune' videos (none kept wrongly at 0.85 or more; at 0.8 one), checked on the 'test' videos (0.9 before
 # the backward pass existed).
 ONLINE_SURE = 0.85
+# Learned identity (session 17, ``vole.identity``): pictures of each animal alone, this many per second
+# An animal found again within this many body lengths of where another just was, or a position leaping
+# more than LEAP_LENGTHS in one frame (the fastest mouse covers about 0.3 at 30 frames a second), may have
+# taken the other's name: marked as a contact.
+NEAR_LENGTHS = 1.5
+LEAP_LENGTHS = 0.5
+CROPS_PER_S = 15.0
+# the learned look decides a contact when every fragment entering and leaving it is at least this sure
+IDENTITY_SURE = 0.99
+# and only when the pictures fall into clearly separate groups (silhouette score)
+IDENTITY_MIN_SILHOUETTE = 0.5
+# and only after it agreed with the contacts the tracker was certain of (never used in training): on the
+# fragments either side of each (at least IDENTITY_EXAM_MIN of them, this share agreeing; identical drawn mice
+# agreed on 5/12, 8/12, 17/27), and on fragments joined by chains of them at least 20 s apart, this share
+# agreeing and that many agreements by chance (1 in n animals each) less likely than IDENTITY_EXAM_CHANCE
+IDENTITY_EXAM_MIN = 8
+IDENTITY_EXAM_SHARE = 0.95
+IDENTITY_EXAM_CHANCE = 0.01
 
 
 @dataclass
@@ -81,7 +103,8 @@ class ContactEvent:
     start_s: float
     stop_s: float
     animals: list[int]  # indices of the animals involved, sorted
-    kind: str  # "merged" (shared one region), "hidden" (one vanished beside another), "close" (passed close)
+    kind: str  # "merged" (shared one region), "hidden" (one vanished beside another), "close" (passed close),
+    # "lost" (several out of sight at once)
     exchange: list[int] = field(default_factory=list)  # the names after: animals[k] continues as exchange[k]
     listed: bool = True
     decided_by: str = ""  # "appearance", "motion" or "" (not decided: listed)
@@ -96,6 +119,10 @@ class ContactEvent:
     # same names as the forward pass), "disagree", or "" (could not be followed)
     backward: str = ""
     backward_exchange: list[int] = field(default_factory=list)  # the names the backward pass gives (as ``exchange``)
+    # what the learned look of each animal says (``vole.identity``): the names after (as ``exchange``) and
+    # how sure (the least sure fragment entering or leaving the contact); empty when it cannot say
+    identity_exchange: list[int] = field(default_factory=list)
+    identity_sure: float = 0.0
 
     def to_dict(self, names: list[str]) -> dict:
         d = asdict(self)
@@ -273,8 +300,12 @@ def track_video_multi(
     params: ClassicalParams | None = None,
     progress: Callable[[float], bool | None] | None = None,
     names: list[str] | None = None,
+    learned_identity: str = "auto",
 ) -> Tracks:
-    """Track ``context.n_animals`` animals (2 to 4) sharing one arena."""
+    """Track ``context.n_animals`` animals (2 to 4) sharing one arena.
+
+    ``learned_identity``: "auto" learns what each animal looks like (``vole.identity``) when PyTorch is
+    installed, on a GPU if there is one; "off" never does; "on" fails without PyTorch."""
     params = params or ClassicalParams()
     n = int(context.n_animals)
     if not 2 <= n <= MAX_ANIMALS:
@@ -285,6 +316,17 @@ def track_video_multi(
     from vole.tracking import limit_opencv_threads
 
     limit_opencv_threads()
+    from vole.identity import CropStore
+    from vole.identity.learn import available
+
+    if learned_identity not in ("auto", "on", "off"):
+        raise ValueError("learned_identity is 'auto', 'on' or 'off'")
+    if learned_identity == "on" and not available():
+        raise RuntimeError("learned identity needs PyTorch (the 'train' add-on)")
+    use_identity = learned_identity != "off" and available()
+    crops = CropStore()
+    last_crop = np.full(n, -np.inf)
+    track_share = 0.85 if use_identity else 1.0
     with VideoReader(video_path) as reader:
         index = reader.index
         st = _prepare(reader, context, params)
@@ -298,7 +340,7 @@ def track_video_multi(
         time_s = index.time_s
         dets: list[list[_Detection | None]] = [[None] * n for _ in range(T)]
         contact = np.zeros((T, n, n), bool)  # animals i and j could be confused on this frame
-        kind = np.zeros((T, n, n), np.int8)  # 1 close, 2 hidden, 3 merged (the strongest wins)
+        kind = np.zeros((T, n, n), np.int8)  # 1 close, 2 hidden, 3 merged, 4 lost (the strongest wins)
         # how much worse (body lengths) the frame's match would have been with the two exchanged
         margin = np.full((T, n, n), np.inf, np.float32)
         analysed = np.zeros(T, bool)
@@ -346,15 +388,27 @@ def track_video_multi(
                                 motions[a].add(t, det.shape.centre)
                                 if BODY_SPLIT:
                                     motions[a].set_body(det)
-            if progress is not None and i % 200 == 0 and progress(i / T) is False:
+                        if use_identity:
+                            _gather(crops, last_crop, found, frame, st, body_px, i, t)
+            if progress is not None and i % 200 == 0 and progress(track_share * i / T) is False:
                 cancelled = True
                 break
 
+    _mark_lost(dets, analysed, time_s, contact, kind, margin)
+    _mark_reappear(dets, analysed, contact, kind, margin, body_px)
     events = _contact_events(time_s, contact, kind, margin, n)
     for ev in events:
         ev.backward, ev.backward_exchange = _backward(ev, stored, units, dets, time_s, n, body_px, max_speed_px,
                                                       params.lost_reset_s)
-    events = _decide(events, dets, time_s, body_px, n)
+    ident_record: dict = {"used": False}
+    ident = None
+    if use_identity and not cancelled:
+        ident, ident_record = _learn_identity(crops, events, dets, time_s, body_px, n, progress, track_share)
+    elif learned_identity != "off":
+        ident_record["why"] = "needs PyTorch (the 'train' add-on)"
+    else:
+        ident_record["why"] = "turned off"
+    events = _decide(events, dets, time_s, body_px, n, ident)
     perm = _label_map(events, time_s, n)
     # the tracker followed internal labels; after an exchange a label carries another animal. Each
     # contact is reported by the animals it involved under their final names (as entering it).
@@ -428,8 +482,105 @@ def track_video_multi(
         contacts_listed=int(sum(e.listed for e in events)),
         contacts_per_hour=len(events) / hours,
         listed_per_hour=sum(e.listed for e in events) / hours,
+        learned_identity=ident_record,
     )
     return tracks
+
+
+def _chance_at_least(k: int, m: int, p: float) -> float:
+    """The chance of at least k agreements in m comparisons that each agree with probability p."""
+    from math import comb
+
+    return float(sum(comb(m, j) * p ** j * (1 - p) ** (m - j) for j in range(k, m + 1))) if m else 1.0
+
+
+def _gather(crops, last_crop: np.ndarray, found: list[_Detection | None], frame: np.ndarray,  # noqa: ANN001
+            st, body_px: float, i: int, t: float) -> None:  # noqa: ANN001
+    """Keep a picture of each animal that is alone on this frame, at most CROPS_PER_S a second."""
+    from vole.identity import crop_animal
+
+    for a, det in enumerate(found):
+        if det is None or det.shared != 1 or t - last_crop[a] < 1.0 / CROPS_PER_S - 1e-6:
+            continue
+        s = det.shape
+        outline = np.c_[(s.outline[:, 0] + 0.5) / st.sx - 0.5, (s.outline[:, 1] + 0.5) / st.sy - 0.5]
+        pic = crop_animal(frame, st.to_full(s.centre), s.orientation, body_px / st.sx, outline)
+        if pic is not None:
+            crops.add(pic, a, i, t)
+            last_crop[a] = t
+
+
+def _learn_identity(crops, events: list[ContactEvent], dets: list[list[_Detection | None]],  # noqa: ANN001
+                    time_s: np.ndarray, body_px: float, n: int, progress, track_share: float):  # noqa: ANN001, ANN202
+    """Learn what each animal looks like and give each fragment an animal (``vole.identity``)."""
+    from vole.identity import assign_identities, build_fragments
+    from vole.identity.learn import LearnSettings, learn_embeddings
+
+    record: dict = {"used": False, "pictures": len(crops)}
+    if not len(crops):
+        record["why"] = "no pictures of the animals apart"
+        return None, record
+    _, label, frame, t = crops.arrays()
+    # each picture was turned by the shape's own head guess; the whole-track decision may differ
+    for a in range(n):
+        shapes = [d.shape if d is not None else None for d in (dets[f][a] for f in range(len(time_s)))]
+        flip = _resolve_head_tail(time_s, shapes, body_px)
+        crops.flip((label == a) & flip[frame])
+    pics = np.stack(crops.pics)
+    contacts = [(e.start_s, e.stop_s, list(e.animals)) for e in events]
+    frags = build_fragments(label, t, contacts)
+    record["fragments"] = len(frags)
+    if len(frags) < n or not frags.coexisting():
+        record["why"] = "too few stretches with the animals apart"
+        return None, record
+
+    def prog(x: float) -> bool | None:
+        return progress(track_share + (1 - track_share) * x) if progress is not None else None
+
+    try:
+        res = learn_embeddings(pics, frags, n, LearnSettings(), prog)
+    except ValueError as exc:
+        record["why"] = str(exc)
+        return None, record
+    ident = assign_identities(res.embeddings, frags, n)
+    record.update(res.record())
+    record.update(fragment_silhouette=ident.silhouette, collisions=ident.collisions,
+                  connectivity=ident.connectivity)
+    if not (np.isfinite(ident.silhouette) and ident.silhouette >= IDENTITY_MIN_SILHOUETTE):
+        record["why"] = "the animals do not look different enough"
+        return None, record
+    # The exam. Training never links one fragment to the next across a contact, so pictures can fall into
+    # clear groups that mean nothing (identical animals: each moment's animals pushed apart, at random
+    # across moments). The contacts the frame-to-frame match was certain of were not used in training; the
+    # learned look must agree with them before it may decide any other contact: on the fragments on either
+    # side of each (neighbours, recorded) and, what decides, on fragments joined by chains of them and at
+    # least 20 s apart (where sharing a place, a posture or the light cannot explain agreeing).
+    from vole.identity.fragments import chain_exam, contact_verdict
+
+    agree = checked = 0
+    certain = []
+    for ev in events:
+        if ev.online_margin >= ONLINE_SURE and ev.backward == "agree":
+            certain.append((ev.start_s, ev.stop_s, list(ev.animals)))
+            verdict, sure = contact_verdict(frags, ident, ev.start_s, ev.stop_s, list(ev.animals), contacts)
+            if verdict is not None:
+                checked += 1
+                agree += verdict == list(ev.animals)
+    far_agree, far = chain_exam(frags, ident, certain, contacts)
+    chance = _chance_at_least(far_agree, far, 1.0 / n)
+    record.update(exam_contacts=checked, exam_agreed=agree, exam_far=far, exam_far_agreed=far_agree,
+                  exam_far_chance=chance)
+    if checked < IDENTITY_EXAM_MIN or agree < IDENTITY_EXAM_SHARE * checked:
+        record["why"] = (f"what it learned agreed with {agree} of the {checked} contacts the tracking was certain "
+                         f"of; at least {IDENTITY_EXAM_MIN} and {IDENTITY_EXAM_SHARE:.0%} are needed")
+        return None, record
+    if far == 0 or far_agree < IDENTITY_EXAM_SHARE * far or chance >= IDENTITY_EXAM_CHANCE:
+        record["why"] = (f"what it learned agreed on {far_agree} of {far} stretches known to be one animal and at "
+                         f"least 20 s apart; {IDENTITY_EXAM_SHARE:.0%} are needed, and more than luck would give "
+                         f"(here {chance:.0%} likely by chance; under {IDENTITY_EXAM_CHANCE:.0%} needed)")
+        return None, record
+    record["used"] = True
+    return (frags, ident, contacts), record
 
 
 def _as_animals(ev: ContactEvent, perm: np.ndarray, time_s: np.ndarray) -> ContactEvent:
@@ -440,7 +591,8 @@ def _as_animals(ev: ContactEvent, perm: np.ndarray, time_s: np.ndarray) -> Conta
     animal_of = {int(lab): a for a, lab in enumerate(perm[f])}
     return replace(ev, animals=[animal_of[lab] for lab in ev.animals],
                    exchange=[animal_of[lab] for lab in ev.exchange],
-                   backward_exchange=[animal_of[lab] for lab in ev.backward_exchange])
+                   backward_exchange=[animal_of[lab] for lab in ev.backward_exchange],
+                   identity_exchange=[animal_of[lab] for lab in ev.identity_exchange])
 
 
 def _label_map(events: list[ContactEvent], time_s: np.ndarray, n: int) -> np.ndarray:
@@ -572,6 +724,84 @@ def _mark_contacts(i: int, found: list[_Detection | None], preds: list[np.ndarra
                 margin[i, gone, there] = margin[i, there, gone] = 0.0
 
 
+def _mark_lost(dets: list[list[_Detection | None]], analysed: np.ndarray, time_s: np.ndarray,
+               contact: np.ndarray, kind: np.ndarray, margin: np.ndarray) -> None:
+    """Two or more animals out of sight at the same time (a frame thrown away as a hand, all of them
+    huddled out of view): when they are found again, nothing says which is which. Mark those stretches
+    as contacts ("lost"), from the first of them lost to the last found again, so they are judged and
+    listed like any other contact. (Session 17: on a real video of three mice, whole frames taken for
+    a hand left 16 name changes unlisted.)"""
+    T, n = len(dets), len(dets[0]) if dets else 0
+    found = np.array([[d is not None for d in row] for row in dets], bool).reshape(T, n)
+    all_seen = np.flatnonzero(found.all(1))
+    if not len(all_seen):
+        return
+    gaps: list[list[tuple[int, int]]] = []
+    for a in range(n):
+        g = []
+        f = all_seen[0]
+        while f < T:
+            if analysed[f] and not found[f, a]:
+                s = f
+                while f < T and not found[f, a]:
+                    f += 1
+                if f < T:  # found again at f
+                    g.append((s, f))
+            f += 1
+        gaps.append(g)
+    for a, b in itertools.combinations(range(n), 2):
+        for sa, ea in gaps[a]:
+            for sb, eb in gaps[b]:
+                if time_s[sa] <= time_s[eb] + CONTACT_GAP_S and time_s[sb] <= time_s[ea] + CONTACT_GAP_S:
+                    sel = slice(min(sa, sb), max(ea, eb) + 1)
+                    contact[sel, a, b] = contact[sel, b, a] = True
+                    kind[sel, a, b] = np.maximum(kind[sel, a, b], 4)
+                    kind[sel, b, a] = kind[sel, a, b]
+                    margin[sel, a, b] = margin[sel, b, a] = 0.0
+
+
+def _mark_reappear(dets: list[list[_Detection | None]], analysed: np.ndarray, contact: np.ndarray, kind: np.ndarray,
+                   margin: np.ndarray, body_px: float) -> None:
+    """An animal found again where another just was, or a position that leaps next to another animal, may
+    have taken that animal's name (the other then leaps to wherever is left). Mark such moments as
+    contacts ("hidden"): from when the animal was lost to the frame it is found again, or the frame of the
+    leap and the one before. (Session 17: a mouse lost alone for 0.3 s, far from the others, came back on
+    the mouse another name had been following; nothing was listed.)"""
+    T = len(dets)
+    n = len(dets[0]) if T else 0
+
+    def pos(f: int, a: int) -> np.ndarray | None:
+        d = dets[f][a]
+        return None if d is None else np.asarray(d.shape.centre, float)
+
+    for a in range(n):
+        last_f, last_p = None, None
+        for f in range(T):
+            if not analysed[f]:
+                continue
+            p = pos(f, a)
+            if p is None:
+                continue
+            if last_f is not None:
+                lost = f - last_f > 1
+                leap = float(np.hypot(*(p - last_p))) > LEAP_LENGTHS * body_px
+                if lost or leap:
+                    for b in range(n):
+                        if b == a:
+                            continue
+                        qb, pb = pos(f - 1, b), pos(f, b)
+                        took = qb is not None and float(np.hypot(*(p - qb))) < NEAR_LENGTHS * body_px
+                        moved = (qb is not None and pb is not None
+                                 and float(np.hypot(*(pb - qb))) > LEAP_LENGTHS * body_px)
+                        if took or moved:
+                            sel = slice(last_f, f + 1)
+                            contact[sel, a, b] = contact[sel, b, a] = True
+                            kind[sel, a, b] = np.maximum(kind[sel, a, b], 2)
+                            kind[sel, b, a] = kind[sel, a, b]
+                            margin[sel, a, b] = margin[sel, b, a] = 0.0
+            last_f, last_p = f, p
+
+
 def _backward(ev: ContactEvent, stored: list, units: np.ndarray, dets: list[list[_Detection | None]],
               time_s: np.ndarray, n: int, body_px: float, max_speed_px: float, lost_reset_s: float
               ) -> tuple[str, list[int]]:
@@ -673,7 +903,7 @@ def _contact_events(time_s: np.ndarray, contact: np.ndarray, kind: np.ndarray, m
                 break
         else:
             merged.append([s, e, set(who), k])
-    names = {1: "close", 2: "hidden", 3: "merged"}
+    names = {1: "close", 2: "hidden", 3: "merged", 4: "lost"}
     out = []
     for s, e, w, k in sorted(merged, key=lambda m: m[0]):
         sel = (time_s >= s) & (time_s <= e)
@@ -714,7 +944,7 @@ def _signature(dets: list[list[_Detection | None]], a: int, frames: np.ndarray, 
 
 
 def _decide(events: list[ContactEvent], dets: list[list[_Detection | None]], time_s: np.ndarray,
-            body_px: float, n: int) -> list[ContactEvent]:
+            body_px: float, n: int, ident=None) -> list[ContactEvent]:  # noqa: ANN001
     """Choose, for each contact, which online label continues as which animal, and whether to list
     it. Changes the events in place; returns them in order of time.
 
@@ -790,17 +1020,30 @@ def _decide(events: list[ContactEvent], dets: list[list[_Detection | None]], tim
         identity = perms.index(tuple(range(len(who))))
         duration = ev.stop_s - ev.start_s
         conflict = False
+        if ident is not None:
+            from vole.identity.fragments import contact_verdict
+
+            frags, res, contacts = ident
+            verdict, sure = contact_verdict(frags, res, ev.start_s, ev.stop_s, list(who), contacts)
+            if verdict is not None:
+                ev.identity_exchange, ev.identity_sure = verdict, sure
+                if sure >= IDENTITY_SURE:
+                    ev.exchange = list(verdict)
+                    ev.decided_by, ev.margin, ev.listed = "identity", sure, False
+                    continue
+                # the learned look leans towards an exchange: nothing else may confirm the names kept
+                conflict = verdict != list(who) and sure >= 0.5
         if app_cost is not None:
             ev.appearance_margin = float(min(c for j, c in enumerate(app_cost) if j != identity) - app_cost[identity])
             # the look says the names were exchanged, even if the animals do not differ clearly enough for
             # appearance to decide: nothing else may then confirm the names kept
-            conflict = ev.appearance_margin <= -APPEARANCE_CONFLICT
+            conflict = conflict or ev.appearance_margin <= -APPEARANCE_CONFLICT
         if app_cost is not None and distinct >= APPEARANCE_CLEAR:
             best = int(np.argmin(app_cost))
             second = min(c for j, c in enumerate(app_cost) if j != best)
             ev.exchange = [who[q] for q in perms[best]]
             ev.decided_by, ev.margin = "appearance", float(second - app_cost[best])
-            ev.listed = ev.margin < APPEARANCE_CLEAR / 2
+            ev.listed = ev.margin < APPEARANCE_SURE
         elif mot_cost is not None:
             best = int(np.argmin(mot_cost))
             second = min(c for j, c in enumerate(mot_cost) if j != best)

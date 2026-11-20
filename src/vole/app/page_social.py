@@ -27,7 +27,7 @@ from .widgets import Legend, Page, card, label, polygon
 
 CONTACT_LIST_HEIGHT = 170
 KINDS = {"merged": "shared one shape", "hidden": "one went out of sight beside another",
-         "close": "passed close"}
+         "close": "passed close", "lost": "out of sight together"}
 
 
 def decision_words(contact: dict) -> str:

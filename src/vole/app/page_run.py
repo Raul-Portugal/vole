@@ -57,6 +57,9 @@ class RunPage(Page):
         wl.addLayout(row)
         self.settings_words = label("", "muted")
         wl.addWidget(self.settings_words)
+        self.identity_words = label("", "muted")
+        self.identity_words.setVisible(False)
+        wl.addWidget(self.identity_words)
         self.body_layout.addWidget(where)
 
         pose, ql = card()
@@ -140,6 +143,11 @@ class RunPage(Page):
                 f"{s.assay.title}, {s.duration_words()}. An entry counts "
                 f"when {s.entry_rule_words()}. The animal is {'darker' if s.polarity == 'dark' else 'lighter'} "
                 f"than the floor. Tracks, measures and a record of every setting are saved here.")
+        self.identity_words.setVisible(s.is_social)
+        if s.is_social:
+            from vole.identity.learn import status
+
+            self.identity_words.setText(status()["words"])
         self._show_pose()
         self._build_rows()
         self._update()

@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import numpy as np
+
 from .scenario import (
     ArenaSpec,
     Conditions,
@@ -172,5 +174,37 @@ def social_scenarios(group: str = "test") -> dict[str, Scenario]:
         sc("social_pair_marked", 4, mice(2, greys=(-90.0, -50.0))),
         sc("social_trio", 5, mice(3)),
         sc("social_four", 6, mice(4), minutes=2.0),
+    ]
+    return {(f"tune_{s.name}" if group == "tune" else s.name): s for s in out}
+
+
+def identity_scenarios(group: str = "test", grey: float = 12.0) -> dict[str, Scenario]:
+    """Animals sharing an open field that differ a little, as real mice of one strain do (learned
+    identity, session 17): each mouse a few per cent longer or shorter than the others and two faint
+    marks of its own (``grey`` levels lighter or darker than its body, a fifth to a third of its width
+    across). The same movements as :func:`social_scenarios`; ``group`` as there."""
+    seeds = {"tune": 300, "test": 500}[group]
+
+    def mice(n: int, seed: int, sep: float = 0.4) -> tuple[MouseSpec, ...]:
+        rng = np.random.default_rng(seed + 7000)
+        lengths = 9.0 + rng.uniform(-0.4, 0.4, n)
+        out = []
+        for k in range(n):
+            marks = tuple((float(rng.uniform(0.2, 0.75)), float(rng.uniform(-0.6, 0.6)),
+                           float(rng.uniform(0.2, 0.33)), float(rng.choice([-1, 1]) * grey))
+                          for _ in range(2))
+            out.append(MouseSpec(name=f"mouse_{k + 1}", unstick=True, min_separation_lengths=sep,
+                                 follow=None if k == 0 else k - 1, length_cm=float(lengths[k]), marks=marks))
+        return tuple(out)
+
+    def sc(name: str, i: int, n: int, sep: float = 0.4, minutes: float = 3.0) -> Scenario:
+        return Scenario(name=name, duration_s=60.0 * minutes, seed=seeds + i, arena=ArenaSpec.open_field(),
+                        animals=mice(n, seeds + i, sep))
+
+    out = [
+        sc("ident_pair", 1, 2),
+        sc("ident_pair_climbing", 3, 2, sep=0.15),
+        sc("ident_trio", 5, 3),
+        sc("ident_four", 6, 4, minutes=2.0),
     ]
     return {(f"tune_{s.name}" if group == "tune" else s.name): s for s in out}

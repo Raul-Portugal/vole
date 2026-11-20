@@ -214,8 +214,14 @@ class MouseSpec:
     # body centres never step closer than this many body lengths to another animal's (None: they may
     # walk over each other, as in scenarios made before 2026-11-19)
     min_separation_lengths: float | None = None
+    # Faint marks of its own (learned identity, session 17): each (u, v, radius, grey) is a soft spot
+    # at u along the midline (0 tail base, 1 nose), v across it (-1 to 1 of the half width), of radius
+    # a share of the body width, its grey level this much above the body's. A stand-in for the small
+    # differences between real mice of one strain; none by default.
+    marks: tuple[tuple[float, float, float, float], ...] = ()
 
     def __post_init__(self) -> None:
+        self.marks = tuple(tuple(float(x) for x in m) for m in self.marks)
         self.speed_cm_s = (float(self.speed_cm_s[0]), float(self.speed_cm_s[1]))
         if not 0 < self.speed_cm_s[0] <= self.speed_cm_s[1]:
             raise ValueError("speed_cm_s must be (low, high) with 0 < low <= high")
@@ -382,7 +388,8 @@ class Scenario:
         """JSON-ready description. A custom background given as an array cannot be stored and
         must be written separately (see :func:`save_scenario`)."""
         d = asdict(self)
-        social = {"follow": None, "follow_share": 0.6, "contact_lengths": 0.6, "min_separation_lengths": None}
+        social = {"follow": None, "follow_share": 0.6, "contact_lengths": 0.6, "min_separation_lengths": None,
+                  "marks": ()}
         for a in d["animals"]:  # unchanged files (and harness caches) for scenarios without them
             for key, default in social.items():
                 if a.get(key) == default:
