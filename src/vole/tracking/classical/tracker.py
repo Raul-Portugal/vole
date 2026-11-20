@@ -25,6 +25,8 @@ from vole.video import VideoReader
 
 from ..context import TrackerContext
 from .background import NOISE_FLOOR, BackgroundModel, brightness_gain, build_background
+from .motion import SIGNAL as BODY_MOTION
+from .motion import BodyMotion
 from .segment import Candidate, FrameScan, SearchArea, SegmentParams, scan_frame
 from .shape import BodyShape, analyse_shape
 
@@ -583,6 +585,10 @@ def track_video(
         own_cores: list[float] = []
         own_area: float | None = None
         takeover = _Takeover(body_px)
+        steps = np.diff(time_s)
+        motion = np.full(n, np.nan, np.float32)
+        body_motion = BodyMotion(background.noise, seg.min_difference,
+                                 float(np.median(steps)) if len(steps) else 1.0)
         for i, frame in reader.frames():
             small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
             scan = scan_frame(small, background, seg, search)
@@ -609,6 +615,12 @@ def track_video(
                     if len(own_cores) >= OWN_SIZE_MIN_FRAMES and len(own_cores) % 50 == 0:
                         own_area = float(np.median(own_cores[-OWN_SIZE_WINDOW:]))
                     last_pos, last_t = np.array(shape.centre), time_s[i]
+                    motion[i] = body_motion.add(float(time_s[i]), small, cand.core, cand.x0, cand.y0,
+                                                cand.centroid)
+                else:
+                    body_motion.lost()
+            else:
+                body_motion.lost()
             if progress is not None and i % 200 == 0 and progress(i / n) is False:
                 cancelled = True
                 break
@@ -645,6 +657,7 @@ def track_video(
         tracks.state[i, 0] = FrameState.DOUBTFUL if c < params.doubtful_below else FrameState.GOOD
         polygons[i][0] = np.c_[(s.outline[:, 0] + 0.5) / sx - 0.5, (s.outline[:, 1] + 0.5) / sy - 0.5]
     tracks.outlines = Outlines.from_polygons(polygons)
+    tracks.signals[BODY_MOTION] = np.where(tracks.state[:, 0] == FrameState.NOT_FOUND, np.nan, motion)[:, None]
 
     tracks.layers["foreign_object"] = _intervals("foreign_object", "auto:size", time_s, foreign, "foreign object")
     tracks.attrs.update(

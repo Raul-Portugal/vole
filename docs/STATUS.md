@@ -434,6 +434,26 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 **Session 19 (2026-11-20): the owner asked to plan deep phenotyping before milestone 7.** Planned, not built: `docs/PHENOTYPING.md` (a milestone "Behaviour", phases B0-B6, before milestone 7), from a survey of the existing tools, their licences and the open labelled data (`docs/research/deep-phenotyping-survey.md`). Waiting on the owner's approval of the plan and its order. Milestone 7 now follows the Behaviour milestone.
 
+**Approved by the owner the same day; B0 and B1 done (session 19):**
+- B0: Sturman et al. (2020)'s own figures read (PMC full text): their rearing classifier (13 DeepLabCut points,
+  leave-one-video-out) agreed with the raters on 86 ± 3% of frames; their head-dip rule correlated with people's
+  counts at r = 0.92 (5 videos); they did not classify grooming or stretches. Diazepam and CalMS21 not downloaded
+  yet (their phases).
+- **Tracker signal `body_motion`** (`tracking/classical/motion.py`): share of the body whose picture changed over
+  0.2 s, the body's travel removed. Positions unchanged, checked: the owner's three plus-maze videos identical
+  (every measure), harness `single` the same 2 bars missed, Sturman's 20 open-field and 24 plus-maze videos against
+  DeepLabCut identical to the record. Speed unchanged (6.7x real time on the plus-maze videos).
+- **Features** (`vole.behaviour.features`): on a 30-per-second grid from the timestamps, in body lengths and
+  seconds, outline, pose and pair tiers, windowed mean/SD/min/max over 0.1-2 s; 0.13 s for a 10-minute video.
+- **Rules** (`vole.behaviour.rules`): head dip / rearing against the wall (nose past the floor's edge), grooming
+  (slow and round), stretch-attend (Holly et al. 2016). **Against Sturman's three raters**, thresholds chosen
+  leaving each video out: per-video seconds of head dips (ICC 0.87-0.96, people 0.82-0.94) and of plus-maze
+  grooming (0.98-0.99, people 0.98-0.995) agree as well as people do; moment kappa below people's (0.61 and 0.78
+  against 0.76 and 0.87); bout counts too high. Not usable: open-field grooming (kappa 0.33), rearing against the
+  wall (seconds ICC 0.39-0.65 against 0.80-0.94), Holly's stretch-attend as published (111 s found against
+  24-40 s). `body_motion` does not mark grooming. See `docs/notes/behaviour-rules-against-three-raters.md`.
+  Not in the application yet. **Next: B2, classifiers headless**, with these rules as the baseline.
+
 0. **Milestone 6, finishing** (section above): the review burden is now the problem, worst on real video (70% of
    contacts on UDMT's three mice before the faint-region rule; 44% after it without learned identity, 7% with it
    on a GPU, 16% on the processor alone; five mice 57%). Done in session 18: the reruns on the current tracker,
