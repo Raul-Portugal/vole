@@ -56,7 +56,8 @@ Before the exam existed it decided 78 contacts and made names worse (54.5% right
 contacts and cut stretches short): 117 contacts; the far exam now has chains to compare and the look passes
 both exams (mode full, deep network, 377 s): **8 of 117 contacts listed (7%), 97 decided by the look (all 11 the
 person's frames can judge right), no name change unlisted, the look puts 100% of the person's frames on the right
-group.** The processor-only result above was with the earlier tracker.
+group.** Processor only on this tracker (session 18; light network, stopped at its 15-minute limit): both
+exams passed, 19 of 117 listed (16%), 80 decided by the look (10 of 10 judged right), none unlisted.
 **Five mice** (UDMT mice_5, same rig, 8 min; held out from the identity rules): silhouette 0.30-0.35, the look
 puts only 48-54% of the person's frames on the right group, not used; listed as without it (101 of 177, none
 unlisted). Five look-alike mice are beyond what it learns here.

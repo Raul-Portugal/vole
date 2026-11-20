@@ -149,3 +149,55 @@ def test_a_faint_patch_is_not_an_animal():
     dim = [SimpleNamespace(strength=v) for v in (60.0, 150.0)]  # an unevenly lit mouse stays
     assert len(_not_faint(dim)) == 2
     assert _not_faint([]) == []
+
+
+def test_both_polarity_finds_a_dark_and_a_light_animal_and_tells_them_apart():
+    """A black and a white mouse on a grey floor: with polarity "both" both are found, and each region's
+    tone says which is which (dark positive). With "dark" only the black one is found."""
+    h, w = 60, 120
+    level = np.full((h, w), 128.0, np.float32)
+    frame = np.full((h, w), 128, np.uint8)
+    frame[20:36, 10:40] = 40  # black mouse
+    frame[22:34, 70:100] = 230  # white mouse
+    bg = {p: BackgroundModel(level=level, noise=np.full((h, w), 2.0, np.float32), polarity=p, n_samples=10,
+                             usual_change=None) for p in ("dark", "both")}
+    assert len(scan_frame(frame, bg["dark"], pieces=True, min_piece=50).candidates) == 1
+    both = sorted(scan_frame(frame, bg["both"], pieces=True, min_piece=50).candidates, key=lambda c: c.centroid[0])
+    assert len(both) == 2
+    assert both[0].strength > 50 and both[1].strength > 50  # size of the difference either way
+    assert both[0].tone() > 50 and both[1].tone() < -50
+
+
+def test_both_polarity_background_uncovers_a_resting_animal_of_either_coat():
+    from vole.tracking.classical.background import build_background
+
+    rng = np.random.default_rng(0)
+    stack = np.full((20, 30, 30), 128, np.uint8) + rng.integers(-2, 3, (20, 30, 30)).astype(np.uint8)
+    stack[:12, 3:10, 3:10] = 40  # a dark animal resting here in most frames
+    stack[:13, 18:26, 18:26] = 230  # and a light one here
+    bgm = build_background(stack, "both")
+    assert bgm.polarity == "both"
+    # the floor is the group nearer the floor around it, whichever side the animal is on
+    assert abs(float(bgm.level[6, 6]) - 128) < 5 and abs(float(bgm.level[22, 22]) - 128) < 5
+
+
+@pytest.mark.slow
+def test_black_and_white_pair_tracked_and_named_by_coat(tmp_path):
+    import dataclasses
+
+    from vole.evaluation.harness import context_for
+    from vole.synth import ArenaSpec, MouseSpec, Scenario, render_scenario
+
+    sc = Scenario(name="coats", duration_s=12.0, seed=302, arena=ArenaSpec.open_field(floor_grey=128.0), animals=(
+        MouseSpec(name="black", grey=35.0, unstick=True, min_separation_lengths=0.4),
+        MouseSpec(name="white", grey=225.0, unstick=True, min_separation_lengths=0.4, follow=0, follow_share=1.0)))
+    res = render_scenario(sc, tmp_path)
+    ctx = dataclasses.replace(context_for(res, n_animals=2), polarity="both")
+    tracks = track_video_multi(res.video_path, ctx)
+    body = 9 * res.px_per_cm
+    pos = position_metrics(tracks, res.truth, body, res.px_per_cm)
+    assert pos["found"]["rate_when_present"] > 0.98
+    ident = identity_metrics(tracks, res.truth, body)
+    assert ident["identity_accuracy"] > 0.99 and ident["unlisted_name_changes"] == 0
+    assert tracks.attrs["contacts"], "the follower reaches the other mouse"
+    assert all(c["decided_by"] == "appearance" for c in tracks.attrs["contacts"])

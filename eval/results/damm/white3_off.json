@@ -1,0 +1,47 @@
+{
+ "clip": "white3",
+ "video": "top_white_iphone_3.mp4",
+ "polarity": "light",
+ "identity_setting": "off",
+ "n_animals": 3,
+ "judged_s": 5.772439105772439,
+ "tracked_s": 74.97497497497498,
+ "body_length_px": 181.198486328125,
+ "position_against_person": {
+  "found": {
+   "rate_when_present": 0.0,
+   "positions_when_absent": 0
+  },
+  "centre_error": {
+   "mm": {
+    "median": NaN
+   },
+   "percent_body_length": {
+    "p95": NaN
+   }
+  }
+ },
+ "identity_against_person": {
+  "identity_accuracy": NaN,
+  "name_changes": 0,
+  "unlisted_name_changes": 0,
+  "contacts": 0,
+  "contacts_listed": 0,
+  "listed_share": 0.0,
+  "contacts_per_hour": 0.0,
+  "listed_per_hour": 0.0,
+  "found_share": 0.0,
+  "changes": []
+ },
+ "naming": {
+  "animal_1": "person_0",
+  "animal_2": "person_1",
+  "animal_3": "person_2"
+ },
+ "contacts_whole_video": 0,
+ "contacts_listed_whole_video": 0,
+ "learned_identity": {
+  "used": false,
+  "why": "turned off"
+ }
+}

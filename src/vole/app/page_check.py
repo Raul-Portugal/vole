@@ -219,8 +219,10 @@ class CheckPage(Page):
         fl.addWidget(label("Find the animal", "sectionTitle"))
         self.dark = QRadioButton("The animal is darker than the floor")
         self.light = QRadioButton("The animal is lighter than the floor")
+        # several animals only: a black and a white mouse together (resident-intruder tests)
+        self.both = QRadioButton("Some mice are darker and some lighter than the floor")
         group = QButtonGroup(self)
-        for b in (self.dark, self.light):
+        for b in (self.dark, self.light, self.both):
             group.addButton(b)
             fl.addWidget(b)
         self.dark.setChecked(True)
@@ -322,7 +324,8 @@ class CheckPage(Page):
         self.advanced.setArrowType(Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)
 
     def _settings_changed(self) -> None:
-        self.session.set_tracking("light" if self.light.isChecked() else "dark", self.length.value())
+        polarity = "both" if self.both.isChecked() else "light" if self.light.isChecked() else "dark"
+        self.session.set_tracking(polarity, self.length.value())
 
     def _session_changed(self, what: str) -> None:
         if what in ("fit", "tracking", "videos") and not self.session.check_done and self.checked:
@@ -341,6 +344,12 @@ class CheckPage(Page):
             "Turquoise outline: the body it found. Turquoise dot: body centre. Red dot: nose. "
             "Zone edges are drawn thin.")
         social = self.session.is_social
+        self.both.setVisible(social)
+        if not social and self.session.polarity == "both":
+            self.session.set_tracking("dark", self.session.animal_length_cm)
+        if social:
+            self.dark.setText("The mice are darker than the floor")
+            self.light.setText("The mice are lighter than the floor")
         self.social_words.setVisible(social)
         if social:
             from .assays import SOCIAL_PREVIEW
@@ -356,6 +365,7 @@ class CheckPage(Page):
             self.summary.setText(f"Looks at {n} frames spread across the video. Takes a few seconds.")
         self.dark.setChecked(self.session.polarity == "dark")
         self.light.setChecked(self.session.polarity == "light")
+        self.both.setChecked(self.session.polarity == "both")
         self.length.setValue(self.session.animal_length_cm)
         self._update_bar()
 

@@ -29,9 +29,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+import cv2
 import numpy as np
 
-Polarity = Literal["dark", "light"]
+# "both": some animals darker and some lighter than the floor (a black and a white mouse together);
+# the animal is wherever the picture differs from the empty arena either way.
+Polarity = Literal["dark", "light", "both"]
 
 NOISE_FLOOR = 1.0  # grey levels; 8-bit rounding and compression alone give about this much
 TWO_GROUPS_MIN_SPREAD = 12.0  # grey levels between the 5th and 95th percentile...
@@ -91,8 +94,8 @@ def build_background(
     stack = np.asarray(frames)
     if stack.ndim != 3 or len(stack) < 5:
         raise ValueError("need at least 5 grey frames stacked as (N, H, W)")
-    if polarity not in ("dark", "light"):
-        raise ValueError("polarity must be 'dark' or 'light'")
+    if polarity not in ("dark", "light", "both"):
+        raise ValueError("polarity must be 'dark', 'light' or 'both'")
     n = len(stack)
 
     # bring every sample to a common overall brightness, measured against the per-pixel median
@@ -120,6 +123,24 @@ def build_background(
     first = n - above
     group_level = _pick(data, first + 0.5 * (above - 1))
     group_noise = (_pick(data, first + 0.75 * (above - 1)) - _pick(data, first + 0.25 * (above - 1))) / 1.349
+    if polarity == "both" and two_groups.any():
+        # Animals on both sides of the floor's grey: the floor is the group nearer the floor around the pixel
+        # (the plain level of nearby pixels with one group), whichever side it is on.
+        below_level = _pick(data, 0.5 * (first - 1))
+        below_noise = (_pick(data, 0.75 * (first - 1)) - _pick(data, 0.25 * (first - 1))) / 1.349
+        one = (~two_groups).astype(np.float32)
+        if roi is not None:
+            one *= roi
+        k = max(3, max(data.shape[1:]) // 6) | 1
+        weight = cv2.blur(one, (k, k))
+        local = cv2.blur(plain_level * one, (k, k)) / np.maximum(weight, 1e-6)
+        if (one > 0).any():
+            local = np.where(weight > 1e-3, local, float(np.median(plain_level[one > 0])))
+        else:
+            local = plain_level
+        lower_is_floor = np.abs(below_level - local) < np.abs(group_level - local)
+        group_level = np.where(lower_is_floor, below_level, group_level)
+        group_noise = np.where(lower_is_floor, below_noise, group_noise)
 
     level = np.where(two_groups, group_level, plain_level)
     noise = np.maximum(np.where(two_groups, group_noise, plain_noise), NOISE_FLOOR)

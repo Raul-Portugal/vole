@@ -118,9 +118,14 @@ def test_check_step_says_the_preview_shows_one_animal(qapp, pair_video, tmp_path
     page.refresh()
     assert page.social_words.isVisibleTo(page)
     assert "only one animal" in page.social_words.text() and "all 2 animals" in page.social_words.text()
+    # a black and a white mouse: the third choice, for several animals only
+    assert page.both.isVisibleTo(page)
+    page.both.setChecked(True)
+    assert s.polarity == "both"
     s.set_assay_choice("open_field")
     page.refresh()
     assert not page.social_words.isVisibleTo(page)
+    assert not page.both.isVisibleTo(page) and s.polarity == "dark" and page.dark.isChecked()
 
 
 # ------------------------------------------------------------------------------- review

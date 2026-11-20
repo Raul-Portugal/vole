@@ -29,6 +29,13 @@ STATUS_WORDS = {"waiting": "Waiting", "running": "Analysing", "done": "Done",
                 "cancelled": "Paused (kept in the queue)", "error": "Could not be analysed"}
 
 
+def _colour_words(s) -> str:  # noqa: ANN001
+    """How the animals differ from the floor, in words."""
+    if s.polarity == "both":
+        return "Some mice are darker and some lighter than the floor."
+    who = "The mice are" if s.is_social else "The animal is"
+    return f"{who} {'darker' if s.polarity == 'dark' else 'lighter'} than the floor."
+
 class RunPage(Page):
     def __init__(self, session: Session, runner: Any = None) -> None:
         super().__init__("Run", "Analyse every video. Each video is analysed separately, so a problem with "
@@ -141,8 +148,7 @@ class RunPage(Page):
         else:
             self.settings_words.setText(
                 f"{s.assay.title}, {s.duration_words()}. An entry counts "
-                f"when {s.entry_rule_words()}. The animal is {'darker' if s.polarity == 'dark' else 'lighter'} "
-                f"than the floor. Tracks, measures and a record of every setting are saved here.")
+                f"when {s.entry_rule_words()}. {_colour_words(s)} Tracks, measures and a record of every setting are saved here.")
         self.identity_words.setVisible(s.is_social)
         if s.is_social:
             from vole.identity.learn import status

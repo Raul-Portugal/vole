@@ -22,7 +22,7 @@ Deciding which candidate is the animal is the tracker's job, not this module's.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import cv2
 import numpy as np
@@ -92,6 +92,17 @@ class Candidate:
     strength: float  # typical grey-level difference of the core
     centroid: tuple[float, float]  # of the core, full-frame coordinates
     boundary: np.ndarray  # (h, w) bool: pixels of this region on the edge of the watched area
+    # (h, w) float32 or None: the difference with its sign, positive where darker than the floor. Only with
+    # polarity "both", where ``difference`` is its size: it says whether this is the dark or the light animal.
+    signed: np.ndarray | None = None
+
+    def tone(self, core: np.ndarray | None = None) -> float:
+        """Typical difference of the core (or of ``core``) from the floor, positive for an animal darker than
+        the floor. Equal to ``strength`` unless the polarity is "both"."""
+        if self.signed is None:
+            return self.strength
+        core = self.core if core is None or not core.any() else core
+        return float(np.median(self.signed[core]))
 
 
 @dataclass
@@ -120,8 +131,9 @@ def difference(
         gain = brightness_gain(frame, background.level, roi)
         if abs(gain - 1.0) > 0.002:
             f *= gain
-    d = background.level - f if background.polarity == "dark" else f - background.level
-    return cv2.GaussianBlur(d, (0, 0), SMOOTHING_SIGMA)
+    d = background.level - f if background.polarity != "light" else f - background.level
+    d = cv2.GaussianBlur(d, (0, 0), SMOOTHING_SIGMA)
+    return np.abs(d) if background.polarity == "both" else d
 
 
 def scan_frame(
@@ -146,6 +158,9 @@ def scan_frame(
     if not isinstance(area, SearchArea):
         area = SearchArea.build(area, frame.shape)
     d = difference(frame, background, params, area.floor)
+    signed = None
+    if background.polarity == "both":
+        signed = difference(frame, replace(background, polarity="dark"), params, area.floor)
     limit = np.maximum(params.z_threshold * SMOOTHED_NOISE_SHARE * background.noise, params.min_difference)
     animal_like = (d > limit) & area.tolerance
     band_limit = limit if background.usual_change is None else np.maximum(limit, background.usual_change)
@@ -190,7 +205,8 @@ def scan_frame(
         if nc <= 1:
             continue
         if pieces:
-            out.extend(_pieces(x0, y0, loose, cl, cs, cc, dd, region & area.edge[window], params, min_piece))
+            out.extend(_pieces(x0, y0, loose, cl, cs, cc, dd, region & area.edge[window], params, min_piece,
+                               None if signed is None else signed[window].copy()))
             continue
         k = 1 + int(np.argmax(cs[1:, cv2.CC_STAT_AREA]))  # the largest piece of the core
         # What counts as silhouette scales with the animal's own contrast: a strongly contrasting
@@ -207,6 +223,7 @@ def scan_frame(
                 strength=float(np.median(dd[cl == k])),
                 centroid=(float(cc[k, 0]) + x0, float(cc[k, 1]) + y0),
                 boundary=region & area.edge[window],
+                signed=None if signed is None else signed[window].copy(),
             )
         )
     out.sort(key=lambda c: c.area, reverse=True)
@@ -214,7 +231,8 @@ def scan_frame(
 
 
 def _pieces(x0: int, y0: int, loose: np.ndarray, cl: np.ndarray, cs: np.ndarray, cc: np.ndarray,
-            dd: np.ndarray, boundary: np.ndarray, params: SegmentParams, min_piece: float) -> list[Candidate]:
+            dd: np.ndarray, boundary: np.ndarray, params: SegmentParams, min_piece: float,
+            signed: np.ndarray | None = None) -> list[Candidate]:
     """One candidate per sizeable piece of a region's strong part (see ``scan_frame``)."""
     keep_ids = [j for j in range(1, len(cs)) if cs[j, cv2.CC_STAT_AREA] >= max(min_piece, 1)]
     if not keep_ids:
@@ -240,7 +258,7 @@ def _pieces(x0: int, y0: int, loose: np.ndarray, cl: np.ndarray, cs: np.ndarray,
         out.append(Candidate(
             x0=x0, y0=y0, loose=part, core=core, difference=dd.copy(), area=int(part.sum()),
             core_area=int(cs[j, cv2.CC_STAT_AREA]), strength=float(np.median(dd[core])),
-            centroid=(float(cc[j, 0]) + x0, float(cc[j, 1]) + y0), boundary=boundary,
+            centroid=(float(cc[j, 0]) + x0, float(cc[j, 1]) + y0), boundary=boundary, signed=signed,
         ))
     return out
 

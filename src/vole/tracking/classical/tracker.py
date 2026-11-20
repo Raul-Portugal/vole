@@ -170,6 +170,8 @@ def _uncover_resting_animal(
     background is corrected there. Frames with something foreign in view are not used.
     See docs/notes/resting-animal-and-the-learned-background.md.
     """
+    if background.polarity == "both":
+        return _uncover_resting_either_coat(stack, background, search, seg, expected_area)
     opposite = BackgroundModel(level=background.level, noise=background.noise,
                                polarity="light" if background.polarity == "dark" else "dark",
                                n_samples=background.n_samples, usual_change=background.usual_change)
@@ -205,6 +207,57 @@ def _uncover_resting_animal(
     level[ys, xs] = floor_level
     noise[ys, xs] = np.maximum(spread, typical)  # few samples: never trust it more than a typical pixel
     return BackgroundModel(level=level, noise=noise, polarity=background.polarity,
+                           n_samples=background.n_samples, usual_change=background.usual_change)
+
+
+BOTH_GHOST_CONTRAST = 30.0  # grey levels: a patch of the learned floor this far from the floor around it may be an animal
+
+
+def _uncover_resting_either_coat(
+    stack: np.ndarray, background: BackgroundModel, search: SearchArea, seg: SegmentParams,
+    expected_area: float,
+) -> BackgroundModel:
+    """The resting-animal repair for animals of both coats (polarity "both").
+
+    A ghost cannot be told by its side of the floor's grey here. What gives an absorbed animal away is the
+    learned floor itself: an animal-sized patch far from the floor around it (smoothed, so bedding grain does
+    not count). Where the sampled frames show the floor there (values near the floor around it) on enough of
+    the patch in at least ``GHOST_MIN_FRAMES + 1`` frames, the patch takes the median of those values.
+    (Session 18: on CalMS21 the black resident rested by one wall in nearly every sampled frame.)
+    """
+    floor = search.floor
+    if not floor.any():
+        return background
+    level = background.level
+    fill = np.where(floor, level, float(np.median(level[floor])))
+    k = min(255, max(5, max(level.shape) // 6) | 1)
+    local = cv2.medianBlur(np.clip(fill, 0, 255).astype(np.uint8), k).astype(np.float32)
+    smooth = cv2.GaussianBlur(level, (0, 0), 1.5)
+    suspect = (floor & (np.abs(smooth - local) > BOTH_GHOST_CONTRAST)).astype(np.uint8)
+    suspect = cv2.morphologyEx(suspect, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n_lab, labels, stats, _ = cv2.connectedComponentsWithStats(suspect, connectivity=8)
+    big = [j for j in range(1, n_lab) if stats[j, cv2.CC_STAT_AREA] >= 0.25 * expected_area]
+    if not big:
+        return background
+    gains = np.array([brightness_gain(f, level, floor) for f in stack], np.float32)
+    frames = stack.astype(np.float32) * gains[:, None, None]
+    out_level, out_noise = level.copy(), background.noise.copy()
+    typical = max(float(np.median(background.noise)), NOISE_FLOOR)
+    grow = np.ones((5, 5), np.uint8)
+    for j in big:
+        patch = cv2.dilate((labels == j).astype(np.uint8), grow) > 0
+        patch &= cv2.dilate(floor.astype(np.uint8), grow) > 0
+        ys, xs = np.nonzero(patch)
+        smooth_vals = np.stack([cv2.GaussianBlur(f, (0, 0), 1.5)[ys, xs] for f in frames])
+        near = np.abs(smooth_vals - local[ys, xs]) <= BOTH_GHOST_CONTRAST
+        shown = near.mean(axis=1) >= 0.5  # frames where the floor shows over most of the patch
+        if shown.sum() < GHOST_MIN_FRAMES + 1:
+            continue
+        vals = frames[shown][:, ys, xs]
+        out_level[ys, xs] = np.median(vals, axis=0)
+        spread = 1.4826 * np.median(np.abs(vals - out_level[ys, xs]), axis=0)
+        out_noise[ys, xs] = np.maximum(spread, typical)
+    return BackgroundModel(level=out_level, noise=out_noise, polarity=background.polarity,
                            n_samples=background.n_samples, usual_change=background.usual_change)
 
 

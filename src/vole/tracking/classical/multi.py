@@ -159,17 +159,19 @@ class _Stored:
     core_area: int
     strength: float
     centroid: tuple[float, float]
+    tone: float | None = None  # signed, kept only with polarity "both" (see Candidate.tone)
 
     @classmethod
     def of(cls, c: Candidate) -> _Stored:
         return cls(c.x0, c.y0, c.core.shape, np.packbits(c.core).tobytes(), int(c.core_area), float(c.strength),
-                   c.centroid)
+                   c.centroid, None if c.signed is None else c.tone())
 
     def candidate(self) -> Candidate:
         h, w = self.shape
         core = np.unpackbits(np.frombuffer(self.bits, np.uint8), count=h * w).reshape(h, w).astype(bool)
         return Candidate(x0=self.x0, y0=self.y0, loose=core, core=core, difference=None, area=self.core_area,
-                         core_area=self.core_area, strength=self.strength, centroid=self.centroid, boundary=core & False)
+                         core_area=self.core_area, strength=self.strength, centroid=self.centroid, boundary=core & False,
+                         signed=None if self.tone is None else np.full(core.shape, self.tone, np.float32))
 
 
 @dataclass
@@ -180,6 +182,12 @@ class _Detection:
     region: int  # index of the region (candidate) it came from
     shared: int  # how many animals that region was split among (1 = alone)
     pts: np.ndarray | None = None  # (N, 2) some of its strong pixels, working coordinates: its body
+    tone: float | None = None  # signed contrast (darker positive), polarity "both" only
+
+    @property
+    def look(self) -> float:
+        """The contrast that tells animals apart: signed when some may be darker and some lighter."""
+        return self.strength if self.tone is None else self.tone
 
 
 def _split(cand: Candidate, seeds: np.ndarray, iterations: int = 6,
@@ -705,13 +713,15 @@ def _assign(regions: list[Candidate], preds: list[np.ndarray | None], unit: floa
             if not len(xs):
                 continue
             detections.append(_Detection(_Centre((float(xs.mean()) + c.x0, float(ys.mean()) + c.y0)),  # type: ignore[arg-type]
-                                         float(core.sum()), c.strength, r, shared, _body_points(core, c)))
+                                         float(core.sum()), c.strength, r, shared, _body_points(core, c),
+                                         None if c.signed is None else c.tone(core)))
             continue
         shape = analyse_shape(core, loose, offset=(c.x0, c.y0), difference=c.difference, boundary=c.boundary)
         if shape is None:
             continue
         strength = float(np.median(c.difference[core])) if core.any() else c.strength
-        detections.append(_Detection(shape, float(core.sum()), strength, r, shared, _body_points(core, c)))
+        detections.append(_Detection(shape, float(core.sum()), strength, r, shared, _body_points(core, c),
+                                     None if c.signed is None else c.tone(core)))
     if not detections:
         return None
     out: list[_Detection | None] = [None] * n
@@ -986,7 +996,7 @@ def _signature(dets: list[list[_Detection | None]], a: int, frames: np.ndarray, 
                ) -> np.ndarray | None:
     """How animal (online label) ``a`` looks on the given frames, where it was alone: median
     contrast and median size (log). None with too few frames."""
-    vals = [(dets[f][a].strength, np.log(dets[f][a].core_area)) for f in frames
+    vals = [(dets[f][a].look, np.log(dets[f][a].core_area)) for f in frames
             if dets[f][a] is not None and clean[f, a]]
     if len(vals) < 10:
         return None
@@ -1012,7 +1022,7 @@ def _decide(events: list[ContactEvent], dets: list[list[_Detection | None]], tim
     spread = []
     whole = []
     for a in range(n):
-        vals = np.array([(d.strength, np.log(d.core_area)) for f, d in ((f, dets[f][a]) for f in range(T))
+        vals = np.array([(d.look, np.log(d.core_area)) for f, d in ((f, dets[f][a]) for f in range(T))
                          if d is not None and clean[f, a]])
         if len(vals) >= 10:
             med = np.median(vals, axis=0)

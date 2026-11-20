@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-20, seventeenth working session. Read this first when resuming.
+Last updated: 2026-11-20, eighteenth working session. Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -39,8 +39,12 @@ tail suspension also export the last 4 minutes (many labs score only those): on 
 centre across two floor colours (gap 1) and the sensitivity to the arena fit (gap 2). **Freezing was
 checked against a person for the first time in session 14** (BehaviorDEPOT's two scored demo videos): the
 provisional rule found no freezing at all on real video; the new rule (frames 0.2 s apart, threshold 0.9)
-agrees with the person on 85-88% of seconds with the threshold chosen on the other video. **Milestone 6 (animals sharing an arena) was built in session 16**: two to four mice followed together, every contact after which names may be exchanged listed for review (none missed on drawn videos, but over half listed for climbing mice and groups), social measures with and without the names; see its section. **Session 17** checked it on a real 7-minute video of three black mice with a person's names (UDMT): the tracker had left 16 name changes unlisted; fixed (mice lost together, or one coming back where another was, are now contacts): none unlisted, but 70% of contacts listed. It also added learned identity (idtracker.ai's method, on a GPU when there is one), which may decide contacts only after passing an exam it was not trained on; and a faint shadow taken for a mouse was fixed (found on a second UDMT video, of five mice): on the three mice **8 of 117 contacts listed instead of 70%, the look passing both exams, still none of the person's name changes unlisted** (rules partly set on that video); on five mice the look learned nothing usable, 57% listed, none unlisted. Nothing
-has been published; the repository is local only.
+agrees with the person on 85-88% of seconds with the threshold chosen on the other video. **Milestone 6 (animals sharing an arena) was built in session 16**: two to four mice followed together, every contact after which names may be exchanged listed for review (none missed on drawn videos, but over half listed for climbing mice and groups), social measures with and without the names; see its section. **Session 17** checked it on a real 7-minute video of three black mice with a person's names (UDMT): the tracker had left 16 name changes unlisted; fixed (mice lost together, or one coming back where another was, are now contacts): none unlisted, but 70% of contacts listed. It also added learned identity (idtracker.ai's method, on a GPU when there is one), which may decide contacts only after passing an exam it was not trained on; and a faint shadow taken for a mouse was fixed (found on a second UDMT video, of five mice): on the three mice **8 of 117 contacts listed instead of 70%, the look passing both exams, still none of the person's name changes unlisted** (rules partly set on that video); on five mice the look learned nothing usable, 57% listed, none unlisted. **Session 18**
+made **a black and a white mouse together** trackable (the usual resident-intruder pairing; before, Vole looked only for
+animals darker, or only lighter, than the floor): on four clips from another lab with a person's names on every frame
+(DAMM, CC BY 4.0) mice found 75-94%, names right 73-90%, no name change unlisted, contacts decided by coat colour. It
+also reran the learned-identity checks on the current tracker: unchanged on drawn mice, and on the processor alone
+UDMT's three mice now have 19 of 117 contacts listed (16%), none unlisted. Nothing has been published; the repository is local only.
 
 ## What exists and how well it works
 
@@ -308,6 +312,27 @@ already work, use a GPU where it helps and say so in the application.**
   listed, the trio 17 -> 13 of 43, four 26 -> 17 of 33; no name change unlisted. Identical drawn mice: never
   passes; drawn social suite, Aeon and octagon clips unchanged (social suite recorded).
 
+**Session 18 (2026-11-20): a black and a white mouse; reruns on the current tracker.**
+- **Black and white mice together** (`docs/notes/black-and-white-mice-need-both-sides-of-the-floor.md`): a third
+  setting, "some mice darker and some lighter than the floor" (polarity "both"; on the Check step for several animals
+  only). The animal is wherever the picture differs from the empty arena either way; a resting animal's patch is told
+  from the floor by closeness to the floor around it; an animal resting in nearly every sampled frame is found as an
+  animal-sized patch of the learned floor far from its surroundings and replaced where frames show the floor; the
+  contrast that names the mice keeps its sign, so contacts are decided by coat. Drawn black and white pair (a new
+  test): found over 98%, every contact decided by appearance, names right.
+  **Real, against a person's outline and name on every frame** (DAMM tracking sets, Kaul et al. 2024, CC BY 4.0,
+  `eval/tools/damm_real.py`, `eval/results/damm/`; floors drawn by eye, scale assumed from a 9 cm mouse): home cage
+  49 s found 94%, names right 90%, 0 of 13 contacts listed; operant chamber 14 s 91% / 87%, 0 of 1; CalMS21
+  resident-intruder 65 s 87% / 88%, 3 of 15; infrared cage 37 s 75% / 73%, 5 of 6 (the white mouse on white bedding
+  hardly differs in grey). No name change unlisted on any. Before the resting-animal rules: 49-86% found. The
+  ghost threshold (30 grey levels) was set looking at CalMS21. "Names right" also falls with position misses.
+  Three white mice on white bedding (phone camera): not found at all (tint, not brightness): out of reach.
+- **Reruns on the current tracker** (after the faint-region rule): drawn identity test set unchanged (slightly
+  different mice: 0, 7, 13, 17 listed, every verdict right, none unlisted; identical mice: look never used, listed
+  9%, 24%, 56%, 0%, 56%, 58% as without it). UDMT three mice on the processor alone (light network, 15-minute limit
+  reached): both exams passed, **19 of 117 contacts listed (16%), 80 decided by the look (10 of 10 judged right), none
+  unlisted** (`eval/results/udmt/mice_3_auto_cpu.json`; the GPU gives 8 of 117).
+
 **Built, in the library and the application; independent review pass with fixes, acted on. Not closed:** the
 review burden misses its bar for look-alike mice that climb over each other and for three or four mice, and the
 real-video proof rests on two short clips.
@@ -409,10 +434,10 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 0. **Milestone 6, finishing** (section above): the review burden is now the problem, worst on real video (70% of
    contacts on UDMT's three mice before the faint-region rule; 44% after it without learned identity, 7% with it
-   on a GPU; five mice 57%). Next: rerun the drawn identity sets and the processor-only UDMT run on the current
-   tracker (not done after the faint-region rule); run DAMM's clips (`eval/data/damm/`, arena and coat colour per
-   clip to set); a real 2-4 mouse video from another lab with a person's names (none open found); five mice: why
-   the look does not learn (more contacts, shorter stretches); splitting lying mice by shape. More real data: UDMT's 5-mouse videos have the same annotations (beyond the 4 animals Vole follows), and
+   on a GPU, 16% on the processor alone; five mice 57%). Done in session 18: the reruns on the current tracker,
+   DAMM's clips, black and white mice together. Next: five mice: why the look does not learn (more contacts,
+   shorter stretches); splitting lying mice by shape; screens of the Check step's new choice (`app_screens.py --maze
+   so`); a real 2-4 look-alike mouse video from another lab with a person's names (none open found). More real data: UDMT's 5-mouse videos have the same annotations (beyond the 4 animals Vole follows), and
    idtracker.ai's mouse videos with full ground truth (Google Drive, no licence stated: ask the authors). Pose
    inference on the GPU (ONNX Runtime: the DirectML build stops at 1.24, the CUDA build replaces the normal package;
    to be decided with packaging). Then milestone 7 (release).
