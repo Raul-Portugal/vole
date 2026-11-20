@@ -19,6 +19,7 @@ dependencies = [
     "scipy>=1.13",
     "pyside6-essentials>=6.7",
     "onnxruntime>=1.32.0",
+    "scikit-learn>=1.6",
 ]
 
 [project.scripts]

@@ -84,3 +84,27 @@ def match_bouts(reference: list[tuple[float, float]], detected: list[tuple[float
     f1 = 2 * matched / (n_ref + n_det) if n_ref + n_det else float("nan")
     return {"reference": n_ref, "detected": n_det, "matched": matched, "precision": precision,
             "recall": recall, "f1": f1}
+
+
+def behaviour_measures(bouts: list[tuple[float, float]], t0: float, t1: float, unknown_s: float = 0.0,
+                       per_minute: bool = True) -> dict[str, float | list[float]]:
+    """The measures every behaviour gets, over the window [t0, t1): seconds, % of the window, bouts,
+    mean and longest bout, latency to the first (the window's length when there is none), and
+    seconds in each whole or part minute. ``unknown_s``: time in the window without the animal,
+    reported so a low total can be told from a lost animal."""
+    inside = clip_bouts(sorted(bouts), t0, t1)
+    lengths = [b - a for a, b in inside]
+    window = max(t1 - t0, 0.0)
+    out: dict[str, float | list[float]] = {
+        "seconds": float(sum(lengths)),
+        "percent": 100.0 * sum(lengths) / window if window > 0 else float("nan"),
+        "bouts": float(len(inside)),
+        "mean_bout_s": float(np.mean(lengths)) if lengths else float("nan"),
+        "longest_bout_s": float(max(lengths)) if lengths else 0.0,
+        "latency_s": float(inside[0][0] - t0) if inside else window,
+        "unknown_s": float(unknown_s),
+    }
+    if per_minute:
+        edges = np.arange(t0, t1, 60.0)
+        out["seconds_per_minute"] = [float(sum(max(0.0, min(b, e + 60, t1) - max(a, e)) for a, b in inside)) for e in edges]
+    return out

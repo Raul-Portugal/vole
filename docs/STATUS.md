@@ -452,7 +452,20 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   against 0.76 and 0.87); bout counts too high. Not usable: open-field grooming (kappa 0.33), rearing against the
   wall (seconds ICC 0.39-0.65 against 0.80-0.94), Holly's stretch-attend as published (111 s found against
   24-40 s). `body_motion` does not mark grooming. See `docs/notes/behaviour-rules-against-three-raters.md`.
-  Not in the application yet. **Next: B2, classifiers headless**, with these rules as the baseline.
+  Not in the application yet.
+- **B2 done: classifiers headless** (`vole.behaviour.classify`): gradient-boosted trees (scikit-learn, BSD, now a
+  standard dependency, 27 MB) on windowed features; smoothing (averaging, threshold, gap, minimum bout) and held-out
+  agreement from k-fold by video, written into the classifier's card; saved as JSON with the trees as arrays and run
+  with NumPy only (ONNX conversion of these trees failed in skl2onnx; a test pins NumPy's answers to
+  scikit-learn's); behaviour measures (seconds, %, bouts, mean and longest bout, latency, per minute).
+  **Against Sturman's raters, leave-one-video-out, outline features only:** supported rearing in the human range
+  (kappa 0.85 against 0.87; seconds ICC 0.87-0.94 against 0.80-0.94; bout counts 0.94-0.95 against 0.92-0.95);
+  plus-maze grooming seconds 0.99 against 0.98-0.995; below people: unsupported rearing (0.54 / 0.70), open-field
+  grooming (0.58 / 0.68), head dips (0.66 / 0.76), stretches and plus-maze rearing (5 videos too few). Learning
+  curve: supported rearing 0.83 from one video; grooming and unsupported still rising at 16. **Transfer between
+  apparatus fails** (rearing kappa about 0 either way). See `docs/notes/behaviour-classifiers-need-the-users-own-videos.md`.
+  **Next: B3, the Behaviours workspace in the application**; to try first: whether the pose tier (Vole's general
+  model: ears, head angle) lifts grooming and unsupported rearing.
 
 0. **Milestone 6, finishing** (section above): the review burden is now the problem, worst on real video (70% of
    contacts on UDMT's three mice before the faint-region rule; 44% after it without learned identity, 7% with it

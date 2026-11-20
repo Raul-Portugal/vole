@@ -133,3 +133,14 @@ def test_bouts_and_agreement():
     m = match_bouts([(0, 2), (5, 6), (8, 9)], [(1, 2.5), (5.8, 7), (8, 9)])
     assert (m["matched"], m["precision"], m["recall"]) == (2, 2 / 3, 2 / 3)
     assert moment_kappa(f, f) == 1.0
+
+
+def test_behaviour_measures():
+    from vole.behaviour.bouts import behaviour_measures
+
+    m = behaviour_measures([(5.0, 15.0), (50.0, 70.0), (130.0, 200.0)], 10.0, 130.0)
+    assert m["seconds"] == 25.0 and m["bouts"] == 2.0 and m["latency_s"] == 0.0
+    assert m["longest_bout_s"] == 20.0 and m["mean_bout_s"] == 12.5
+    assert m["seconds_per_minute"] == [25.0, 0.0]
+    empty = behaviour_measures([], 0.0, 60.0)
+    assert empty["latency_s"] == 60.0 and empty["bouts"] == 0.0 and np.isnan(empty["mean_bout_s"])
