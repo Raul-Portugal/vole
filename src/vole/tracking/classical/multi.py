@@ -83,6 +83,11 @@ ONLINE_SURE = 0.85
 # taken the other's name: marked as a contact.
 NEAR_LENGTHS = 1.5
 LEAP_LENGTHS = 0.5
+# a region fainter than this share of the strongest animal-sized region in the same frame is not an animal. On
+# UDMT's five black mice (session 17) a shadow on the wall beside the floor, 8-10 grey levels darker than the
+# empty arena, was taken for a fifth mouse for 12 s while two real mice touching were taken for one, and their
+# names changed unlisted; the mice there differ from the floor by 139-187
+FAINT_REGION_SHARE = 0.2
 CROPS_PER_S = 15.0
 # the learned look decides a contact when every fragment entering and leaving it is at least this sure
 IDENTITY_SURE = 0.99
@@ -372,6 +377,7 @@ def track_video_multi(
                 lo = params.min_area_ratio * expected_area
                 hi = group_params.max_area_ratio * max(expected_area, own_area or 0.0)
                 regions = [c for c in scan.candidates if lo <= c.core_area <= hi]
+                regions = _not_faint(regions)
                 stored[i] = [_Stored.of(c) for c in regions]
                 units[i] = unit
                 if regions:
@@ -648,6 +654,15 @@ def _label_map(events: list[ContactEvent], time_s: np.ndarray, n: int) -> np.nda
             k += 1
         perm[f] = current
     return perm
+
+
+def _not_faint(regions: list) -> list:
+    """The regions not much fainter than the strongest in the frame: a faint patch (a shadow on the wall) is not an
+    animal (``FAINT_REGION_SHARE``)."""
+    if not regions:
+        return regions
+    strongest = max(c.strength for c in regions)
+    return [c for c in regions if c.strength >= FAINT_REGION_SHARE * strongest]
 
 
 def _assign(regions: list[Candidate], preds: list[np.ndarray | None], unit: float, n: int,

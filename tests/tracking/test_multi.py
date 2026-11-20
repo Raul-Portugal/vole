@@ -8,7 +8,7 @@ import pytest
 
 from vole.evaluation.identity import identity_metrics, position_metrics
 from vole.tracking.classical.background import BackgroundModel
-from vole.tracking.classical.multi import ContactEvent, _label_map, track_video_multi
+from vole.tracking.classical.multi import ContactEvent, _label_map, _not_faint, track_video_multi
 from vole.tracking.classical.segment import Candidate, scan_frame
 from vole.tracks import CLASSICAL_KEYPOINTS, FrameState, IntervalLayer, Tracks
 
@@ -138,3 +138,14 @@ def test_identity_metrics_count_listed_and_unlisted_name_changes():
     assert m["unlisted_name_changes"] == 2 and m["contacts"] == 0
     pos = position_metrics(none, truth, body, px_per_cm=10.0)
     assert pos["found"]["rate_when_present"] == 1.0 and pos["centre_error"]["mm"]["median"] == 0.0
+
+
+def test_a_faint_patch_is_not_an_animal():
+    """UDMT's five mice: a shadow on the wall (strength 8-10) beside mice of 139-187 was taken for a mouse."""
+    from types import SimpleNamespace
+
+    regions = [SimpleNamespace(strength=v) for v in (145.9, 163.8, 10.4, 187.0)]
+    assert [r.strength for r in _not_faint(regions)] == [145.9, 163.8, 187.0]
+    dim = [SimpleNamespace(strength=v) for v in (60.0, 150.0)]  # an unevenly lit mouse stays
+    assert len(_not_faint(dim)) == 2
+    assert _not_faint([]) == []

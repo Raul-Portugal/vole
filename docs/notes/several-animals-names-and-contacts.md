@@ -72,6 +72,15 @@ identity, confirming kept names between two mice, brings that to 66 (51%) with n
 (`learned-identity-needs-an-exam.md`).
 A person's frames inside a contact are not used to judge (the boxes overlap; the nearest box is a guess).
 
+**Faint patches are not animals (session 17, UDMT's five mice).** A shadow on the wall just beyond the floor,
+8-10 grey levels darker than the empty arena (mice: 139-187), was animal-sized; when two real mice touched and
+made one region, the tracker took the shadow as the fifth mouse for 12 s and listed nothing, so their names
+changed unlisted. Regions fainter than a fifth of the strongest animal-sized region in the frame are now dropped
+(`FAINT_REGION_SHARE`, `_not_faint`). Effect, tracker alone: five mice 138 -> 101 of 188 -> 177 contacts listed,
+unlisted 1 -> 0, found 97.3-98.3% -> 99.2%; three mice 91 -> 51 of 130 -> 117 listed, found 98.3-98.8% ->
+99.3-99.5% (the same shadows had made false contacts there). Drawn suite, Aeon and octagon unchanged. The rule was
+found on the five-mouse video, so that video is no longer untouched for the tracker.
+
 **Not done.** Splitting by shape (two mice lying side by side are split by nearest predicted centre only);
 a whole-video pass that joins fragments by appearance (DESIGN 6.2: learned identity does this, but on real
 mice may only confirm); the Check step's preview shows one animal.

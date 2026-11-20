@@ -1,0 +1,741 @@
+{
+ "video": "mice_5_652x636_66Hz_8min4s.mp4",
+ "identity_setting": "off",
+ "duration_s": 484.7878787878788,
+ "found_per_animal": [
+  0.9917492264899834,
+  0.99184298527987,
+  0.9922805262993406,
+  0.9927180673188112,
+  0.992186767509454
+ ],
+ "contacts": 177,
+ "contacts_listed": 101,
+ "decided_by": {
+  "": 82,
+  "appearance": 23,
+  "motion": 41,
+  "tracking": 31
+ },
+ "learned_identity": {
+  "used": false,
+  "why": "turned off"
+ },
+ "against_person": {
+  "learned_look_against_person": null,
+  "per_contact_judged": {
+   "listed": {
+    "right": 1,
+    "wrong": 4
+   },
+   "tracking": {
+    "right": 4,
+    "wrong": 0
+   },
+   "appearance": {
+    "right": 2,
+    "wrong": 0
+   }
+  },
+  "annotated_frames": 107,
+  "share_right": 0.3870967741935484,
+  "frames_all_right": 33,
+  "name_changes": 58,
+  "unlisted_name_changes": 0,
+  "changes": [
+   {
+    "name": "animal_1",
+    "from_s": 22.727272727272727,
+    "to_s": 27.272727272727273,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 45.45454545454545,
+    "to_s": 68.18181818181819,
+    "contacts_between": 7,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     "motion",
+     "appearance",
+     "motion",
+     "appearance",
+     ""
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 95.45454545454545,
+    "to_s": 118.18181818181819,
+    "contacts_between": 7,
+    "listed": true,
+    "decided_by": [
+     "",
+     "tracking",
+     "motion",
+     "tracking",
+     "",
+     "tracking",
+     "tracking"
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 186.36363636363637,
+    "to_s": 195.45454545454547,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 213.63636363636365,
+    "to_s": 277.27272727272725,
+    "contacts_between": 4,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     "tracking",
+     ""
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 286.3636363636364,
+    "to_s": 304.54545454545456,
+    "contacts_between": 6,
+    "listed": true,
+    "decided_by": [
+     "tracking",
+     "",
+     "",
+     "motion",
+     "motion",
+     "motion"
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 327.2727272727273,
+    "to_s": 331.8181818181818,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 404.54545454545456,
+    "to_s": 431.8181818181818,
+    "contacts_between": 6,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "appearance"
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 22.727272727272727,
+    "to_s": 31.81818181818182,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 31.81818181818182,
+    "to_s": 40.909090909090914,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 81.81818181818183,
+    "to_s": 100.0,
+    "contacts_between": 5,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     "motion",
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 104.54545454545455,
+    "to_s": 113.63636363636364,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "appearance",
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 177.27272727272728,
+    "to_s": 186.36363636363637,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 286.3636363636364,
+    "to_s": 300.0,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "tracking",
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 327.2727272727273,
+    "to_s": 331.8181818181818,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 372.72727272727275,
+    "to_s": 377.2727272727273,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     "appearance"
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 400.0,
+    "to_s": 431.8181818181818,
+    "contacts_between": 6,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "appearance"
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 431.8181818181818,
+    "to_s": 445.45454545454544,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 0.0,
+    "to_s": 4.545454545454546,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 13.636363636363637,
+    "to_s": 22.727272727272727,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 22.727272727272727,
+    "to_s": 31.81818181818182,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 31.81818181818182,
+    "to_s": 40.909090909090914,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 40.909090909090914,
+    "to_s": 63.63636363636364,
+    "contacts_between": 9,
+    "listed": true,
+    "decided_by": [
+     "motion",
+     "motion",
+     "motion",
+     "motion",
+     "",
+     "tracking",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 63.63636363636364,
+    "to_s": 77.27272727272728,
+    "contacts_between": 5,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     "motion",
+     "motion",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 100.0,
+    "to_s": 113.63636363636364,
+    "contacts_between": 4,
+    "listed": true,
+    "decided_by": [
+     "motion",
+     "tracking",
+     "appearance",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 118.18181818181819,
+    "to_s": 131.8181818181818,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 136.36363636363637,
+    "to_s": 154.54545454545456,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 154.54545454545456,
+    "to_s": 159.0909090909091,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 177.27272727272728,
+    "to_s": 195.45454545454547,
+    "contacts_between": 4,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     "appearance",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 204.54545454545456,
+    "to_s": 277.27272727272725,
+    "contacts_between": 5,
+    "listed": true,
+    "decided_by": [
+     "",
+     "motion",
+     "motion",
+     "",
+     "tracking"
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 277.27272727272725,
+    "to_s": 286.3636363636364,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "tracking",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 290.90909090909093,
+    "to_s": 304.54545454545456,
+    "contacts_between": 4,
+    "listed": true,
+    "decided_by": [
+     "",
+     "motion",
+     "motion",
+     "motion"
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 404.54545454545456,
+    "to_s": 431.8181818181818,
+    "contacts_between": 6,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     "tracking",
+     "",
+     "motion",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 450.0,
+    "to_s": 463.6363636363636,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     "appearance"
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 0.0,
+    "to_s": 9.090909090909092,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     "tracking"
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 9.090909090909092,
+    "to_s": 22.727272727272727,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 22.727272727272727,
+    "to_s": 31.81818181818182,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 68.18181818181819,
+    "to_s": 81.81818181818183,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "tracking",
+     "tracking"
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 81.81818181818183,
+    "to_s": 95.45454545454545,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "motion",
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 118.18181818181819,
+    "to_s": 131.8181818181818,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "tracking",
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 136.36363636363637,
+    "to_s": 154.54545454545456,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 177.27272727272728,
+    "to_s": 186.36363636363637,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 209.0909090909091,
+    "to_s": 277.27272727272725,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "motion",
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 277.27272727272725,
+    "to_s": 286.3636363636364,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 286.3636363636364,
+    "to_s": 300.0,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "tracking",
+     "",
+     "tracking"
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 381.8181818181818,
+    "to_s": 390.90909090909093,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "appearance",
+     "motion"
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 400.0,
+    "to_s": 422.72727272727275,
+    "contacts_between": 5,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 427.2727272727273,
+    "to_s": 440.90909090909093,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 450.0,
+    "to_s": 459.0909090909091,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_4",
+    "from_s": 463.6363636363636,
+    "to_s": 468.1818181818182,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_5",
+    "from_s": 0.0,
+    "to_s": 4.545454545454546,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_5",
+    "from_s": 4.545454545454546,
+    "to_s": 22.727272727272727,
+    "contacts_between": 4,
+    "listed": true,
+    "decided_by": [
+     "",
+     "tracking",
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_5",
+    "from_s": 118.18181818181819,
+    "to_s": 131.8181818181818,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_5",
+    "from_s": 154.54545454545456,
+    "to_s": 159.0909090909091,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_5",
+    "from_s": 286.3636363636364,
+    "to_s": 300.0,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "tracking",
+     "",
+     "tracking"
+    ]
+   },
+   {
+    "name": "animal_5",
+    "from_s": 372.72727272727275,
+    "to_s": 381.8181818181818,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "appearance",
+     "motion"
+    ]
+   },
+   {
+    "name": "animal_5",
+    "from_s": 381.8181818181818,
+    "to_s": 386.3636363636364,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     "motion"
+    ]
+   },
+   {
+    "name": "animal_5",
+    "from_s": 463.6363636363636,
+    "to_s": 468.1818181818182,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   }
+  ],
+  "naming": {
+   "animal_1": 1,
+   "animal_2": 2,
+   "animal_3": 4,
+   "animal_4": 5,
+   "animal_5": 3
+  },
+  "found_at_annotated": 0.4635514018691589
+ }
+}

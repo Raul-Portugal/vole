@@ -1,6 +1,6 @@
 """Three look-alike black mice in one arena for 7 minutes (UDMT data), names checked against a person's.
 
-    uv run --extra train python eval/tools/udmt_real.py [--identity auto|off] [--reuse]
+    uv run --extra train python eval/tools/udmt_real.py [--clip mice3|mice5] [--identity auto|off] [--reuse]
 
 Data (CC BY 4.0, credit the authors): the UDMT videos (Zenodo 14580256) and their manual annotations
 (Zenodo 20355567), from the paper on unsupervised multi-animal tracking (UDMT). ``mice_3_652x636_67Hz_6min57s.mp4``
@@ -14,7 +14,13 @@ each annotated frame is the box nearest its body centre (within 0.6 body lengths
 annotated frames where every name is on the mouse it had at the start of the most-agreeing naming, the name
 changes between annotated frames, and whether a contact listed for review lies between them.
 
-Writes eval/out/udmt/<identity>/ (tracks, summary.json); copies the summary to eval/results/udmt/.
+``--clip mice5`` is the same set-up with five mice (``mice_5_652x636_66Hz_8min4s.mp4``, 8 min, 107 annotated frames):
+nothing in the tracker was set looking at it, so it is the held-out check of rules set on the three mice. Vole
+follows at most four animals; for this check only the limit is raised to five here (the application keeps four).
+The mice are the same size on the same rig (84 px; the Check step's estimate, 108 px, takes touching mice as one).
+
+Writes eval/out/udmt/<identity>/ (mice5: <mice5_identity>/; tracks, summary.json); copies the summary to
+eval/results/udmt/.
 """
 
 from __future__ import annotations
@@ -32,6 +38,7 @@ from scipy.optimize import linear_sum_assignment
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
 
+from vole.tracking.classical import multi  # noqa: E402
 from vole.tracking.classical.multi import track_video_multi  # noqa: E402
 from vole.tracking.context import TrackerContext  # noqa: E402
 from vole.tracks import load_tracks, save_tracks  # noqa: E402
@@ -40,6 +47,10 @@ from vole.video import VideoReader  # noqa: E402
 DATA = REPO / "eval" / "data" / "udmt"
 VIDEO = DATA / "mice_3_652x636_67Hz_6min57s.mp4"
 GT = DATA / "ann" / "Annotation" / "3-bbnc-mice-gt-7min" / "gt" / "gt.txt"
+CLIPS = {  # name: (video, annotations, animals)
+    "mice3": (VIDEO, GT, 3),
+    "mice5": (DATA / "mice_5_652x636_66Hz_8min4s.mp4", DATA / "ann" / "Annotation" / "5-bbnc-mice-gt-7min" / "gt" / "gt.txt", 5),
+}
 EVERY = 300  # annotated frame k (1-based) is video frame (k - 1) * EVERY
 BOX = 65
 BODY_PX = 84.0  # nose to tail base: the length the Check step estimates from the outline area (median of 18 frames)
@@ -47,9 +58,9 @@ LENGTH_CM = 9.0  # assumed: no scale is given
 NEAR_S = 0.3  # an annotated frame this close to a contact of a mouse is not used for it (boxes overlap)
 
 
-def ground_truth() -> dict[int, dict[int, tuple[float, float]]]:
+def ground_truth(gt_path: Path = GT) -> dict[int, dict[int, tuple[float, float]]]:
     out: dict[int, dict[int, tuple[float, float]]] = {}
-    for line in GT.read_text().splitlines():
+    for line in gt_path.read_text().splitlines():
         a = line.split(",")
         f = (int(a[0]) - 1) * EVERY
         out.setdefault(f, {})[int(a[1])] = (float(a[2]) + float(a[4]) / 2, float(a[3]) + float(a[5]) / 2)
@@ -163,26 +174,31 @@ def judge(tracks, gt: dict[int, dict[int, tuple[float, float]]]) -> dict:  # noq
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--clip", default="mice3", choices=sorted(CLIPS))
     ap.add_argument("--identity", default="auto")
     ap.add_argument("--reuse", action="store_true")
     ap.add_argument("--tag", default="", help="written to eval/out/udmt/<identity><tag>/ (experiments)")
     args = ap.parse_args()
-    out = REPO / "eval" / "out" / "udmt" / f"{args.identity}{args.tag}"
+    video, gt_path, n_animals = CLIPS[args.clip]
+    prefix = "" if args.clip == "mice3" else f"{args.clip}_"
+    out = REPO / "eval" / "out" / "udmt" / f"{prefix}{args.identity}{args.tag}"
     out.mkdir(parents=True, exist_ok=True)
     path = out / "tracks.nc"
     if args.reuse and path.exists():
         tracks = load_tracks(path)
     else:
-        with VideoReader(VIDEO) as r:
+        if n_animals > multi.MAX_ANIMALS:  # this check only; see the module text
+            multi.MAX_ANIMALS = n_animals
+        with VideoReader(video) as r:
             mask = arena_mask(r)
-        ctx = TrackerContext(arena_mask=mask, px_per_cm=BODY_PX / LENGTH_CM, polarity="dark", n_animals=3,
+        ctx = TrackerContext(arena_mask=mask, px_per_cm=BODY_PX / LENGTH_CM, polarity="dark", n_animals=n_animals,
                              animal_length_cm=LENGTH_CM)
-        tracks = track_video_multi(VIDEO, ctx, learned_identity=args.identity)
+        tracks = track_video_multi(video, ctx, learned_identity=args.identity)
         save_tracks(tracks, path)
-    res = judge(tracks, ground_truth())
+    res = judge(tracks, ground_truth(gt_path))
     contacts = tracks.attrs["contacts"]
     summary = {
-        "video": VIDEO.name, "identity_setting": args.identity,
+        "video": video.name, "identity_setting": args.identity,
         "duration_s": float(tracks.time_s[-1] - tracks.time_s[0]),
         "found_per_animal": [float(tracks.found(a).mean()) for a in range(tracks.n_individuals)],
         "contacts": len(contacts), "contacts_listed": int(sum(c["listed"] for c in contacts)),
@@ -194,7 +210,7 @@ def main() -> None:
     (out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
     dest = REPO / "eval" / "results" / "udmt"
     dest.mkdir(parents=True, exist_ok=True)
-    shutil.copy(out / "summary.json", dest / f"mice_3_{args.identity}{args.tag}.json")
+    shutil.copy(out / "summary.json", dest / f"mice_{n_animals}_{args.identity}{args.tag}.json")
     p = res
     print(f"identity={args.identity}: contacts {summary['contacts']}, listed {summary['contacts_listed']} "
           f"{summary['decided_by']}; found {summary['found_per_animal']}; against the person: right "

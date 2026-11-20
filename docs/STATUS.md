@@ -39,7 +39,7 @@ tail suspension also export the last 4 minutes (many labs score only those): on 
 centre across two floor colours (gap 1) and the sensitivity to the arena fit (gap 2). **Freezing was
 checked against a person for the first time in session 14** (BehaviorDEPOT's two scored demo videos): the
 provisional rule found no freezing at all on real video; the new rule (frames 0.2 s apart, threshold 0.9)
-agrees with the person on 85-88% of seconds with the threshold chosen on the other video. **Milestone 6 (animals sharing an arena) was built in session 16**: two to four mice followed together, every contact after which names may be exchanged listed for review (none missed on drawn videos, but over half listed for climbing mice and groups), social measures with and without the names; see its section. **Session 17** checked it on a real 7-minute video of three black mice with a person's names (UDMT): the tracker had left 16 name changes unlisted; fixed (mice lost together, or one coming back where another was, are now contacts): none unlisted, but 70% of contacts listed. It also added learned identity (idtracker.ai's method, on a GPU when there is one), which may decide contacts only after passing an exam it was not trained on; on the real mice it passes the near part only and may then confirm names kept between two mice: **51% of contacts listed instead of 70%, still none of the person's name changes unlisted** (rules set on that same video; no second real video found). Nothing
+agrees with the person on 85-88% of seconds with the threshold chosen on the other video. **Milestone 6 (animals sharing an arena) was built in session 16**: two to four mice followed together, every contact after which names may be exchanged listed for review (none missed on drawn videos, but over half listed for climbing mice and groups), social measures with and without the names; see its section. **Session 17** checked it on a real 7-minute video of three black mice with a person's names (UDMT): the tracker had left 16 name changes unlisted; fixed (mice lost together, or one coming back where another was, are now contacts): none unlisted, but 70% of contacts listed. It also added learned identity (idtracker.ai's method, on a GPU when there is one), which may decide contacts only after passing an exam it was not trained on; and a faint shadow taken for a mouse was fixed (found on a second UDMT video, of five mice): on the three mice **8 of 117 contacts listed instead of 70%, the look passing both exams, still none of the person's name changes unlisted** (rules partly set on that video); on five mice the look learned nothing usable, 57% listed, none unlisted. Nothing
 has been published; the repository is local only.
 
 ## What exists and how well it works
@@ -294,6 +294,15 @@ already work, use a GPU where it helps and say so in the application.**
   three-mouse heap kept wrong names before the pairs-only rule); no second real video of 2-4 look-alike mice with a
   person's names was found. When training is slowed (three runs sharing the GPU) it stops at 15 minutes, the
   groups are unclear and the look is not used: listed as without it.
+  **Then a faint-region rule** (a shadow on the wall beyond the floor, 8-10 grey levels against 139-187 for the
+  mice, was taken for a mouse on UDMT's five-mouse video while two touching mice counted as one: one name change
+  unlisted; regions fainter than a fifth of the strongest are dropped). Tracker alone: three mice 51 of 117
+  listed (was 91 of 130), five mice 101 of 177 (was 138 of 188), none unlisted, found 99.2-99.5%. **With learned
+  identity, three mice: both exams passed, 8 of 117 listed (7%), 97 decided by the look (11 of 11 judged right),
+  none unlisted.** Five mice (UDMT mice_5, 8 min, beyond the four Vole follows: the evaluation tool raises the
+  limit; held out from the identity rules): the look does not learn (silhouette 0.35), 101 of 177 listed, none
+  unlisted. Drawn social suite, Aeon and octagon unchanged by the rule. Other data searched (`docs/research/
+  multi-animal-identity-survey.md`): DAMM's five short clips (CC BY, every frame named) downloaded, not yet run.
   Drawn mice that differ slightly (two faint marks, sizes within 0.4 cm; `synth.identity_scenarios`, test set):
   pairs pass both exams, 0 listed, every verdict right; confirm mode lowers the climbing pair from 16 to 7 of 30
   listed, the trio 17 -> 13 of 43, four 26 -> 17 of 33; no name change unlisted. Identical drawn mice: never
@@ -399,11 +408,11 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 ## Next steps, in order
 
 0. **Milestone 6, finishing** (section above): the review burden is now the problem, worst on real video (70% of
-   contacts on UDMT's mice without learned identity, 51% with it on a GPU). Ways to lower it that keep no wrong name
-   unlisted: a second real video of 2-4 look-alike mice with a person's names to check the confirm rules on (they
-   were set on UDMT); let the look exchange names on real mice too (the far exam needs chains of certain contacts
-   20 s long, which real mice never give: an exam on stretches held out of training instead); heaps of three
-   (confirming is for pairs only); splitting lying mice by shape. More real data: UDMT's 5-mouse videos have the same annotations (beyond the 4 animals Vole follows), and
+   contacts on UDMT's three mice before the faint-region rule; 44% after it without learned identity, 7% with it
+   on a GPU; five mice 57%). Next: rerun the drawn identity sets and the processor-only UDMT run on the current
+   tracker (not done after the faint-region rule); run DAMM's clips (`eval/data/damm/`, arena and coat colour per
+   clip to set); a real 2-4 mouse video from another lab with a person's names (none open found); five mice: why
+   the look does not learn (more contacts, shorter stretches); splitting lying mice by shape. More real data: UDMT's 5-mouse videos have the same annotations (beyond the 4 animals Vole follows), and
    idtracker.ai's mouse videos with full ground truth (Google Drive, no licence stated: ask the authors). Pose
    inference on the GPU (ONNX Runtime: the DirectML build stops at 1.24, the CUDA build replaces the normal package;
    to be decided with packaging). Then milestone 7 (release).

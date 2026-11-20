@@ -9,20 +9,20 @@
  "px_per_cm": 5.186541171768432,
  "position_against_reference": {
   "found": {
-   "rate_when_present": 0.9988907376594565,
+   "rate_when_present": 1.0,
    "positions_when_absent": 0
   },
   "centre_error": {
    "mm": {
-    "median": 4.102571738948863
+    "median": 4.10215250436277
    },
    "percent_body_length": {
-    "p95": 12.334005127626948
+    "p95": 12.329076976034122
    }
   }
  },
  "identity_against_reference": {
-  "identity_accuracy": 0.6801776790671848,
+  "identity_accuracy": 0.6805324459234608,
   "name_changes": 3,
   "unlisted_name_changes": 0,
   "contacts": 3,
@@ -30,7 +30,7 @@
   "listed_share": 1.0,
   "contacts_per_hour": 899.9999999999999,
   "listed_per_hour": 899.9999999999999,
-  "found_share": 0.9988907376594565,
+  "found_share": 1.0,
   "changes": [
    {
     "name": "animal_1",
@@ -73,7 +73,7 @@
    "listed": true,
    "decided_by": "appearance",
    "margin": 0.812236899969089,
-   "online_margin": 0.0,
+   "online_margin": 1.5898257493972778,
    "appearance_margin": 0.812236899969089,
    "backward": "agree",
    "backward_exchange": [
@@ -150,7 +150,7 @@
  "contacts_listed": 3,
  "found_per_animal": [
   1.0,
-  0.9966722129783694,
+  1.0,
   1.0
  ]
 }

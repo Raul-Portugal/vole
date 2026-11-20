@@ -1,4 +1,4 @@
-Learned identity (idtracker.ai's contrastive method) separates animals that differ, but on identical animals it still makes confident groups that mean nothing, because training never links one stretch to the next across a contact; it may only decide contacts after an exam it was not trained on. On real look-alike black mice it passes the near exam only, so it may only confirm names kept, for pairs; that took the contacts listed from 70% to 51% with none of the person's name changes unlisted.
+Learned identity (idtracker.ai's contrastive method) separates animals that differ, but on identical animals it still makes confident groups that mean nothing, because training never links one stretch to the next across a contact; it may only decide contacts after an exam it was not trained on. On UDMT's three black mice, once faint shadows stopped making false contacts, it passed both exams: 8 of 117 contacts listed, every judged verdict right; on five mice it learned nothing usable and stayed out.
 
 Session 17 (2026-11-19/20). Code: `src/vole/identity/` (crops, fragments, learn), wired into
 `src/vole/tracking/classical/multi.py` (`_gather`, `_learn_identity`, `_decide`). Evidence:
@@ -52,6 +52,14 @@ fragments with a margin of 4 or more 98.9%. Confirm mode, deep network, pairs on
 Forced onto the processor (`VOLE_DEVICE=cpu`, light network, 3200 batches in its 900 s limit): 69 of 130 listed,
 52 decided by the look, none unlisted (`eval/results/udmt/mice_3_auto_cpu.json`).
 Before the exam existed it decided 78 contacts and made names worse (54.5% right against 58.7%).
+**After the faint-region rule** (`several-animals-names-and-contacts.md`: shadows on the wall had made false
+contacts and cut stretches short): 117 contacts; the far exam now has chains to compare and the look passes
+both exams (mode full, deep network, 377 s): **8 of 117 contacts listed (7%), 97 decided by the look (all 11 the
+person's frames can judge right), no name change unlisted, the look puts 100% of the person's frames on the right
+group.** The processor-only result above was with the earlier tracker.
+**Five mice** (UDMT mice_5, same rig, 8 min; held out from the identity rules): silhouette 0.30-0.35, the look
+puts only 48-54% of the person's frames on the right group, not used; listed as without it (101 of 177, none
+unlisted). Five look-alike mice are beyond what it learns here.
 **Caveat:** the margin of 4 and the pairs-only rule were set looking at this same video; no second real video
 of 2-4 look-alike mice with a person's names was found within scope (UDMT's rat-and-mice video mixes sizes, its
 others have 5+ mice). Treat 51% as measured on the tuning video.
