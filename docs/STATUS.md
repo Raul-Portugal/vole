@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-20, eighteenth working session. Read this first when resuming.
+Last updated: 2026-11-20, nineteenth working session (planning only: `docs/PHENOTYPING.md`). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -431,6 +431,8 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 19 (2026-11-20): the owner asked to plan deep phenotyping before milestone 7.** Planned, not built: `docs/PHENOTYPING.md` (a milestone "Behaviour", phases B0-B6, before milestone 7), from a survey of the existing tools, their licences and the open labelled data (`docs/research/deep-phenotyping-survey.md`). Waiting on the owner's approval of the plan and its order. Milestone 7 now follows the Behaviour milestone.
 
 0. **Milestone 6, finishing** (section above): the review burden is now the problem, worst on real video (70% of
    contacts on UDMT's three mice before the faint-region rule; 44% after it without learned identity, 7% with it

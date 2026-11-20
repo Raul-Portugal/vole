@@ -1,6 +1,6 @@
 Summary: Our source is BSD-3-Clause (pending user approval); this lists what we may not copy or bundle.
 
-**Do not copy code from:** ezTrack, idtracker.ai, BehaviorDEPOT, DLCAnalyzer, Pathfinder, DBscorer (GPL-3); TRex, DeepLabCut-live (AGPL-3); sleap-nn (LICENSE file is GPL-3 although pyproject says BSD-3 — treat as GPL); SimBA and DeepEthogram (academic-only, not open source); OptiMouse (no licence). Reimplement ideas from papers and credit them.
+**Do not copy code from:** ezTrack, idtracker.ai, BehaviorDEPOT, DLCAnalyzer, Pathfinder, DBscorer (GPL-3); TRex, DeepLabCut-live (AGPL-3); sleap-nn (LICENSE file is GPL-3 although pyproject says BSD-3 — treat as GPL); SimBA and DeepEthogram (academic-only, not open source); OptiMouse (no licence). Behaviour tools (read 2026-11-20, `docs/research/deep-phenotyping-survey.md`): keypoint-MoSeq and LISBET (non-commercial), A-SOiD ("academic and research use only"), B-SOiD, VAME, JAABA, LabGym, BehaviorFlow, lmt-analysis (GPL-3), MARS (no licence file). JABS and DeepOF (MIT) and BehaveMAE (Apache-2.0) may be borrowed from with credit. Reimplement ideas from papers and credit them.
 
 **Do not use:** Ultralytics YOLO (AGPL-3 or paid).
 
