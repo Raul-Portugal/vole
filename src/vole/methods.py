@@ -283,8 +283,14 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
                 "and de Polavieja 2025): pictures of each animal alone, aligned to its body, were mapped by a small "
                 "neural network trained so that pictures from one stretch between contacts lay close together and "
                 "pictures of animals seen at the same moment lay far apart; the pictures were then grouped into one "
-                "group per animal, and a contact was decided by these groups when every stretch entering and leaving "
-                "it was assigned with a probability of at least 0.99.")
+                "group per animal. Before deciding anything, these groups had to agree with the contacts the "
+                "frame-to-frame match was certain of (which were not used in training). A contact was then decided "
+                "by the groups when every stretch entering and leaving it was assigned with a probability of at least "
+                "0.99 and lay clearly nearer its own group than any other; where the groups had not also agreed on "
+                "stretches known to be one animal at least 20 s apart, they could only confirm names kept, never "
+                "exchange them" + (" (in " + _n_videos(sum(1 for r in learned if r.get("mode") == "confirm"))
+                                   + " this was the case)" if any(r.get("mode") == "confirm" for r in learned) else "")
+                + ".")
         contacts = [r.get("contacts") for r in records if r.get("contacts")]
         if contacts:
             found = sum(c["found"] for c in contacts)

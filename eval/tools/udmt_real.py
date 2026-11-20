@@ -129,7 +129,26 @@ def judge(tracks, gt: dict[int, dict[int, tuple[float, float]]]) -> dict:  # noq
     for p in per_contact:
         b = by.setdefault(p["decided_by"], {"right": 0, "wrong": 0})
         b["right" if p["right"] else "wrong"] += 1
+    # what the learned look gave each stretch (whether or not it was allowed to decide), against the person
+    look = None
+    rows_l = (tracks.attrs.get("learned_identity") or {}).get("fragment_groups")
+    if rows_l:
+        pairs = []
+        for a, s0, s1, g, sure, _size in rows_l:
+            for r, f in enumerate(frames):
+                if s0 <= tracks.time_s[f] <= s1 and seen[r, int(a)] and g >= 0:
+                    pairs.append((int(g), int(who[r, int(a)]), float(sure)))
+        if pairs:
+            gs = sorted({p[0] for p in pairs})
+            cnt = np.array([[sum(1 for p in pairs if p[0] == g and p[1] == i) for i in ids] for g in gs])
+            gr, ic = linear_sum_assignment(-cnt)
+            m = {gs[x]: ids[y] for x, y in zip(gr, ic, strict=True)}
+            ok = [m.get(g) == i for g, i, _ in pairs]
+            sure_ok = [m.get(g) == i for g, i, s in pairs if s >= 0.99]
+            look = {"frames_judged": len(pairs), "share_right": float(np.mean(ok)),
+                    "sure_frames": len(sure_ok), "sure_share_right": float(np.mean(sure_ok)) if sure_ok else None}
     return {
+        "learned_look_against_person": look,
         "per_contact_judged": by,
         "annotated_frames": len(frames),
         "share_right": float(right[seen].mean()),

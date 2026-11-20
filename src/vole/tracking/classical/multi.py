@@ -27,6 +27,7 @@ exchanged is listed, with a one-key exchange in the application (``vole.correcti
 from __future__ import annotations
 
 import itertools
+import os
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -85,6 +86,11 @@ LEAP_LENGTHS = 0.5
 CROPS_PER_S = 15.0
 # the learned look decides a contact when every fragment entering and leaving it is at least this sure
 IDENTITY_SURE = 0.99
+# ... and every one of those fragments is its group's own choice by at least this distance margin (in typical
+# distances of a picture from its group's centre; a fragment pushed off its nearest group is negative). On the
+# real UDMT mice (session 17), fragments with a margin of 4 or more were right on 98.9% of the person's frames;
+# the right fragments' margins: 5% under 8.0, the wrong ones 1.7-7.7 or negative
+IDENTITY_MARGIN = 4.0
 # and only when the pictures fall into clearly separate groups (silhouette score)
 IDENTITY_MIN_SILHOUETTE = 0.5
 # and only after it agreed with the contacts the tracker was certain of (never used in training): on the
@@ -410,6 +416,23 @@ def track_video_multi(
         ident_record["why"] = "turned off"
     events = _decide(events, dets, time_s, body_px, n, ident)
     perm = _label_map(events, time_s, n)
+    if os.environ.get("VOLE_IDENTITY_DUMP") and len(crops):  # for trying ways of learning without tracking again
+        pics_, lab_, frm_, t_ = crops.arrays()
+        np.savez_compressed(os.environ["VOLE_IDENTITY_DUMP"], pics=pics_, label=lab_, frame=frm_, t=t_, perm=perm,
+                            time_s=time_s, c_start=np.array([e.start_s for e in events]),
+                            c_stop=np.array([e.stop_s for e in events]),
+                            c_animals=np.array([e.animals + [-1] * (n - len(e.animals)) for e in events]).reshape(-1, n),
+                            c_certain=np.array([e.online_margin >= ONLINE_SURE and e.backward == "agree" for e in events]))
+    learned = ident_record.pop("_learned", None)
+    if learned is not None:  # each fragment under the name it ends up with: to check the look against a person
+        fr, res = learned
+        rows = []
+        for f in range(len(fr)):
+            fi = min(int(np.searchsorted(time_s, (fr.start_s[f] + fr.stop_s[f]) / 2)), T - 1)
+            a = int(np.flatnonzero(perm[fi] == fr.label[f])[0])
+            rows.append([a, float(fr.start_s[f]), float(fr.stop_s[f]), int(res.fragment_group[f]),
+                         round(float(res.fragment_sure[f]), 4), int(fr.size[f])])
+        ident_record["fragment_groups"] = rows  # [name, start_s, stop_s, group, sure, pictures]
     # the tracker followed internal labels; after an exchange a label carries another animal. Each
     # contact is reported by the animals it involved under their final names (as entering it).
     reported = [_as_animals(ev, perm, time_s) for ev in events]
@@ -538,11 +561,17 @@ def _learn_identity(crops, events: list[ContactEvent], dets: list[list[_Detectio
         return progress(track_share + (1 - track_share) * x) if progress is not None else None
 
     try:
-        res = learn_embeddings(pics, frags, n, LearnSettings(), prog)
+        from vole.identity.learn import pick_device
+
+        # a deeper network where there is a GPU (real UDMT mice: 98.4% of the person's frames right against 95.1%
+        # for the light one), the light one on a processor (0.4-0.6 s a batch instead of several)
+        network = "light" if pick_device("auto").type == "cpu" else "deep"
+        res = learn_embeddings(pics, frags, n, LearnSettings(network=network), prog)
     except ValueError as exc:
         record["why"] = str(exc)
         return None, record
     ident = assign_identities(res.embeddings, frags, n)
+    record["_learned"] = (frags, ident)  # for the record of what was learned, under final names (below)
     record.update(res.record())
     record.update(fragment_silhouette=ident.silhouette, collisions=ident.collisions,
                   connectivity=ident.connectivity)
@@ -574,13 +603,19 @@ def _learn_identity(crops, events: list[ContactEvent], dets: list[list[_Detectio
         record["why"] = (f"what it learned agreed with {agree} of the {checked} contacts the tracking was certain "
                          f"of; at least {IDENTITY_EXAM_MIN} and {IDENTITY_EXAM_SHARE:.0%} are needed")
         return None, record
+    # Passing the neighbours lets the look confirm names the tracking kept (a wrong name then needs the tracking
+    # and the look to be wrong together); passing the far exam too lets it also exchange names.
+    mode = "full"
     if far == 0 or far_agree < IDENTITY_EXAM_SHARE * far or chance >= IDENTITY_EXAM_CHANCE:
-        record["why"] = (f"what it learned agreed on {far_agree} of {far} stretches known to be one animal and at "
-                         f"least 20 s apart; {IDENTITY_EXAM_SHARE:.0%} are needed, and more than luck would give "
-                         f"(here {chance:.0%} likely by chance; under {IDENTITY_EXAM_CHANCE:.0%} needed)")
-        return None, record
+        mode = "confirm"
+        record["why_not_full"] = (f"it may only confirm names kept: it agreed on {far_agree} of {far} stretches known "
+                                  f"to be one animal and at least 20 s apart; {IDENTITY_EXAM_SHARE:.0%} are needed, "
+                                  f"and more than luck would give (here {chance:.0%} likely by chance; under "
+                                  f"{IDENTITY_EXAM_CHANCE:.0%} needed)")
     record["used"] = True
-    return (frags, ident, contacts), record
+    record["mode"] = mode
+    record["network"] = network
+    return (frags, ident, contacts, mode), record
 
 
 def _as_animals(ev: ContactEvent, perm: np.ndarray, time_s: np.ndarray) -> ContactEvent:
@@ -1023,11 +1058,15 @@ def _decide(events: list[ContactEvent], dets: list[list[_Detection | None]], tim
         if ident is not None:
             from vole.identity.fragments import contact_verdict
 
-            frags, res, contacts = ident
-            verdict, sure = contact_verdict(frags, res, ev.start_s, ev.stop_s, list(who), contacts)
+            frags, res, contacts, mode = ident
+            verdict, sure, fmargin = contact_verdict(frags, res, ev.start_s, ev.stop_s, list(who), contacts, margin=True)
             if verdict is not None:
                 ev.identity_exchange, ev.identity_sure = verdict, sure
-                if sure >= IDENTITY_SURE:
+                clear = sure >= IDENTITY_SURE and fmargin >= IDENTITY_MARGIN
+                # confirming needs a pair: in a heap of three or more the stretches either side share the most (real
+                # UDMT mice: the one confirmation that kept wrong names was a three-mouse heap of 1.9 s)
+                keeps = verdict == list(who) and ev.backward != "disagree" and len(who) == 2
+                if clear and (mode == "full" or keeps):
                     ev.exchange = list(verdict)
                     ev.decided_by, ev.margin, ev.listed = "identity", sure, False
                     continue

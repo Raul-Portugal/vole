@@ -178,6 +178,10 @@ class IdentityResult:
     collisions: float  # share of coexisting time where two coexisting fragments voted for one group
     centres: np.ndarray = field(default_factory=lambda: np.zeros((0, 0)))
     connectivity: float = 0.0  # mean number of coexisting fragments / (n - 1) (idtracker.ai's warning)
+    # (F,) how clearly the fragment's pictures lie nearer its group's centre than any other (median over its
+    # pictures of the difference of distances, in units of the pictures' typical distance to their centre);
+    # negative when it was pushed off its nearest group because a coexisting fragment held that group
+    fragment_margin: np.ndarray = field(default_factory=lambda: np.zeros(0))
 
 
 def assign_identities(emb: np.ndarray, frags: Fragments, n: int, seed: int = 0,
@@ -221,8 +225,19 @@ def assign_identities(emb: np.ndarray, frags: Fragments, n: int, seed: int = 0,
         out[f] = j
         sure[f] = float(p2[f, j] / p.sum()) if p.sum() > 0 else 0.0
     conn = float(np.mean([len(v) for v in neighbours]) / max(n - 1, 1)) if F else 0.0
+    dist = np.sqrt(((x[:, None, :] - centres[None]) ** 2).sum(-1))
+    spread = float(np.median(dist.min(1))) if len(x) else 1.0
+    margin = np.full(F, -np.inf)
+    for f in range(F):
+        g = int(out[f])
+        if g < 0 or n < 2:
+            continue
+        dd = dist[fid == f]
+        if len(dd):
+            margin[f] = float(np.median(np.delete(dd, g, axis=1).min(1) - dd[:, g])) / max(spread, 1e-9)
     return IdentityResult(fragment_group=out, fragment_sure=sure, silhouette=sil,
-                          collisions=clash / total if total > 0 else 0.0, centres=centres, connectivity=conn)
+                          collisions=clash / total if total > 0 else 0.0, centres=centres, connectivity=conn,
+                          fragment_margin=margin)
 
 
 def chain_exam(frags: Fragments, ident: IdentityResult, certain: list[tuple[float, float, list[int]]],
@@ -272,31 +287,35 @@ def chain_exam(frags: Fragments, ident: IdentityResult, certain: list[tuple[floa
 
 
 def contact_verdict(frags: Fragments, ident: IdentityResult, start_s: float, stop_s: float,
-                    who: list[int], contacts: list[tuple[float, float, list[int]]] = ()
-                    ) -> tuple[list[int] | None, float]:
+                    who: list[int], contacts: list[tuple[float, float, list[int]]] = (), margin: bool = False
+                    ) -> tuple:
     """What the learned look says about one contact of tracks ``who``: the exchange (as
     ``ContactEvent.exchange``: who[x] continues as the returned [x]) and how sure (the least sure of the
     fragments entering and leaving it), or (None, 0) when it cannot say. The fragments taken are the
     last one of each track before the contact and the first after it, with no other contact of that
-    track (from ``contacts``) in between."""
+    track (from ``contacts``) in between. With ``margin``, a third value: the smallest distance margin of those
+    fragments (``IdentityResult.fragment_margin``)."""
     ins, outs = [], []
     for lab in who:
         before = np.flatnonzero((frags.label == lab) & (frags.stop_s < start_s))
         after = np.flatnonzero((frags.label == lab) & (frags.start_s > stop_s))
         if not len(before) or not len(after):
-            return None, 0.0
+            return (None, 0.0, -np.inf) if margin else (None, 0.0)
         f_in = int(before[np.argmax(frags.stop_s[before])])
         f_out = int(after[np.argmin(frags.start_s[after])])
         for s, e, w in contacts:
             if lab in w and ((frags.stop_s[f_in] < s and e < start_s)
                              or (stop_s < s and e < frags.start_s[f_out])):
-                return None, 0.0
+                return (None, 0.0, -np.inf) if margin else (None, 0.0)
         ins.append(f_in)
         outs.append(f_out)
     gin = [int(ident.fragment_group[f]) for f in ins]
     gout = [int(ident.fragment_group[f]) for f in outs]
     if min(gin + gout) < 0 or len(set(gin)) != len(gin) or set(gin) != set(gout):
-        return None, 0.0
+        return (None, 0.0, -np.inf) if margin else (None, 0.0)
     exchange = [who[gout.index(g)] for g in gin]
     sure = float(min(ident.fragment_sure[f] for f in ins + outs))
+    if margin:
+        m = float(min(ident.fragment_margin[f] for f in ins + outs)) if len(ident.fragment_margin) else -np.inf
+        return exchange, sure, m
     return exchange, sure

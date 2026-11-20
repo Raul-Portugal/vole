@@ -127,3 +127,19 @@ def test_methods_text_after_every_contact_was_checked(qapp, social_video, tmp_pa
             s.answer_contact(key, i, "right")
     text = methods_text(s.results[key].analysis.record)
     assert "found the names right" in text and "exchanged the names" not in text
+
+
+def test_methods_text_describes_learned_identity_when_used(qapp, social_video, tmp_path):
+    import copy
+
+    from vole.methods import methods_text
+
+    s, key = _session(qapp, social_video, tmp_path)
+    record = copy.deepcopy(s.results[key].analysis.record)
+    record["learned_identity"] = {"used": False, "why": "turned off"}
+    assert "idtracker.ai" not in methods_text(record)
+    record["learned_identity"] = {"used": True, "mode": "confirm"}
+    text = methods_text(record)
+    assert "idtracker.ai" in text and "only confirm names kept" in text and "this was the case" in text
+    record["learned_identity"] = {"used": True, "mode": "full"}
+    assert "this was the case" not in methods_text(record)

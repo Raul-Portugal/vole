@@ -67,8 +67,11 @@ every 4.5 s, `eval/tools/udmt_real.py`): the session-16 tracker left 16 name cha
   leap of over half a body length beside another, is now a contact ("hidden", `_mark_reappear`).
 - The brightness-and-size rule decided when its choice won by 2 spreads; on these mice it won by 0-4.9 and
   exchanged names wrongly. It now needs 10 spreads (drawn mice told apart by coat: 77-93, none wrong).
-After the three: unlisted name changes 16 -> 8 -> 1 -> see STATUS; contacts listed rose to about two thirds.
+After the three: unlisted name changes 16 -> 8 -> 1 -> 0; contacts listed rose to 91 of 130 (70%). Learned
+identity, confirming kept names between two mice, brings that to 66 (51%) with none unlisted
+(`learned-identity-needs-an-exam.md`).
 A person's frames inside a contact are not used to judge (the boxes overlap; the nearest box is a guess).
 
 **Not done.** Splitting by shape (two mice lying side by side are split by nearest predicted centre only);
-a whole-video pass that joins fragments by appearance (DESIGN 6.2); the Check step's preview shows one animal.
+a whole-video pass that joins fragments by appearance (DESIGN 6.2: learned identity does this, but on real
+mice may only confirm); the Check step's preview shows one animal.

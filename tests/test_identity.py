@@ -151,6 +151,6 @@ def test_status_says_where_learning_runs():
     s = status()
     assert s["available"] == available()
     if s["available"]:
-        assert ("GPU" in s["words"]) == s["gpu"] and "processor" in s["words"] or s["gpu"]
+        assert ("processor" in s["words"]) != s["gpu"]
     else:
         assert "add-on" in s["words"]

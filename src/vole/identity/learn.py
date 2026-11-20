@@ -30,6 +30,7 @@ NEG_MARGIN = 10.0
 @dataclass
 class LearnSettings:
     pairs_per_batch: int = 256  # positive pairs, and as many negative pairs
+    network: str = "light"  # "light" (any computer), "wide" or "deep" (meant for a GPU)
     learning_rate: float = 1e-3
     max_batches: int = 4000
     max_seconds: float = 900.0
@@ -68,9 +69,9 @@ def status() -> dict:
             words = (f"Vole tries to learn what each animal looks like from the moments it is alone. Where what "
                      "it learned agrees with the contacts the tracking was sure of, it decides the other contacts; "
                      f"otherwise they are listed for you as usual. This runs on the {device_words(dev)}"
-                     + (": about one to three minutes per video." if gpu else
-                        ": this adds several minutes, up to about half an hour, per video. A computer with an "
-                        "NVIDIA GPU does it in one to three minutes."))
+                     + (": it adds a few minutes per video (about 8 for 7 minutes of three mice)." if gpu else
+                        ": it adds up to about 15 minutes per video, with a smaller network that tells animals apart "
+                        "less well. A computer with an NVIDIA graphics card learns better and faster."))
             _STATUS = {"available": True, "gpu": gpu, "device": device_words(dev), "words": words}
     return _STATUS
 
@@ -100,17 +101,29 @@ def device_words(dev) -> str:  # noqa: ANN001
     return "processor (no GPU found)"
 
 
-def _network():  # noqa: ANN202
+def _network(kind: str = "light"):  # noqa: ANN202
     from torch import nn
 
-    def block(cin: int, cout: int, k: int) -> nn.Sequential:
-        return nn.Sequential(nn.Conv2d(cin, cout, k, padding=k // 2, bias=False), nn.BatchNorm2d(cout), nn.ReLU(),
-                             nn.MaxPool2d(2))
+    def block(cin: int, cout: int, k: int, convs: int = 1) -> nn.Sequential:
+        layers = []
+        for c in range(convs):
+            layers += [nn.Conv2d(cin if c == 0 else cout, cout, k, padding=k // 2, bias=False), nn.BatchNorm2d(cout),
+                       nn.ReLU()]
+        return nn.Sequential(*layers, nn.MaxPool2d(2))
 
-    # three convolutions (16, 32, 64 channels), about 0.13 M weights: 0.4-0.6 s per batch of 1,024 pictures on
-    # a laptop's processor (the first, 16-64-100 with 5x5 kernels, took 1.6 s), a few ms on a GPU
-    return nn.Sequential(block(1, 16, 5), block(16, 32, 3), block(32, 64, 3), nn.AdaptiveAvgPool2d(5), nn.Flatten(),
-                         nn.Linear(64 * 5 * 5, 64), nn.ReLU(), nn.Linear(64, EMBED_DIM, bias=False))
+    if kind == "light":
+        # three convolutions (16, 32, 64 channels), about 0.13 M weights: 0.4-0.6 s per batch of 1,024 pictures on
+        # a laptop's processor, a few ms on a GPU
+        body, width = [block(1, 16, 5), block(16, 32, 3), block(32, 64, 3)], 64
+    elif kind == "wide":  # the first network (16-64-100, 5x5): 1.6 s per batch on the processor
+        body, width = [block(1, 16, 5), block(16, 64, 5), block(64, 100, 5)], 100
+    elif kind == "deep":  # two convolutions per stage, 32-64-128: for a GPU
+        body, width = [block(1, 32, 3, 2), block(32, 64, 3, 2), block(64, 128, 3, 2)], 128
+    else:
+        raise ValueError(f"unknown network {kind!r}")
+    hidden = 64 if kind == "light" else 128
+    return nn.Sequential(*body, nn.AdaptiveAvgPool2d(5), nn.Flatten(), nn.Linear(width * 25, hidden), nn.ReLU(),
+                         nn.Linear(hidden, EMBED_DIM, bias=False))
 
 
 @dataclass
@@ -139,7 +152,7 @@ def learn_embeddings(pics: np.ndarray, frags: Fragments, n: int, settings: Learn
     dev = pick_device(st.device)
     if dev.type == "cuda":
         torch.backends.cudnn.benchmark = True
-    net = _network().to(dev)
+    net = _network(st.network).to(dev)
     opt = torch.optim.Adam(net.parameters(), lr=st.learning_rate)
     data = torch.from_numpy(as_float(pics)[:, None]).to(dev)
 

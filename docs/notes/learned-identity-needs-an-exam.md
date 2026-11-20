@@ -1,4 +1,4 @@
-Learned identity (idtracker.ai's contrastive method) separates animals that differ, but on identical animals it still makes confident groups that mean nothing, because training never links one stretch to the next across a contact; it may only decide contacts after an exam it was not trained on, and on the first real video of look-alike black mice it has not passed one.
+Learned identity (idtracker.ai's contrastive method) separates animals that differ, but on identical animals it still makes confident groups that mean nothing, because training never links one stretch to the next across a contact; it may only decide contacts after an exam it was not trained on. On real look-alike black mice it passes the near exam only, so it may only confirm names kept, for pairs; that took the contacts listed from 70% to 51% with none of the person's name changes unlisted.
 
 Session 17 (2026-11-19/20). Code: `src/vole/identity/` (crops, fragments, learn), wired into
 `src/vole/tracking/classical/multi.py` (`_gather`, `_learn_identity`, `_decide`). Evidence:
@@ -22,26 +22,43 @@ check, identical drawn pairs had 8 and 13 contacts decided wrongly and not liste
 
 **The exam.** Contacts the frame-to-frame match was certain of (online margin >= 0.85 and the backward pass
 agrees; none of those was wrong on the drawn videos) are never used in training. The look must agree with them:
-- on the fragments either side of each (recorded, not deciding: neighbours share place, posture and light, so
-  a look that learned those passes too; on the real video it gave 40-41 of 41-45);
-- deciding: fragments joined by chains of certain contacts and starting at least 20 s after the chain's first
-  (`chain_exam`): at least 8 such comparisons and 95% agreeing.
-Identical drawn mice: 5/12, 8/12, 17/27 agreeing with neighbours, look not used, nothing decided wrongly.
+- *near*: on the fragments either side of each, at least 8 and 95% agreeing. Neighbours share place, posture and
+  light, so a look that learned those passes too; passing it alone gives mode **confirm**;
+- *far* (`chain_exam`): fragments joined by chains of certain contacts and starting at least 20 s after the
+  chain's first, 95% agreeing and under 1% likely by chance (p = 1/n per comparison). Passing both gives mode
+  **full**.
+In **confirm** the look may only leave a contact off the list when it says the names were kept, the backward pass
+does not disagree, and the contact is between two animals: a wrong name then needs the tracking and the look to be
+wrong together. In a heap of three or more the stretches either side are the most alike (on UDMT the one confirmed
+contact that kept wrong names was a three-mouse heap of 1.9 s with online margin 0). In **full** it may also
+exchange names. Either way a contact is decided only when every fragment entering and leaving it is 0.99 sure
+*and* its own group's choice by a distance margin of 4 (`IDENTITY_MARGIN`: the median over its pictures of the
+distance to the second-nearest group centre minus the distance to its own, in typical picture-to-centre
+distances; fragments the assignment forced onto a group have a negative margin and were the usual wrong ones).
+Identical drawn mice: never pass the near exam, look not used, nothing decided wrongly.
 
 **Drawn mice that differ** (`synth.identity_scenarios`: lengths within +-0.4 cm, two faint marks of +-12 grey
-levels each; a stand-in for real differences, not evidence about real mice): tune set, first network, every
-verdict right (21/21, 26/26, 38/38, 32/32), contacts listed 0, 0, 0 and 4 of 21-38 (the same videos without
-marks list 9-58%). See STATUS for the test set and the lighter network.
+levels each; a stand-in for real differences, not evidence about real mice). Pairs pass both exams: every verdict
+right, 0 contacts listed. With confirm mode (test set, deep network on the GPU): climbing pair 7 of 30 listed
+(16 before), trio 13 of 43 (17), four 17 of 33 (26); no name change unlisted; social tune's marked pair 2 of 28.
+The same videos without marks: look not used (silhouette 0.34-0.63, near exam failed), listed as before.
 
 **Real: UDMT three black mice** (Zenodo 14580256 video, 20355567 annotations, CC BY 4.0; 7 min, 67 fps, a person's
-box and identity every 300 frames). The look never passed: 288-301 fragments in 7 minutes (130 contacts) and no
-chain of certain contacts long enough for one comparison 20 s apart; 64 x 64 pictures did not change that.
-Before the exam existed it decided 78 contacts and made names worse (54.5% right against 58.7% without it).
-What the look needs on real mice is longer stretches apart (fewer contacts, or contacts resolved first), or a
-check that does not rest on certain contacts; not tried.
+box and identity every 300 frames). 288-301 fragments in 7 minutes (130 contacts): no chain of certain contacts
+spans 20 s, so the far exam has nothing to compare and the look can never reach full mode here. What it learned,
+judged on the person's frames: light network 95.1%, deep network 97.8-98.4% of frames on the right group;
+fragments with a margin of 4 or more 98.9%. Confirm mode, deep network, pairs only: **66 of 130 contacts listed
+(was 91), 54 decided by the look (the 7 the person's frames can judge all right), no name change unlisted.**
+Before the exam existed it decided 78 contacts and made names worse (54.5% right against 58.7%).
+**Caveat:** the margin of 4 and the pairs-only rule were set looking at this same video; no second real video
+of 2-4 look-alike mice with a person's names was found within scope (UDMT's rat-and-mice video mixes sizes, its
+others have 5+ mice). Treat 51% as measured on the tuning video.
 
 **Speed.** On the RTX 4060 laptop GPU 30-130 s per 2-3 minute video when the animals differ, up to 4 min when
 they do not (the training runs to its limit). On the processor the first network took 1.6 s per batch (400-4000
 batches), so it was replaced by a lighter one (16-32-64 channels, 0.13 M weights, about 0.4-0.6 s per batch).
 The `train` extra now installs PyTorch built for CUDA 12.6 on Windows and Linux (`pyproject.toml`); it runs on
 the processor where there is no NVIDIA GPU. `VOLE_DEVICE=cpu` forces the processor (to time a laptop).
+The deep network (used whenever there is a GPU) took 474 s on UDMT (3800 batches) with the GPU to itself; three
+runs sharing the GPU made training stop at its 900 s limit after 300 batches, the groups were unclear (silhouette
+0.43) and the look was not used: slow fails safe, but costs the reduction.
