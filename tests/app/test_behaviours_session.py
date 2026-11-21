@@ -150,3 +150,16 @@ def test_only_the_behaviours_watched_for_are_scored(two_videos):
 def test_pose_hint_only_without_pose_points(two_videos):
     s, keys = two_videos
     assert "pose model" in s.behaviour_pose_hint()  # the drawn videos were tracked without one
+
+
+def test_discovery_over_the_study_and_its_groups(two_videos):
+    s, keys = two_videos
+    assert "Exploratory" in s.discovery_words()
+    s.run_discovery(n_patterns=3, n_runs=2)
+    assert "3 patterns over 2 recordings" in s.discovery_words()
+    assert len(s.discovery_table()) == 3
+    assert "No groups to compare" in s.discovery_comparison_words()
+    s.out_dir.mkdir(parents=True, exist_ok=True)
+    files = {p.name for p in s.write_behaviour_files(s.out_dir)}
+    assert {"patterns.csv", "pattern_use.csv", "pattern_bouts.csv"} <= files
+    assert any("hidden Markov" in m for m in s.behaviour_methods())

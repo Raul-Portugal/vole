@@ -340,6 +340,7 @@ class BehavioursWindow(QWidget):
         self.score_words = label("", "muted")
         sl.addWidget(self.score_words)
         rl.addWidget(score)
+        rl.addWidget(self._discovery_card())
         rl.addStretch(1)
         columns.addWidget(self._scroll(self.right), 7)
 
@@ -631,6 +632,8 @@ class BehavioursWindow(QWidget):
         self.find_button.setEnabled(not what and self.session.behaviours_problem() is None
                                     and bool(self.session.behaviours.sources))
         self.score_button.setEnabled(not what and bool(self.session.behaviours.sources))
+        if hasattr(self, "discover_button"):
+            self.discover_button.setEnabled(not what and self.session.behaviours_problem() is None)
         self._show_behaviours()
 
     # ------------------------------------------------------------------ adding and removing
@@ -699,6 +702,67 @@ class BehavioursWindow(QWidget):
                       lambda _: self._find_next(keys, i + 1), failed)
 
     # ------------------------------------------------------------------ training
+    def _discovery_card(self) -> QWidget:
+        from PySide6.QtWidgets import QSpinBox
+
+        box, dl = card()
+        dl.addWidget(label("Discover patterns (exploratory)", "sectionTitle"))
+        self.discovery_words = label(self.session.discovery_words(), "muted")
+        dl.addWidget(self.discovery_words)
+        row = QHBoxLayout()
+        row.addWidget(label("Patterns", ""))
+        self.n_patterns = QSpinBox()
+        self.n_patterns.setRange(4, 40)
+        self.n_patterns.setValue(20)
+        row.addWidget(self.n_patterns)
+        self.discover_button = QPushButton("Find patterns on all videos")
+        self.discover_button.clicked.connect(self.discover)
+        row.addWidget(self.discover_button)
+        row.addStretch(1)
+        dl.addLayout(row)
+        self.patterns_view = QTableWidget(0, 5)
+        self.patterns_view.setHorizontalHeaderLabels(["Pattern", "% of time", "Typical bout (s)", "Came back",
+                                                      "Looks like"])
+        self.patterns_view.verticalHeader().setVisible(False)
+        self.patterns_view.horizontalHeader().setStretchLastSection(True)
+        self.patterns_view.setMinimumHeight(220)
+        self.patterns_view.setVisible(False)
+        dl.addWidget(self.patterns_view)
+        self.groups_words = label("", "muted")
+        dl.addWidget(self.groups_words)
+        return box
+
+    def _show_discovery(self) -> None:
+        s = self.session
+        self.discovery_words.setText(s.discovery_words())
+        rows = s.discovery_table()
+        self.patterns_view.setVisible(bool(rows))
+        self.patterns_view.setRowCount(len(rows))
+        for r, row in enumerate(rows):
+            cells = [str(row["pattern"]), f"{100 * row['share']:.1f}",
+                     number(row["median_bout_s"], 2), "yes" if row["stable"] else "no", row["looks_like"]]
+            for c, text in enumerate(cells):
+                self.patterns_view.setItem(r, c, QTableWidgetItem(text))
+        self.groups_words.setText(s.discovery_comparison_words())
+
+    def discover(self) -> None:
+        if self.busy:
+            return
+        self._set_busy("Finding patterns: fitted five times from different starts (a minute or more)…")
+        n = self.n_patterns.value()
+
+        def done(_result: object) -> None:
+            self._set_busy("")
+            self.session.discovery_done()
+            self._show_discovery()
+            self.status.setText("Patterns found: read the stable ones, with their share of time and typical bout.")
+
+        def failed(e: BaseException, _tb: str) -> None:
+            self._set_busy("")
+            self.status.setText(f"Patterns could not be found: {e}")
+
+        run_in_thread(lambda: self.session.run_discovery(n), done, failed)
+
     def train(self, name: str) -> None:
         if self.busy:
             return

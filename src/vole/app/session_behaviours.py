@@ -294,15 +294,126 @@ class BehavioursMixin:
         return rows
 
     def behaviour_methods(self) -> list[str]:
-        return self.behaviours.methods_sentences()
+        out = self.behaviours.methods_sentences()
+        res = getattr(self, "discovery", None)
+        if res is not None:
+            s, st = res.settings, res.stability
+            out.append(
+                f"Recurring patterns of movement were found without labels (exploratory): posture and movement "
+                f"features ({', '.join(res.features)}), averaged over {s['smooth_s']} s at {s['rate_hz']:g} per second, "
+                f"z-scored and reduced to {st['components']} principal components, were modelled by a hidden Markov "
+                f"model with {s['n_patterns']} Gaussian states and extra self-transition weight (stickiness "
+                f"{s['stickiness']}), fitted {s['n_runs']} times from different starts; the most likely fit was kept "
+                f"(agreement between fits: adjusted Rand index {st.get('agreement_between_runs_ari_mean')}; "
+                f"{st['n_stable']} patterns recurred in most fits). Groups were compared animal by animal with "
+                f"permutation tests and Benjamini-Hochberg correction.")
+        return out
+
+    # ------------------------------------------------------------------ discovery without labels
+    def discovery_groups(self) -> dict[str, str]:
+        """Subject -> group, from the groups typed on the Videos step (subjects without a group left out)."""
+        out = {}
+        for key, _ in self.behaviour_subjects():
+            path, i = self._split_subject(key)
+            if "::" in key:
+                groups = self.animal_groups(path)  # type: ignore[attr-defined]
+                g = groups[i] if i < len(groups) else ""
+            else:
+                v = self.video(path)  # type: ignore[attr-defined]
+                g = v.group if v is not None else ""
+            if g:
+                out[key] = g
+        return out
+
+    def run_discovery(self, n_patterns: int = 20, n_runs: int = 5, progress=None) -> None:  # noqa: ANN001
+        """Blocking (a minute or more): call from a thread. Finds patterns over every subject's analysis
+        window, and compares the groups when at least two have two or more animals."""
+        from vole.behaviour.discover import DiscoverSettings, compare_groups, discover_patterns
+
+        subjects = {}
+        for key, _ in self.behaviour_subjects():
+            tracks, arena, window, i = self._behaviour_inputs(key)
+            subjects[key] = (tracks, arena, i)
+        settings = DiscoverSettings(n_patterns=int(n_patterns), n_runs=int(n_runs))
+        self.discovery = discover_patterns(subjects, settings, progress)
+        groups = self.discovery_groups()
+        sizes: dict[str, int] = {}
+        for g in groups.values():
+            sizes[g] = sizes.get(g, 0) + 1
+        usable = {k: g for k, g in groups.items() if sizes[g] >= 2}
+        self.discovery_comparison = (compare_groups(self.discovery, usable, permutations=2000)
+                                     if len(set(usable.values())) >= 2 else None)
+
+    def discovery_done(self) -> None:
+        self.changed.emit("behaviours")  # type: ignore[attr-defined]
+
+    def discovery_words(self) -> str:
+        res = getattr(self, "discovery", None)
+        if res is None:
+            return ("Finds recurring patterns of posture and movement without any scoring, over all videos together. "
+                    "Exploratory: patterns are numbered, not named, and are best read with their example moments.")
+        st = res.stability
+        ari = st.get("agreement_between_runs_ari_mean")
+        return (f"{res.n_patterns} patterns over {len(res.subjects)} recordings ({st['moments']} moments). Fitted "
+                f"{st['runs']} times from different starts: the fits agreed with adjusted Rand index "
+                f"{ari if ari is not None else '-'} (1 = the same patterns every time, 0 = chance), and "
+                f"{st['n_stable']} of the {res.n_patterns} patterns came back in most fits. Read only the stable ones.")
+
+    def discovery_table(self) -> list[dict]:
+        from vole.behaviour.discover import pattern_table
+
+        res = getattr(self, "discovery", None)
+        return pattern_table(res) if res is not None else []
+
+    def discovery_comparison_words(self) -> str:
+        c = getattr(self, "discovery_comparison", None)
+        if getattr(self, "discovery", None) is None:
+            return ""
+        if c is None:
+            return ("No groups to compare: give the videos (or animals) a group on the Videos step, at least two "
+                    "per group.")
+        groups = ", ".join(f"{g} ({n})" for g, n in c["groups"].items())
+        hits = [p for p in c["patterns"] if p["q"] < 0.05]
+        text = (f"Groups {groups}. Overall, the transitions between patterns differ between the groups with "
+                f"p = {c['overall']['p']:.3g} (animals shuffled between groups {c['permutations']} times). ")
+        text += (f"Patterns whose share of time differs after correcting for {len(c['patterns'])} patterns: "
+                 + ", ".join(str(p["pattern"]) for p in hits) + "." if hits else
+                 "No single pattern's share of time differs after correction.")
+        if c["warning"]:
+            text += " " + c["warning"]
+        return text
 
     def write_behaviour_files(self, folder: str | Path) -> list[Path]:
         """``behaviours.csv`` (a row per video and behaviour) and ``behaviour_bouts.csv`` (a row per bout)."""
         from vole.export import write_behaviour_bouts_csv, write_behaviour_csv
 
-        if not self.behaviours.sources or not self.behaviours.results:
-            return []
         folder = Path(folder)
         names = dict(self.behaviour_subjects())
-        return [write_behaviour_csv(folder / "behaviours.csv", self.behaviour_rows()),
-                write_behaviour_bouts_csv(folder / "behaviour_bouts.csv", self.behaviours.results, names)]
+        out = []
+        if self.behaviours.sources and self.behaviours.results:
+            out += [write_behaviour_csv(folder / "behaviours.csv", self.behaviour_rows()),
+                    write_behaviour_bouts_csv(folder / "behaviour_bouts.csv", self.behaviours.results, names)]
+        res = getattr(self, "discovery", None)
+        if res is not None:
+            import csv
+
+            with (folder / "patterns.csv").open("w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                w.writerow(["pattern", "share_of_time", "median_bout_s", "stable", "looks_like", *res.features])
+                for row in self.discovery_table():
+                    w.writerow([row["pattern"], row["share"], row["median_bout_s"], row["stable"], row["looks_like"],
+                                *[row["means"][f] for f in res.features]])
+            groups = self.discovery_groups()
+            with (folder / "pattern_use.csv").open("w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                w.writerow(["recording", "group", *[f"pattern_{j + 1}" for j in range(res.n_patterns)]])
+                for k in res.subjects:
+                    w.writerow([names.get(k, k), groups.get(k, ""), *[round(float(u), 5) for u in res.usage(k)]])
+            with (folder / "pattern_bouts.csv").open("w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                w.writerow(["recording", "pattern", "start_s", "stop_s"])
+                for k in res.subjects:
+                    for a, b, p in res.bouts(k):
+                        w.writerow([names.get(k, k), p + 1, round(a, 3), round(b, 3)])
+            out += [folder / "patterns.csv", folder / "pattern_use.csv", folder / "pattern_bouts.csv"]
+        return out
