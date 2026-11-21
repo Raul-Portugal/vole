@@ -222,6 +222,12 @@ software does not see; not checked.
 20. **Water maze: escape latency rests on a 10 cm platform.** On the drawn trial it is 12.1 s when the body centre crossing the platform's edge counts, 49.9 s with a 2 cm entry depth, and 12.0-49.8 s with the outline moved 3 pixels: the drawn mouse grazes the platform's edge (a real mouse climbs on). Entry depth is 0 by default for this test; check the path picture. The resting-distance bar of the drawn trial is missed (7 cm per minute), an artefact of 4.6 s of rest: 0.54 cm in two frames.
 19. **Hand from straight above**: since session 8 a hand counts as "reaching in" only if it crosses the watched band from its outer line, or makes the animal's region more than 3 animals big. A hand dropped from above the camera's view onto the floor is caught only by the size check; no real video of that has been seen. See `docs/notes/reflections-tripped-the-hand-detector.md`.
 
+21. **A rig whose walls hug the floor in the picture** (Bohacek lab's diazepam open field: fisheye, transparent walls,
+   the mouse's reflection in them): the default band watched for hands beyond the floor saw a hand in every frame and
+   the mouse was found in 0% of frames. A band of 0.2 body lengths fixed it; the application has no setting for it.
+   See `docs/notes/discovered-patterns-are-not-named-behaviours.md`. The Check step should detect "foreign object on
+   most frames" and offer the narrower band.
+
 In the application:
 - **Milestone 2 part with no screen yet:** re-tracking a stretch with other settings.
   Swapping two animals belongs to milestone 6.

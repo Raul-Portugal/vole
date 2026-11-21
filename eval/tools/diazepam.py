@@ -57,7 +57,12 @@ def track_one(name: str) -> str:
     if out.exists():
         return f"{name} exists"
     started = time.monotonic()
-    a = analyse_video(_video_path(name), arena(), open_field(), animal_length_cm=9.0)
+    from vole.tracking.classical.tracker import ClassicalParams
+
+    # the transparent walls sit right against the floor in this fisheye picture and show the mouse's reflection:
+    # with the default band watched for hands every frame looked like a hand reaching in (found 0%)
+    params = ClassicalParams(watch_band=0.2, lean_over=0.2)
+    a = analyse_video(_video_path(name), arena(), open_field(), animal_length_cm=9.0, params=params)
     save_tracks(a.tracks, out)
     found = float(a.tracks.found(0).mean())
     return f"{name} {time.monotonic() - started:.0f} s, found {100 * found:.1f}%"

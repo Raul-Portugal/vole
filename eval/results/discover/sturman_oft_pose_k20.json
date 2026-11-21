@@ -1,0 +1,555 @@
+{
+ "source": "pose",
+ "patterns": 20,
+ "moments": 118285,
+ "nmi": 0.137,
+ "stability": {
+  "runs": 5,
+  "loglik_per_moment": [
+   -10.17,
+   -10.1731,
+   -10.1768,
+   -10.1863,
+   -10.1921
+  ],
+  "agreement_with_best_ari": [
+   0.508,
+   0.557,
+   0.48,
+   0.454
+  ],
+  "agreement_between_runs_ari_mean": 0.511,
+  "stable": [
+   1.0,
+   1.0,
+   1.0,
+   0.0,
+   1.0,
+   1.0,
+   1.0,
+   0.0,
+   1.0,
+   1.0,
+   1.0,
+   0.0,
+   0.0,
+   0.0,
+   1.0,
+   1.0,
+   0.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "n_stable": 14,
+  "components": 9,
+  "moments": 118328
+ },
+ "behaviours": {
+  "Supported": {
+   "share_of_moments": 0.1592,
+   "best_pattern": {
+    "pattern": 9,
+    "precision": 0.566,
+    "recall": 0.185
+   },
+   "patterns_mostly_this": [
+    16,
+    9,
+    17
+   ],
+   "those_together": {
+    "precision": 0.611,
+    "recall": 0.488
+   }
+  },
+  "Unsupported": {
+   "share_of_moments": 0.0957,
+   "best_pattern": {
+    "pattern": 20,
+    "precision": 0.245,
+    "recall": 0.18
+   },
+   "patterns_mostly_this": [],
+   "those_together": {
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  },
+  "Grooming": {
+   "share_of_moments": 0.0255,
+   "best_pattern": {
+    "pattern": 5,
+    "precision": 0.379,
+    "recall": 0.431
+   },
+   "patterns_mostly_this": [],
+   "those_together": {
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "pattern_table": [
+  {
+   "pattern": 1,
+   "share": 0.0337,
+   "median_bout_s": 0.7,
+   "stable": true,
+   "looks_like": "body motion -2.0 SD, speed -0.9 SD, nose speed own -0.9 SD",
+   "means": {
+    "speed": 0.095,
+    "turning": 0.162,
+    "length": 1.047,
+    "width": 0.502,
+    "elongation": 2.099,
+    "eccentricity": 0.884,
+    "length_change": -0.015,
+    "area_change": -0.007,
+    "nose_to_centre": 0.575,
+    "tail_to_centre": 0.501,
+    "nose_speed_own": 0.223,
+    "body_motion": 0.89,
+    "head_angle": 0.285,
+    "ear_spread": 0.268
+   }
+  },
+  {
+   "pattern": 2,
+   "share": 0.0555,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "ear spread -1.1 SD, length -1.0 SD, tail to centre -0.9 SD",
+   "means": {
+    "speed": 0.724,
+    "turning": 1.213,
+    "length": 0.865,
+    "width": 0.543,
+    "elongation": 1.604,
+    "eccentricity": 0.772,
+    "length_change": -0.07,
+    "area_change": -0.014,
+    "nose_to_centre": 0.501,
+    "tail_to_centre": 0.399,
+    "nose_speed_own": 0.857,
+    "body_motion": 2.691,
+    "head_angle": 0.369,
+    "ear_spread": 0.206
+   }
+  },
+  {
+   "pattern": 3,
+   "share": 0.0492,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "width -1.1 SD, eccentricity +0.8 SD, elongation +0.8 SD",
+   "means": {
+    "speed": 0.499,
+    "turning": 0.63,
+    "length": 1.041,
+    "width": 0.466,
+    "elongation": 2.243,
+    "eccentricity": 0.909,
+    "length_change": -0.028,
+    "area_change": -0.014,
+    "nose_to_centre": 0.557,
+    "tail_to_centre": 0.486,
+    "nose_speed_own": 0.608,
+    "body_motion": 2.711,
+    "head_angle": 0.221,
+    "ear_spread": 0.262
+   }
+  },
+  {
+   "pattern": 4,
+   "share": 0.0392,
+   "median_bout_s": 0.5,
+   "stable": false,
+   "looks_like": "body motion -1.2 SD, ear spread -1.2 SD, speed -0.7 SD",
+   "means": {
+    "speed": 0.275,
+    "turning": 0.453,
+    "length": 0.983,
+    "width": 0.531,
+    "elongation": 1.859,
+    "eccentricity": 0.838,
+    "length_change": 0.023,
+    "area_change": 0.007,
+    "nose_to_centre": 0.565,
+    "tail_to_centre": 0.46,
+    "nose_speed_own": 0.522,
+    "body_motion": 1.661,
+    "head_angle": 0.305,
+    "ear_spread": 0.203
+   }
+  },
+  {
+   "pattern": 5,
+   "share": 0.029,
+   "median_bout_s": 0.7,
+   "stable": true,
+   "looks_like": "length -1.6 SD, nose to centre -1.6 SD, tail to centre -1.4 SD",
+   "means": {
+    "speed": 0.196,
+    "turning": 0.486,
+    "length": 0.773,
+    "width": 0.556,
+    "elongation": 1.399,
+    "eccentricity": 0.689,
+    "length_change": -0.004,
+    "area_change": -0.005,
+    "nose_to_centre": 0.425,
+    "tail_to_centre": 0.36,
+    "nose_speed_own": 0.426,
+    "body_motion": 1.554,
+    "head_angle": 0.316,
+    "ear_spread": 0.253
+   }
+  },
+  {
+   "pattern": 6,
+   "share": 0.0514,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "speed +2.5 SD, elongation +1.8 SD, length +1.7 SD",
+   "means": {
+    "speed": 3.404,
+    "turning": 0.754,
+    "length": 1.248,
+    "width": 0.474,
+    "elongation": 2.65,
+    "eccentricity": 0.932,
+    "length_change": -0.056,
+    "area_change": -0.016,
+    "nose_to_centre": 0.707,
+    "tail_to_centre": 0.585,
+    "nose_speed_own": 0.708,
+    "body_motion": 3.006,
+    "head_angle": 0.134,
+    "ear_spread": 0.222
+   }
+  },
+  {
+   "pattern": 7,
+   "share": 0.0543,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "speed +1.9 SD, head angle -0.7 SD, width +0.6 SD",
+   "means": {
+    "speed": 2.772,
+    "turning": 1.084,
+    "length": 1.037,
+    "width": 0.56,
+    "elongation": 1.865,
+    "eccentricity": 0.832,
+    "length_change": -0.068,
+    "area_change": -0.032,
+    "nose_to_centre": 0.614,
+    "tail_to_centre": 0.484,
+    "nose_speed_own": 0.808,
+    "body_motion": 2.969,
+    "head_angle": 0.194,
+    "ear_spread": 0.238
+   }
+  },
+  {
+   "pattern": 8,
+   "share": 0.075,
+   "median_bout_s": 0.3,
+   "stable": false,
+   "looks_like": "body motion +1.4 SD, length change +0.7 SD, nose speed own +0.5 SD",
+   "means": {
+    "speed": 1.311,
+    "turning": 2.331,
+    "length": 0.989,
+    "width": 0.501,
+    "elongation": 2.0,
+    "eccentricity": 0.854,
+    "length_change": 0.326,
+    "area_change": 0.067,
+    "nose_to_centre": 0.573,
+    "tail_to_centre": 0.461,
+    "nose_speed_own": 1.419,
+    "body_motion": 4.295,
+    "head_angle": 0.558,
+    "ear_spread": 0.242
+   }
+  },
+  {
+   "pattern": 9,
+   "share": 0.0521,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "ear spread +1.0 SD, nose to centre -1.0 SD, tail to centre -0.9 SD",
+   "means": {
+    "speed": 0.543,
+    "turning": 1.16,
+    "length": 0.901,
+    "width": 0.476,
+    "elongation": 1.907,
+    "eccentricity": 0.857,
+    "length_change": -0.058,
+    "area_change": -0.014,
+    "nose_to_centre": 0.482,
+    "tail_to_centre": 0.399,
+    "nose_speed_own": 0.848,
+    "body_motion": 3.306,
+    "head_angle": 0.369,
+    "ear_spread": 0.292
+   }
+  },
+  {
+   "pattern": 10,
+   "share": 0.0617,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "length +1.3 SD, tail to centre +1.2 SD, elongation +1.2 SD",
+   "means": {
+    "speed": 0.679,
+    "turning": 0.531,
+    "length": 1.186,
+    "width": 0.498,
+    "elongation": 2.396,
+    "eccentricity": 0.913,
+    "length_change": -0.015,
+    "area_change": -0.008,
+    "nose_to_centre": 0.672,
+    "tail_to_centre": 0.555,
+    "nose_speed_own": 0.63,
+    "body_motion": 2.391,
+    "head_angle": 0.206,
+    "ear_spread": 0.254
+   }
+  },
+  {
+   "pattern": 11,
+   "share": 0.0532,
+   "median_bout_s": 0.8,
+   "stable": true,
+   "looks_like": "width +1.9 SD, eccentricity -1.6 SD, elongation -1.1 SD",
+   "means": {
+    "speed": 0.626,
+    "turning": 0.781,
+    "length": 0.944,
+    "width": 0.634,
+    "elongation": 1.498,
+    "eccentricity": 0.667,
+    "length_change": -0.008,
+    "area_change": -0.009,
+    "nose_to_centre": 0.579,
+    "tail_to_centre": 0.442,
+    "nose_speed_own": 0.716,
+    "body_motion": 2.181,
+    "head_angle": 0.359,
+    "ear_spread": 0.266
+   }
+  },
+  {
+   "pattern": 12,
+   "share": 0.0657,
+   "median_bout_s": 0.4,
+   "stable": false,
+   "looks_like": "length +1.0 SD, tail to centre +0.9 SD, elongation +0.9 SD",
+   "means": {
+    "speed": 1.24,
+    "turning": 1.33,
+    "length": 1.138,
+    "width": 0.501,
+    "elongation": 2.285,
+    "eccentricity": 0.901,
+    "length_change": 0.048,
+    "area_change": 0.03,
+    "nose_to_centre": 0.647,
+    "tail_to_centre": 0.536,
+    "nose_speed_own": 1.078,
+    "body_motion": 3.637,
+    "head_angle": 0.318,
+    "ear_spread": 0.254
+   }
+  },
+  {
+   "pattern": 13,
+   "share": 0.0201,
+   "median_bout_s": 0.5,
+   "stable": false,
+   "looks_like": "head angle +1.4 SD, nose to centre -1.3 SD, body motion -1.0 SD",
+   "means": {
+    "speed": 0.258,
+    "turning": 1.089,
+    "length": 0.902,
+    "width": 0.514,
+    "elongation": 1.772,
+    "eccentricity": 0.801,
+    "length_change": -0.002,
+    "area_change": 0.002,
+    "nose_to_centre": 0.453,
+    "tail_to_centre": 0.445,
+    "nose_speed_own": 0.543,
+    "body_motion": 1.869,
+    "head_angle": 0.854,
+    "ear_spread": 0.282
+   }
+  },
+  {
+   "pattern": 14,
+   "share": 0.0527,
+   "median_bout_s": 0.4,
+   "stable": false,
+   "looks_like": "head angle +1.1 SD, speed -0.4 SD, eccentricity +0.3 SD",
+   "means": {
+    "speed": 0.546,
+    "turning": 1.152,
+    "length": 0.998,
+    "width": 0.521,
+    "elongation": 1.924,
+    "eccentricity": 0.855,
+    "length_change": 0.002,
+    "area_change": 0.027,
+    "nose_to_centre": 0.564,
+    "tail_to_centre": 0.485,
+    "nose_speed_own": 0.892,
+    "body_motion": 2.988,
+    "head_angle": 0.739,
+    "ear_spread": 0.24
+   }
+  },
+  {
+   "pattern": 15,
+   "share": 0.0568,
+   "median_bout_s": 0.4,
+   "stable": true,
+   "looks_like": "ear spread -1.0 SD, width -0.8 SD, elongation +0.7 SD",
+   "means": {
+    "speed": 1.039,
+    "turning": 0.839,
+    "length": 1.072,
+    "width": 0.483,
+    "elongation": 2.235,
+    "eccentricity": 0.896,
+    "length_change": -0.141,
+    "area_change": -0.029,
+    "nose_to_centre": 0.63,
+    "tail_to_centre": 0.494,
+    "nose_speed_own": 0.82,
+    "body_motion": 2.732,
+    "head_angle": 0.242,
+    "ear_spread": 0.208
+   }
+  },
+  {
+   "pattern": 16,
+   "share": 0.0308,
+   "median_bout_s": 0.3,
+   "stable": true,
+   "looks_like": "turning +4.3 SD, nose speed own +3.4 SD, head angle +1.7 SD",
+   "means": {
+    "speed": 0.736,
+    "turning": 13.52,
+    "length": 0.943,
+    "width": 0.498,
+    "elongation": 1.928,
+    "eccentricity": 0.81,
+    "length_change": -0.015,
+    "area_change": 0.0,
+    "nose_to_centre": 0.447,
+    "tail_to_centre": 0.463,
+    "nose_speed_own": 3.855,
+    "body_motion": 3.214,
+    "head_angle": 0.957,
+    "ear_spread": 0.275
+   }
+  },
+  {
+   "pattern": 17,
+   "share": 0.0442,
+   "median_bout_s": 0.4,
+   "stable": false,
+   "looks_like": "tail to centre -1.1 SD, ear spread +1.1 SD, eccentricity -1.0 SD",
+   "means": {
+    "speed": 0.882,
+    "turning": 1.788,
+    "length": 0.879,
+    "width": 0.548,
+    "elongation": 1.62,
+    "eccentricity": 0.726,
+    "length_change": 0.011,
+    "area_change": 0.005,
+    "nose_to_centre": 0.503,
+    "tail_to_centre": 0.387,
+    "nose_speed_own": 1.265,
+    "body_motion": 3.665,
+    "head_angle": 0.373,
+    "ear_spread": 0.293
+   }
+  },
+  {
+   "pattern": 18,
+   "share": 0.0659,
+   "median_bout_s": 0.4,
+   "stable": true,
+   "looks_like": "width +0.9 SD, body motion +0.9 SD, nose speed own +0.8 SD",
+   "means": {
+    "speed": 0.87,
+    "turning": 2.352,
+    "length": 0.968,
+    "width": 0.576,
+    "elongation": 1.693,
+    "eccentricity": 0.766,
+    "length_change": -0.046,
+    "area_change": -0.001,
+    "nose_to_centre": 0.591,
+    "tail_to_centre": 0.451,
+    "nose_speed_own": 1.621,
+    "body_motion": 3.775,
+    "head_angle": 0.584,
+    "ear_spread": 0.25
+   }
+  },
+  {
+   "pattern": 19,
+   "share": 0.0394,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "head angle +1.8 SD, eccentricity -1.3 SD, elongation -1.3 SD",
+   "means": {
+    "speed": 0.455,
+    "turning": 1.619,
+    "length": 0.829,
+    "width": 0.586,
+    "elongation": 1.422,
+    "eccentricity": 0.695,
+    "length_change": 0.024,
+    "area_change": 0.015,
+    "nose_to_centre": 0.487,
+    "tail_to_centre": 0.407,
+    "nose_speed_own": 0.997,
+    "body_motion": 2.802,
+    "head_angle": 0.982,
+    "ear_spread": 0.241
+   }
+  },
+  {
+   "pattern": 20,
+   "share": 0.0703,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "ear spread +0.7 SD, head angle -0.6 SD, width +0.4 SD",
+   "means": {
+    "speed": 0.657,
+    "turning": 0.801,
+    "length": 0.996,
+    "width": 0.55,
+    "elongation": 1.818,
+    "eccentricity": 0.829,
+    "length_change": -0.031,
+    "area_change": -0.023,
+    "nose_to_centre": 0.574,
+    "tail_to_centre": 0.458,
+    "nose_speed_own": 0.743,
+    "body_motion": 2.755,
+    "head_angle": 0.224,
+    "ear_spread": 0.28
+   }
+  }
+ ]
+}
