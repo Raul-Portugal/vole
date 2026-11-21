@@ -253,3 +253,16 @@ tracking; 9-10 are what they take away. 4 touches the most code and goes later, 
   identical; `docs/notes/pose-model-on-the-graphics-card.md`); videos at once from threads and free memory
   (`vole.machine`). Not needed: the outline-share rule takes 0.63 s on an 8-minute video (measured). Not done:
   the pose model in the tracker's pass (one decode).
+
+**Checks at the close (2026-11-21):** fast test suite all passed (1 skipped), sample-video tests passed;
+the owner's three Y-maze videos measured again from their stored tracks give the same 162 values with this
+session's code as with the code before it (the stored tracks differ from `eval/results/ymaze_real/`, which
+predates them: not caused by this work); packaged build rebuilt, self-check passed (150 s with tests running
+beside it). Independent review (Sonnet, medium effort): pass with fixes; acted on: the graphics card falls back
+to the processor if it fails mid-run, TF32 is turned off only while the pose network runs, a scale line without
+its length no longer counts as a scale, the new centre time's wording says it is not checked against a person
+and that short gaps are not bridged, a video's own fit names its own scale. Left: camera checks are not saved
+with the work (the "moved by N px" hint comes back only when the Arena step compares again); a change to the
+shared fit still clears every video's results.
+Screens looked at: Videos, Assay, Arena (with the scale line), Check (one and all videos), Run, Review,
+Behaviours. Nobody has used the new screens by hand.
