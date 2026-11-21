@@ -438,6 +438,8 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
+**Session 20 (2026-11-21): review of the application against a user's feedback, and a plan, waiting for the owner's approval: `docs/UX-REVIEW.md`** (start screen, check gallery, run choices and stop, review to-do and pose points, tidy results folder, behaviours player and pattern clips, per-video fit, scale line, speed and GPU). Measured for it: counting the plus-maze centre as "not in an arm" raises centre time by a third to a half on the owner's videos (entries barely move); on the Y-maze with the 85% rule it would multiply same-arm returns, so the default stays.
+
 **Session 19 (2026-11-20): the owner asked to plan deep phenotyping before milestone 7.** Planned, not built: `docs/PHENOTYPING.md` (a milestone "Behaviour", phases B0-B6, before milestone 7), from a survey of the existing tools, their licences and the open labelled data (`docs/research/deep-phenotyping-survey.md`). Waiting on the owner's approval of the plan and its order. Milestone 7 now follows the Behaviour milestone.
 
 **Approved by the owner the same day; B0 and B1 done (session 19):**
