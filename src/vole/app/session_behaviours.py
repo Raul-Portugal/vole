@@ -34,6 +34,17 @@ class BehavioursMixin:
             return "Run the analysis first: behaviours are found from the tracking."
         return None
 
+    def behaviour_pose_hint(self) -> str:
+        """Advice to run the pose model first, when the finished videos have no pose points (empty otherwise)."""
+        done = self.done_results()  # type: ignore[attr-defined]
+        if not done or all("left_ear" in (r.shown_tracks.keypoints if r.shown_tracks is not None else [])
+                           for _, r in done):
+            return ""
+        return ("For behaviours of the head (head dips, rearing), add the general mouse pose model on the Run step "
+                "and run again: on videos from another lab it brought head dips from kappa 0.66 to 0.77 against "
+                "people (people agreed with each other at 0.76) and supported rearing from 0.85 to 0.87. It did not "
+                "help grooming.")
+
     def behaviour_rules(self) -> list[RuleInfo]:
         return rules_for(self.arena_kind)  # type: ignore[attr-defined]
 

@@ -145,3 +145,8 @@ def test_only_the_behaviours_watched_for_are_scored(two_videos):
         s.set_behaviour_score(keys[0], _layer([], "x"), w1, ["grooming"])
     # continuing a scoring of head dips only starts where head dips were last scored: the window's start
     assert s.behaviour_scoring_start(keys[0], w0 + 2.0, ["head dip"]) == pytest.approx(w0 + 2.0)
+
+
+def test_pose_hint_only_without_pose_points(two_videos):
+    s, keys = two_videos
+    assert "pose model" in s.behaviour_pose_hint()  # the drawn videos were tracked without one

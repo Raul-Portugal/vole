@@ -358,6 +358,9 @@ class BehavioursWindow(QWidget):
     def _add_card(self) -> QWidget:
         box, al = card()
         al.addWidget(label("Add a behaviour", "sectionTitle"))
+        self.pose_hint = label(self.session.behaviour_pose_hint(), "muted")
+        self.pose_hint.setVisible(bool(self.pose_hint.text()))
+        al.addWidget(self.pose_hint)
         al.addWidget(label("A rule, ready to use without training", "sectionTitle"))
         self.rules_box = QVBoxLayout()
         self.rules_box.setSpacing(10)
