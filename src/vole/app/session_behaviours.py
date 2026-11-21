@@ -1,0 +1,191 @@
+"""The session's part for behaviours (milestone "Behaviour", `docs/PHENOTYPING.md` 4.7).
+
+A mixin of :class:`vole.app.session.Session`: it owns a :class:`vole.behaviour.workspace.Workspace`
+and gives it each finished video's tracks (corrections applied), arena and analysis window. Every
+change emits ``changed("behaviours")``. Training is slow (seconds to minutes): the screen calls
+:meth:`train_behaviour` from a thread and then :meth:`detect_behaviours`.
+
+For now behaviours are found for tests with one animal in an open arena; not for compartment tests
+(tail suspension, forced swim, freezing) nor animals sharing an arena (phase B4).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from vole.behaviour.workspace import RULES, RuleInfo, Workspace, rules_for
+from vole.scoring import Behaviour, ScoringScheme
+from vole.tracks import IntervalLayer
+
+
+class BehavioursMixin:
+    behaviours: Workspace
+
+    # ------------------------------------------------------------------ availability
+    def behaviours_problem(self) -> str | None:
+        """Why behaviours cannot be found for this study, in words; None when they can."""
+        if self.has_compartments:  # type: ignore[attr-defined]
+            return ("Behaviours are found for one animal moving in an arena; this test has animals in separate "
+                    "compartments, where immobility is the measure.")
+        if self.is_social:  # type: ignore[attr-defined]
+            return "Behaviours of animals sharing an arena are not available yet."
+        if not self.done_results():  # type: ignore[attr-defined]
+            return "Run the analysis first: behaviours are found from the tracking."
+        return None
+
+    def behaviour_rules(self) -> list[RuleInfo]:
+        return rules_for(self.arena_kind)  # type: ignore[attr-defined]
+
+    # ------------------------------------------------------------------ what is found
+    def add_behaviour_rule(self, rule_id: str) -> None:
+        self.behaviours.add_rule(rule_id)
+        self.changed.emit("behaviours")  # type: ignore[attr-defined]
+
+    def add_behaviour_file(self, path: str | Path) -> None:
+        self.behaviours.add_classifier_file(path)
+        self.changed.emit("behaviours")  # type: ignore[attr-defined]
+
+    def add_behaviour_to_train(self, name: str, key: str = "") -> None:
+        self.behaviours.add_behaviour_to_train(name, key)
+        self.changed.emit("behaviours")  # type: ignore[attr-defined]
+
+    def remove_behaviour(self, name: str) -> None:
+        self.behaviours.remove(name)
+        self.changed.emit("behaviours")  # type: ignore[attr-defined]
+
+    def behaviour_words(self, name: str) -> str:
+        """Where the behaviour comes from and how well it is known to work, in plain words."""
+        s = self.behaviours.source(name)
+        if s.kind == "rule":
+            info = RULES[s.rule_id]
+            return f"Found by a rule, without training: {info.words}. Checked: {info.checked}."
+        card = self.behaviours.card_words(name)
+        if s.kind == "classifier":
+            return (f"Classifier from the file {Path(s.path).name}. {card} That was on the videos it was trained on, "
+                    "elsewhere; score one of your own videos to see how it does on yours.")
+        return card or "Not trained yet: score it by hand on at least two videos, then train."
+
+    def behaviour_standing(self, name: str) -> str:
+        """"agrees", "rough", "poor" or "unknown" (for a colour or an icon)."""
+        s = self.behaviours.source(name)
+        if s.kind == "rule":
+            return RULES[s.rule_id].standing
+        clf = self.behaviours.classifiers.get(name)
+        if clf is None or s.kind == "classifier":
+            return "unknown"
+        k = clf.card.get("held_out", {}).get("mean_kappa", 0.0)
+        return "agrees" if k >= 0.8 else "rough" if k >= 0.6 else "poor"
+
+    # ------------------------------------------------------------------ inputs
+    def _behaviour_inputs(self, key: str) -> tuple[Any, Any, tuple[float, float]] | None:
+        r = self.results.get(key)  # type: ignore[attr-defined]
+        if r is None or r.analysis is None:
+            return None
+        return r.shown_tracks, self.arena(key), tuple(r.analysis.result.window_s)  # type: ignore[attr-defined]
+
+    def behaviour_window(self, key: str) -> tuple[float, float] | None:
+        inputs = self._behaviour_inputs(key)
+        return inputs[2] if inputs else None
+
+    def behaviour_features(self, key: str):  # noqa: ANN201 - FeatureTable
+        tracks, arena, _ = self._behaviour_inputs(key)
+        return self.behaviours.features(key, tracks, arena)
+
+    # ------------------------------------------------------------------ scoring by hand
+    def behaviour_scheme(self) -> ScoringScheme:
+        """One key per behaviour; behaviours may overlap (a key turns its behaviour on and off)."""
+        return ScoringScheme("Behaviours", tuple(Behaviour(s.key, s.behaviour, s.behaviour.capitalize())
+                                                 for s in self.behaviours.sources), exclusive=False)
+
+    def set_behaviour_score(self, key: str, layer: IntervalLayer, scored_until: float) -> None:
+        """The person's scoring from the scoring window: every behaviour of the scheme counts as scored
+        from the window's start to ``scored_until`` (absent where no key was pressed)."""
+        window = self.behaviour_window(key)
+        if window is None:
+            raise ValueError("this video has no analysis yet")
+        stretch = (window[0], min(float(scored_until), window[1]))
+        for s in self.behaviours.sources:
+            bouts = [(float(a), float(b)) for a, b, lab in zip(layer.start_s, layer.stop_s, layer.label, strict=True)
+                     if lab == s.behaviour]
+            self.behaviours.set_scoring(key, s.behaviour, bouts, stretch)
+        if key in self.behaviours.results:
+            self.detect_behaviours([key], emit=False)
+        self.changed.emit("behaviours")  # type: ignore[attr-defined]
+
+    def behaviour_scored_videos(self, name: str) -> list[str]:
+        return self.behaviours.scored_videos(name)
+
+    # ------------------------------------------------------------------ training
+    def behaviour_training_problem(self, name: str) -> str | None:
+        return self.behaviours.training_problem(name)
+
+    def train_behaviour(self, name: str) -> str:
+        """Blocking: call from a thread. Returns the card in words."""
+        self.behaviours.train(name, self.behaviour_features)
+        return self.behaviours.card_words(name)
+
+    def behaviour_trained(self, name: str) -> None:
+        """After :meth:`train_behaviour` finished in a thread: find it again everywhere, tell the screens."""
+        self.detect_behaviours(emit=False)
+        self.changed.emit("behaviours")  # type: ignore[attr-defined]
+
+    def save_behaviour_classifier(self, name: str, path: str | Path) -> str:
+        clf = self.behaviours.classifiers.get(name)
+        if clf is None:
+            raise ValueError(f"{name} has no classifier to save")
+        return clf.save(path)
+
+    def behaviour_suggestions(self, name: str, n: int = 5) -> list[tuple[str, float, float]]:
+        keys = [k for k, _ in self._behaviour_keys()]
+        for k in keys:
+            self.behaviour_features(k)
+        return self.behaviours.suggestions(name, keys, n)
+
+    # ------------------------------------------------------------------ results
+    def _behaviour_keys(self) -> list[tuple[str, Any]]:
+        return [(str(v.path), r) for v, r in self.done_results()]  # type: ignore[attr-defined]
+
+    def detect_behaviours(self, keys: list[str] | None = None, emit: bool = True) -> None:
+        """Find every behaviour on these videos (default: all finished ones). About a second per video."""
+        for key in keys or [k for k, _ in self._behaviour_keys()]:
+            inputs = self._behaviour_inputs(key)
+            if inputs is not None:
+                self.behaviours.detect(key, *inputs)
+        if emit:
+            self.changed.emit("behaviours")  # type: ignore[attr-defined]
+
+    def behaviour_result(self, key: str) -> dict[str, dict]:
+        return self.behaviours.results.get(key, {})
+
+    def behaviour_strips(self, key: str) -> dict[str, dict]:
+        """Per behaviour, for drawing on a timeline: the software's bouts, the person's (or None) and
+        the stretch the person scored."""
+        out = {}
+        for s in self.behaviours.sources:
+            res = self.behaviour_result(key).get(s.behaviour, {})
+            sc = self.behaviours.scorings.get(key, {}).get(s.behaviour)
+            out[s.behaviour] = {"software": res.get("bouts"), "error": res.get("error"),
+                                "person": sc.bouts if sc else None, "stretch": sc.stretch if sc else None}
+        return out
+
+    def behaviour_comparison_words(self, key: str, name: str) -> str:
+        return self.behaviours.comparison_words(key, name)
+
+    def behaviour_rows(self) -> list[dict]:
+        names = {str(v.path): v.name for v, _ in self.done_results()}  # type: ignore[attr-defined]
+        return self.behaviours.rows(names)
+
+    def behaviour_methods(self) -> list[str]:
+        return self.behaviours.methods_sentences()
+
+    def write_behaviour_files(self, folder: str | Path) -> list[Path]:
+        """``behaviours.csv`` (a row per video and behaviour) and ``behaviour_bouts.csv`` (a row per bout)."""
+        from vole.export import write_behaviour_bouts_csv, write_behaviour_csv
+
+        if not self.behaviours.sources or not self.behaviours.results:
+            return []
+        folder = Path(folder)
+        names = {str(v.path): v.name for v, _ in self.done_results()}  # type: ignore[attr-defined]
+        return [write_behaviour_csv(folder / "behaviours.csv", self.behaviour_rows()),
+                write_behaviour_bouts_csv(folder / "behaviour_bouts.csv", self.behaviours.results, names)]

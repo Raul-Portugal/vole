@@ -1,6 +1,6 @@
 """Classifiers (`vole.behaviour.classify`) against Sturman et al. (2020)'s three raters.
 
-    uv run python eval/tools/behaviour_classify_sturman.py [--parts lovo,curve,transfer] [--out DIR]
+    uv run python eval/tools/behaviour_classify_sturman.py [--parts lovo,curve,transfer] [--source b1|pose] [--out DIR]
 
 Needs Vole's tracks with `body_motion` (`eval/tools/sturman_dlc.py --out eval/out/sturman_oft_b1`, and
 `_epm_b1`). Labels: GPL-3.0, evaluation only (no classifier trained here is kept or shipped).
@@ -177,8 +177,12 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--parts", default="lovo,curve,transfer")
     ap.add_argument("--out", default="eval/results/behaviour_sturman")
+    ap.add_argument("--source", choices=("b1", "pose"), default="b1",
+                    help="fast-tracker tracks (b1) or the same with the general pose model's points (pose)")
     args = ap.parse_args()
     parts = args.parts.split(",")
+    for t in TRACKS:
+        TRACKS[t] = Path(f"eval/out/sturman_{t}_{args.source}")
     settings = TrainSettings()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -197,6 +201,8 @@ def main() -> int:
     if "transfer" in parts:
         result["transfer"] = transfer(data, settings)
     name = "classify.json" if parts == ["lovo", "curve", "transfer"] else f"classify_{'_'.join(parts)}.json"
+    if args.source != "b1":
+        name = name.replace(".json", f"_{args.source}.json")
     (out / name).write_text(json.dumps(result, indent=1, default=float), encoding="utf-8")
     print("written", out / name)
     return 0

@@ -257,3 +257,32 @@ def write_immobility_frames_csv(path: str | Path, tracks: Tracks, results: list[
                     row += ["", ""]
                 w.writerow(row)
     return path
+
+
+def write_behaviour_csv(path: str | Path, rows: list[dict[str, Any]]) -> Path:
+    """One row per video and behaviour: seconds, % of the window, bouts, mean and longest bout,
+    latency, time without the animal, and how the behaviour was found (``vole.behaviour``)."""
+    path = Path(path)
+    cols = ["video", "behaviour", "source", "seconds", "percent", "bouts", "mean_bout_s", "longest_bout_s",
+            "latency_s", "unknown_s", "known_share", "note"]
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: _cell(r.get(k, "")) for k in cols})
+    return path
+
+
+def write_behaviour_bouts_csv(path: str | Path, results: dict[str, dict[str, dict]],
+                              names: dict[str, str] | None = None) -> Path:
+    """One row per bout of every behaviour: video, behaviour, start, stop and length in seconds
+    (from the first frame of the video)."""
+    path = Path(path)
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["video", "behaviour", "start_s", "stop_s", "length_s"])
+        for key, per in results.items():
+            for behaviour, res in per.items():
+                for a, b in res.get("bouts", []):
+                    w.writerow([(names or {}).get(key, key), behaviour, round(a, 3), round(b, 3), round(b - a, 3)])
+    return path

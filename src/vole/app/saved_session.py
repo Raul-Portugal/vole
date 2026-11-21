@@ -113,7 +113,13 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
         "check_done": session.check_done, "out_dir": str(session.out_dir) if session.out_dir else None,
         "confirmed": sorted(session.confirmed),
         "results": results,
+        **({"behaviours": session.behaviours.to_dict(folder / "classifiers")} if _has_behaviours(session) else {}),
     })
+
+
+def _has_behaviours(session: Any) -> bool:
+    ws = getattr(session, "behaviours", None)
+    return ws is not None and bool(ws.sources or ws.scorings)
 
 
 def save_session(session: Any, path: str | Path | None = None) -> Path | None:
@@ -182,6 +188,13 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
         except (OSError, ValueError, KeyError):
             session.labels = None
     session.out_dir = Path(state["out_dir"]) if state.get("out_dir") else folder
+    if state.get("behaviours"):
+        from vole.behaviour.workspace import Workspace
+
+        try:
+            session.behaviours = Workspace.from_dict(state["behaviours"])
+        except (OSError, ValueError, KeyError) as exc:
+            problems.append(f"The behaviours could not be restored ({exc}); add them again on the Behaviours window.")
     for p in state["videos"]:
         entry = session.add_video(Path(p))
         if entry is None:

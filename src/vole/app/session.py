@@ -12,6 +12,7 @@ from PySide6.QtCore import QObject, Signal
 
 from .arena_fit import MazeFit, default_fit
 from .assays import ASSAYS, DEFAULT_ASSAY, Y_ARM_LABELS, AssayChoice
+from .session_behaviours import BehavioursMixin
 
 if TYPE_CHECKING:
     from vole.arena import Arena
@@ -171,7 +172,7 @@ class VideoResult:
         return self.analysis.tracks if self.analysis is not None else self.tracks
 
 
-class Session(QObject):
+class Session(BehavioursMixin, QObject):
     """The shared state of the guided flow. Emits ``changed(what)`` after every change."""
 
     changed = Signal(str)
@@ -202,6 +203,9 @@ class Session(QObject):
         self.camera_reference: str | None = None  # the video the maze was fitted on
         self.camera_checks: dict[str, CameraCheck] = {}  # other videos compared with it
         self._shared_animals: int = 2  # animals sharing the arena, for a social test (2 to 4)
+        from vole.behaviour.workspace import Workspace
+
+        self.behaviours = Workspace()  # behaviours found by rules or classifiers (session_behaviours.py)
 
     # ------------------------------------------------------------------ videos
     @property
@@ -913,6 +917,10 @@ class Session(QObject):
         tracks = self._named(key, r.tracks)
         r.analysis = measure(Path(key), tracks, arena, self.definition(), start_s=r.start_s,
                              corrections=r.corrections, validation=r.validation)
+        if key in self.behaviours.results or key in self.behaviours._features:
+            self.behaviours.forget_features(key)  # tracks or window changed: find the behaviours again
+            if self.behaviours.sources:
+                self.detect_behaviours([key], emit=False)
         r.comparison = None
         if r.manual_score is not None:
             self._compare_score(r)
