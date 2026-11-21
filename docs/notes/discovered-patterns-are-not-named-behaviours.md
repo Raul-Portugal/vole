@@ -24,3 +24,19 @@ Also found here: on the Bohacek lab's diazepam rig (fisheye, transparent walls h
 counted as "something reaching in", from the mouse's reflection in the walls inside the band watched beyond the
 floor. A band of 0.2 body lengths (and lean-over 0.2) fixed it. The application exposes no such setting; a rig like
 this one would fail there with no way out (gap 21 in STATUS).
+
+**Does it find a known drug effect, and only real ones?** Bohacek lab's diazepam open field (Zenodo 11235915, CC BY
+4.0; 32 mice, 8 each after saline, 1, 2, 3 mg/kg; Vole's tracks with the narrower band, mouse found 99.7-100%; first
+10 min; 20 patterns, 5 fits; `eval/tools/diazepam.py discover`, `eval/results/discover/diazepam.json`; fitting 7 min):
+- Saline against 3 mg/kg: the overall transition test p = 0.055; no single pattern after Benjamini-Hochberg (smallest
+  q 0.12), six with p 0.018-0.038 before correction and Hedges' g 1.1-1.2 (e.g. a stable pattern of fast turning
+  with a fast-moving nose: 4.1% of the time after saline, 1.5% after 3 mg/kg). All four doses: overall p = 0.20.
+- The classic measures from the same tracks, for scale: centre time 136 s after saline, 80 s after 3 mg/kg
+  (permutation p = 0.039); distance 52 m and 72 m (p = 0.078). The effect is modest with 8 mice per group, and
+  discovery found it no better than the classic measures.
+- False alarms: random halves of the 8 saline mice, 40 times: overall p < 0.05 in 0 of 40 (the smallest p 4 against 4
+  allows is 0.014). Random halves of the saline and 1 mg/kg mice: 2 of 40 overall, 3 of 40 with any pattern after
+  correction (some real dose difference may sit in that mix). Calibrated about as a test at 5% should be.
+- Agreement between fits: adjusted Rand index 0.58; 13 of 20 patterns recurred.
+The published claim that transition-based tests gain power with small groups (von Ziegler et al. 2024, read second
+hand) is not reproduced here; their own analysis of these data was not repeated.

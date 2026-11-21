@@ -1,0 +1,945 @@
+{
+ "settings": {
+  "n_patterns": 20,
+  "rate_hz": 10.0,
+  "smooth_s": 0.2,
+  "variance_kept": 0.9,
+  "stickiness": 1.0,
+  "n_runs": 5,
+  "max_iter": 40,
+  "tolerance": 0.0001,
+  "window_s": [
+   0.0,
+   600.0
+  ],
+  "seed": 0
+ },
+ "minutes_to_fit": 6.9,
+ "stability": {
+  "runs": 5,
+  "loglik_per_moment": [
+   -6.1371,
+   -6.1416,
+   -6.1517,
+   -6.1569,
+   -6.1658
+  ],
+  "agreement_with_best_ari": [
+   0.655,
+   0.495,
+   0.458,
+   0.44
+  ],
+  "agreement_between_runs_ari_mean": 0.577,
+  "stable": [
+   1.0,
+   1.0,
+   1.0,
+   0.0,
+   1.0,
+   0.0,
+   1.0,
+   0.0,
+   1.0,
+   1.0,
+   0.0,
+   1.0,
+   1.0,
+   0.0,
+   1.0,
+   1.0,
+   1.0,
+   0.0,
+   1.0,
+   0.0
+  ],
+  "n_stable": 13,
+  "components": 6,
+  "moments": 191890
+ },
+ "patterns": [
+  {
+   "pattern": 1,
+   "share": 0.0567,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "nose to centre -1.0 SD, body motion -0.9 SD, speed -0.9 SD",
+   "means": {
+    "speed": 0.258,
+    "turning": 0.834,
+    "length": 0.888,
+    "width": 0.542,
+    "elongation": 1.643,
+    "eccentricity": 0.814,
+    "length_change": 0.004,
+    "area_change": 0.004,
+    "nose_to_centre": 0.442,
+    "tail_to_centre": 0.436,
+    "nose_speed_own": 0.535,
+    "body_motion": 0.243
+   }
+  },
+  {
+   "pattern": 2,
+   "share": 0.0542,
+   "median_bout_s": 0.3,
+   "stable": true,
+   "looks_like": "speed +1.9 SD, elongation +1.3 SD, length +1.3 SD",
+   "means": {
+    "speed": 4.897,
+    "turning": 0.952,
+    "length": 1.231,
+    "width": 0.504,
+    "elongation": 2.452,
+    "eccentricity": 0.923,
+    "length_change": -0.209,
+    "area_change": -0.05,
+    "nose_to_centre": 0.643,
+    "tail_to_centre": 0.573,
+    "nose_speed_own": 0.807,
+    "body_motion": 0.664
+   }
+  },
+  {
+   "pattern": 3,
+   "share": 0.0479,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "length +1.0 SD, tail to centre +0.9 SD, elongation +0.9 SD",
+   "means": {
+    "speed": 0.825,
+    "turning": 0.807,
+    "length": 1.173,
+    "width": 0.52,
+    "elongation": 2.267,
+    "eccentricity": 0.907,
+    "length_change": -0.052,
+    "area_change": -0.013,
+    "nose_to_centre": 0.617,
+    "tail_to_centre": 0.549,
+    "nose_speed_own": 0.716,
+    "body_motion": 0.616
+   }
+  },
+  {
+   "pattern": 4,
+   "share": 0.0217,
+   "median_bout_s": 0.5,
+   "stable": false,
+   "looks_like": "eccentricity -2.2 SD, elongation -1.8 SD, tail to centre -1.8 SD",
+   "means": {
+    "speed": 0.19,
+    "turning": 1.484,
+    "length": 0.736,
+    "width": 0.588,
+    "elongation": 1.258,
+    "eccentricity": 0.654,
+    "length_change": 0.009,
+    "area_change": 0.002,
+    "nose_to_centre": 0.397,
+    "tail_to_centre": 0.357,
+    "nose_speed_own": 0.673,
+    "body_motion": 0.191
+   }
+  },
+  {
+   "pattern": 5,
+   "share": 0.048,
+   "median_bout_s": 0.3,
+   "stable": true,
+   "looks_like": "body motion +1.0 SD, nose speed own +1.0 SD, tail to centre +0.7 SD",
+   "means": {
+    "speed": 2.369,
+    "turning": 2.658,
+    "length": 1.109,
+    "width": 0.556,
+    "elongation": 2.015,
+    "eccentricity": 0.868,
+    "length_change": -0.282,
+    "area_change": -0.081,
+    "nose_to_centre": 0.587,
+    "tail_to_centre": 0.533,
+    "nose_speed_own": 2.231,
+    "body_motion": 1.794
+   }
+  },
+  {
+   "pattern": 6,
+   "share": 0.0585,
+   "median_bout_s": 0.3,
+   "stable": false,
+   "looks_like": "tail to centre -1.0 SD, length -1.0 SD, nose to centre -1.0 SD",
+   "means": {
+    "speed": 0.702,
+    "turning": 1.873,
+    "length": 0.848,
+    "width": 0.507,
+    "elongation": 1.687,
+    "eccentricity": 0.815,
+    "length_change": -0.349,
+    "area_change": -0.121,
+    "nose_to_centre": 0.447,
+    "tail_to_centre": 0.409,
+    "nose_speed_own": 1.174,
+    "body_motion": 0.898
+   }
+  },
+  {
+   "pattern": 7,
+   "share": 0.0369,
+   "median_bout_s": 0.2,
+   "stable": true,
+   "looks_like": "area change +1.5 SD, length change +1.1 SD, tail to centre -0.9 SD",
+   "means": {
+    "speed": 1.063,
+    "turning": 3.185,
+    "length": 0.869,
+    "width": 0.51,
+    "elongation": 1.724,
+    "eccentricity": 0.816,
+    "length_change": 0.639,
+    "area_change": 0.266,
+    "nose_to_centre": 0.472,
+    "tail_to_centre": 0.415,
+    "nose_speed_own": 2.083,
+    "body_motion": 0.961
+   }
+  },
+  {
+   "pattern": 8,
+   "share": 0.0225,
+   "median_bout_s": 0.4,
+   "stable": false,
+   "looks_like": "tail to centre -2.4 SD, length -2.2 SD, nose to centre -1.8 SD",
+   "means": {
+    "speed": 0.423,
+    "turning": 2.221,
+    "length": 0.651,
+    "width": 0.432,
+    "elongation": 1.524,
+    "eccentricity": 0.758,
+    "length_change": -0.04,
+    "area_change": -0.026,
+    "nose_to_centre": 0.364,
+    "tail_to_centre": 0.313,
+    "nose_speed_own": 1.046,
+    "body_motion": 0.484
+   }
+  },
+  {
+   "pattern": 9,
+   "share": 0.0468,
+   "median_bout_s": 0.2,
+   "stable": true,
+   "looks_like": "length change +0.8 SD, area change +0.7 SD, eccentricity +0.4 SD",
+   "means": {
+    "speed": 1.401,
+    "turning": 1.47,
+    "length": 1.064,
+    "width": 0.515,
+    "elongation": 2.077,
+    "eccentricity": 0.881,
+    "length_change": 0.454,
+    "area_change": 0.128,
+    "nose_to_centre": 0.557,
+    "tail_to_centre": 0.495,
+    "nose_speed_own": 1.105,
+    "body_motion": 0.871
+   }
+  },
+  {
+   "pattern": 10,
+   "share": 0.0327,
+   "median_bout_s": 0.5,
+   "stable": true,
+   "looks_like": "elongation -1.4 SD, nose to centre -1.3 SD, length -1.2 SD",
+   "means": {
+    "speed": 0.157,
+    "turning": 0.623,
+    "length": 0.82,
+    "width": 0.578,
+    "elongation": 1.421,
+    "eccentricity": 0.743,
+    "length_change": 0.002,
+    "area_change": 0.002,
+    "nose_to_centre": 0.411,
+    "tail_to_centre": 0.407,
+    "nose_speed_own": 0.386,
+    "body_motion": 0.123
+   }
+  },
+  {
+   "pattern": 11,
+   "share": 0.0703,
+   "median_bout_s": 0.3,
+   "stable": false,
+   "looks_like": "body motion +1.0 SD, length +0.7 SD, tail to centre +0.6 SD",
+   "means": {
+    "speed": 1.898,
+    "turning": 1.939,
+    "length": 1.125,
+    "width": 0.523,
+    "elongation": 2.16,
+    "eccentricity": 0.895,
+    "length_change": 0.008,
+    "area_change": -0.012,
+    "nose_to_centre": 0.59,
+    "tail_to_centre": 0.529,
+    "nose_speed_own": 1.363,
+    "body_motion": 1.743
+   }
+  },
+  {
+   "pattern": 12,
+   "share": 0.0233,
+   "median_bout_s": 1.1,
+   "stable": true,
+   "looks_like": "eccentricity -3.8 SD, width +2.9 SD, elongation -2.0 SD",
+   "means": {
+    "speed": 0.005,
+    "turning": 0.014,
+    "length": 0.816,
+    "width": 0.689,
+    "elongation": 1.186,
+    "eccentricity": 0.512,
+    "length_change": 0.0,
+    "area_change": -0.0,
+    "nose_to_centre": 0.694,
+    "tail_to_centre": 0.415,
+    "nose_speed_own": 0.016,
+    "body_motion": 0.001
+   }
+  },
+  {
+   "pattern": 13,
+   "share": 0.0528,
+   "median_bout_s": 0.2,
+   "stable": true,
+   "looks_like": "body motion +1.8 SD, length change +1.5 SD, area change +1.2 SD",
+   "means": {
+    "speed": 2.831,
+    "turning": 3.391,
+    "length": 1.063,
+    "width": 0.514,
+    "elongation": 2.086,
+    "eccentricity": 0.882,
+    "length_change": 0.874,
+    "area_change": 0.206,
+    "nose_to_centre": 0.568,
+    "tail_to_centre": 0.5,
+    "nose_speed_own": 1.935,
+    "body_motion": 2.389
+   }
+  },
+  {
+   "pattern": 14,
+   "share": 0.0839,
+   "median_bout_s": 0.2,
+   "stable": false,
+   "looks_like": "speed +0.9 SD, elongation +0.8 SD, length +0.8 SD",
+   "means": {
+    "speed": 3.132,
+    "turning": 1.075,
+    "length": 1.141,
+    "width": 0.512,
+    "elongation": 2.236,
+    "eccentricity": 0.906,
+    "length_change": -0.275,
+    "area_change": -0.091,
+    "nose_to_centre": 0.595,
+    "tail_to_centre": 0.533,
+    "nose_speed_own": 0.839,
+    "body_motion": 0.64
+   }
+  },
+  {
+   "pattern": 15,
+   "share": 0.0334,
+   "median_bout_s": 0.4,
+   "stable": true,
+   "looks_like": "turning +3.9 SD, nose speed own +3.0 SD, eccentricity -1.2 SD",
+   "means": {
+    "speed": 1.084,
+    "turning": 10.338,
+    "length": 0.816,
+    "width": 0.526,
+    "elongation": 1.576,
+    "eccentricity": 0.737,
+    "length_change": 0.088,
+    "area_change": 0.074,
+    "nose_to_centre": 0.469,
+    "tail_to_centre": 0.399,
+    "nose_speed_own": 4.309,
+    "body_motion": 1.02
+   }
+  },
+  {
+   "pattern": 16,
+   "share": 0.051,
+   "median_bout_s": 0.4,
+   "stable": true,
+   "looks_like": "speed -0.8 SD, body motion -0.8 SD, nose speed own -0.6 SD",
+   "means": {
+    "speed": 0.31,
+    "turning": 0.733,
+    "length": 0.985,
+    "width": 0.519,
+    "elongation": 1.904,
+    "eccentricity": 0.866,
+    "length_change": -0.025,
+    "area_change": -0.003,
+    "nose_to_centre": 0.499,
+    "tail_to_centre": 0.476,
+    "nose_speed_own": 0.548,
+    "body_motion": 0.313
+   }
+  },
+  {
+   "pattern": 17,
+   "share": 0.0322,
+   "median_bout_s": 1.2,
+   "stable": true,
+   "looks_like": "width +2.1 SD, elongation -1.1 SD, body motion -1.0 SD",
+   "means": {
+    "speed": 0.244,
+    "turning": 0.53,
+    "length": 0.969,
+    "width": 0.643,
+    "elongation": 1.514,
+    "eccentricity": 0.781,
+    "length_change": 0.001,
+    "area_change": -0.001,
+    "nose_to_centre": 0.502,
+    "tail_to_centre": 0.472,
+    "nose_speed_own": 0.335,
+    "body_motion": 0.172
+   }
+  },
+  {
+   "pattern": 18,
+   "share": 0.0722,
+   "median_bout_s": 0.2,
+   "stable": false,
+   "looks_like": "length change -0.9 SD, area change -0.9 SD, eccentricity +0.3 SD",
+   "means": {
+    "speed": 1.432,
+    "turning": 1.313,
+    "length": 1.029,
+    "width": 0.515,
+    "elongation": 2.005,
+    "eccentricity": 0.877,
+    "length_change": -0.516,
+    "area_change": -0.16,
+    "nose_to_centre": 0.534,
+    "tail_to_centre": 0.486,
+    "nose_speed_own": 1.008,
+    "body_motion": 0.855
+   }
+  },
+  {
+   "pattern": 19,
+   "share": 0.078,
+   "median_bout_s": 0.2,
+   "stable": true,
+   "looks_like": "speed +1.6 SD, elongation +1.2 SD, length +1.1 SD",
+   "means": {
+    "speed": 4.255,
+    "turning": 1.607,
+    "length": 1.198,
+    "width": 0.502,
+    "elongation": 2.398,
+    "eccentricity": 0.917,
+    "length_change": 0.203,
+    "area_change": 0.057,
+    "nose_to_centre": 0.625,
+    "tail_to_centre": 0.555,
+    "nose_speed_own": 1.126,
+    "body_motion": 1.766
+   }
+  },
+  {
+   "pattern": 20,
+   "share": 0.0769,
+   "median_bout_s": 0.3,
+   "stable": false,
+   "looks_like": "speed -0.5 SD, nose to centre -0.4 SD, body motion +0.4 SD",
+   "means": {
+    "speed": 0.837,
+    "turning": 2.353,
+    "length": 0.956,
+    "width": 0.536,
+    "elongation": 1.794,
+    "eccentricity": 0.843,
+    "length_change": -0.004,
+    "area_change": 0.016,
+    "nose_to_centre": 0.497,
+    "tail_to_centre": 0.463,
+    "nose_speed_own": 1.567,
+    "body_motion": 1.307
+   }
+  }
+ ],
+ "saline vs 3 mg/kg": {
+  "groups": {
+   "3 mg/kg": 8,
+   "saline": 8
+  },
+  "overall": {
+   "p": 0.055,
+   "min_p": 0.0004997501249375312,
+   "statistic": "between-group spread of the transition frequencies (all patterns together)"
+  },
+  "patterns": [
+   {
+    "pattern": 1,
+    "p": 0.6627,
+    "q": 0.6975,
+    "share_by_group": {
+     "3 mg/kg": 0.0532,
+     "saline": 0.0577
+    },
+    "hedges_g": 0.203
+   },
+   {
+    "pattern": 2,
+    "p": 0.09,
+    "q": 0.1999,
+    "share_by_group": {
+     "3 mg/kg": 0.0663,
+     "saline": 0.0367
+    },
+    "hedges_g": -0.816
+   },
+   {
+    "pattern": 3,
+    "p": 0.1824,
+    "q": 0.3317,
+    "share_by_group": {
+     "3 mg/kg": 0.0412,
+     "saline": 0.0631
+    },
+    "hedges_g": 0.669
+   },
+   {
+    "pattern": 4,
+    "p": 0.4868,
+    "q": 0.5408,
+    "share_by_group": {
+     "3 mg/kg": 0.0193,
+     "saline": 0.0285
+    },
+    "hedges_g": 0.329
+   },
+   {
+    "pattern": 5,
+    "p": 0.2894,
+    "q": 0.3929,
+    "share_by_group": {
+     "3 mg/kg": 0.0312,
+     "saline": 0.0586
+    },
+    "hedges_g": 0.52
+   },
+   {
+    "pattern": 6,
+    "p": 0.03,
+    "q": 0.1157,
+    "share_by_group": {
+     "3 mg/kg": 0.0473,
+     "saline": 0.0717
+    },
+    "hedges_g": 1.134
+   },
+   {
+    "pattern": 7,
+    "p": 0.0405,
+    "q": 0.1157,
+    "share_by_group": {
+     "3 mg/kg": 0.0281,
+     "saline": 0.0418
+    },
+    "hedges_g": 1.088
+   },
+   {
+    "pattern": 8,
+    "p": 0.022,
+    "q": 0.1157,
+    "share_by_group": {
+     "3 mg/kg": 0.0118,
+     "saline": 0.0325
+    },
+    "hedges_g": 1.225
+   },
+   {
+    "pattern": 9,
+    "p": 0.0375,
+    "q": 0.1157,
+    "share_by_group": {
+     "3 mg/kg": 0.0396,
+     "saline": 0.0593
+    },
+    "hedges_g": 1.091
+   },
+   {
+    "pattern": 10,
+    "p": 0.0365,
+    "q": 0.1157,
+    "share_by_group": {
+     "3 mg/kg": 0.0501,
+     "saline": 0.0244
+    },
+    "hedges_g": -1.098
+   },
+   {
+    "pattern": 11,
+    "p": 0.3043,
+    "q": 0.3929,
+    "share_by_group": {
+     "3 mg/kg": 0.0611,
+     "saline": 0.0807
+    },
+    "hedges_g": 0.512
+   },
+   {
+    "pattern": 12,
+    "p": 1.0,
+    "q": 1.0,
+    "share_by_group": {
+     "3 mg/kg": 0.0,
+     "saline": 0.0
+    },
+    "hedges_g": NaN
+   },
+   {
+    "pattern": 13,
+    "p": 0.2199,
+    "q": 0.3665,
+    "share_by_group": {
+     "3 mg/kg": 0.0604,
+     "saline": 0.0456
+    },
+    "hedges_g": -0.601
+   },
+   {
+    "pattern": 14,
+    "p": 0.035,
+    "q": 0.1157,
+    "share_by_group": {
+     "3 mg/kg": 0.1104,
+     "saline": 0.0615
+    },
+    "hedges_g": -1.138
+   },
+   {
+    "pattern": 15,
+    "p": 0.018,
+    "q": 0.1157,
+    "share_by_group": {
+     "3 mg/kg": 0.0147,
+     "saline": 0.0411
+    },
+    "hedges_g": 1.149
+   },
+   {
+    "pattern": 16,
+    "p": 0.2409,
+    "q": 0.3706,
+    "share_by_group": {
+     "3 mg/kg": 0.0427,
+     "saline": 0.0604
+    },
+    "hedges_g": 0.581
+   },
+   {
+    "pattern": 17,
+    "p": 0.3143,
+    "q": 0.3929,
+    "share_by_group": {
+     "3 mg/kg": 0.0915,
+     "saline": 0.0098
+    },
+    "hedges_g": -0.51
+   },
+   {
+    "pattern": 18,
+    "p": 0.3843,
+    "q": 0.4521,
+    "share_by_group": {
+     "3 mg/kg": 0.0688,
+     "saline": 0.0801
+    },
+    "hedges_g": 0.482
+   },
+   {
+    "pattern": 19,
+    "p": 0.0765,
+    "q": 0.1912,
+    "share_by_group": {
+     "3 mg/kg": 0.0911,
+     "saline": 0.0532
+    },
+    "hedges_g": -0.88
+   },
+   {
+    "pattern": 20,
+    "p": 0.1239,
+    "q": 0.2479,
+    "share_by_group": {
+     "3 mg/kg": 0.0712,
+     "saline": 0.0934
+    },
+    "hedges_g": 0.78
+   }
+  ],
+  "warning": "",
+  "permutations": 2000
+ },
+ "all four doses": {
+  "groups": {
+   "0 mg/kg": 8,
+   "1 mg/kg": 8,
+   "2 mg/kg": 8,
+   "3 mg/kg": 8
+  },
+  "overall": {
+   "p": 0.1989,
+   "min_p": 0.0004997501249375312,
+   "statistic": "between-group spread of the transition frequencies (all patterns together)"
+  },
+  "patterns": [
+   {
+    "pattern": 1,
+    "p": 0.8201,
+    "q": 0.8633,
+    "share_by_group": {
+     "0 mg/kg": 0.0577,
+     "1 mg/kg": 0.0531,
+     "2 mg/kg": 0.0629,
+     "3 mg/kg": 0.0532
+    }
+   },
+   {
+    "pattern": 2,
+    "p": 0.2009,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0367,
+     "1 mg/kg": 0.0502,
+     "2 mg/kg": 0.0638,
+     "3 mg/kg": 0.0663
+    }
+   },
+   {
+    "pattern": 3,
+    "p": 0.3348,
+    "q": 0.5151,
+    "share_by_group": {
+     "0 mg/kg": 0.0631,
+     "1 mg/kg": 0.0548,
+     "2 mg/kg": 0.0325,
+     "3 mg/kg": 0.0412
+    }
+   },
+   {
+    "pattern": 4,
+    "p": 0.7946,
+    "q": 0.8633,
+    "share_by_group": {
+     "0 mg/kg": 0.0285,
+     "1 mg/kg": 0.0209,
+     "2 mg/kg": 0.018,
+     "3 mg/kg": 0.0193
+    }
+   },
+   {
+    "pattern": 5,
+    "p": 0.2094,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0586,
+     "1 mg/kg": 0.0765,
+     "2 mg/kg": 0.0258,
+     "3 mg/kg": 0.0312
+    }
+   },
+   {
+    "pattern": 6,
+    "p": 0.1784,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0717,
+     "1 mg/kg": 0.0573,
+     "2 mg/kg": 0.0575,
+     "3 mg/kg": 0.0473
+    }
+   },
+   {
+    "pattern": 7,
+    "p": 0.1599,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0418,
+     "1 mg/kg": 0.0422,
+     "2 mg/kg": 0.0356,
+     "3 mg/kg": 0.0281
+    }
+   },
+   {
+    "pattern": 8,
+    "p": 0.061,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0325,
+     "1 mg/kg": 0.0261,
+     "2 mg/kg": 0.0195,
+     "3 mg/kg": 0.0118
+    }
+   },
+   {
+    "pattern": 9,
+    "p": 0.1144,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0593,
+     "1 mg/kg": 0.0451,
+     "2 mg/kg": 0.0432,
+     "3 mg/kg": 0.0396
+    }
+   },
+   {
+    "pattern": 10,
+    "p": 0.0375,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0244,
+     "1 mg/kg": 0.0252,
+     "2 mg/kg": 0.031,
+     "3 mg/kg": 0.0501
+    }
+   },
+   {
+    "pattern": 11,
+    "p": 0.0665,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0807,
+     "1 mg/kg": 0.0893,
+     "2 mg/kg": 0.0502,
+     "3 mg/kg": 0.0611
+    }
+   },
+   {
+    "pattern": 12,
+    "p": 1.0,
+    "q": 1.0,
+    "share_by_group": {
+     "0 mg/kg": 0.0,
+     "1 mg/kg": 0.0004,
+     "2 mg/kg": 0.093,
+     "3 mg/kg": 0.0
+    }
+   },
+   {
+    "pattern": 13,
+    "p": 0.5607,
+    "q": 0.7321,
+    "share_by_group": {
+     "0 mg/kg": 0.0456,
+     "1 mg/kg": 0.0509,
+     "2 mg/kg": 0.0544,
+     "3 mg/kg": 0.0604
+    }
+   },
+   {
+    "pattern": 14,
+    "p": 0.1329,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0615,
+     "1 mg/kg": 0.0776,
+     "2 mg/kg": 0.0859,
+     "3 mg/kg": 0.1104
+    }
+   },
+   {
+    "pattern": 15,
+    "p": 0.1414,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0411,
+     "1 mg/kg": 0.0406,
+     "2 mg/kg": 0.037,
+     "3 mg/kg": 0.0147
+    }
+   },
+   {
+    "pattern": 16,
+    "p": 0.5857,
+    "q": 0.7321,
+    "share_by_group": {
+     "0 mg/kg": 0.0604,
+     "1 mg/kg": 0.054,
+     "2 mg/kg": 0.0468,
+     "3 mg/kg": 0.0427
+    }
+   },
+   {
+    "pattern": 17,
+    "p": 0.3658,
+    "q": 0.5226,
+    "share_by_group": {
+     "0 mg/kg": 0.0098,
+     "1 mg/kg": 0.0131,
+     "2 mg/kg": 0.0145,
+     "3 mg/kg": 0.0915
+    }
+   },
+   {
+    "pattern": 18,
+    "p": 0.8061,
+    "q": 0.8633,
+    "share_by_group": {
+     "0 mg/kg": 0.0801,
+     "1 mg/kg": 0.0703,
+     "2 mg/kg": 0.0698,
+     "3 mg/kg": 0.0688
+    }
+   },
+   {
+    "pattern": 19,
+    "p": 0.1864,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0532,
+     "1 mg/kg": 0.0743,
+     "2 mg/kg": 0.0936,
+     "3 mg/kg": 0.0911
+    }
+   },
+   {
+    "pattern": 20,
+    "p": 0.1564,
+    "q": 0.349,
+    "share_by_group": {
+     "0 mg/kg": 0.0934,
+     "1 mg/kg": 0.078,
+     "2 mg/kg": 0.0649,
+     "3 mg/kg": 0.0712
+    }
+   }
+  ],
+  "warning": "",
+  "permutations": 2000
+ },
+ "shuffled_saline_and_1mg": {
+  "trials": 40,
+  "overall_p_below_0.05": 2,
+  "any_pattern_q_below_0.05": 3,
+  "note": "random halves of the 8 saline and 8 1-mg/kg animals: a real dose effect between those two may exist, so this is not a pure null"
+ },
+ "shuffled_saline_only": {
+  "trials": 40,
+  "overall_p_below_0.05": 0,
+  "min_possible_p": 0.014285714285714285
+ }
+}

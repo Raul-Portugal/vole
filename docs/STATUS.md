@@ -491,7 +491,17 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   contacts are unchecked. **CalMS21** (CC BY, the dataset's own pose, test mice never seen): investigation F1 0.85,
   mount 0.92, attack 0.66 (published: 0.84, 0.90, 0.75); mean 0.81. See `docs/notes/pair-classifiers-on-calms21.md`.
   Not measured: Vole's own tracking of those videos (28 GB not downloaded); three or four animals have no pair
-  features (their own only). **Next: B5 (discovery without labels), then B6 (review).**
+  features (their own only).
+- **B5 done: discovery without labels** (`vole.behaviour.discover`: sticky hidden Markov model over posture and
+  movement features, 5 fits from different starts, agreement between fits and patterns that recur, groups compared
+  animal by animal with permutation tests, Benjamini-Hochberg and an overall test of transitions; in the Behaviours
+  window as an exploratory card, groups from the Videos step, exports `patterns.csv`, `pattern_use.csv`,
+  `pattern_bouts.csv`, methods sentence). Measured: on Sturman's open field the patterns match people loosely (NMI
+  0.14; supported rearing best, 49% of it at 61% precision; unsupported rearing not at all; fits agree ARI 0.51). On
+  the diazepam open field (32 mice): saline against 3 mg/kg overall p = 0.055, no pattern after correction, about as
+  strong as the classic measures there (centre time p = 0.039, distance p = 0.078); false alarms 0 of 40 on halves of
+  the saline mice. See `docs/notes/discovered-patterns-are-not-named-behaviours.md`. Not saved with the session
+  (found again on request). **Next: B6, the independent review of the Behaviour milestone; then milestone 7.**
 
 0. **Milestone 6, finishing** (section above): the review burden is now the problem, worst on real video (70% of
    contacts on UDMT's three mice before the faint-region rule; 44% after it without learned identity, 7% with it
