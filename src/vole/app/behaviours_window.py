@@ -487,7 +487,7 @@ class BehavioursWindow(QWidget):
             line.addWidget(label(f"{names.get(key, Path(key).name)}, {clock(a)} to {clock(b)}", ""), 1)
             go = QPushButton("Score…")
             go.setEnabled(not self.busy)
-            go.clicked.connect(lambda _=False, k=key, t=a: self.score_video(k, t))
+            go.clicked.connect(lambda _=False, k=key, t=a, n=name: self.score_video(k, t, [n]))
             line.addWidget(go)
             lay.addLayout(line)
         lay.addWidget(label(CLASSIFIER_WORDS, "muted"))
@@ -739,21 +739,24 @@ class BehavioursWindow(QWidget):
         self.status.setText(f"Saved the classifier for {name} as {written}.")
 
     # ------------------------------------------------------------------ scoring by hand
-    def scoring_dialog(self, key: str, start_s: float | None = None) -> BehaviourScoringDialog | None:
-        """The scoring window for this video, at ``start_s`` (a suggested stretch) or the window's start."""
+    def scoring_dialog(self, key: str, start_s: float | None = None,
+                       behaviours: list[str] | None = None) -> BehaviourScoringDialog | None:
+        """The scoring window for this video, at ``start_s`` (a suggested stretch) or the window's start,
+        for ``behaviours`` (default all): only those get a scoring."""
         s = self.session
         entry = s.video(key)
         window = s.behaviour_window(key)
         if entry is None or window is None or not s.behaviours.sources:
             return None
         names = s.behaviours.behaviours()
-        dialog = BehaviourScoringDialog(entry.path, entry.index, window, scheme=s.behaviour_scheme(), parent=self,
+        dialog = BehaviourScoringDialog(entry.path, entry.index, window, scheme=s.behaviour_scheme(behaviours), parent=self,
                                         colours=behaviour_colours(names), subject=entry.name, intro=SCORING_INTRO,
                                         question="Behaviours",
                                         prompt="Press a behaviour's key when it starts, and again when it stops")
         dialog.start_s = window[0]
+        dialog.behaviours = behaviours
         if start_s is not None:
-            dialog.start_s = s.behaviour_scoring_start(key, start_s)
+            dialog.start_s = s.behaviour_scoring_start(key, start_s, behaviours)
             dialog.seek_time(dialog.start_s)
             if abs(dialog.start_s - start_s) > 0.5:
                 dialog.subject_label.setText(f"{entry.name}: scoring continues from {clock(dialog.start_s)}, where "
@@ -765,22 +768,54 @@ class BehavioursWindow(QWidget):
         if dialog.layer is None or dialog.scored_until is None:
             return
         window = self.session.behaviour_window(key)
+        which = getattr(dialog, "behaviours", None)
         if window is not None and dialog.start_s <= window[0]:
-            self.session.set_behaviour_score(key, dialog.layer, dialog.scored_until)
+            self.session.set_behaviour_score(key, dialog.layer, dialog.scored_until, which)
         else:
-            self.session.continue_behaviour_score(key, dialog.layer, dialog.start_s, dialog.scored_until)
+            self.session.continue_behaviour_score(key, dialog.layer, dialog.start_s, dialog.scored_until, which)
 
-    def score_video(self, key: str | None = None, start_s: float | None = None) -> None:
+    def score_video(self, key: str | None = None, start_s: float | None = None,
+                    behaviours: list[str] | None = None) -> None:
         key = key or self.current_key()
         if key is None or self.busy:
             return
-        dialog = self.scoring_dialog(key, start_s)
+        if behaviours is None:
+            behaviours = self._choose_behaviours(self.session.behaviours.behaviours())
+            if not behaviours:
+                return
+        dialog = self.scoring_dialog(key, start_s, behaviours)
         if dialog is None:
             return
         if dialog.exec():
             self.keep_scoring(key, dialog)
 
     # ------------------------------------------------------------------ choosing files
+    def _choose_behaviours(self, names: list[str]) -> list[str]:
+        """Which behaviours the person will watch for (only those get a scoring; the others are not
+        counted as absent). One behaviour: no question."""
+        if len(names) <= 1:
+            return list(names)
+        from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QVBoxLayout
+
+        d = QDialog(self)
+        d.setWindowTitle("Which behaviours will you score?")
+        lay = QVBoxLayout(d)
+        lay.addWidget(label("Tick the behaviours you will watch for. Only these are scored: a behaviour you do not "
+                            "watch for is not counted as absent.", "muted"))
+        boxes = []
+        for n in names:
+            box = QCheckBox(n)
+            box.setChecked(True)
+            lay.addWidget(box)
+            boxes.append(box)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(d.accept)
+        buttons.rejected.connect(d.reject)
+        lay.addWidget(buttons)
+        if not d.exec():
+            return []
+        return [n for n, b in zip(names, boxes, strict=True) if b.isChecked()]
+
     def _ask(self, question: str) -> bool:
         return QMessageBox.question(self, "Behaviours", question) == QMessageBox.StandardButton.Yes
 

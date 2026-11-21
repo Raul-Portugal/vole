@@ -130,3 +130,18 @@ def test_scoring_continues_where_it_stopped(two_videos):
 def test_not_offered_where_it_does_not_apply(qapp):
     s = Session()
     assert "Run the analysis first" in s.behaviours_problem()
+
+
+def test_only_the_behaviours_watched_for_are_scored(two_videos):
+    s, keys = two_videos
+    s.add_behaviour_rule("head_dip")
+    s.add_behaviour_to_train("sniffing", "n")
+    assert [b.label for b in s.behaviour_scheme(["sniffing"]).behaviours] == ["sniffing"]
+    w0, w1 = s.behaviour_window(keys[0])
+    s.set_behaviour_score(keys[0], _layer([(w0 + 0.5, w0 + 1.0)], "sniffing"), w1, ["sniffing"])
+    assert s.behaviour_scored_videos("sniffing") == [keys[0]]
+    assert s.behaviour_scored_videos("head dip") == []  # not watched for: not counted as absent
+    with pytest.raises(ValueError, match="no behaviour called"):
+        s.set_behaviour_score(keys[0], _layer([], "x"), w1, ["grooming"])
+    # continuing a scoring of head dips only starts where head dips were last scored: the window's start
+    assert s.behaviour_scoring_start(keys[0], w0 + 2.0, ["head dip"]) == pytest.approx(w0 + 2.0)

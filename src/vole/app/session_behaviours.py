@@ -93,19 +93,32 @@ class BehavioursMixin:
         return self.behaviours.features(key, tracks, arena)
 
     # ------------------------------------------------------------------ scoring by hand
-    def behaviour_scheme(self) -> ScoringScheme:
-        """One key per behaviour; behaviours may overlap (a key turns its behaviour on and off)."""
+    def behaviour_scheme(self, behaviours: list[str] | None = None) -> ScoringScheme:
+        """One key per behaviour (only ``behaviours``, default all); behaviours may overlap (a key turns
+        its behaviour on and off)."""
         return ScoringScheme("Behaviours", tuple(Behaviour(s.key, s.behaviour, s.behaviour.capitalize())
-                                                 for s in self.behaviours.sources), exclusive=False)
+                                                 for s in self._scored_sources(behaviours)), exclusive=False)
 
-    def set_behaviour_score(self, key: str, layer: IntervalLayer, scored_until: float) -> None:
-        """The person's scoring from the scoring window: every behaviour of the scheme counts as scored
-        from the window's start to ``scored_until`` (absent where no key was pressed)."""
+    def _scored_sources(self, behaviours: list[str] | None):  # noqa: ANN202
+        """The sources a scoring covers. Only behaviours the person watched for get a scoring: a
+        behaviour nobody looked for must not count as absent (it would teach its classifier wrongly)."""
+        if behaviours is None:
+            return list(self.behaviours.sources)
+        unknown = set(behaviours) - set(self.behaviours.behaviours())
+        if unknown:
+            raise ValueError(f"no behaviour called {', '.join(sorted(unknown))}")
+        return [s for s in self.behaviours.sources if s.behaviour in behaviours]
+
+    def set_behaviour_score(self, key: str, layer: IntervalLayer, scored_until: float,
+                            behaviours: list[str] | None = None) -> None:
+        """The person's scoring from the scoring window: each behaviour they watched for (``behaviours``,
+        default all) counts as scored from the window's start to ``scored_until`` (absent where no key
+        was pressed). Other behaviours keep whatever scoring they had."""
         window = self.behaviour_window(key)
         if window is None:
             raise ValueError("this video has no analysis yet")
         stretch = (window[0], min(float(scored_until), window[1]))
-        for s in self.behaviours.sources:
+        for s in self._scored_sources(behaviours):
             bouts = [(float(a), float(b)) for a, b, lab in zip(layer.start_s, layer.stop_s, layer.label, strict=True)
                      if lab == s.behaviour]
             self.behaviours.set_scoring(key, s.behaviour, bouts, stretch)
@@ -113,27 +126,29 @@ class BehavioursMixin:
             self.detect_behaviours([key], emit=False)
         self.changed.emit("behaviours")  # type: ignore[attr-defined]
 
-    def behaviour_scored_stretch(self, key: str) -> tuple[float, float] | None:
-        """The part of this video scored by hand so far (any behaviour), or None."""
-        stretches = [sc.stretch for sc in self.behaviours.scorings.get(key, {}).values()]
+    def behaviour_scored_stretch(self, key: str, behaviours: list[str] | None = None) -> tuple[float, float] | None:
+        """The part of this video scored by hand so far (for ``behaviours``, default any), or None."""
+        names = {x.behaviour for x in self._scored_sources(behaviours)}
+        stretches = [sc.stretch for b, sc in self.behaviours.scorings.get(key, {}).items() if b in names]
         if not stretches:
             return None
         return min(a for a, _ in stretches), max(b for _, b in stretches)
 
-    def behaviour_scoring_start(self, key: str, wanted_s: float | None = None) -> float:
+    def behaviour_scoring_start(self, key: str, wanted_s: float | None = None,
+                                behaviours: list[str] | None = None) -> float:
         """Where scoring by hand should start so that what is scored stays one stretch: on a video not
         scored yet, ``wanted_s`` (default the window's start); on a video already scored, the end of what
         is scored (scoring there continues it, see :meth:`continue_behaviour_score`)."""
         window = self.behaviour_window(key)
         if window is None:
             raise ValueError("this video has no analysis yet")
-        done = self.behaviour_scored_stretch(key)
+        done = self.behaviour_scored_stretch(key, behaviours)
         if done is not None:
             return done[1]
         return min(max(float(wanted_s), window[0]), window[1]) if wanted_s is not None else window[0]
 
     def continue_behaviour_score(self, key: str, layer: IntervalLayer, scored_from: float,
-                                 scored_until: float) -> None:
+                                 scored_until: float, behaviours: list[str] | None = None) -> None:
         """The person scored from ``scored_from`` to ``scored_until`` (from :meth:`behaviour_scoring_start`).
         Where that joins what was scored before on this video, the two become one stretch and the earlier
         bouts are kept; otherwise this scoring replaces the earlier one."""
@@ -143,7 +158,7 @@ class BehavioursMixin:
         t0, t1 = max(float(scored_from), window[0]), min(float(scored_until), window[1])
         if t1 <= t0:
             return
-        for s in self.behaviours.sources:
+        for s in self._scored_sources(behaviours):
             new = [(max(float(a), t0), min(float(b), t1)) for a, b, lab in
                    zip(layer.start_s, layer.stop_s, layer.label, strict=True) if lab == s.behaviour]
             new = [(a, b) for a, b in new if b > a]
