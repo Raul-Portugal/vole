@@ -196,7 +196,8 @@ def test_export_writes_tables_records_and_pictures(qapp, synth_maze, synth_track
             f"{stem}_path.png", f"{stem}_heatmap.png"} <= names
     import cv2
 
-    img = cv2.imread(str(tmp_path / f"{stem}_heatmap.png"))
+    img = cv2.imread(str(tmp_path / "videos" / stem / f"{stem}_heatmap.png"))
+    assert (tmp_path / "READ ME.txt").exists() and (tmp_path / "measure_definitions.csv").exists()
     assert img.shape[:2] == (480, 640) and np.isfinite(img).all()
 
 
@@ -210,6 +211,25 @@ def test_a_file_that_is_not_a_video_gets_a_clear_message(qapp, tmp_path):
     page = VideosPage(s)
     page.add_files([bad])
     process_until(lambda: not s.videos[0].loading, timeout=30)
-    message = page.table.item(0, 6).text()
+    message = page.table.item(0, page.notes_col()).text()
     assert "could not be opened" in message and "video player" in message
     assert not s.is_complete(0) and not page.next_button.isEnabled()
+
+
+def test_the_test_catalogue_groups_and_searches(qapp):
+    from vole.app.assays import ASSAYS
+    from vole.app.page_assay import AssayPage
+    from vole.app.session import Session
+
+    page = AssayPage(Session())
+    page.show()
+    assert set(page.assay_buttons) == set(ASSAYS)  # every test is offered once
+    page.search.setText("swim")
+    shown = [k for k, b in page.assay_buttons.items() if b.isVisible()]
+    assert "forced_swim" in shown and "elevated_plus_maze" not in shown
+    page.search.setText("nothing like this")
+    assert page.no_match.isVisible()
+    page.search.setText("")
+    assert all(b.isVisible() for b in page.assay_buttons.values())
+    page.assay_buttons["open_field"].click()
+    assert page.about_title.text() == ASSAYS["open_field"].title and "centre" in page.measures_short.text().lower()

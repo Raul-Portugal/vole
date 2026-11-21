@@ -15,9 +15,11 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QPushButton,
     QRadioButton,
     QSpinBox,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -34,6 +36,19 @@ WHY_ENTRY_RULE = (
     "would be an entry; on our plus-maze test videos that gave about four times as many entries. Both "
     "choices here approximate the usual rule of all four paws in the zone. The Results step shows "
     "your numbers under each rule."
+)
+
+# the tests grouped by what they measure, as most labs think of them; a test missing here goes under "Other"
+CATALOGUE = (
+    ("Anxiety-like behaviour", ("elevated_plus_maze", "open_field", "zero_maze", "light_dark_box")),
+    ("Memory and learning", ("y_maze_alternation", "t_maze_alternation", "novel_object", "object_location",
+                             "water_maze", "barnes_maze")),
+    ("Despair-like behaviour", ("tail_suspension", "forced_swim")),
+    ("Fear", ("freezing",)),
+    ("Social behaviour", ("three_chamber_sociability", "three_chamber_novelty", "social_interaction")),
+    ("Reward", ("place_preference",)),
+    ("Exploration", ("hole_board",)),
+    ("Your own", ("custom",)),
 )
 
 IMMOBILITY_WORDS = {
@@ -55,22 +70,50 @@ class AssayPage(Page):
         top.setSpacing(14)
         test, tl = card()
         tl.addWidget(label("Test", "sectionTitle"))
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search the tests (for example: maze, swim, object)")
+        self.search.setClearButtonEnabled(True)
+        self.search.textChanged.connect(self._filter)
+        tl.addWidget(self.search)
         self.assay_group = QButtonGroup(self)
         self.assay_buttons: dict[str, QRadioButton] = {}
-        for choice in ASSAYS.values():
-            b = QRadioButton(choice.title)
-            self.assay_group.addButton(b)
-            self.assay_buttons[choice.id] = b
-            tl.addWidget(b)
-            tl.addWidget(label(choice.summary, "muted"))
+        self.category_titles: list[tuple[QLabel, list[str]]] = []
+        listed = [a for _, ids in CATALOGUE for a in ids]
+        groups = [(title, [a for a in ids if a in ASSAYS]) for title, ids in CATALOGUE]
+        others = [a for a in ASSAYS if a not in listed]
+        if others:
+            groups.insert(-1, ("Other", others))
+        for title, ids in groups:
+            if not ids:
+                continue
+            head = label(title.upper(), "muted", wrap=False)
+            head.setStyleSheet("font-size: 8pt; font-weight: 600; letter-spacing: 1px; padding-top: 6px;")
+            tl.addWidget(head)
+            self.category_titles.append((head, ids))
+            for assay_id in ids:
+                b = QRadioButton(ASSAYS[assay_id].title)
+                b.setToolTip(ASSAYS[assay_id].summary)
+                self.assay_group.addButton(b)
+                self.assay_buttons[assay_id] = b
+                tl.addWidget(b)
         self.assay_buttons[session.assay_id].setChecked(True)
-        self.conventions = label(Y_CONVENTIONS, "warning")
-        tl.addWidget(self.conventions)
+        self.no_match = label("No test matches. Your own test can be built from zones you draw.", "muted")
+        self.no_match.setVisible(False)
+        tl.addWidget(self.no_match)
         tl.addStretch(1)
         top.addWidget(test, 2)
 
         right = QVBoxLayout()
         right.setSpacing(14)
+        # the chosen test: what it is, in a few lines
+        about, al = card()
+        self.about_title = label("", "sectionTitle")
+        al.addWidget(self.about_title)
+        self.about_words = label("", "")
+        al.addWidget(self.about_words)
+        self.conventions = label(Y_CONVENTIONS, "warning")
+        al.addWidget(self.conventions)
+        right.addWidget(about)
         # a test built in the test builder: what it is, and the buttons to build, change or open one
         self.custom_card, ccl = card()
         ccl.addWidget(label("Your test", "sectionTitle"))
@@ -140,7 +183,18 @@ class AssayPage(Page):
         self.rule_group.addButton(self.rule_depth)
         self.rule_group.addButton(self.rule_share)
         (self.rule_share if session.entry_rule == ENTRY_SHARE else self.rule_depth).setChecked(True)
-        rbl.addWidget(label(WHY_ENTRY_RULE, "muted"))
+        self.why_toggle = QToolButton()
+        self.why_toggle.setText("Why this matters")
+        self.why_toggle.setCheckable(True)
+        self.why_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.why_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        self.why_toggle.setStyleSheet("QToolButton { border: none; padding: 2px 0; }")
+        rbl.addWidget(self.why_toggle)
+        self.why_words = label(WHY_ENTRY_RULE.replace("Why this matters: ", ""), "muted")
+        self.why_words.setVisible(False)
+        rbl.addWidget(self.why_words)
+        self.why_toggle.toggled.connect(lambda on: (self.why_words.setVisible(on), self.why_toggle.setArrowType(
+            Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)))
         sl.addWidget(self.rule_box)
 
         # tail suspension: when a mouse counts as immobile
@@ -206,12 +260,25 @@ class AssayPage(Page):
 
         measures, ml = card()
         ml.addWidget(label("What will be measured", "sectionTitle"))
-        ml.addWidget(label("Every number in the results comes with these definitions, in the exported "
-                           "tables too.", "muted"))
+        self.measures_short = label("", "")
+        ml.addWidget(self.measures_short)
+        self.measures_toggle = QToolButton()
+        self.measures_toggle.setText("Show each measure's definition and source")
+        self.measures_toggle.setCheckable(True)
+        self.measures_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.measures_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        self.measures_toggle.setStyleSheet("QToolButton { border: none; padding: 2px 0; }")
+        ml.addWidget(self.measures_toggle)
         self.measures_label = label("", "")
         self.measures_label.setMinimumWidth(200)
         self.measures_label.setTextFormat(Qt.TextFormat.RichText)
+        self.measures_label.setVisible(False)
         ml.addWidget(self.measures_label)
+        ml.addWidget(label("Every number in the results comes with these definitions, in the exported tables "
+                           "too.", "muted"))
+        self.measures_toggle.toggled.connect(lambda on: (self.measures_label.setVisible(on),
+                                                         self.measures_toggle.setArrowType(
+                                                             Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)))
         self.body_layout.addWidget(measures)
         self.body_layout.addStretch(1)
 
@@ -276,8 +343,25 @@ class AssayPage(Page):
             spin.blockSignals(True)
             spin.setValue(value)
             spin.blockSignals(False)
+        self.about_title.setText(s.assay.title)
+        self.about_words.setText(s.assay.summary)
         self._show_custom()
         self._show_measures()
+
+    def _filter(self, text: str) -> None:
+        """Show only the tests whose name or description holds every word typed."""
+        words = text.lower().split()
+        shown_any = False
+        for head, ids in self.category_titles:
+            any_here = False
+            for assay_id in ids:
+                hay = f"{ASSAYS[assay_id].title} {ASSAYS[assay_id].summary} {head.text()}".lower()
+                show = all(w in hay for w in words)
+                self.assay_buttons[assay_id].setVisible(show)
+                any_here |= show
+            head.setVisible(any_here)
+            shown_any |= any_here
+        self.no_match.setVisible(not shown_any)
 
     # ------------------------------------------------------------------ a test of your own
     def _show_custom(self) -> None:
@@ -365,8 +449,10 @@ class AssayPage(Page):
     def _show_measures(self) -> None:
         if self.session.assay_id == "custom" and self.session.custom_test is None:
             self.measures_label.setText("Build a test, or open a test file, to see what it will measure.")
+            self.measures_short.setText("Build a test, or open a test file, to see what it will measure.")
             return
         definition = self.session.definition()
+        self.measures_short.setText(", ".join(m.label for m in definition.measures) + ".")
         parts = []
         for m in definition.measures:
             unit = UNIT_WORDS.get(m.unit, m.unit)

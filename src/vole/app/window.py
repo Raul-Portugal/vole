@@ -201,7 +201,11 @@ class MainWindow(QMainWindow):
         if not self.session.done_results():
             return
         try:
-            save_session(self.session)
+            path = save_session(self.session)
+            if path is not None:
+                from . import recent
+
+                recent.remember(path.parent)
         except (OSError, ValueError):
             pass  # a full or read-only disk must not stop the work; exporting still says why
 

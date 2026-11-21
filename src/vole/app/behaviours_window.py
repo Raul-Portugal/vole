@@ -10,7 +10,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QPointF, QRectF, Qt
+from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -113,11 +113,28 @@ class BehaviourStrips(QWidget):
     BLOCK_GAP = 10
     AXIS_H = 18
 
+    seek = Signal(float)
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.window: tuple[float, float] | None = None
         self.rows: list[tuple[str, str, dict]] = []  # name, colour, strip
+        self.position: float | None = None
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip("Click to watch that moment in the player")
         self._resize()
+
+    def set_position(self, t: float | None) -> None:
+        self.position = t
+        self.update()
+
+    def mousePressEvent(self, event) -> None:  # noqa: ANN001
+        if self.window is None:
+            return
+        a, b = self.window
+        w = max(self.width() - self.TITLE_W - 8, 1)
+        frac = min(max((event.position().x() - self.TITLE_W) / w, 0.0), 1.0)
+        self.seek.emit(a + frac * (b - a))
 
     def set_data(self, window: tuple[float, float] | None, rows: list[tuple[str, str, dict]]) -> None:
         self.window, self.rows = window, rows
@@ -208,6 +225,10 @@ class BehaviourStrips(QWidget):
                      else Qt.AlignmentFlag.AlignHCenter)
             box = QRectF(x - (0 if frac == 0 else 60 if frac == 1 else 30), y + 4, 60, self.AXIS_H)
             p.drawText(box, int(align | Qt.AlignmentFlag.AlignTop), clock(t))
+        if self.position is not None and a <= self.position <= b:
+            p.setPen(QPen(QColor(th.accent), 2))
+            x = self._x(self.position)
+            p.drawLine(QPointF(x, 0), QPointF(x, y + 2))
         p.end()
 
 
@@ -279,6 +300,11 @@ class BehavioursWindow(QWidget):
         self.find_button.setToolTip("Find every behaviour on every finished video (about a second per video)")
         self.find_button.clicked.connect(self.find_all)
         top.addWidget(self.find_button)
+        self.save_button = QPushButton("Save the tables")
+        self.save_button.setToolTip("Write the behaviours (and patterns, if found) as tables in the results folder; "
+                                    "Export results on the Results step writes them too")
+        self.save_button.clicked.connect(self.save_files)
+        top.addWidget(self.save_button)
         vl.addLayout(top)
         self.video_list = QListWidget()
         self.video_list.currentRowChanged.connect(lambda _: self.show_video())
@@ -299,7 +325,14 @@ class BehavioursWindow(QWidget):
         tl.addWidget(self.video_title)
         tl.addWidget(label("Coloured blocks are the bouts the software found; where you scored by hand, your bouts "
                            "are on the line beneath (“you”), and the shaded part is the stretch you scored.", "muted"))
+        from .behaviour_player import BehaviourPlayer
+
+        self.player = BehaviourPlayer(self.session)
+        tl.addWidget(self.player)
+        self._player_key: str | None = None
         self.strips = BehaviourStrips()
+        self.strips.seek.connect(self.player.seek_time)
+        self.player.moved.connect(self.strips.set_position)
         tl.addWidget(self.strips)
         self.table = QTableWidget(0, len(MEASURE_HEADERS))
         self.table.setHorizontalHeaderLabels(MEASURE_HEADERS)
@@ -507,9 +540,17 @@ class BehavioursWindow(QWidget):
         if what in ("behaviours", "results", "measures", "manual", "fit", "assay"):
             self.refresh()
 
+    def closeEvent(self, event) -> None:  # noqa: ANN001
+        self.player.shutdown()
+        for c in self.examples.clips:
+            c.stop()
+        super().closeEvent(event)
+
     def refresh(self) -> None:
         problem = self.session.behaviours_problem()
         self.find_button.setEnabled(problem is None and not self.busy and bool(self.session.behaviours.sources))
+        self.save_button.setEnabled(not self.busy and (bool(self.session.behaviours.results)
+                                                       or getattr(self.session, "discovery", None) is not None))
         keys = self.session.behaviour_subjects()
         current = self.current_key()
         self.video_list.blockSignals(True)
@@ -577,6 +618,9 @@ class BehavioursWindow(QWidget):
         colours = behaviour_colours(names)
         self.score_button.setEnabled(bool(names) and key is not None and not self.busy)
         if key is None:
+            if self._player_key is not None:
+                self._player_key = None
+                self.player.open(None)
             self.video_title.setText("No finished video yet")
             self.strips.set_data(None, [])
             self.table.setRowCount(0)
@@ -585,6 +629,11 @@ class BehavioursWindow(QWidget):
             self.kappa_words.setVisible(False)
             return
         self.video_title.setText(f"On {dict(s.behaviour_subjects()).get(key, Path(key).name)}")
+        if key != self._player_key:
+            self._player_key = key
+            self.player.open(key)
+        else:
+            self.player._show_check()
         result = s.behaviour_result(key)
         strips = s.behaviour_strips(key)
         found = [n for n in names if n in result]
@@ -680,6 +729,22 @@ class BehavioursWindow(QWidget):
         self.session.remove_behaviour(name)
 
     # ------------------------------------------------------------------ finding
+    def save_files(self) -> list[Path]:
+        """Write the behaviour and pattern tables into the results folder and say where."""
+        folder = self.session.out_dir or self.session.default_out_dir()
+        if folder is None:
+            self.status.setText("Add a video first: the tables go into its results folder.")
+            return []
+        try:
+            folder = Path(folder) / "behaviours"
+            written = self.session.write_behaviour_files_in(folder)
+        except OSError as exc:
+            self.status.setText(f"The tables could not be written in {folder}: {exc}")
+            return []
+        names = ", ".join(p.name for p in written)
+        self.status.setText(f"Saved in {folder}: {names}." if written else "Nothing to save yet: find the behaviours first.")
+        return written
+
     def find_all(self) -> None:
         keys = [k for k, _ in self.session.behaviour_subjects()]
         if not keys or self.busy:
@@ -730,7 +795,21 @@ class BehavioursWindow(QWidget):
         dl.addWidget(self.patterns_view)
         self.groups_words = label("", "muted")
         dl.addWidget(self.groups_words)
+        from .behaviour_player import PatternExamples
+
+        self.examples = PatternExamples(self.session)
+        self.examples.watch.connect(self.watch)
+        self.examples.setVisible(False)
+        dl.addWidget(self.examples)
         return box
+
+    def watch(self, subject: str, t: float) -> None:
+        """Show a moment of a recording in the player (from a pattern's example clip)."""
+        for row in range(self.video_list.count()):
+            if self.video_list.item(row).data(Qt.ItemDataRole.UserRole) == subject:
+                self.video_list.setCurrentRow(row)
+                break
+        self.player.seek_time(t)
 
     def _show_discovery(self) -> None:
         s = self.session
@@ -744,6 +823,7 @@ class BehavioursWindow(QWidget):
             for c, text in enumerate(cells):
                 self.patterns_view.setItem(r, c, QTableWidgetItem(text))
         self.groups_words.setText(s.discovery_comparison_words())
+        self.examples.refresh()
 
     def discover(self) -> None:
         if self.busy:

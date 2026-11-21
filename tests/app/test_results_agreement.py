@@ -179,5 +179,5 @@ def test_export_writes_the_agreement_file_only_when_scored(session, tmp_path):
     assert data["n_videos"] == 1 and "closed" in data["labels"]
     assert data["labels"]["closed"]["seconds"]["manual"] == pytest.approx(
         s.score_agreement()["labels"]["closed"]["seconds"]["manual"])
-    per_video = tmp_path / "b" / f"{s.video(key).path.stem}_scored_by_hand.json"
+    per_video = tmp_path / "b" / "videos" / s.video(key).path.stem / f"{s.video(key).path.stem}_scored_by_hand.json"
     json.loads(per_video.read_text(encoding="utf-8"), parse_constant=_no_constants)

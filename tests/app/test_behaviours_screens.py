@@ -114,10 +114,15 @@ def test_the_behaviours_window_from_adding_to_export(two_videos, tmp_path):
     _button(w.left, "Save this classifier…").click()
     assert (target / "sniffing.vole-classifier.json").exists()
 
+    s.out_dir = tmp_path / "results_here"
+    saved = w.save_files()  # straight from the window, without the Results step
+    assert {p.name for p in saved} == {"behaviours.csv", "behaviour_bouts.csv"}
+    assert "results_here" in w.status.text()
+
     out = export_all(s, tmp_path / "export")
     names = {p.name for p in out}
     assert {"behaviours.csv", "behaviour_bouts.csv"} <= names
-    rows = list(csv.DictReader((tmp_path / "export" / "behaviours.csv").open(encoding="utf-8")))
+    rows = list(csv.DictReader((tmp_path / "export" / "behaviours" / "behaviours.csv").open(encoding="utf-8")))
     assert {r["behaviour"] for r in rows} == {"head dip", "sniffing"}
     assert "gradient-boosted" in (tmp_path / "export" / "methods.txt").read_text(encoding="utf-8")
 
@@ -144,3 +149,62 @@ def test_the_results_step_opens_it_only_where_it_applies(two_videos):
     empty = ResultsPage(Session())
     empty.refresh()
     assert empty.behaviours_button.isHidden()
+
+
+def test_the_player_steps_through_bouts_and_keeps_the_verdicts(two_videos, tmp_path, monkeypatch):
+    from vole.app.behaviours_window import BehavioursWindow
+
+    s, keys = two_videos
+    _button(BehavioursWindow(s).left, "Add").click()  # head dip
+    w0, _w1 = s.behaviour_window(keys[0])
+    bouts = [(w0 + 0.5, w0 + 1.0), (w0 + 2.0, w0 + 2.6)]
+    real = s.behaviour_strips
+    monkeypatch.setattr(s, "behaviour_strips", lambda key: {n: {**v, "software": bouts}
+                                                             for n, v in real(key).items()})
+    w = BehavioursWindow(s)
+    w.show()
+    p = w.player
+    process_until(lambda: p.view.image() is not None, 20)
+    assert p.behaviour.currentText() == "head dip" and p.counter.text() == "2 bouts"
+    assert not p.agree_button.isEnabled()  # between bouts: nothing to judge
+    p.jump(1)
+    assert p.now() >= bouts[0][0] - 0.05 and p.counter.text() == "bout 1 of 2"
+    p.judge(True)  # agreed, and on to the next bout
+    assert p.counter.text() == "bout 2 of 2"
+    p.judge(False)
+    assert s.bout_checks(keys[0], "head dip") == {f"{bouts[0][0]:.3f}": True, f"{bouts[1][0]:.3f}": False}
+    assert "1 are head dip" in p.check_words.text() or "1 is head dip" in p.check_words.text()
+    p.jump(-1)
+    assert p.counter.text() == "bout 1 of 2"
+    w.strips.seek.emit(w0 + 2.2)  # a click on the strips moves the player
+    assert p.counter.text() == "bout 2 of 2" and w.strips.position == pytest.approx(p.now())
+
+    from vole.app.saved_session import open_session, save_session
+
+    path = save_session(s, tmp_path / "saved" / "vole_session.json")
+    t = Session()
+    open_session(t, path)
+    assert t.bout_checks(keys[0], "head dip") == s.bout_checks(keys[0], "head dip")
+    w.close()
+
+
+def test_pattern_examples_play_as_clips(two_videos):
+    from vole.app.behaviour_player import PatternExamples, clip_pictures
+
+    s, keys = two_videos
+    s.run_discovery(n_patterns=3, n_runs=1)
+    w0, _ = s.behaviour_window(keys[0])
+    pics = clip_pictures(s, keys[0], w0 + 0.5, w0 + 1.5, n=4, size=64)
+    assert len(pics) == 4 and pics[0].shape == (64, 64, 3)
+    ex = PatternExamples(s)
+    ex.refresh()
+    assert ex.chooser.count() == 3
+    process_until(lambda: len(ex.clips) > 0, 30)
+    seen = []
+    ex.watch.connect(lambda subj, t: seen.append((subj, t)))
+    ex.clips[0].mousePressEvent(None)
+    assert seen and seen[0][0] in keys
+    ex.name_edit.setText("walking")
+    ex._named()
+    j = ex.chooser.currentData()
+    assert s.pattern_names() == {j: "walking"} and "(walking)" in ex.chooser.currentText()

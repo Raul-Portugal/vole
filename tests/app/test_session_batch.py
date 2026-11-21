@@ -87,11 +87,11 @@ def test_the_group_table_has_a_row_per_video_and_statistics_per_group(three_vide
     with path.open(encoding="utf-8-sig") as f:
         rows = list(csv.reader(f))
     head = rows[0]
-    assert head[:5] == ["video", "animal", "group", "treatment", "status"]
+    assert head[:4] == ["video", "animal", "group", "status"]  # no column of the user's own: none in the table
     assert "Time in open arms (s)" in head and head[-1] == "Share of the test with a position"
-    assert [r[:5] for r in rows[1:4]] == [["Mouse_A.MP4", "M1", "control", "", "done"],
-                                         ["mouse_b.mp4", "M2", "control", "", "done"],
-                                         ["mouse_c.avi", "M3", "treated", "", "could not be analysed"]]
+    assert [r[:4] for r in rows[1:4]] == [["Mouse_A.MP4", "M1", "control", "done"],
+                                         ["mouse_b.mp4", "M2", "control", "done"],
+                                         ["mouse_c.avi", "M3", "treated", "could not be analysed"]]
     col = head.index("Time in open arms (s)")
     value = float(rows[1][col])
     assert value == pytest.approx(s.results[added[0].key].analysis.result.values["open_time"], rel=1e-5)
@@ -128,3 +128,30 @@ def test_the_camera_check_is_kept_per_video_against_the_fitted_one(three_videos)
     t = Session()
     open_session(t, save_session(s))
     assert t.camera_reference == added[1].key
+
+
+
+def test_the_group_table_with_the_users_own_columns_and_means_per_one_of_them(three_videos, tmp_path):
+    s, added = three_videos
+    s.add_column("Sex")
+    s.set_subject(added[0].key, animal="M1", group="control")
+    s.set_subject(added[1].key, animal="M2", group="treated")
+    s.set_column_value(added[0].key, "Sex", "F")
+    s.set_column_value(added[1].key, "Sex", "F")
+    s.set_summary_by("Sex")
+    with s.write_group_table(tmp_path / "g.csv").open(encoding="utf-8-sig") as f:
+        rows = list(csv.reader(f))
+    assert rows[0][:5] == ["video", "animal", "group", "Sex", "status"]
+    assert rows[1][:5] == ["Mouse_A.MP4", "M1", "control", "F", "done"]
+    stats = {(r[0], r[3]) for r in rows[4:]}
+    assert ("mean of Sex", "F") in stats and ("n of Sex", "F") in stats
+    with pytest.raises(ValueError):
+        s.add_column("sex")
+    from vole.app.saved_session import open_session, save_session
+    from vole.app.session import Session
+
+    t = Session()
+    open_session(t, save_session(s, tmp_path / "saved" / "vole_session.json"))
+    assert t.extra_columns == ["Sex"] and t.summary_by == "Sex" and t.videos[0].extra == {"Sex": "F"}
+    s.remove_column("Sex")
+    assert s.extra_columns == [] and s.summary_by == "" and added[0].extra == {}

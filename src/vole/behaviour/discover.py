@@ -344,6 +344,43 @@ def pattern_table(res: DiscoverResult) -> list[dict]:
     return rows
 
 
+def pattern_examples(res: DiscoverResult, pattern: int, k: int = 6, min_s: float = 0.5,
+                     ) -> list[tuple[str, float, float]]:
+    """Up to ``k`` bouts of one pattern (0-based) to look at: (subject, start, stop), each from a different
+    recording where possible, the ones closest to the pattern's typical length first, at least
+    ``min_s`` long when any are. Deterministic, so the same examples come back."""
+    bouts = [(subj, a, b) for subj in res.subjects for a, b, p in res.bouts(subj) if p == pattern]
+    if not bouts:
+        return []
+    long_enough = [x for x in bouts if x[2] - x[1] >= min_s] or bouts
+    typical = float(np.median([b - a for _, a, b in long_enough]))
+    ranked = sorted(long_enough, key=lambda x: (abs((x[2] - x[1]) - typical), x[0], x[1]))
+    out: list[tuple[str, float, float]] = []
+    used: set[str] = set()
+    for x in ranked:  # one per recording first
+        if x[0] not in used:
+            out.append(x)
+            used.add(x[0])
+        if len(out) == k:
+            return out
+    for x in ranked:  # then fill with more from the same recordings
+        if x not in out:
+            out.append(x)
+        if len(out) == k:
+            break
+    return out
+
+
+def pattern_use_by_group(res: DiscoverResult, groups: dict[str, str], pattern: int) -> list[tuple[str, float, float, int]]:
+    """(group, mean share of time, SD across animals, n animals) of one pattern, groups in name order."""
+    by: dict[str, list[float]] = {}
+    for subj in res.subjects:
+        g = groups.get(subj)
+        if g:
+            by.setdefault(g, []).append(float(res.usage(subj)[pattern]))
+    return [(g, float(np.mean(v)), float(np.std(v, ddof=1)) if len(v) > 1 else 0.0, len(v)) for g, v in sorted(by.items())]
+
+
 # ----------------------------------------------------------------------------------------- groups
 def _bh(p: np.ndarray) -> np.ndarray:
     n = len(p)

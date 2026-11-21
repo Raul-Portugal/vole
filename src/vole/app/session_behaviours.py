@@ -272,6 +272,55 @@ class BehavioursMixin:
                                 "person": sc.bouts if sc else None, "stretch": sc.stretch if sc else None}
         return out
 
+    # ------------------------------------------------------------------ bouts checked by eye
+    def _checks(self) -> dict[str, dict[str, dict[str, bool]]]:
+        if not hasattr(self, "behaviour_checks"):
+            self.behaviour_checks = {}
+        return self.behaviour_checks
+
+    def bout_checks(self, key: str, name: str) -> dict[str, bool]:
+        """The software's bouts of one behaviour the person looked at: start (s, 3 decimals) -> agreed."""
+        return self._checks().get(key, {}).get(name, {})
+
+    def set_bout_check(self, key: str, name: str, start_s: float, agree: bool | None) -> None:
+        """The person's verdict on one bout found by the software (None: take it back)."""
+        per = self._checks().setdefault(key, {}).setdefault(name, {})
+        k = f"{float(start_s):.3f}"
+        if agree is None:
+            per.pop(k, None)
+        else:
+            per[k] = bool(agree)
+        self.changed.emit("behaviour_checks")  # type: ignore[attr-defined]
+
+    def bout_check_words(self, key: str, name: str) -> str:
+        checks = self.bout_checks(key, name)
+        bouts = (self.behaviour_strips(key).get(name) or {}).get("software") or []
+        if not checks:
+            return (f"Step through the {len(bouts)} bout{'s' if len(bouts) != 1 else ''} found and say whether each is "
+                    "the behaviour: the share you agree with tells how far to trust it." if bouts else "")
+        yes = sum(checks.values())
+        return (f"You looked at {len(checks)} of {len(bouts)} bouts: {yes} {'is' if yes == 1 else 'are'} {name}, "
+                f"{len(checks) - yes} not ({100 * yes / len(checks):.0f}% agreed). Bouts the software missed are "
+                "found only by scoring by hand.")
+
+    def all_bout_checks(self) -> dict[str, dict[str, dict[str, bool]]]:
+        return self._checks()
+
+    # ------------------------------------------------------------------ names given to patterns
+    def pattern_names(self) -> dict[int, str]:
+        if not hasattr(self, "_pattern_names"):
+            self._pattern_names: dict[int, str] = {}
+        return self._pattern_names
+
+    def set_pattern_name(self, pattern: int, name: str) -> None:
+        """The person's name for a pattern (1-based number), from watching its examples ("" clears it)."""
+        names = self.pattern_names()
+        if name.strip():
+            names[int(pattern)] = name.strip()
+        else:
+            names.pop(int(pattern), None)
+        self.changed.emit("behaviour_checks")  # type: ignore[attr-defined]
+
     def behaviour_comparison_words(self, key: str, name: str) -> str:
         return self.behaviours.comparison_words(key, name)
 
@@ -383,6 +432,13 @@ class BehavioursMixin:
             text += " " + c["warning"]
         return text
 
+    def write_behaviour_files_in(self, folder: str | Path) -> list[Path]:
+        """:meth:`write_behaviour_files` into ``folder``, made only when there is something to write."""
+        if not ((self.behaviours.sources and self.behaviours.results) or getattr(self, "discovery", None) is not None):
+            return []
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        return self.write_behaviour_files(folder)
+
     def write_behaviour_files(self, folder: str | Path) -> list[Path]:
         """``behaviours.csv`` (a row per video and behaviour) and ``behaviour_bouts.csv`` (a row per bout)."""
         from vole.export import write_behaviour_bouts_csv, write_behaviour_csv
@@ -392,17 +448,20 @@ class BehavioursMixin:
         out = []
         if self.behaviours.sources and self.behaviours.results:
             out += [write_behaviour_csv(folder / "behaviours.csv", self.behaviour_rows()),
-                    write_behaviour_bouts_csv(folder / "behaviour_bouts.csv", self.behaviours.results, names)]
+                    write_behaviour_bouts_csv(folder / "behaviour_bouts.csv", self.behaviours.results, names,
+                                              checks=self._checks())]
         res = getattr(self, "discovery", None)
         if res is not None:
             import csv
 
             with (folder / "patterns.csv").open("w", newline="", encoding="utf-8") as f:
                 w = csv.writer(f)
-                w.writerow(["pattern", "share_of_time", "median_bout_s", "stable", "looks_like", *res.features])
+                w.writerow(["pattern", "your_name", "share_of_time", "median_bout_s", "stable", "looks_like",
+                            *res.features])
+                given = self.pattern_names()
                 for row in self.discovery_table():
-                    w.writerow([row["pattern"], row["share"], row["median_bout_s"], row["stable"], row["looks_like"],
-                                *[row["means"][f] for f in res.features]])
+                    w.writerow([row["pattern"], given.get(row["pattern"], ""), row["share"], row["median_bout_s"],
+                                row["stable"], row["looks_like"], *[row["means"][f] for f in res.features]])
             groups = self.discovery_groups()
             with (folder / "pattern_use.csv").open("w", newline="", encoding="utf-8") as f:
                 w = csv.writer(f)

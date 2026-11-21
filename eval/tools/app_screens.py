@@ -30,6 +30,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("VOLE_CONFIG_DIR", str(Path(__file__).resolve().parents[1] / "out" / "app_screens_config"))
 if sys.platform == "win32" and Path("C:/Windows/Fonts").exists():
     os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")  # offscreen Qt finds no fonts otherwise
 

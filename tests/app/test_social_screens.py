@@ -275,7 +275,7 @@ def test_export_writes_one_row_per_animal(qapp, pair_video, tmp_path):
     rows, _, _ = s.group_rows()
     assert [r["animal"] for r in rows] == ["Rex", "Tom"]
     assert rows[0]["contact_time"] == rows[1]["contact_time"]
-    with open(out / f"{stem}_frames.csv", encoding="utf-8-sig") as f:
+    with open(out / "videos" / stem / f"{stem}_frames.csv", encoding="utf-8-sig") as f:
         animals = {r["animal"] for r in csv.DictReader(f)}
     assert animals == {"Rex", "Tom"}
 

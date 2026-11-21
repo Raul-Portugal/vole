@@ -54,3 +54,21 @@ def test_groups_differ_only_where_they_do():
     null = compare_groups(res, {k: ("x" if i < 2 else "y") for i, k in enumerate(low)}, permutations=200)
     assert null["warning"]  # 2 against 3 animals: no pattern can be significant after correction
     assert null["overall"]["min_p"] == 0.1
+
+
+def test_pattern_examples_spread_over_recordings_and_use_by_group():
+    from vole.behaviour.discover import DiscoverResult, pattern_examples, pattern_use_by_group
+
+    t = np.arange(40) / 10.0
+    lab_a = np.array([0] * 10 + [1] * 5 + [0] * 25)  # pattern 0: 1.0 s, then 2.5 s
+    lab_b = np.array([1] * 20 + [0] * 8 + [1] * 12)  # pattern 0: 0.8 s
+    res = DiscoverResult(subjects=["a", "b"], features=["x"], times={"a": t, "b": t},
+                         labels={"a": lab_a, "b": lab_b}, segments={"a": np.zeros(40, int), "b": np.zeros(40, int)},
+                         means=np.zeros((2, 1)), raw_means=np.zeros((2, 1)), settings={"rate_hz": 10.0})
+    ex = pattern_examples(res, 0, k=3)
+    assert {e[0] for e in ex[:2]} == {"a", "b"}  # one per recording first
+    assert len(ex) == 3 and all(b > a for _, a, b in ex)
+    assert pattern_examples(res, 5) == []
+    use = pattern_use_by_group(res, {"a": "saline", "b": "drug"}, 0)
+    assert [g for g, *_ in use] == ["drug", "saline"]
+    assert abs(use[1][1] - 35 / 40) < 1e-9 and use[0][3] == 1

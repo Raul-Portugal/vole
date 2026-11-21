@@ -66,6 +66,9 @@ SIDE_CHOICES: dict[str, tuple[str, ...]] = {
 }
 
 
+TREATMENT = "Treatment"  # the column older work always had
+
+
 @dataclass
 class VideoEntry:
     path: Path
@@ -73,7 +76,8 @@ class VideoEntry:
     error: str | None = None
     animal: str = ""  # the user's name for the animal (empty: the video's file name is used)
     group: str = ""  # e.g. "control", "knock-out"
-    treatment: str = ""
+    treatment: str = ""  # the column named "Treatment", when the user has one (older work always had it)
+    extra: dict[str, str] = field(default_factory=dict)  # the user's own columns: sex, genotype, dose ...
     # the per-video choice of a test (SIDE_CHOICES): place preference, the side paired with the drug; three-chamber,
     # the stranger's side ("left", "right"); novel object or object location, the novel or moved object
     # ("object_1", "object_2"); "" not given
@@ -206,6 +210,8 @@ class Session(BehavioursMixin, QObject):
         from vole.behaviour.workspace import Workspace
 
         self.behaviours = Workspace()  # behaviours found by rules or classifiers (session_behaviours.py)
+        self.extra_columns: list[str] = []  # columns the user added to the video table, in order
+        self.summary_by: str = ""  # the group table's means per Group ("") or per one of those columns
 
     # ------------------------------------------------------------------ videos
     @property
@@ -244,8 +250,60 @@ class Session(BehavioursMixin, QObject):
             entry.group = group.strip()
         if treatment is not None:
             entry.treatment = treatment.strip()
+            if entry.treatment and TREATMENT not in self.extra_columns:
+                self.extra_columns.append(TREATMENT)
         if self.has_compartments and animal is not None and key in self.results:
             self.remeasure(key, emit=False)  # the mice's names are part of their results
+        self.changed.emit("subjects")
+
+    # ------------------------------------------------------------------ the user's own columns
+    def add_column(self, name: str) -> str:
+        """Add a column to describe the animals (sex, genotype, dose, day ...). Returns the name used;
+        a name already there, or one of the fixed columns, is refused in words."""
+        name = " ".join(name.split())
+        if not name:
+            raise ValueError("type a name for the column")
+        taken = {c.lower() for c in self.extra_columns} | {"video", "length", "picture size", "animal", "group",
+                                                            "notes", "status"}
+        if name.lower() in taken:
+            raise ValueError(f"there is already a column called {name}")
+        self.extra_columns.append(name)
+        self.changed.emit("columns")
+        return name
+
+    def remove_column(self, name: str) -> None:
+        """Remove one of the user's columns and what was typed in it."""
+        if name not in self.extra_columns:
+            return
+        self.extra_columns.remove(name)
+        for v in self.videos:
+            if name == TREATMENT:
+                v.treatment = ""
+            v.extra.pop(name, None)
+        if self.summary_by == name:
+            self.summary_by = ""
+        self.changed.emit("columns")
+
+    def column_value(self, v: VideoEntry, name: str) -> str:
+        return v.treatment if name == TREATMENT else v.extra.get(name, "")
+
+    def set_column_value(self, key: str, name: str, value: str) -> None:
+        entry = self.video(key)
+        if entry is None or name not in self.extra_columns:
+            return
+        if name == TREATMENT:
+            entry.treatment = value.strip()
+        elif value.strip():
+            entry.extra[name] = value.strip()
+        else:
+            entry.extra.pop(name, None)
+        self.changed.emit("subjects")
+
+    def set_summary_by(self, name: str) -> None:
+        """The group table's means: per Group ("") or per one of the user's columns."""
+        if name and name not in self.extra_columns:
+            raise ValueError(f"no column called {name}")
+        self.summary_by = name
         self.changed.emit("subjects")
 
     def groups(self) -> list[str]:
@@ -583,11 +641,13 @@ class Session(BehavioursMixin, QObject):
         return self._per_animal(key, "treatment")
 
     def _per_animal(self, key: str, what: str) -> list[str]:
+        """One value per animal of a video from a field (``animal``, ``group``, ``treatment``) or, as
+        ``column:NAME``, one of the user's columns."""
         entry = self.video(key)
         if entry is None:
             return []
         n = self.compartment_count()
-        text = getattr(entry, what).strip()
+        text = (self.column_value(entry, what[7:]) if what.startswith("column:") else getattr(entry, what)).strip()
         parts = [g.strip() for g in text.split(",")] if text else []
         if len(parts) == n:
             return parts
@@ -600,11 +660,15 @@ class Session(BehavioursMixin, QObject):
             return []
         n = self.compartment_count()
         out = []
-        for what in ("group", "treatment"):
-            text = getattr(entry, what).strip()
+        fields = [("group", "group", entry.group)] + [(c.lower(), c.lower(), self.column_value(entry, c))
+                                                       for c in self.extra_columns]
+        for _key, what, text in fields:
+            text = text.strip()
             k = len(text.split(",")) if text else 0
             if k > 1 and k != n:
-                out.append(f"{k} {what}s typed for {n} mice, so no {what} was given; type one for all "
+                out.append(f"{k} {what} values typed for {n} mice, so none was given; type one for all "
+                           f"or one per mouse, separated by commas" if what != "group" else
+                           f"{k} groups typed for {n} mice, so no group was given; type one for all "
                            f"or one per mouse, separated by commas")
         return out
 
@@ -1339,14 +1403,17 @@ class Session(BehavioursMixin, QObject):
             r = self.results.get(v.key)
             status = r.status if r is not None else "not analysed"
             names, groups, treatments = self.animal_names(v.key), self.animal_groups(v.key), self.animal_treatments(v.key)
+            columns = {c: self._per_animal(v.key, "column:" + c) for c in self.extra_columns}
             if not (self.has_compartments or self.is_social):  # one animal: one row
                 names, groups, treatments = [v.animal or v.path.stem], [v.group], [v.treatment]
+                columns = {c: [self.column_value(v, c)] for c in self.extra_columns}
             done = r is not None and r.status == "done" and r.analysis is not None
             per_animal = r.analysis.results_by_animal if done else [None] * len(names)
             animals = (r.analysis.record.get("animals") or []) if done else []
             for k, name in enumerate(names):
                 row: dict[str, Any] = {"video": v.name, "animal": name, "group": groups[k], "treatment": treatments[k],
-                                       "status": status if status != "error" else "could not be analysed"}
+                                       "status": status if status != "error" else "could not be analysed",
+                                       **{f"column:{c}": vals[k] if k < len(vals) else "" for c, vals in columns.items()}}
                 if self.arena_kind in SIDE_CHOICES:  # the per-video choice: drug-paired side, novel object ...
                     from .assays import CHOICE_VALUE_WORDS
 
@@ -1402,7 +1469,11 @@ class Session(BehavioursMixin, QObject):
 
         labels = ({"paired_side": CHOICE_COLUMN.get(self.assay_id, "Choice per video")}
                   if self.arena_kind in SIDE_CHOICES else None)
-        return write_group_table(path, rows, measures, titles, labels)
+        head = ["video", "animal", "group", *[f"column:{c}" for c in self.extra_columns], "status"]
+        head_titles = {f"column:{c}": c for c in self.extra_columns}
+        by = f"column:{self.summary_by}" if self.summary_by in self.extra_columns else "group"
+        return write_group_table(path, rows, measures, titles, labels, head=head, head_titles=head_titles,
+                                 summary_by=by, summary_title=self.summary_by or "group")
 
     def run_finished(self) -> bool:
         good = self.good_videos

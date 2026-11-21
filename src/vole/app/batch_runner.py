@@ -87,7 +87,7 @@ class BatchRunner(QObject):
             self.all_finished.emit()
             return
         self._close_project()
-        self._project = open_project(folders.pop(), PROJECT_NAME)
+        self._project = open_project(working_folder(folders.pop()), PROJECT_NAME)
         recover(self._project, REQUEUE_S)
         indexes = indexes or {}
         self._runs, self._refused = {}, {}
@@ -209,3 +209,17 @@ class BatchRunner(QObject):
         self._workers = {}
         self._timer.stop()
         self._close_project()
+
+
+WORKING_DIR = "vole_files"
+
+
+def working_folder(results: str | Path) -> Path:
+    """Where Vole keeps its own files for a results folder: ``vole_files`` inside it, or the results
+    folder itself when it already holds them (made before this layout)."""
+    from pathlib import Path as _P
+
+    results = _P(results)
+    if (results / "project.sqlite").exists():
+        return results
+    return results / WORKING_DIR

@@ -8,6 +8,7 @@ import numpy as np
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QImage, QKeyEvent, QKeySequence, QPainter, QPalette
 from PySide6.QtWidgets import (
+    QCheckBox,
     QDoubleSpinBox,
     QFrame,
     QGridLayout,
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSlider,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -33,7 +35,10 @@ from .widgets import (
     draw_animal,
     draw_arena,
     draw_corrected,
+    draw_points,
     label,
+    points_legend,
+    pose_point_names,
     state_legend,
     zone_legend,
 )
@@ -190,30 +195,40 @@ class ReviewPage(Page):
         controls.addWidget(self.slider, 1)
         controls.addWidget(self.time_label)
         left.addLayout(controls)
-        self.timeline = Timeline()
+        # what is drawn on the picture
+        shows = QHBoxLayout()
+        shows.addWidget(label("Show:", "muted", wrap=False))
+        self.show_outline = QCheckBox("Outline and centre")
+        self.show_points = QCheckBox("Pose points")
+        self.show_zones = QCheckBox("Zones")
+        for b in (self.show_outline, self.show_points, self.show_zones):
+            b.setChecked(True)
+            b.toggled.connect(lambda _=False: self.view.update())
+            shows.addWidget(b)
+        self.points_key = QHBoxLayout()  # the colours of the pose points
+        shows.addLayout(self.points_key)
+        shows.addStretch(1)
+        left.addLayout(shows)
+        self._points_for: tuple | None = None
+        self.timeline = Timeline(title="Tracking")
         self.timeline.seek.connect(self.seek_time)
         left.addWidget(self.timeline)
-        left.addWidget(state_legend())
         # where the software puts the animal over the whole video, by the test's zone rule (corrections
-        # included): a correction that moves the animal into another zone shows here at once
+        # included): a correction that moves the animal into another zone shows here at once; right under
+        # the tracking strip, on the same time axis, the legends below both
         self.lanes = ZoneLanes()
         self.lanes.seek.connect(self.seek_time)
         left.addWidget(self.lanes)
+        left.addWidget(state_legend())
         self.zone_legend_box = QHBoxLayout()
         left.addLayout(self.zone_legend_box)
         self._legend_for: tuple | None = None
-        nav = QHBoxLayout()
-        nav.addStretch(1)
-        nav.addWidget(label("Frames to check:", "muted", wrap=False))
         self.prev_problem = QPushButton("‹ Previous")
         self.next_problem = QPushButton("Next ›")
         self.prev_problem.setToolTip("Go to the previous stretch where the animal was not found or worth a look")
         self.next_problem.setToolTip("Go to the next stretch where the animal was not found or worth a look")
         self.prev_problem.clicked.connect(lambda: self.jump_problem(-1))
         self.next_problem.clicked.connect(lambda: self.jump_problem(1))
-        nav.addWidget(self.prev_problem)
-        nav.addWidget(self.next_problem)
-        left.addLayout(nav)
         row.addLayout(left, 1)
 
         side_inner = QWidget()
@@ -240,7 +255,7 @@ class ReviewPage(Page):
         side.addWidget(self.contacts)
 
         start, sl = card(margins=14)
-        sl.addWidget(label("Is this when the test starts?", "sectionTitle"))
+        sl.addWidget(label("1. Is this when the test starts?", "sectionTitle"))
         self.start_view = FrameView()
         self.start_view.setMinimumSize(260, 130)
         self.start_view.setMaximumHeight(130)
@@ -248,16 +263,8 @@ class ReviewPage(Page):
         sl.addWidget(self.start_view)
         self.start_words = label("", "muted")
         sl.addWidget(self.start_words)
-        steps = QGridLayout()
-        steps.setHorizontalSpacing(6)
-        for col, (text, kind, amount) in enumerate((("−1 s", "s", -1), ("−1 frame", "f", -1),
-                                                    ("+1 frame", "f", 1), ("+1 s", "s", 1))):
-            b = QPushButton(text)
-            b.setStyleSheet("padding: 5px 4px;")
-            b.clicked.connect(lambda _=False, k=kind, a=amount: self.nudge_start(k, a))
-            steps.addWidget(b, col // 2, col % 2)
-        sl.addLayout(steps)
         at = QHBoxLayout()
+        at.setSpacing(4)
         at.addWidget(label("Start at", "", wrap=False))
         self.start_spin = QDoubleSpinBox()
         self.start_spin.setDecimals(2)
@@ -265,13 +272,20 @@ class ReviewPage(Page):
         self.start_spin.setKeyboardTracking(False)
         self.start_spin.valueChanged.connect(lambda v: self.set_start(v))
         at.addWidget(self.start_spin, 1)
+        for text, kind, amount, tip in (("−1 s", "s", -1, "One second earlier"), ("−1", "f", -1, "One frame earlier"),
+                                        ("+1", "f", 1, "One frame later"), ("+1 s", "s", 1, "One second later")):
+            b = QPushButton(text)
+            b.setStyleSheet("padding: 4px 6px;")
+            b.setToolTip(tip)
+            b.clicked.connect(lambda _=False, k=kind, a=amount: self.nudge_start(k, a))
+            at.addWidget(b)
         sl.addLayout(at)
-        use = QVBoxLayout()
+        use = QHBoxLayout()
         use.setSpacing(6)
-        self.use_player = QPushButton("Start at the frame in the player")
+        self.use_player = QPushButton("Start here")
         self.use_player.setToolTip("Start the test at the frame shown in the player")
         self.use_player.clicked.connect(lambda: self.set_start(self._time_of(self.current)))
-        self.reset_start = QPushButton("Back to the start the software found")
+        self.reset_start = QPushButton("Undo: the software's start")
         self.reset_start.setToolTip("Go back to the start the software found")
         self.reset_start.clicked.connect(self.restore_start)
         use.addWidget(self.use_player)
@@ -280,6 +294,18 @@ class ReviewPage(Page):
         self.window_words = label("", "muted")
         sl.addWidget(self.window_words)
         side.addWidget(start)
+
+        look, ll = card(margins=14)
+        ll.addWidget(label("2. Look at the marked moments", "sectionTitle"))
+        self.marked_words = label("", "muted")
+        ll.addWidget(self.marked_words)
+        nav = QHBoxLayout()
+        nav.addWidget(self.prev_problem)
+        self.marked_counter = label("", "muted", wrap=False)
+        nav.addWidget(self.marked_counter, 1, Qt.AlignmentFlag.AlignCenter)
+        nav.addWidget(self.next_problem)
+        ll.addLayout(nav)
+        side.addWidget(look)
         side.addWidget(self._fix_card())
         self.hand_card = self._hand_card()
         side.addWidget(self.hand_card)
@@ -301,9 +327,26 @@ class ReviewPage(Page):
         session.changed.connect(self._session_changed)
 
     def _fix_card(self) -> QWidget:
-        box, fl = card(margins=14)
-        self.fix_title = label("Fix the tracking", "sectionTitle")
-        fl.addWidget(self.fix_title)
+        box, outer = card(margins=14)
+        self.fix_title = label("3. Fix a frame only if it is wrong", "sectionTitle")
+        outer.addWidget(self.fix_title)
+        self.fix_words = label("When the outline or the centre is in the wrong place on a frame, or the animal is "
+                               "marked where there is none. Most videos need no fix.", "muted")
+        outer.addWidget(self.fix_words)
+        self.fix_toggle = QToolButton()
+        self.fix_toggle.setText("Show the fixing tools")
+        self.fix_toggle.setCheckable(True)
+        self.fix_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.fix_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        self.fix_toggle.setStyleSheet("QToolButton { border: none; padding: 2px 0; }")
+        self.fix_toggle.toggled.connect(self._toggle_fix)
+        outer.addWidget(self.fix_toggle)
+        self.fix_body = QWidget()
+        fl = QVBoxLayout(self.fix_body)
+        fl.setContentsMargins(0, 0, 0, 0)
+        fl.setSpacing(8)
+        outer.addWidget(self.fix_body)
+        self.fix_body.setVisible(False)
         self.social_fix_words = label("With several animals, the fixes are your answers to the contacts above. "
                                       "They are listed here, and each can be taken back.", "muted")
         self.social_fix_words.setVisible(False)
@@ -389,9 +432,16 @@ class ReviewPage(Page):
         fl.addWidget(self.clear_button)
         return box
 
+    def _toggle_fix(self, on: bool) -> None:
+        self.fix_body.setVisible(on)
+        self.fix_toggle.setArrowType(Qt.ArrowType.DownArrow if on else Qt.ArrowType.RightArrow)
+        self.fix_toggle.setText("Hide the fixing tools" if on else "Show the fixing tools")
+        if not on:
+            self.move_button.setChecked(False)
+
     def _hand_card(self) -> QWidget:
         box, hl = card(margins=14)
-        hl.addWidget(label("Track by hand", "sectionTitle"))
+        hl.addWidget(label("Optional: track by hand", "sectionTitle"))
         hl.addWidget(label("Click the animal on every few seconds of video, to see how far the tracking "
                            "is from where you put it.", "muted"))
         self.hand_button = QPushButton("Track by hand")
@@ -425,7 +475,10 @@ class ReviewPage(Page):
         social = self.session.is_social
         self.contacts.setVisible(social)
         self.social_fix_words.setVisible(social)
-        self.fix_title.setText("Your answers" if social else "Fix the tracking")
+        self.fix_title.setText("Your answers" if social else "3. Fix a frame only if it is wrong")
+        self.fix_words.setVisible(not social)
+        if social:
+            self.fix_toggle.setChecked(True)  # the answers are the list itself
         for w in self._position_fixes:
             w.setVisible(not social)
         self.hand_card.setVisible(not social)
@@ -464,7 +517,26 @@ class ReviewPage(Page):
         self.timeline.set_data(tracks.time_s, state, r.analysis.result.window_s if r.analysis else None)
         self._show_zones()
         self._update_fix_controls()
+        self._show_marked()
+        self._show_point_key(tracks)
         self.view.update()
+
+    def _pose_names(self, tracks) -> list[str]:  # noqa: ANN001
+        pose = "pose_model" in tracks.attrs or str(tracks.attrs.get("tracker", "")).startswith("import:")
+        return pose_point_names(list(tracks.keypoints), pose)
+
+    def _show_point_key(self, tracks) -> None:  # noqa: ANN001
+        names = self._pose_names(tracks) if tracks is not None else []
+        self.show_points.setVisible(bool(names))
+        if tuple(names) == self._points_for:
+            return
+        self._points_for = tuple(names)
+        while self.points_key.count():
+            w = self.points_key.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+        if names:
+            self.points_key.addWidget(points_legend(names))
 
     def _result(self) -> VideoResult | None:
         return self.session.results.get(self.key) if self.key else None
@@ -611,6 +683,10 @@ class ReviewPage(Page):
             self.time_label.setText(f"{format_duration(t)} / {format_duration(index.timing().duration_s)}")
             self.timeline.set_position(t)
             self.lanes.set_position(t)
+        marked = getattr(self, "_marked", None)
+        if marked is not None and len(marked):
+            seen = int(np.sum(marked <= frame))
+            self.marked_counter.setText(f"{seen} of {len(marked)}" if seen else f"– of {len(marked)}")
 
     # ------------------------------------------------------------------ playback
     def toggle_play(self) -> None:
@@ -645,18 +721,48 @@ class ReviewPage(Page):
             return
         self.seek_frame(index.frame_at_time(t))
 
-    def jump_problem(self, direction: int) -> None:
-        """Go to the next (or previous) stretch where the animal was doubtful or not found."""
+    def marked_starts(self) -> np.ndarray:
+        """The first frame of every stretch where the animal was not found or worth a look, in the
+        analysis window (outside it nothing is measured, so nothing needs looking at)."""
         from vole.tracks import FrameState
 
         r = self._result()
         tracks = r.shown_tracks if r is not None else None
         if tracks is None:
-            return
+            return np.zeros(0, np.int64)
         state = worst_state(tracks.state) if self.session.is_social else tracks.state[:, 0]
         bad = (state == FrameState.NOT_FOUND) | (state == FrameState.DOUBTFUL)
+        if r.analysis is not None:
+            w0, w1 = r.analysis.result.window_s
+            bad &= (tracks.time_s >= w0) & (tracks.time_s <= w1)
         starts = np.flatnonzero(bad & ~np.concatenate([[False], bad[:-1]]))
-        frames = tracks.frame[starts]
+        return tracks.frame[starts]
+
+    def _show_marked(self) -> None:
+        frames = self.marked_starts()
+        self._marked = frames
+        n = len(frames)
+        if n == 0:
+            self.marked_words.setText("Nothing marked in the analysis window: the animal was found on every frame "
+                                      "and the software was sure of it.")
+            self.marked_counter.setText("")
+        else:
+            self.marked_words.setText(f"{n} moment{'s' if n != 1 else ''} in the analysis window where the animal "
+                                      "was not found or the software was unsure (red and yellow on the strip). "
+                                      "Step through them; most are fine.")
+            seen = int(np.sum(frames <= self.current))
+            self.marked_counter.setText(f"{seen} of {n}" if seen else f"– of {n}")
+        self.prev_problem.setEnabled(n > 0)
+        self.next_problem.setEnabled(n > 0)
+
+    def jump_problem(self, direction: int) -> None:
+        """Go to the next (or previous) stretch where the animal was doubtful or not found."""
+
+        r = self._result()
+        tracks = r.shown_tracks if r is not None else None
+        if tracks is None:
+            return
+        frames = self.marked_starts()
         self.pause()
         if direction > 0:
             later = frames[frames > self.current]
@@ -956,6 +1062,8 @@ class ReviewPage(Page):
                                        f"{n} correction{'s' if n != 1 else ''}")
         self.undo_button.setEnabled(n > 0)
         self.clear_button.setEnabled(n > 0)
+        if n > 0 and not self.fix_toggle.isChecked():
+            self.fix_toggle.setChecked(True)  # fixes made: their list and Undo stay in view
         self.redo_button.setEnabled(r is not None and bool(r.undone))
         has = self.stretch() is not None
         for b in (self.stretch_hide_button, self.stretch_line_button):
@@ -992,7 +1100,7 @@ class ReviewPage(Page):
 
     def _draw_overlay(self, p: QPainter, s: float) -> None:
         arena = self.session.arena()
-        if arena is not None:
+        if arena is not None and self.show_zones.isChecked():
             draw_arena(p, arena, s, fill_alpha=25)
         if self.session.is_social:  # every animal, in its own colour, with its name
             r = self._result()
@@ -1003,7 +1111,15 @@ class ReviewPage(Page):
         if animal is None:
             return
         if animal[0] == "tracker":
-            draw_animal(p, s, *animal[1:])
+            if self.show_outline.isChecked():
+                draw_animal(p, s, *animal[1:])
+            r = self._result()
+            tr = r.shown_tracks if r is not None else None
+            names = self._pose_names(tr) if tr is not None else []
+            if names and self.show_points.isChecked():
+                row = int(np.searchsorted(tr.frame, self.current))
+                xy = np.stack([tr.point(n)[row] for n in names])
+                draw_points(p, s, names, xy)
         else:
             draw_corrected(p, s, animal[1], filled=animal[0] == "corrected")
 

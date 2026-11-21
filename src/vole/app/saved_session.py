@@ -96,8 +96,10 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
         "format": FORMAT, "format_version": FORMAT_VERSION,
         "videos": [str(v.path) for v in session.videos],
         "subjects": {str(v.path): {"animal": v.animal, "group": v.group, "treatment": v.treatment,
-                                   **({"paired_side": v.paired_side} if v.paired_side else {})}
-                     for v in session.videos if v.animal or v.group or v.treatment or v.paired_side},
+                                   **({"paired_side": v.paired_side} if v.paired_side else {}),
+                                   **({"columns": dict(v.extra)} if v.extra else {})}
+                     for v in session.videos if v.animal or v.group or v.treatment or v.paired_side or v.extra},
+        "extra_columns": list(session.extra_columns), "summary_by": session.summary_by,
         "camera_reference": session.camera_reference,
         "assay_id": session.assay_id, "duration_min": session.duration_min,
         **({"custom_test": session.custom_test.to_dict()} if session.custom_test is not None else {}),
@@ -114,6 +116,9 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
         "confirmed": sorted(session.confirmed),
         "results": results,
         **({"behaviours": session.behaviours.to_dict(folder / "classifiers")} if _has_behaviours(session) else {}),
+        **({"behaviour_checks": session.all_bout_checks()} if session.all_bout_checks() else {}),
+        **({"pattern_names": {str(k): v for k, v in session.pattern_names().items()}}
+           if session.pattern_names() else {}),
     })
 
 
@@ -195,6 +200,13 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
             session.behaviours = Workspace.from_dict(state["behaviours"])
         except (OSError, ValueError, KeyError) as exc:
             problems.append(f"The behaviours could not be restored ({exc}); add them again on the Behaviours window.")
+    checks = state.get("behaviour_checks") or {}
+    if isinstance(checks, dict):  # the bouts looked at by eye: subject -> behaviour -> start -> agreed
+        session.behaviour_checks = {str(k): {str(n): {str(t): bool(v) for t, v in (per or {}).items()}
+                                             for n, per in (by or {}).items()} for k, by in checks.items()}
+    names = state.get("pattern_names") or {}
+    if isinstance(names, dict):
+        session._pattern_names = {int(k): str(v) for k, v in names.items() if str(k).isdigit()}
     for p in state["videos"]:
         entry = session.add_video(Path(p))
         if entry is None:
@@ -208,8 +220,14 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
         entry = session.video(key)
         if entry is not None:
             entry.animal, entry.group, entry.treatment = s.get("animal", ""), s.get("group", ""), s.get("treatment", "")
+            entry.extra = {str(k): str(v) for k, v in (s.get("columns") or {}).items()}
             entry.paired_side = s.get("paired_side", "") if s.get("paired_side") in (
                 "left", "right", "object_1", "object_2") else ""
+    columns = [str(c) for c in state.get("extra_columns") or []]
+    if "extra_columns" not in state and any((s or {}).get("treatment") for s in state.get("subjects", {}).values()):
+        columns = ["Treatment"]  # work saved before the user's own columns: its Treatment column is kept
+    session.extra_columns = columns
+    session.summary_by = state.get("summary_by") if state.get("summary_by") in columns else ""
     for key, pf in (state.get("points_files") or {}).items():
         entry = session.video(key)
         if entry is not None and isinstance(pf, dict) and pf.get("file"):

@@ -193,6 +193,40 @@ def draw_animal(p: QPainter, scale: float, outline: np.ndarray | None, centre, n
         p.drawEllipse(QPointF(float(nose[0]), float(nose[1])), r, r)
 
 
+# the colours of a pose model's points (colour-blind safe, Okabe-Ito order), by the point's place in
+# the list of the tracks' extra points; the nose keeps the tracker's red
+POINT_COLOURS = ("#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#FFFFFF")
+PLAIN_POINTS = ("body_centre",)  # drawn by draw_animal already
+
+
+def pose_point_names(keypoints: list[str], pose: bool) -> list[str]:
+    """The points to draw beside the outline: with a pose model or imported points, every point but
+    the body centre; with the tracker alone, none (its nose is drawn by draw_animal)."""
+    return [k for k in keypoints if k not in PLAIN_POINTS] if pose else []
+
+
+def point_colour(name: str, names: list[str]) -> str:
+    if name == "nose":
+        return "#FF4D6D"
+    others = [n for n in names if n != "nose"]
+    return POINT_COLOURS[others.index(name) % len(POINT_COLOURS)] if name in others else "#FFFFFF"
+
+
+def draw_points(p: QPainter, scale: float, names: list[str], xy: np.ndarray) -> None:
+    """A pose model's points: each a dot in its own colour, ringed in white."""
+    for name, pt in zip(names, xy, strict=True):
+        if not np.all(np.isfinite(pt)):
+            continue
+        r = 4.0 / scale
+        p.setPen(QPen(QColor("#FFFFFF"), 1.5 / scale))
+        p.setBrush(QColor(point_colour(name, names)))
+        p.drawEllipse(QPointF(float(pt[0]), float(pt[1])), r, r)
+
+
+def points_legend(names: list[str]) -> Legend:
+    return Legend([(point_colour(n, names), n.replace("_", " ")) for n in names])
+
+
 def draw_corrected(p: QPainter, scale: float, centre, filled: bool = True) -> None:
     """A body centre set by the user (filled) or filled in between corrections (ring only)."""
     if centre is None or not np.all(np.isfinite(centre)):
@@ -778,14 +812,20 @@ _SEVERITY = {0: 0, 1: 1, 4: 2, 5: 2, 2: 3, 3: 4}
 _SEVERITY_COLOUR = {0: "none", 1: "good", 2: "corrected", 3: "doubtful", 4: "not_found"}
 
 
+STRIP_TITLE_W = 74  # the left column of strips' titles, shared so that one moment is one x position
+
+
 class Timeline(QWidget):
     """A strip coloured by how sure the tracker was over time, with the analysis window marked.
-    Click or drag to move through the video."""
+    Click or drag to move through the video. With a ``title`` the strip leaves the same left
+    column for it as :class:`ZoneLanes`, so strips drawn one above the other line up."""
 
     seek = Signal(float)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, title: str = "") -> None:
         super().__init__(parent)
+        self.title = title
+        self.gutter = STRIP_TITLE_W if title else 0
         self.time_s = np.zeros(0)
         self.severity = np.zeros(0, int)
         self.window: tuple[float, float] | None = None
@@ -827,10 +867,10 @@ class Timeline(QWidget):
 
     def _x(self, t: float) -> float:
         a, b = self._span()
-        return (t - a) / (b - a) * self.width()
+        return self.gutter + (t - a) / (b - a) * max(self.width() - self.gutter, 1)
 
     def _strip(self) -> QImage:
-        w = max(self.width(), 1)
+        w = max(self.width() - self.gutter, 1)
         if self._cache is not None and self._cache.width() == w:
             return self._cache
         img = QImage(w, 1, QImage.Format.Format_RGB32)
@@ -855,13 +895,18 @@ class Timeline(QWidget):
     def paintEvent(self, event: QPaintEvent) -> None:
         p = QPainter(self)
         t = theme.current()
-        bar = QRectF(0, 8, self.width(), self.height() - 16)
+        g = self.gutter
+        bar = QRectF(g, 8, self.width() - g, self.height() - 16)
+        if self.title:
+            p.setPen(QColor(t.muted))
+            p.drawText(QRectF(0, 0, g - 6, self.height()),
+                       int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter), self.title)
         p.drawImage(bar, self._strip())
         if self.window is not None and len(self.time_s):
             x0, x1 = self._x(self.window[0]), self._x(self.window[1])
             shade = QColor(t.window)
             shade.setAlpha(170)
-            p.fillRect(QRectF(0, 8, max(x0, 0), bar.height()), shade)
+            p.fillRect(QRectF(g, 8, max(x0 - g, 0), bar.height()), shade)
             p.fillRect(QRectF(x1, 8, max(self.width() - x1, 0), bar.height()), shade)
             p.setPen(QPen(QColor(t.text), 2))
             p.drawLine(QPointF(x0, 2), QPointF(x0, self.height() - 2))
@@ -905,7 +950,8 @@ class Timeline(QWidget):
 
     def _seek_to(self, x: float) -> None:
         a, b = self._span()
-        self.seek.emit(a + min(max(x / max(self.width(), 1), 0.0), 1.0) * (b - a))
+        w = max(self.width() - self.gutter, 1)
+        self.seek.emit(a + min(max((x - self.gutter) / w, 0.0), 1.0) * (b - a))
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self._seek_to(event.position().x())
@@ -933,7 +979,7 @@ class ZoneLanes(QWidget):
     seek = Signal(float)
     LANE_H = 14
     GAP = 4
-    TITLE_W = 74
+    TITLE_W = STRIP_TITLE_W
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)

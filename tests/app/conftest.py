@@ -9,6 +9,10 @@ from dataclasses import replace
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+if "VOLE_CONFIG_DIR" not in os.environ:  # the tests' list of recent folders is not the user's
+    import tempfile
+
+    os.environ["VOLE_CONFIG_DIR"] = tempfile.mkdtemp(prefix="vole_config_")
 if sys.platform == "win32" and Path("C:/Windows/Fonts").exists():
     os.environ.setdefault("QT_QPA_FONTDIR", "C:/Windows/Fonts")
 

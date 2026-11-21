@@ -300,7 +300,7 @@ def test_export_writes_a_row_per_mouse(qapp, tst_drawn_video, tmp_path):
     group = rows("group_table.csv")
     assert [r[1] for r in group[1:3]] == ["left", "right"] and [r[2] for r in group[1:3]] == ["control", "treated"]
     assert any(r[0] == "mean of group" and r[2] == "treated" for r in group)
-    frames = rows(f"{stem}_frames.csv")
+    frames = rows(f"videos/{stem}/{stem}_frames.csv")
     assert frames[0][0] == "animal" and {r[0] for r in frames[1:]} == {"left", "right"}
     assert "tail" in (out / "methods.txt").read_text(encoding="utf-8").lower()
 

@@ -59,7 +59,7 @@ def test_the_folder_button_path_adds_and_reads_every_video(qapp, three_videos, t
 
 
 def test_typing_an_animal_and_group_reaches_the_session_and_survives_a_refresh(qapp, three_videos):
-    from vole.app.page_videos import ANIMAL, GROUP, TREATMENT, VideosPage
+    from vole.app.page_videos import ANIMAL, GROUP, VideosPage
 
     s, added, _ = three_videos
     page = VideosPage(s)
@@ -67,8 +67,14 @@ def test_typing_an_animal_and_group_reaches_the_session_and_survives_a_refresh(q
     page.table.item(0, ANIMAL).setText("M1")
     page.table.item(0, GROUP).setText("control")
     page.table.item(1, GROUP).setText("control")
+    assert not page.summary_by.isVisibleTo(page)  # no column of the user's own yet: means per group only
+    assert page.add_column("Treatment") and not page.add_column("group")  # a fixed column's name is refused
+    TREATMENT = page.column_of("Treatment")
     page.table.item(1, TREATMENT).setText("saline")
     assert (added[0].animal, added[0].group, added[1].treatment) == ("M1", "control", "saline")
+    assert page.add_column("Sex")
+    page.table.item(0, page.column_of("Sex")).setText("F")
+    assert added[0].extra == {"Sex": "F"} and page.table.horizontalHeaderItem(page.notes_col()).text() == "Notes"
     assert s.groups() == ["control"]
     page.refresh()
     s.changed.emit("results")  # something else changed: the table is filled again

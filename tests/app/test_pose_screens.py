@@ -88,7 +88,9 @@ def test_run_page_rows_and_model_line(qapp, numbered_video, tmp_path) -> None:  
     page = RunPage(s)
     page.refresh()
     assert "Vole's own tracking" in page.pose_words.text()
-    assert not page.remove_model_button.isVisibleTo(page)
+    assert page.choice_buttons["outline"].isChecked()
+    assert "recommended" in page.choice_buttons[page.recommended()].text()
+    assert page.recommended() == ("general" if s.explores() and page.choice_rows["general"].isVisibleTo(page) else "outline")
     csv = tmp_path / "v.csv"
     _write_csv(csv, 50, centre_name="bodycentre")
     s.set_points_file(key, csv, {"frame_offset": -1})
@@ -120,10 +122,11 @@ def test_run_page_with_a_real_model(qapp, numbered_video, tmp_path) -> None:  # 
     page = RunPage(s)
     page.refresh()
     assert page.set_model(GENERAL_MODEL)
-    assert "general_2lab.onnx" in page.pose_words.text() and "5 points, trained on" in page.pose_words.text()
-    assert page.remove_model_button.isVisibleTo(page)
-    page.set_model(None)
+    assert "5 points, trained on" in page.pose_words.text()
+    assert page.choice_buttons["own"].isChecked() or page.choice_buttons["general"].isChecked()
+    page.set_choice("outline")
     assert s.pose_model == "" and "Vole's own tracking" in page.pose_words.text()
+    assert page.choice_buttons["outline"].isChecked()
 
 
 def _label_window(s: Session, key: str, frames: list[int]) -> LabelFramesDialog:

@@ -325,3 +325,16 @@ def test_the_sentence_falls_back_to_pixels_and_leaves_out_what_does_not_apply():
                                              p95_px=None, max_px=None))
     assert "nothing to compare" in none
     assert track_comparison_words(None) == ""
+
+
+def test_marked_moments_are_counted_in_the_window(session):  # noqa: F811
+    s, k = session
+    page = open_review(s)
+    marked = page.marked_starts()
+    r = s.results[k]
+    w0, w1 = r.analysis.result.window_s
+    times = r.tracks.time_s[np.searchsorted(r.tracks.frame, marked)] if len(marked) else np.zeros(0)
+    assert np.all((times >= w0) & (times <= w1))
+    words = page.marked_words.text()
+    assert ("Nothing marked" in words) if len(marked) == 0 else words.startswith(f"{len(marked)} moment")
+    page.shutdown()

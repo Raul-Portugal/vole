@@ -7,12 +7,15 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QFileDialog,
     QGridLayout,
     QHBoxLayout,
     QLineEdit,
     QProgressBar,
     QPushButton,
+    QRadioButton,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -26,7 +29,35 @@ from .threads import run_in_thread
 from .widgets import Page, card, label
 
 STATUS_WORDS = {"waiting": "Waiting", "running": "Analysing", "done": "Done",
-                "cancelled": "Paused (kept in the queue)", "error": "Could not be analysed"}
+                "cancelled": "Stopped (kept in the queue)", "error": "Could not be analysed"}
+
+OUTLINE, GENERAL, OWN = "outline", "general", "own"
+CHOICE_WORDS = {
+    OUTLINE: ("Outline only (Vole's own tracking)",
+              "The body centre, the nose and the outline, from the animal's shape. Fast; enough for tests scored by "
+              "where the body is (mazes, open field, boxes, swim and tail suspension)."),
+    GENERAL: ("Vole's general mouse model",
+              "A pose model that comes with Vole, trained on hand-labelled mice from three laboratories: adds the ears "
+              "and the tail base and places the nose more exactly. For tests scored with the nose and for head dips "
+              "and rearing. Takes about as long again as the tracking; check it on your videos."),
+    OWN: ("A pose model of your own",
+          "A model you trained in Vole on frames of your own videos (or were given): an .onnx file with its .json "
+          "beside it."),
+}
+
+
+def hardware_words() -> str:
+    """What this computer gives the analysis, in one line."""
+    import os
+
+    from vole.tracking import OPENCV_THREADS_MAX
+
+    from .runner import default_workers
+
+    cores = os.cpu_count() or 1
+    n = default_workers()
+    return (f"This computer: {cores} processor threads; {n} video{'s' if n != 1 else ''} analysed at a time, "
+            f"each with up to {min(OPENCV_THREADS_MAX, cores)} threads.")
 
 
 def _colour_words(s) -> str:  # noqa: ANN001
@@ -40,7 +71,7 @@ class RunPage(Page):
     def __init__(self, session: Session, runner: Any = None) -> None:
         super().__init__("Run", "Analyse every video. Each video is analysed separately, so a problem with "
                                 "one does not stop the others. You can keep using the window meanwhile, "
-                                "pause, or close it: the videos not yet analysed are kept in the results "
+                                "stop, or close it: the videos not yet analysed are kept in the results "
                                 "folder and analysed when you continue.")
         self.session = session
         self.runner = runner or BatchRunner(parent=self)
@@ -71,31 +102,50 @@ class RunPage(Page):
 
         pose, ql = card()
         ql.addWidget(label("How the animal's points are found", "sectionTitle"))
+        from vole.pose.general import general_model_path
+
+        # one choice, each with what it gives and costs; the test's recommendation is marked
+        self.choice_group = QButtonGroup(self)
+        self.choice_buttons: dict[str, QRadioButton] = {}
+        self.choice_texts: dict[str, object] = {}
+        self.choice_rows: dict[str, QWidget] = {}
+        for which, (title, words) in CHOICE_WORDS.items():
+            row_w = QWidget()
+            rl = QVBoxLayout(row_w)
+            rl.setContentsMargins(0, 2, 0, 2)
+            rl.setSpacing(2)
+            b = QRadioButton(title)
+            self.choice_group.addButton(b)
+            b.clicked.connect(lambda _=False, w=which: self.set_choice(w))
+            rl.addWidget(b)
+            text = label(words, "muted")
+            text.setContentsMargins(26, 0, 0, 0)
+            rl.addWidget(text)
+            self.choice_buttons[which], self.choice_texts[which], self.choice_rows[which] = b, text, row_w
+            ql.addWidget(row_w)
+        self.choice_rows[GENERAL].setVisible(general_model_path() is not None)
+        own = QHBoxLayout()
+        own.setContentsMargins(26, 0, 0, 0)
+        self.add_model_button = QPushButton("Choose a model file…")
+        self.add_model_button.setToolTip("A model trained in Vole (an .onnx file with its .json beside it)")
+        self.add_model_button.clicked.connect(self.choose_model)
+        self.label_button = QPushButton("Label frames and train a model…")
+        self.label_button.setToolTip("Mark the points on frames of your videos; Vole trains a model on them")
+        self.label_button.clicked.connect(self.open_labelling)
+        own.addWidget(self.add_model_button)
+        own.addWidget(self.label_button)
+        own.addStretch(1)
+        self.choice_rows[OWN].layout().addLayout(own)
+        self.remove_model_button = QPushButton("Remove the model")  # kept for scripts: same as "Outline only"
+        self.remove_model_button.clicked.connect(lambda: self.set_model(None))
+        self.remove_model_button.setVisible(False)
         self.pose_words = label("", "muted")
         ql.addWidget(self.pose_words)
         self.pose_problem = label("", "error")
         self.pose_problem.setVisible(False)
         ql.addWidget(self.pose_problem)
-        prow = QHBoxLayout()
-        self.add_model_button = QPushButton("Add a pose model…")
-        self.add_model_button.setToolTip("A model trained in Vole (an .onnx file with its .json beside it)")
-        self.add_model_button.clicked.connect(self.choose_model)
-        self.remove_model_button = QPushButton("Remove the model")
-        self.remove_model_button.clicked.connect(lambda: self.set_model(None))
-        self.label_button = QPushButton("Label frames and train a model…")
-        self.label_button.clicked.connect(self.open_labelling)
-        from vole.pose.general import general_model_path
-
-        self.general_button = QPushButton("Use the general mouse model")
-        self.general_button.setToolTip("A model for mice filmed from above, trained on hand-labelled frames from "
-                                       "two laboratories (openly licensed); no labelling needed. Check it on "
-                                       "your videos: label a few frames if it is unsure.")
-        self.general_button.clicked.connect(lambda: self.set_model(general_model_path()))
-        self.general_button.setVisible(general_model_path() is not None)
-        for w in (self.general_button, self.add_model_button, self.remove_model_button, self.label_button):
-            prow.addWidget(w)
-        prow.addStretch(1)
-        ql.addLayout(prow)
+        ql.addWidget(label("Points from DeepLabCut or SLEAP: choose them per video below (Points from a file).",
+                           "muted"))
         self.body_layout.addWidget(pose)
         self._cards: dict[str, dict] = {}  # pose model path -> its card
         self.label_window = None
@@ -107,7 +157,9 @@ class RunPage(Page):
         self.start_button = QPushButton("Start")
         self.start_button.setObjectName("primary")
         self.start_button.clicked.connect(self.start)
-        self.cancel_button = QPushButton("Pause")
+        self.cancel_button = QPushButton("Stop")
+        self.cancel_button.setToolTip("Stop the analysis. Finished videos are kept; the others wait in the queue, "
+                                      "and you can change the settings or the pose model before starting again.")
         self.cancel_button.clicked.connect(self.cancel)
         self.cancel_button.setEnabled(False)
         head.addWidget(self.cancel_button)
@@ -120,6 +172,8 @@ class RunPage(Page):
         self.grid.setVerticalSpacing(10)
         self.grid.setColumnStretch(1, 1)
         pl.addWidget(self.grid_holder)
+        self.hardware = label(hardware_words(), "muted")
+        pl.addWidget(self.hardware)
         self.body_layout.addWidget(prog)
         self.body_layout.addStretch(1)
 
@@ -223,9 +277,9 @@ class RunPage(Page):
         self.start_button.setEnabled(not busy and bool(self.session.good_videos))
         self.cancel_button.setEnabled(self.runner.busy and not getattr(self.runner, "paused", False))
         self.choose.setEnabled(not busy)
-        for w in (self.add_model_button, self.remove_model_button, self.label_button):
+        for w in (self.add_model_button, self.remove_model_button, self.label_button,
+                  *self.choice_buttons.values()):
             w.setEnabled(not busy)
-        self.remove_model_button.setVisible(bool(self.session.pose_model))
         for button, _source, _words, track in self.point_rows.values():
             button.setEnabled(not busy)
             track.setEnabled(not busy)
@@ -236,15 +290,15 @@ class RunPage(Page):
         reused_words = (f" {reused} video{'s were' if reused != 1 else ' was'} already analysed with these "
                         "settings; the earlier results are used.") if reused and not busy else ""
         if busy and getattr(self.runner, "paused", False):
-            self.status.setText("Pausing… the videos being analysed stop at their next frame.")
+            self.status.setText("Stopping… the videos being analysed stop at their next frame.")
         elif busy:
-            self.status.setText("Analysing… The window stays usable. Pause keeps the videos not yet "
-                                "analysed in the queue, also if you close the window.")
+            self.status.setText("Analysing… The window stays usable. Stop keeps the finished videos and the others "
+                                "in the queue (also if you close the window); you can then change the settings.")
         elif done and left:
             paused = sum(1 for r in self.session.results.values() if r.status == "cancelled")
             words = f"{done} of {done + left} videos analysed."
             if paused:
-                words += f" {paused} paused."
+                words += f" {paused} stopped."
             if failed:
                 words += f" {failed} could not be analysed (see above)."
             self.status.setText(words + reused_words)
@@ -302,17 +356,48 @@ class RunPage(Page):
 
     def model_line(self) -> str:
         if not self.session.pose_model:
-            return ("Vole's own tracking finds the body centre and the nose from the animal's outline. A pose "
-                    "model finds more points (ears, tail base) and places the nose more exactly. A video with "
-                    "points from DeepLabCut or SLEAP uses those instead.")
+            return "In use: Vole's own tracking (outline only) on every video."
         name = Path(self.session.pose_model).name
         words = model_words(self.model_card())
-        return (f"Pose model {name} on every video: {words}" if words else f"Pose model {name} on every video."
-                ) + " A video with points from DeepLabCut or SLEAP uses those instead."
+        return (f"In use: pose model {name} on every video: {words}" if words
+                else f"In use: pose model {name} on every video.")
+
+    def current_choice(self) -> str:
+        from vole.pose.general import general_model_path
+
+        path = self.session.pose_model
+        if not path:
+            return OUTLINE
+        general = general_model_path()
+        if general is not None and Path(path).resolve() == general.resolve():
+            return GENERAL
+        return OWN
+
+    def recommended(self) -> str:
+        """The choice this test is best served by: the nose-based tests want a pose model."""
+        from vole.pose.general import general_model_path
+
+        return GENERAL if (self.session.explores() and general_model_path() is not None) else OUTLINE
+
+    def set_choice(self, which: str) -> None:
+        """A choice clicked: outline only, the general model, or a model file (asked for if none yet)."""
+        from vole.pose.general import general_model_path
+
+        if which == OUTLINE:
+            self.set_model(None)
+        elif which == GENERAL:
+            self.set_model(general_model_path())
+        elif self.current_choice() != OWN:
+            self.choose_model()  # cancelled: the earlier choice stays ticked
+        self._show_pose()
 
     def _show_pose(self) -> None:
         self.pose_words.setText(self.model_line())
-        self.remove_model_button.setVisible(bool(self.session.pose_model))
+        current, best = self.current_choice(), self.recommended()
+        for which, b in self.choice_buttons.items():
+            title = CHOICE_WORDS[which][0]
+            b.setText(title + ("   (recommended for this test)" if which == best else ""))
+            b.setChecked(which == current)
 
     def choose_model(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "A pose model", str(self.session.out_dir or ""),

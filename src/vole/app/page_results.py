@@ -150,6 +150,10 @@ TILE_WIDTH = 160  # the path picture on a gallery tile
 TILE_HEIGHT = 110
 TILE_SPACING = 12
 GROUP_TABLE_FILE = "group_table.csv"
+VIDEOS_DIR = "videos"  # a folder per video inside the results folder
+BEHAVIOURS_DIR = "behaviours"
+README_FILE = "READ ME.txt"
+DEFINITIONS_FILE = "measure_definitions.csv"
 T_TRIALS_FILE = "t_maze_trials.csv"
 STATUS_WORDS = {"waiting": "Not analysed yet.", "running": "Being analysed…", "cancelled": "Stopped before it finished."}
 
@@ -528,53 +532,57 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     methods.write_text(full_methods_text(session) + "\n", encoding="utf-8")
     hand_rows: list[dict] = []
     written.append(methods)
-    written.extend(session.write_behaviour_files(out_dir))  # behaviours.csv, behaviour_bouts.csv (if any)
+    written.append(write_definitions(out_dir / DEFINITIONS_FILE, next(iter(results.values()), None)))
+    behaviour_files = session.write_behaviour_files_in(out_dir / BEHAVIOURS_DIR)
+    written.extend(behaviour_files)  # behaviours.csv, behaviour_bouts.csv, patterns (if any)
     for v, r in done:
         a = r.analysis
         stem = v.path.stem
+        vdir = out_dir / VIDEOS_DIR / stem  # everything about one video in its own folder
+        vdir.mkdir(parents=True, exist_ok=True)
         if per_animal:  # one row per frame per animal
             from vole.export import write_immobility_frames_csv
 
-            written.append(write_immobility_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks,
+            written.append(write_immobility_frames_csv(vdir / f"{stem}_frames.csv", a.tracks,
                                                        a.results_by_animal))
         else:
-            written.append(write_frames_csv(out_dir / f"{stem}_frames.csv", a.tracks, arena, a.result,
+            written.append(write_frames_csv(vdir / f"{stem}_frames.csv", a.tracks, arena, a.result,
                                             manual=r.manual_score))
-        written.append(write_run_record(out_dir / f"{stem}_run.json", a.record))
+        written.append(write_run_record(vdir / f"{stem}_run.json", a.record))
         # the measures as they are now (corrections, a paired side given after the run)
         per_video = ({f"{v.name} {name}": res for name, res in a.results_by_animal} if per_animal
                      else {v.name: a.result})
-        written.append(write_long_csv(out_dir / f"{stem}_measures_long.csv", per_video))
-        written.append(write_wide_csv(out_dir / f"{stem}_measures_wide.csv", per_video))
+        written.append(write_long_csv(vdir / f"{stem}_measures_long.csv", per_video))
+        written.append(write_wide_csv(vdir / f"{stem}_measures_wide.csv", per_video))
         if a.corrections:
-            written.append(save_tracks(a.tracks, out_dir / f"{stem}_tracks_corrected.h5"))
+            written.append(save_tracks(a.tracks, vdir / f"{stem}_tracks_corrected.h5"))
             written.append(write_run_record(
-                out_dir / f"{stem}_corrections.json",
+                vdir / f"{stem}_corrections.json",
                 {"format": "vole-corrections", "format_version": 1, "video": a.record["video"],
                  "corrections": [c.to_dict() for c in a.corrections]}))
         if r.validation is not None:
-            written.append(write_run_record(out_dir / f"{stem}_check.json", r.validation))
+            written.append(write_run_record(vdir / f"{stem}_check.json", r.validation))
         if r.manual_score is not None:
             layer = r.manual_score
-            target = out_dir / f"{stem}_scored_by_hand.json"
+            target = vdir / f"{stem}_scored_by_hand.json"
             target.write_text(json.dumps(json_safe({
                 "source": layer.source,
                 "intervals": [{"start_s": float(s0), "stop_s": float(s1), "label": lab}
                               for s0, s1, lab in zip(layer.start_s, layer.stop_s, layer.label, strict=True)],
                 "compared_with_software": r.score_comparison}), indent=1), encoding="utf-8")
             written.append(target)
-            written.append(write_hand_scoring_csv(out_dir / f"{stem}_scored_by_hand.csv", layer))
+            written.append(write_hand_scoring_csv(vdir / f"{stem}_scored_by_hand.csv", layer))
             labels = [b.label for b in session.scoring_scheme().behaviours]
             hand_rows += [{"video": v.name, **row} for row in hand_measures(
                 layer, zone_group_layer(a.result, arena), labels, tuple(a.result.window_s))]
         if r.explore_score is not None:
-            _explore_hand_files(session, v, r, out_dir, written)
+            _explore_hand_files(session, v, r, vdir, written)
         for k, layer in sorted(r.mouse_scores.items()):  # compartment tests: each mouse still or moving by hand
-            hand_rows += _mouse_hand_rows(session, v, r, k, layer, out_dir, written)
+            hand_rows += _mouse_hand_rows(session, v, r, k, layer, vdir, written)
         if r.manual_tracks is not None:
-            written.append(save_tracks(r.manual_tracks, out_dir / f"{stem}_tracked_by_hand.h5"))
+            written.append(save_tracks(r.manual_tracks, vdir / f"{stem}_tracked_by_hand.h5"))
             if r.track_comparison is not None:
-                written.append(write_run_record(out_dir / f"{stem}_tracked_by_hand.json", r.track_comparison))
+                written.append(write_run_record(vdir / f"{stem}_tracked_by_hand.json", r.track_comparison))
         if arena.kind == "compartments":
             continue  # no path or heat map: the mice hang in place
         if session.is_social:  # every animal's path in one picture
@@ -583,7 +591,7 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
             path_img, heat_img = make_pictures(v.path, v.index, arena, a.tracks, a.result)
             pictures = (("path", path_img), ("heatmap", heat_img))
         for suffix, img in pictures:
-            target = out_dir / f"{stem}_{suffix}.png"
+            target = vdir / f"{stem}_{suffix}.png"
             ok, buf = cv2.imencode(".png", img)
             if not ok:
                 raise OSError(f"the picture {target.name} could not be encoded")
@@ -591,7 +599,61 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
             written.append(target)
     if hand_rows:
         written.append(write_hand_measures_csv(out_dir / HAND_MEASURES_FILE, hand_rows))
+    written.append(write_readme(out_dir, written, session))
     return written
+
+
+def write_definitions(path: Path, result) -> Path:  # noqa: ANN001 - AssayResult | None
+    """Every measure's column title, plain definition and source, one row each."""
+    import csv
+
+    with open(path, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(["measure", "column in the tables", "unit", "definition", "source"])
+        if result is not None:
+            for m in result.definition.measures:
+                w.writerow([m.label, f"{m.label} ({m.unit})" if m.unit else m.label, m.unit, m.definition,
+                            m.citation])
+    return path
+
+
+README_LINES = (
+    ("group_table.csv", "Start here: one row per animal with its group, every measure, then the mean, SD and n "
+                        "of each group. Opens in Excel."),
+    ("measures_wide.csv", "One row per video (or animal), one column per measure."),
+    ("measures_long.csv", "One row per video and measure, with its definition: the shape statistics programs "
+                          "such as R and SPSS like."),
+    (DEFINITIONS_FILE, "What each measure means and where its definition comes from."),
+    ("methods.txt", "A methods paragraph written from the settings used; check it before using it."),
+    (AGREEMENT_FILE, "How your scoring by hand agrees with the software across videos."),
+    ("scored_by_hand_measures.csv", "The measures from your scoring by hand, beside the software's."),
+    (T_TRIALS_FILE, "T-maze: one row per animal over its trial videos."),
+    (VIDEOS_DIR + "/", "A folder per video: the frame-by-frame table (_frames.csv), the path and heat map "
+                       "pictures, the run record (_run.json: every setting, to repeat the analysis), and where "
+                       "they exist the check of the tracking, your corrections and your scoring by hand."),
+    (BEHAVIOURS_DIR + "/", "Behaviours found in the Behaviours window: time and bouts per video, every bout, "
+                           "and the patterns found without labels."),
+    ("vole_files/", "Vole's own working files (the analysis queue, tracks, caches). Leave them: they let Vole "
+                    "reuse finished analyses and open this work again."),
+    ("vole_session.json", "Your saved work: open it from the Videos step to carry on."),
+)
+
+
+def write_readme(out_dir: Path, written: list[Path], session: Session) -> Path:
+    """A plain-text guide to the results folder: what each file there is."""
+    import datetime
+
+    present = {p.name for p in written} | {p.name for p in Path(out_dir).iterdir()}
+    lines = ["Results of Vole, rodent behaviour analysis", "",
+             f"Test: {session.assay.title}. Videos: {len(session.done_results())}. "
+             f"Exported {datetime.datetime.now():%Y-%m-%d %H:%M}.", "",
+             "What is in this folder:", ""]
+    for name, words in README_LINES:
+        if name.rstrip("/") in present:
+            lines += [f"  {name}", f"      {words}", ""]
+    target = Path(out_dir) / README_FILE
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return target
 
 
 def _explore_hand_files(session: Session, v, r, out_dir: Path, written: list) -> None:  # noqa: ANN001

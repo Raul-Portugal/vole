@@ -57,6 +57,8 @@ def open_review(s: Session):  # noqa: ANN201
     page.show()
     page.refresh()
     process_until(lambda: page.view.image() is not None)
+    assert not page.fix_body.isVisible()  # the fixing tools start folded away
+    page.fix_toggle.setChecked(True)
     return page
 
 
