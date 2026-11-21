@@ -1,0 +1,66 @@
+{
+ "columns": 391,
+ "behaviours": {
+  "attack": {
+   "frame_f1": 0.655,
+   "precision": 0.911,
+   "recall": 0.511,
+   "mean_kappa_per_video": 0.523,
+   "bouts": {
+    "reference": 258,
+    "detected": 121,
+    "matched": 109
+   },
+   "bout_f1": 0.575,
+   "held_out_train_kappa": 0.409,
+   "smoothing": {
+    "smooth_s": 0.7,
+    "threshold": 0.8,
+    "min_s": 0.6,
+    "gap_s": 0.6
+   },
+   "minutes": 10.2
+  },
+  "investigation": {
+   "frame_f1": 0.849,
+   "precision": 0.822,
+   "recall": 0.878,
+   "mean_kappa_per_video": 0.746,
+   "bouts": {
+    "reference": 1068,
+    "detected": 898,
+    "matched": 775
+   },
+   "bout_f1": 0.788,
+   "held_out_train_kappa": 0.688,
+   "smoothing": {
+    "smooth_s": 0.3,
+    "threshold": 0.6,
+    "min_s": 0.0,
+    "gap_s": 0.6
+   },
+   "minutes": 9.6
+  },
+  "mount": {
+   "frame_f1": 0.924,
+   "precision": 0.927,
+   "recall": 0.922,
+   "mean_kappa_per_video": 0.745,
+   "bouts": {
+    "reference": 195,
+    "detected": 187,
+    "matched": 164
+   },
+   "bout_f1": 0.859,
+   "held_out_train_kappa": 0.588,
+   "smoothing": {
+    "smooth_s": 0.3,
+    "threshold": 0.6,
+    "min_s": 0.6,
+    "gap_s": 0.0
+   },
+   "minutes": 9.6
+  }
+ },
+ "macro_frame_f1": 0.809
+}

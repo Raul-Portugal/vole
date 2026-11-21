@@ -478,8 +478,14 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   `behaviour_bouts.csv`; the methods text gains a sentence per behaviour; saved sessions keep everything (trained
   classifiers as files in `classifiers/`). Screens built by a subagent on the tested session layer, looked at in
   both themes (`app_screens.py --maze bh`). One animal in an open arena only. Not tried by a person.
-  **Next:** suggest running the pose model from the Behaviours window when head behaviours are wanted; then B4
-  (pairs, CalMS21) or B5 (discovery), then B6 (review).
+  The window now suggests the pose model, with the measured gain, when the videos have no pose points.
+- **B4 done: pairs.** With two animals, pair features are named for "the other" (distance, nose to nose / body /
+  tail base, facing, closing speed, the other's speed, its nose to this animal's tail base); each animal of a social
+  test is a behaviour subject of its own; exports say the animal and whom a behaviour was directed at, and warn while
+  contacts are unchecked. **CalMS21** (CC BY, the dataset's own pose, test mice never seen): investigation F1 0.85,
+  mount 0.92, attack 0.66 (published: 0.84, 0.90, 0.75); mean 0.81. See `docs/notes/pair-classifiers-on-calms21.md`.
+  Not measured: Vole's own tracking of those videos (28 GB not downloaded); three or four animals have no pair
+  features (their own only). **Next: B5 (discovery without labels), then B6 (review).**
 
 0. **Milestone 6, finishing** (section above): the review burden is now the problem, worst on real video (70% of
    contacts on UDMT's three mice before the faint-region rule; 44% after it without learned identity, 7% with it
