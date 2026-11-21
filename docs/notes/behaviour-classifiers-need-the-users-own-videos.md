@@ -39,3 +39,12 @@ set-up without that check.
 For scale: Sturman et al.'s own rearing classifier (13 DeepLabCut points, a neural network,
 leave-one-video-out, trained per rater) agreed with the raters on 86 ± 3% of frames (published; a
 different measure from kappa, not compared directly).
+
+**With the general pose model's points** (ears, its own nose and tail base; `eval/tools/pose_on_sturman_tracks.py`,
+then `behaviour_classify_sturman.py --parts lovo --source pose`, `classify_lovo_pose.json`; about 3 min of pose per
+10-min video with 3 videos at once): head dips 0.66 -> **0.77** (people 0.76; seconds ICC 0.91-0.97 against 0.82-0.94),
+supported rearing 0.85 -> 0.87 (people 0.87), unsupported rearing 0.54 -> 0.61 (people 0.70; seconds ICC 0.90-0.95
+against 0.91-0.94), plus-maze rearing 0.22 -> 0.45; grooming unchanged (0.60 open field, 0.85 plus maze); stretches
+0.33 -> 0.27. So: for behaviours of the head (dips, rearing) run the pose model first; grooming needs something
+neither outline nor these five points give (paws, or the picture itself). A classifier trained with pose points
+refuses tracks without them, in words.

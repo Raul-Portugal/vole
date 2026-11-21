@@ -1,6 +1,6 @@
 # Plan: behaviour classification and discovery (deep phenotyping)
 
-Status: **approved by the owner 2026-11-20; B0, B1 and B2 done (session 19), see `docs/STATUS.md`.** The owner asked to plan this
+Status: **approved by the owner 2026-11-20; B0-B3 done (session 19), see `docs/STATUS.md`.** The owner asked to plan this
 module before milestone 7 (release), which waits until it is built. Evidence: `docs/research/deep-phenotyping-survey.md`.
 The contract for everything else stays `docs/DESIGN.md`; this file adds a milestone to it (section 9).
 

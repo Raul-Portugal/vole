@@ -464,8 +464,22 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   grooming (0.58 / 0.68), head dips (0.66 / 0.76), stretches and plus-maze rearing (5 videos too few). Learning
   curve: supported rearing 0.83 from one video; grooming and unsupported still rising at 16. **Transfer between
   apparatus fails** (rearing kappa about 0 either way). See `docs/notes/behaviour-classifiers-need-the-users-own-videos.md`.
-  **Next: B3, the Behaviours workspace in the application**; to try first: whether the pose tier (Vole's general
-  model: ears, head angle) lifts grooming and unsupported rearing.
+- **Pose points help behaviours of the head** (the general model's ears, nose and tail base, leave-one-video-out):
+  head dips kappa 0.66 -> 0.77 (people 0.76), supported rearing 0.87 (people 0.87), unsupported rearing 0.61
+  (people 0.70; seconds per video ICC 0.90-0.95 against people's 0.91-0.94); grooming unchanged (0.60 / 0.85),
+  stretches not better. Same note.
+- **B3 done: the Behaviours window** (`app/behaviours_window.py`, opened from Results by "Find behaviours..."; the
+  session's side in `app/session_behaviours.py`, the library's in `vole.behaviour.workspace`): add rules (each with
+  how it did against people, poor ones marked not recommended), open a classifier file, teach a new behaviour; score
+  behaviours by hand (the person ticks which behaviours they watch for: only those get a scoring), train in a
+  thread with the held-out agreement in words, suggested stretches where the classifier is least sure, save a
+  classifier; per video a strip per behaviour (software, and the person beneath), the measures, and the comparison
+  with the person, refused as evidence on videos the classifier learned from. Export writes `behaviours.csv` and
+  `behaviour_bouts.csv`; the methods text gains a sentence per behaviour; saved sessions keep everything (trained
+  classifiers as files in `classifiers/`). Screens built by a subagent on the tested session layer, looked at in
+  both themes (`app_screens.py --maze bh`). One animal in an open arena only. Not tried by a person.
+  **Next:** suggest running the pose model from the Behaviours window when head behaviours are wanted; then B4
+  (pairs, CalMS21) or B5 (discovery), then B6 (review).
 
 0. **Milestone 6, finishing** (section above): the review burden is now the problem, worst on real video (70% of
    contacts on UDMT's three mice before the faint-region rule; 44% after it without learned identity, 7% with it
