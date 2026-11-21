@@ -472,6 +472,18 @@ def corrections_words(r) -> str:  # noqa: ANN001
             "inside the analysis window.")
 
 
+def full_methods_text(session: Session) -> str:
+    """The methods paragraph from the run records, then a sentence for each behaviour found."""
+    from vole.methods import methods_text
+
+    text = methods_text([r.analysis.record for _, r in session.done_results()])
+    if session.behaviours_problem() is None and session.behaviours.results:
+        extra = " ".join(session.behaviour_methods())
+        if extra:
+            text = f"{text}\n\n{extra}" if text else extra
+    return text
+
+
 def export_all(session: Session, out_dir: Path) -> list[Path]:
     """Write the measure tables and the methods text for all videos, and per video the frame
     table, run record, the two pictures and, where they exist, the corrections, the corrected
@@ -488,7 +500,6 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
         write_run_record,
         write_wide_csv,
     )
-    from vole.methods import methods_text
     from vole.scoring import hand_measures, zone_group_layer
     from vole.tracks import save_tracks
 
@@ -514,9 +525,10 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
 
         written.append(write_trials_csv(out_dir / T_TRIALS_FILE, session.trial_rows()))
     methods = out_dir / "methods.txt"
-    methods.write_text(methods_text([r.analysis.record for _, r in done]) + "\n", encoding="utf-8")
+    methods.write_text(full_methods_text(session) + "\n", encoding="utf-8")
     hand_rows: list[dict] = []
     written.append(methods)
+    written.extend(session.write_behaviour_files(out_dir))  # behaviours.csv, behaviour_bouts.csv (if any)
     for v, r in done:
         a = r.analysis
         stem = v.path.stem
@@ -657,9 +669,17 @@ class ResultsPage(Page):
         self.export_button.clicked.connect(self.export)
         self.open_button = QPushButton("Open folder")
         self.open_button.clicked.connect(self.open_folder)
+        self.behaviours_button = QPushButton("Find behaviours…")
+        self.behaviours_button.setToolTip("Head dips, grooming, rearing or behaviours you teach, on every video")
+        self.behaviours_button.clicked.connect(self.open_behaviours)
+        top.addWidget(self.behaviours_button)
         top.addWidget(self.open_button)
         top.addWidget(self.export_button)
         self.body_layout.addLayout(top)
+        self.behaviours_words = label("", "muted")  # why behaviours cannot be found for this study
+        self.behaviours_words.setVisible(False)
+        self.body_layout.addWidget(self.behaviours_words)
+        self.behaviours_window = None
 
         gallery, gl = card()
         head = QHBoxLayout()
@@ -886,7 +906,27 @@ class ResultsPage(Page):
         self.status.setText("The methods text is copied; paste it where you need it.")
 
     # ------------------------------------------------------------------ showing
+    def _show_behaviours_button(self) -> None:
+        problem = self.session.behaviours_problem()
+        self.behaviours_button.setVisible(problem is None)
+        self.behaviours_words.setText(problem or "")
+        self.behaviours_words.setVisible(problem is not None and bool(self.session.done_results()))
+
+    def open_behaviours(self) -> None:
+        """The Behaviours window (one, kept while the page lives)."""
+        if self.session.behaviours_problem() is not None:
+            return
+        from .behaviours_window import BehavioursWindow
+
+        if self.behaviours_window is None:
+            self.behaviours_window = BehavioursWindow(self.session, self)
+        self.behaviours_window.refresh()
+        self.behaviours_window.show()
+        self.behaviours_window.raise_()
+        self.behaviours_window.activateWindow()
+
     def refresh(self) -> None:
+        self._show_behaviours_button()
         self.chooser.set_items([(v.key, v.name) for v, _ in self.session.done_results()])
         self._show_gallery()
         self._show()
@@ -905,6 +945,8 @@ class ResultsPage(Page):
                 self._show()
         elif what in ("validation", "manual") and self.isVisible():
             self._show()  # the tracks are the same: only the words about the check change
+        elif what == "behaviours" and self.isVisible():
+            self._show_methods()
 
     def _show(self) -> None:
         key = self.chooser.key()
@@ -1553,10 +1595,7 @@ class ResultsPage(Page):
             table.rowHeight(i) for i in range(table.rowCount())) + 4)
 
     def _show_methods(self) -> None:
-        from vole.methods import methods_text
-
-        records = [r.analysis.record for _, r in self.session.done_results()]
-        self.methods.setPlainText(methods_text(records))
+        self.methods.setPlainText(full_methods_text(self.session))
 
     # ------------------------------------------------------------------ export
     def export(self) -> None:
@@ -1568,7 +1607,9 @@ class ResultsPage(Page):
 
         def done(paths: list[Path]) -> None:
             self.export_button.setEnabled(True)
-            extra = f", including {AGREEMENT_FILE}" if any(p.name == AGREEMENT_FILE for p in paths) else ""
+            names = [AGREEMENT_FILE, "behaviours.csv", "behaviour_bouts.csv"]
+            listed = [n for n in names if any(p.name == n for p in paths)]
+            extra = f", including {', '.join(listed)}" if listed else ""
             self.status.setText(f"Saved {len(paths)} files to {out}{extra}")
             self.exported = paths
 

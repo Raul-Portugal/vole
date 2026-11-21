@@ -113,6 +113,50 @@ class BehavioursMixin:
             self.detect_behaviours([key], emit=False)
         self.changed.emit("behaviours")  # type: ignore[attr-defined]
 
+    def behaviour_scored_stretch(self, key: str) -> tuple[float, float] | None:
+        """The part of this video scored by hand so far (any behaviour), or None."""
+        stretches = [sc.stretch for sc in self.behaviours.scorings.get(key, {}).values()]
+        if not stretches:
+            return None
+        return min(a for a, _ in stretches), max(b for _, b in stretches)
+
+    def behaviour_scoring_start(self, key: str, wanted_s: float | None = None) -> float:
+        """Where scoring by hand should start so that what is scored stays one stretch: on a video not
+        scored yet, ``wanted_s`` (default the window's start); on a video already scored, the end of what
+        is scored (scoring there continues it, see :meth:`continue_behaviour_score`)."""
+        window = self.behaviour_window(key)
+        if window is None:
+            raise ValueError("this video has no analysis yet")
+        done = self.behaviour_scored_stretch(key)
+        if done is not None:
+            return done[1]
+        return min(max(float(wanted_s), window[0]), window[1]) if wanted_s is not None else window[0]
+
+    def continue_behaviour_score(self, key: str, layer: IntervalLayer, scored_from: float,
+                                 scored_until: float) -> None:
+        """The person scored from ``scored_from`` to ``scored_until`` (from :meth:`behaviour_scoring_start`).
+        Where that joins what was scored before on this video, the two become one stretch and the earlier
+        bouts are kept; otherwise this scoring replaces the earlier one."""
+        window = self.behaviour_window(key)
+        if window is None:
+            raise ValueError("this video has no analysis yet")
+        t0, t1 = max(float(scored_from), window[0]), min(float(scored_until), window[1])
+        if t1 <= t0:
+            return
+        for s in self.behaviours.sources:
+            new = [(max(float(a), t0), min(float(b), t1)) for a, b, lab in
+                   zip(layer.start_s, layer.stop_s, layer.label, strict=True) if lab == s.behaviour]
+            new = [(a, b) for a, b in new if b > a]
+            old = self.behaviours.scorings.get(key, {}).get(s.behaviour)
+            if old is not None and old.stretch[0] <= t0 <= old.stretch[1] + 1e-6:
+                kept = [(a, min(b, t0)) for a, b in old.bouts if a < t0]
+                self.behaviours.set_scoring(key, s.behaviour, kept + new, (old.stretch[0], max(old.stretch[1], t1)))
+            else:
+                self.behaviours.set_scoring(key, s.behaviour, new, (t0, t1))
+        if key in self.behaviours.results:
+            self.detect_behaviours([key], emit=False)
+        self.changed.emit("behaviours")  # type: ignore[attr-defined]
+
     def behaviour_scored_videos(self, name: str) -> list[str]:
         return self.behaviours.scored_videos(name)
 

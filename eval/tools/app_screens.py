@@ -5,11 +5,12 @@ open field, zero maze, light/dark box, water maze and place preference on drawn 
 ``ld_``, ``wm_``, ``pp_``); ``--maze cu`` builds a test of its own in the test builder (two corners of a
 drawn open field, ``cu_``); ``--maze pose`` shows pose mode on Sturman et al.'s open-field video OFT_11
 (points from DeepLabCut, a pose model, labelling and training, ``p_``); ``--maze so`` the social test on a
-drawn video of two look-alike mice sharing an open field (the contacts to check, ``so_``). Also shows the trust tools: a corrected stretch on the Review page, the
+drawn video of two look-alike mice sharing an open field (the contacts to check, ``so_``); ``--maze bh``
+the Behaviours window on two drawn plus-maze videos (rules, a behaviour taught and trained, ``bh_``). Also shows the trust tools: a corrected stretch on the Review page, the
 two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
 on how much the numbers rest on the maze outline, and the methods text.
 
-    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|bm|tm|cu|new|pose|so] [--video PATH] [--y-video PATH]
+    uv run python eval/tools/app_screens.py [--maze both|y|plus|tst|fst|of|zm|ld|wm|pp|bm|tm|cu|new|pose|so|bh] [--video PATH] [--y-video PATH]
                                             [--out eval/out/app_screens]
 
 Really tracks the videos (about two minutes each). The arenas are the hand fits used by
@@ -205,7 +206,7 @@ def compartment_validate_screens(validate, s, key: str, grab, out: Path, prefix:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "fz", "of", "zm", "ld", "wm", "pp", "bm", "tm", "cu",
-                                        "no", "ol", "tc", "hb", "new", "pose", "so"),
+                                        "no", "ol", "tc", "hb", "new", "pose", "so", "bh"),
                     default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
@@ -248,6 +249,9 @@ def main() -> int:
     if args.maze == "pose":  # pose mode on Sturman et al.'s open-field video OFT_11
         theme.apply(app, "light")
         code |= pose_pass(out)
+    if args.maze == "bh":  # the Behaviours window on two drawn plus-maze videos
+        theme.apply(app, "light")
+        code |= behaviours_pass(out)
     if args.maze == "so":  # the social test on a drawn video of two mice
         theme.apply(app, "light")
         code |= social_pass(out)
@@ -1404,6 +1408,147 @@ def pose_pass(out: Path) -> int:
     dialog.close()
     set_theme("light")
     label_window.shutdown()
+    win.close()
+    return 0
+
+
+def behaviours_pass(out: Path, seconds: float = 60.0) -> int:
+    """The Behaviours window on two drawn plus-maze videos (``bh_*.png``): opened from Results, the head-dip
+    and grooming rules and a behaviour to teach, both videos scored by hand (through the session, standing in
+    for a person: the head-dip rule's bouts are scored as "sniffing"), training, suggested stretches and the
+    scoring window. Light and dark."""
+    from dataclasses import replace
+
+    import numpy as np
+    from PySide6.QtWidgets import QScrollArea
+
+    from vole.app import theme
+    from vole.app.arena_fit import PlusMazeFit
+    from vole.app.threads import busy_tasks
+    from vole.app.window import MainWindow
+    from vole.synth import render_scenario, standard_scenarios
+    from vole.tracks import IntervalLayer
+
+    paths, synth = [], None
+    for i, seed in enumerate((3, 11)):
+        sc = replace(standard_scenarios()["standard_plus_maze"], name=f"bh_maze_{i + 1}", duration_s=seconds, seed=seed)
+        synth = render_scenario(sc, out / "videos" / f"bh_maze_{i + 1}")
+        paths.append(Path(synth.video_path))
+    zones = synth.zones
+    centre = zones["centre"].mean(axis=0)
+    width = float(zones["centre"][:, 0].max() - zones["centre"][:, 0].min())
+    length = float(zones["open_north"][:, 1].max() - zones["open_north"][:, 1].min())
+    fit = PlusMazeFit(centre=tuple(centre), arm_width_px=width, open_axis="vertical",
+                      arm_lengths_px={a: length for a in ("left", "right", "up", "down")},
+                      arm_length_cm=length / synth.px_per_cm)
+
+    win = MainWindow(appearance="light")
+    win.resize(*SIZE)
+    win.show()
+    s = win.session
+    videos, assay, arena_page, check, run, review, validate, results = win.pages
+    s.animal_length_cm = 9.0
+    s.duration_min = seconds / 60.0  # the whole drawn video
+    bw = None
+
+    def settle() -> None:
+        wait_until(lambda: busy_tasks() == 0 and not getattr(bw, "busy", ""), 600, "background tasks")
+
+    def grab(widget, name: str) -> None:  # noqa: ANN001
+        settle()
+        path = out / f"bh_{name}_{theme.current().name}.png"
+        widget.grab().save(str(path))
+        print("saved", path, flush=True)
+
+    videos.add_files(paths)
+    wait_until(lambda: all(v.index is not None or v.error for v in s.videos), 60, "the videos to be read")
+    win.advance(0)
+    assay.assay_buttons["elevated_plus_maze"].click()
+    win.advance(1)
+    arena_page.refresh()
+    wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
+    s.set_fit(PlusMazeFit(**fit.__dict__))
+    arena_page.refresh()
+    arena_page.arm_cm.setValue(fit.arm_length_cm)  # as typed: the open-axis change on refresh read the empty field
+    win.advance(2)
+    if not s.is_complete(2):
+        print("ARENA:", s.fit, getattr(s.fit, "missing", list)(), s.fit.px_per_cm if s.fit else None)
+        return 1
+    check.start_check()
+    wait_until(lambda: s.check_done, 300, "the tracking check")
+    win.advance(3)
+    s.out_dir = out / "bh_results"
+    run.refresh()
+    run.start()
+    wait_until(lambda: s.run_finished(), 900, "the analysis")
+    failed = [r.message for r in s.results.values() if r.status != "done"]
+    if failed:
+        print("FAILED:", failed)
+        return 1
+    for step in (4, 5, 6):  # the run seen, Review and Validate passed over
+        win.advance(step)
+    keys = [v.key for v in s.good_videos]
+    assert win.go(7), "the Results step could not be shown"
+    wait_until(lambda: keys[0] in results._pictures, 300, "the result pictures")
+    grab(win, "1_results")
+
+    results.open_behaviours()
+    bw = results.behaviours_window
+    bw.resize(1280, 860)
+    grab(bw, "2_empty")
+    bw.add_rule("head_dip")
+    bw.add_rule("grooming")
+    bw.name_edit.setText("sniffing")
+    bw.key_edit.setText("n")
+    bw.teach()
+    bw.find_all()
+    grab(bw, "3_rules_found")
+
+    for k in keys:  # a stand-in for a person: the head-dip rule's bouts scored as sniffing, 40% of the window
+        w0, w1 = s.behaviour_window(k)
+        until = w0 + 0.4 * (w1 - w0)
+        bouts = [(a, b) for a, b in s.behaviour_result(k)["head dip"]["bouts"] if b < until]
+        layer = IntervalLayer("manual", "manual:stand-in", np.array([a for a, _ in bouts], float),
+                              np.array([b for _, b in bouts], float), ["sniffing"] * len(bouts), [""] * len(bouts))
+        s.set_behaviour_score(k, layer, until)
+    grab(bw, "4_scored")
+    bw.train("sniffing")
+    wait_until(lambda: bw.training is None and not bw.busy, 600, "the training")
+    grab(bw, "5_trained")
+    bw.suggest("sniffing")
+    area = bw.left.parentWidget().parentWidget()
+    assert isinstance(area, QScrollArea)
+    settle()
+    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum() // 2)
+    grab(bw, "6_suggestions")
+    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+    grab(bw, "6_add_end")
+    area.verticalScrollBar().setValue(0)
+    bw.video_list.setCurrentRow(1)
+    grab(bw, "7_second_video")
+
+    start = bw.suggested["sniffing"][0] if bw.suggested.get("sniffing") else None
+    dialog = bw.scoring_dialog(start[0] if start else keys[0], start[1] if start else None)
+    dialog.show()
+    wait_until(lambda: dialog.view.image() is not None, 30, "the scoring picture")
+    dialog.press_key("n")
+    dialog.press_key("g")
+    grab(dialog, "8_scoring")
+    dialog.reject()
+
+    win.appearance.setCurrentIndex(win.appearance.findData("dark"))
+    bw.video_list.setCurrentRow(0)
+    grab(bw, "5_trained")
+    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum() // 2)
+    grab(bw, "6_suggestions")
+    area.verticalScrollBar().setValue(0)
+    grab(win, "1_results")
+    win.appearance.setCurrentIndex(win.appearance.findData("light"))
+    results.export()
+    wait_until(lambda: results.status.text().startswith(("Saved", "Export failed")), 120, "the export")
+    print(results.status.text())
+    print(results.methods.toPlainText())
+    bw.close()
     win.close()
     return 0
 
