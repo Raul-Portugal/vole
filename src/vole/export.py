@@ -263,7 +263,7 @@ def write_behaviour_csv(path: str | Path, rows: list[dict[str, Any]]) -> Path:
     """One row per video and behaviour: seconds, % of the window, bouts, mean and longest bout,
     latency, time without the animal, and how the behaviour was found (``vole.behaviour``)."""
     path = Path(path)
-    cols = ["video", "behaviour", "source", "seconds", "percent", "bouts", "mean_bout_s", "longest_bout_s",
+    cols = ["video", "animal", "towards", "behaviour", "source", "seconds", "percent", "bouts", "mean_bout_s", "longest_bout_s",
             "latency_s", "unknown_s", "known_share", "note"]
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")

@@ -124,10 +124,11 @@ class Example:
 
 
 def columns_for(ft: FeatureTable, use_setup: bool = True) -> list[str]:
-    """Single-animal columns (pair features are named with ':<other>' and left out here)."""
-    names = [n for n in ft.names if ":" not in n.split("@")[0]]
+    """The columns a classifier uses: the animal's own, and with two animals the pair features
+    (``<feature>:other``). Pair features named after one animal (three or four animals) are left out."""
+    names = [n for n in ft.names if ":" not in n.split("@")[0] or n.split("@")[0].endswith(":other")]
     if not use_setup:
-        names = [n for n in names if n.split("@")[0] not in SETUP_FEATURES]
+        names = [n for n in names if n.split("@")[0].split(":")[0] not in SETUP_FEATURES]
     return names
 
 
@@ -259,6 +260,8 @@ def train(examples: list[Example], behaviour: str, settings: TrainSettings | Non
     if len(examples) < 2:
         raise ValueError("training needs the behaviour scored on at least two videos (one is held out to check)")
     columns = columns_for(examples[0].features, settings.use_setup_features)
+    # a feature never known in the scored videos (an outline measure on imported points) teaches nothing
+    columns = [c for c in columns if any(np.isfinite(_matrix(ex.features, [c])).any() for ex in examples)]
     probs = held_out_probabilities(examples, columns, settings)
     smoothing, kappa = choose_smoothing(probs, examples)
     per_video = []

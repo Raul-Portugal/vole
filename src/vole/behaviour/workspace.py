@@ -164,10 +164,10 @@ class Workspace:
             per.pop(behaviour, None)
 
     # ------------------------------------------------------------------ features
-    def features(self, key: str, tracks: Tracks, arena: Arena | None) -> FeatureTable:
-        """Windowed features of one video (the first animal), kept for the session."""
+    def features(self, key: str, tracks: Tracks, arena: Arena | None, individual: int = 0) -> FeatureTable:
+        """Windowed features of one subject (``key``: a video, or one animal of a video), kept for the session."""
         if key not in self._features:
-            self._features[key] = windowed(frame_features(tracks, 0, arena))
+            self._features[key] = windowed(frame_features(tracks, individual, arena))
         return self._features[key]
 
     def forget_features(self, key: str | None = None) -> None:
@@ -240,9 +240,10 @@ class Workspace:
                 f"{k:.2f} ({quality}); {sec_s:.0f} s found where {sec_p:.0f} s were scored.")
 
     # ------------------------------------------------------------------ detecting
-    def detect(self, key: str, tracks: Tracks, arena: Arena | None, window_s: tuple[float, float]) -> dict[str, dict]:
-        """Every behaviour on one video: its bouts and measures in the window, or why it could not run."""
-        ft = self.features(key, tracks, arena)
+    def detect(self, key: str, tracks: Tracks, arena: Arena | None, window_s: tuple[float, float],
+               individual: int = 0) -> dict[str, dict]:
+        """Every behaviour of one subject: its bouts and measures in the window, or why it could not run."""
+        ft = self.features(key, tracks, arena, individual)
         known = ft.known & (ft.time_s >= window_s[0]) & (ft.time_s < window_s[1])
         inside = (ft.time_s >= window_s[0]) & (ft.time_s < window_s[1])
         unknown_s = float((inside & ~ft.known).sum() / RATE_HZ)

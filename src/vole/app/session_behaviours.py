@@ -5,8 +5,10 @@ and gives it each finished video's tracks (corrections applied), arena and analy
 change emits ``changed("behaviours")``. Training is slow (seconds to minutes): the screen calls
 :meth:`train_behaviour` from a thread and then :meth:`detect_behaviours`.
 
-For now behaviours are found for tests with one animal in an open arena; not for compartment tests
-(tail suspension, forced swim, freezing) nor animals sharing an arena (phase B4).
+Behaviours belong to *subjects*: a video with one animal, or each animal of a video where two to four
+share the arena (key ``"<video path>::<animal index>"``). With exactly two, a classifier also sees the
+other animal (`vole.behaviour.features`, ``:other``), and a behaviour is written as directed towards
+the other animal. Not for compartment tests (tail suspension, forced swim, freezing).
 """
 
 from __future__ import annotations
@@ -28,8 +30,6 @@ class BehavioursMixin:
         if self.has_compartments:  # type: ignore[attr-defined]
             return ("Behaviours are found for one animal moving in an arena; this test has animals in separate "
                     "compartments, where immobility is the measure.")
-        if self.is_social:  # type: ignore[attr-defined]
-            return "Behaviours of animals sharing an arena are not available yet."
         if not self.done_results():  # type: ignore[attr-defined]
             return "Run the analysis first: behaviours are found from the tracking."
         return None
@@ -89,19 +89,52 @@ class BehavioursMixin:
         return "agrees" if k >= 0.8 else "rough" if k >= 0.6 else "poor"
 
     # ------------------------------------------------------------------ inputs
-    def _behaviour_inputs(self, key: str) -> tuple[Any, Any, tuple[float, float]] | None:
-        r = self.results.get(key)  # type: ignore[attr-defined]
+    @staticmethod
+    def _split_subject(key: str) -> tuple[str, int]:
+        path, _, animal = key.rpartition("::")
+        return (path, int(animal)) if path and animal.isdigit() else (key, 0)
+
+    def behaviour_subjects(self) -> list[tuple[str, str]]:
+        """(key, name) of every subject with a finished analysis: each video, or each animal of a video
+        where animals share the arena."""
+        out = []
+        for v, r in self.done_results():  # type: ignore[attr-defined]
+            tracks = r.shown_tracks
+            if self.is_social and tracks is not None and tracks.n_individuals > 1:  # type: ignore[attr-defined]
+                names = self.animal_names(str(v.path))  # type: ignore[attr-defined]
+                for i in range(tracks.n_individuals):
+                    out.append((f"{v.path}::{i}", f"{v.name}, {names[i] if i < len(names) else f'animal {i + 1}'}"))
+            else:
+                out.append((str(v.path), v.name))
+        return out
+
+    def behaviour_video(self, key: str):  # noqa: ANN201 - VideoEntry | None
+        """The video a subject belongs to."""
+        return self.video(self._split_subject(key)[0])  # type: ignore[attr-defined]
+
+    def behaviour_towards(self, key: str) -> str:
+        """For an animal of a pair: the other animal's name (its behaviours are directed at it); else ""."""
+        path, i = self._split_subject(key)
+        r = self.results.get(path)  # type: ignore[attr-defined]
+        if "::" not in key or r is None or r.shown_tracks is None or r.shown_tracks.n_individuals != 2:
+            return ""
+        names = self.animal_names(path)  # type: ignore[attr-defined]
+        return names[1 - i] if len(names) == 2 else f"animal {2 - i}"
+
+    def _behaviour_inputs(self, key: str) -> tuple[Any, Any, tuple[float, float], int] | None:
+        path, i = self._split_subject(key)
+        r = self.results.get(path)  # type: ignore[attr-defined]
         if r is None or r.analysis is None:
             return None
-        return r.shown_tracks, self.arena(key), tuple(r.analysis.result.window_s)  # type: ignore[attr-defined]
+        return r.shown_tracks, self.arena(path), tuple(r.analysis.result.window_s), i  # type: ignore[attr-defined]
 
     def behaviour_window(self, key: str) -> tuple[float, float] | None:
         inputs = self._behaviour_inputs(key)
         return inputs[2] if inputs else None
 
     def behaviour_features(self, key: str):  # noqa: ANN201 - FeatureTable
-        tracks, arena, _ = self._behaviour_inputs(key)
-        return self.behaviours.features(key, tracks, arena)
+        tracks, arena, _, i = self._behaviour_inputs(key)
+        return self.behaviours.features(key, tracks, arena, i)
 
     # ------------------------------------------------------------------ scoring by hand
     def behaviour_scheme(self, behaviours: list[str] | None = None) -> ScoringScheme:
@@ -213,8 +246,8 @@ class BehavioursMixin:
         return self.behaviours.suggestions(name, keys, n)
 
     # ------------------------------------------------------------------ results
-    def _behaviour_keys(self) -> list[tuple[str, Any]]:
-        return [(str(v.path), r) for v, r in self.done_results()]  # type: ignore[attr-defined]
+    def _behaviour_keys(self) -> list[tuple[str, str]]:
+        return self.behaviour_subjects()
 
     def detect_behaviours(self, keys: list[str] | None = None, emit: bool = True) -> None:
         """Find every behaviour on these videos (default: all finished ones). About a second per video."""
@@ -243,8 +276,22 @@ class BehavioursMixin:
         return self.behaviours.comparison_words(key, name)
 
     def behaviour_rows(self) -> list[dict]:
-        names = {str(v.path): v.name for v, _ in self.done_results()}  # type: ignore[attr-defined]
-        return self.behaviours.rows(names)
+        """A row per subject and behaviour; for animals sharing an arena also the animal, whom its behaviour
+        was directed at (a pair), and a warning while contacts are unchecked (names may be exchanged)."""
+        names = dict(self.behaviour_subjects())
+        rows = self.behaviours.rows(names)
+        by_name = {v: k for k, v in names.items()}
+        for row in rows:
+            key = by_name.get(row["video"], row["video"])
+            if "::" in key:
+                path, i = self._split_subject(key)
+                animals = self.animal_names(path)  # type: ignore[attr-defined]
+                row["animal"] = animals[i] if i < len(animals) else f"animal {i + 1}"
+                row["towards"] = self.behaviour_towards(key)
+                left = self.contacts_to_check(path)  # type: ignore[attr-defined]
+                if left:
+                    row["note"] = (row.get("note", "") + f" names not checked at {left} contacts").strip()
+        return rows
 
     def behaviour_methods(self) -> list[str]:
         return self.behaviours.methods_sentences()
@@ -256,6 +303,6 @@ class BehavioursMixin:
         if not self.behaviours.sources or not self.behaviours.results:
             return []
         folder = Path(folder)
-        names = {str(v.path): v.name for v, _ in self.done_results()}  # type: ignore[attr-defined]
+        names = dict(self.behaviour_subjects())
         return [write_behaviour_csv(folder / "behaviours.csv", self.behaviour_rows()),
                 write_behaviour_bouts_csv(folder / "behaviour_bouts.csv", self.behaviours.results, names)]

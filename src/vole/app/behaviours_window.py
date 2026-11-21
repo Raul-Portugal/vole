@@ -484,7 +484,7 @@ class BehavioursWindow(QWidget):
         row.addWidget(save)
         row.addStretch(1)
         lay.addLayout(row)
-        names = {v.key: v.name for v, _ in s.done_results()}
+        names = dict(s.behaviour_subjects())
         for key, a, b in self.suggested.get(name, []):
             line = QHBoxLayout()
             line.addWidget(label(f"{names.get(key, Path(key).name)}, {clock(a)} to {clock(b)}", ""), 1)
@@ -509,7 +509,7 @@ class BehavioursWindow(QWidget):
     def refresh(self) -> None:
         problem = self.session.behaviours_problem()
         self.find_button.setEnabled(problem is None and not self.busy and bool(self.session.behaviours.sources))
-        keys = [(v.key, v.name) for v, _ in self.session.done_results()]
+        keys = self.session.behaviour_subjects()
         current = self.current_key()
         self.video_list.blockSignals(True)
         self.video_list.clear()
@@ -583,8 +583,7 @@ class BehavioursWindow(QWidget):
             self.comparison_title.setVisible(False)
             self.kappa_words.setVisible(False)
             return
-        entry = s.video(key)
-        self.video_title.setText(f"On {entry.name if entry else Path(key).name}")
+        self.video_title.setText(f"On {dict(s.behaviour_subjects()).get(key, Path(key).name)}")
         result = s.behaviour_result(key)
         strips = s.behaviour_strips(key)
         found = [n for n in names if n in result]
@@ -679,7 +678,7 @@ class BehavioursWindow(QWidget):
 
     # ------------------------------------------------------------------ finding
     def find_all(self) -> None:
-        keys = [v.key for v, _ in self.session.done_results()]
+        keys = [k for k, _ in self.session.behaviour_subjects()]
         if not keys or self.busy:
             return
         self._find_next(keys, 0)
@@ -747,13 +746,13 @@ class BehavioursWindow(QWidget):
         """The scoring window for this video, at ``start_s`` (a suggested stretch) or the window's start,
         for ``behaviours`` (default all): only those get a scoring."""
         s = self.session
-        entry = s.video(key)
+        entry = s.behaviour_video(key)
         window = s.behaviour_window(key)
         if entry is None or window is None or not s.behaviours.sources:
             return None
         names = s.behaviours.behaviours()
         dialog = BehaviourScoringDialog(entry.path, entry.index, window, scheme=s.behaviour_scheme(behaviours), parent=self,
-                                        colours=behaviour_colours(names), subject=entry.name, intro=SCORING_INTRO,
+                                        colours=behaviour_colours(names), subject=dict(s.behaviour_subjects()).get(key, entry.name), intro=SCORING_INTRO,
                                         question="Behaviours",
                                         prompt="Press a behaviour's key when it starts, and again when it stops")
         dialog.start_s = window[0]

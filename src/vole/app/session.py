@@ -917,10 +917,12 @@ class Session(BehavioursMixin, QObject):
         tracks = self._named(key, r.tracks)
         r.analysis = measure(Path(key), tracks, arena, self.definition(), start_s=r.start_s,
                              corrections=r.corrections, validation=r.validation)
-        if key in self.behaviours.results or key in self.behaviours._features:
-            self.behaviours.forget_features(key)  # tracks or window changed: find the behaviours again
-            if self.behaviours.sources:
-                self.detect_behaviours([key], emit=False)
+        stale = [k for k in set(self.behaviours.results) | set(self.behaviours._features)
+                 if k == key or k.startswith(key + "::")]  # the video, or each of its animals
+        for k in stale:
+            self.behaviours.forget_features(k)  # tracks or window changed: find the behaviours again
+        if stale and self.behaviours.sources:
+            self.detect_behaviours(stale, emit=False)
         r.comparison = None
         if r.manual_score is not None:
             self._compare_score(r)

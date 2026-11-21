@@ -13,7 +13,9 @@ Plan: `docs/PHENOTYPING.md` section 4.2. Rules that hold for every feature:
 * **Missing stays missing**: where the animal was not found, every feature is NaN.
 
 Three tiers, by what the track holds: ``outline`` (the fast tracker), ``pose`` (more points than
-body centre, nose and tail base) and ``pair`` (two or more animals). :data:`DEFINITIONS` gives each
+body centre, nose and tail base) and ``pair`` (two or more animals). With exactly two animals, pair
+features are named ``<feature>:other``, so a classifier trained on one pair works on any other; with
+three or four they carry the other animal's name. :data:`DEFINITIONS` gives each
 base feature's unit and meaning; :func:`windowed` adds the mean, spread, minimum and maximum of
 each over centred windows (offline analysis may look ahead).
 """
@@ -58,6 +60,8 @@ DEFINITIONS: dict[str, tuple[str, str]] = {
     "facing": ("rad", "angle between this animal's heading and the direction to the other's body centre"),
     "closing_speed": ("body lengths/s", "rate at which the distance between the body centres shrinks"),
     "relative_heading": ("rad", "angle between the two headings (0 same direction, pi opposite)"),
+    "other_speed": ("body lengths/s", "speed of the other animal's body centre (in this animal's body lengths)"),
+    "other_nose_to_tail": ("body lengths", "distance from the other's nose to this animal's tail base"),
 }
 
 
@@ -232,9 +236,10 @@ def frame_features(tracks: Tracks, individual: int = 0, arena=None, rate_hz: flo
         cols["ear_spread"] = np.linalg.norm(le - re, axis=1)
     if tracks.n_individuals > 1 and nose is not None:
         tiers.append("pair")
-        for j, other in enumerate(tracks.individuals):
+        for j, other_name in enumerate(tracks.individuals):
             if j == i:
                 continue
+            other = "other" if tracks.n_individuals == 2 else other_name
             oc = on_grid(tracks.point("body_centre", j)) / body
             on = on_grid(tracks.point("nose", j)) / body
             d = np.linalg.norm(oc - centre, axis=1)
@@ -249,6 +254,9 @@ def frame_features(tracks: Tracks, individual: int = 0, arena=None, rate_hz: flo
             cols[f"facing:{other}"] = _angle(own, oc - centre)
             cols[f"relative_heading:{other}"] = _angle(own, np.stack([np.cos(oh), np.sin(oh)], axis=1))
             cols[f"closing_speed:{other}"] = -rate(d)
+            cols[f"other_speed:{other}"] = np.linalg.norm(np.stack([rate(oc[:, 0]), rate(oc[:, 1])], axis=1), axis=1)
+            if tail is not None:
+                cols[f"other_nose_to_tail:{other}"] = np.linalg.norm(on - tail, axis=1)
     names = list(cols)
     values = np.stack([np.asarray(cols[k], np.float32) for k in names], axis=1)
     values[~ok] = np.nan

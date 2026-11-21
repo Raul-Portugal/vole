@@ -70,3 +70,11 @@ def test_refuses_what_it_cannot_do():
     base = frame_features(_tracks(n=100), 0, FLOOR)  # not windowed: columns missing
     with pytest.raises(ValueError, match="lack features"):
         clf.probability(base)
+
+
+def test_a_feature_never_known_is_left_out():
+    exs = [_example(0), _example(1)]
+    for ex in exs:
+        ex.features.values[:, ex.features.names.index("area")] = np.nan
+    clf = train(exs, "stretch", TrainSettings(max_iter=10, folds=2))
+    assert "area" not in clf.columns and "length" in clf.columns

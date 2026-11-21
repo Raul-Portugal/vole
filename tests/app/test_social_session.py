@@ -143,3 +143,25 @@ def test_methods_text_describes_learned_identity_when_used(qapp, social_video, t
     assert "idtracker.ai" in text and "only confirm names kept" in text and "this was the case" in text
     record["learned_identity"] = {"used": True, "mode": "full"}
     assert "this was the case" not in methods_text(record)
+
+
+def test_behaviours_per_animal_of_a_pair(qapp, social_video, tmp_path):
+    from vole.tracks import IntervalLayer
+
+    s, key = _session(qapp, social_video, tmp_path)
+    assert s.behaviours_problem() is None
+    subjects = s.behaviour_subjects()
+    assert [n for _, n in subjects] == [f"{s.video(key).name}, Rex", f"{s.video(key).name}, Tom"]
+    s.add_behaviour_to_train("following", "f")
+    for k, _ in subjects:
+        w0, w1 = s.behaviour_window(k)
+        layer = IntervalLayer("manual", "manual:t", np.array([w0 + 2.0, w0 + 8.0]), np.array([w0 + 4.0, w0 + 10.0]),
+                              ["following", "following"], ["", ""])
+        s.set_behaviour_score(k, layer, w1)
+    s.train_behaviour("following")
+    assert any(c.split("@")[0].endswith(":other") for c in s.behaviours.classifiers["following"].columns)
+    s.behaviour_trained("following")
+    rows = s.behaviour_rows()
+    assert {(r["animal"], r["towards"]) for r in rows} == {("Rex", "Tom"), ("Tom", "Rex")}
+    if s.contacts_to_check(key):
+        assert all("names not checked" in r.get("note", "") for r in rows)
