@@ -109,6 +109,24 @@ def test_behaviours_are_saved_and_opened_again(two_videos):
     assert t.behaviour_scored_videos("sniffing") == keys
 
 
+def test_scoring_continues_where_it_stopped(two_videos):
+    s, keys = two_videos
+    s.add_behaviour_to_train("sniffing", "n")
+    w0, w1 = s.behaviour_window(keys[0])
+    assert s.behaviour_scoring_start(keys[0], w0 + 2.0) == pytest.approx(w0 + 2.0)  # not scored: where asked
+    s.set_behaviour_score(keys[0], _layer([(w0 + 0.5, w0 + 1.0)], "sniffing"), w0 + 2.0)
+    assert s.behaviour_scored_stretch(keys[0]) == pytest.approx((w0, w0 + 2.0))
+    start = s.behaviour_scoring_start(keys[0], w0 + 3.5)  # scored: continue from where it stopped
+    assert start == pytest.approx(w0 + 2.0)
+    s.continue_behaviour_score(keys[0], _layer([(w0 + 1.0, w0 + 2.5), (w0 + 3.0, w0 + 3.5)], "sniffing"),
+                               start, w0 + 4.0)
+    sc = s.behaviours.scorings[keys[0]]["sniffing"]
+    assert sc.stretch == pytest.approx((w0, w0 + 4.0))
+    assert np.allclose(sc.bouts, [(w0 + 0.5, w0 + 1.0), (w0 + 2.0, w0 + 2.5), (w0 + 3.0, w0 + 3.5)])
+    s.continue_behaviour_score(keys[1], _layer([], "sniffing"), w0 + 1.0, w0 + 3.0)  # a fresh video: its own stretch
+    assert s.behaviour_scored_stretch(keys[1]) == pytest.approx((w0 + 1.0, w0 + 3.0))
+
+
 def test_not_offered_where_it_does_not_apply(qapp):
     s = Session()
     assert "Run the analysis first" in s.behaviours_problem()
