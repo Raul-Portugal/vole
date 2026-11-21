@@ -1582,7 +1582,8 @@ class Session(BehavioursMixin, QObject):
             return ASSAY in self.confirmed and (self.assay_id != "custom" or self.custom_test is not None)
         if step == ARENA:
             return ARENA in self.confirmed and self.fit is not None and (
-                bool(self.px_per_cm()) or self.has_compartments) and not getattr(self.fit, "missing", list)()
+                bool(self.px_per_cm()) or self.has_compartments) and not getattr(self.fit, "missing", list)() and not (
+                self.scale_line is not None and self.line_px_per_cm() is None)
         if step == CHECK:
             return self.check_done
         if step == RUN:

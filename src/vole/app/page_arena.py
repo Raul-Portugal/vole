@@ -1074,11 +1074,12 @@ class ArenaPage(Page):
         fit = self.session.fit
         if fit is None:
             return
-        if on:  # start along the first open arm (or across the top), for the user to drag
+        if on:  # start across the maze, a quarter of its height below its middle, on the floor, to be dragged
             arena = fit.to_arena()
             pts = np.concatenate(list(arena.zones.values()))
-            (x0, y0), (x1, _y1) = pts.min(axis=0), pts.max(axis=0)
-            self.session.set_scale_line({"a": (x0, y0 - 15.0), "b": (x1, y0 - 15.0), "cm": 0.0})
+            (x0, y0), (x1, y1) = pts.min(axis=0), pts.max(axis=0)
+            y = y0 + 0.75 * (y1 - y0)
+            self.session.set_scale_line({"a": (x0, y), "b": (x1, y), "cm": 0.0})
         else:
             self.session.set_scale_line(None)
         self._show_line()

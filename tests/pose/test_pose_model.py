@@ -268,3 +268,25 @@ def test_the_graphics_card_gives_the_processors_answers(monkeypatch: pytest.Monk
     assert np.allclose(p_gpu, p_cpu, atol=1e-3) and np.allclose(s_gpu, s_cpu, atol=1e-5)
     monkeypatch.setenv("VOLE_DEVICE", "cpu")
     assert PoseModel.load(path, threads=2).device == "cpu"
+
+
+def test_a_card_failing_while_running_falls_back_to_the_processor() -> None:
+    from vole.pose.general import general_model_path
+    from vole.pose.run import PoseModel
+
+    path = general_model_path()
+    if path is None:
+        pytest.skip("no general model")
+    model = PoseModel.load(path, threads=2, gpu=False)
+
+    class Broken:
+        device = "cuda"
+
+        def heatmaps(self, x):  # noqa: ANN001, ANN201
+            raise RuntimeError("CUDA out of memory")
+
+    crops = np.zeros((2, 256, 256), np.uint8)
+    want = model.predict_crops(crops)
+    model.gpu = Broken()
+    got = model.predict_crops(crops)
+    assert model.device == "cpu" and np.allclose(got[0], want[0], equal_nan=True)

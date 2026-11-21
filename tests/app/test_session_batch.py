@@ -223,3 +223,14 @@ def test_the_scale_from_a_drawn_line(three_videos, tmp_path):
     assert t.arena(k).px_per_cm == pytest.approx(10.0)
     s.set_scale_line(None)
     assert s.arena(k).px_per_cm == pytest.approx(before)
+
+
+def test_a_line_without_its_length_is_no_scale(three_videos):
+    from vole.app.session import ARENA
+
+    s, _added = three_videos
+    s.confirm(ARENA)
+    assert s.is_complete(ARENA)
+    s.set_scale_line({"a": (0.0, 0.0), "b": (100.0, 0.0), "cm": 0.0})
+    s.confirm(ARENA)
+    assert not s.is_complete(ARENA)

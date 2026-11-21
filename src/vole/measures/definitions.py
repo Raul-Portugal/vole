@@ -43,7 +43,7 @@ def elevated_plus_maze() -> AssayDefinition:
                         "Seconds spent in the centre square. Reported separately so that it is clear "
                         "where time outside the arms went.", ("centre",)),
             MeasureSpec("centre_time_on", "Time with the body centre on the centre square", "time_on", "s",
-                        'Seconds with the body centre on the centre square, frame by frame, with no entry rule: an animal half out of an arm and half on the square counts here, not in the arm. The convention of software that scores by the centre point alone; compare it only with results made the same way.', ("centre",)),
+                        'Seconds with the body centre on the centre square, frame by frame, with no entry rule: an animal half out of an arm and half on the square counts here, not in the arm. The convention of software that counts only frames where the animal was found (short gaps are not bridged, unlike the zone times). An alternative convention, not checked against a person; compare it only with results made the same way.', ("centre",)),
             MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s",
                         "Seconds in the window when the animal was not found for longer than the "
                         "allowed gap. This time is not assigned to any zone."),
@@ -153,7 +153,7 @@ def y_maze_alternation() -> AssayDefinition:
         MeasureSpec("centre_time", "Time in the centre", "time_in", "s",
                     "Seconds spent in the triangle where the three arms meet.", ("centre",)),
         MeasureSpec("centre_time_on", "Time with the body centre on the centre triangle", "time_on", "s",
-                    'Seconds with the body centre on the triangle where the arms meet, frame by frame, with no entry rule: an animal half out of an arm and half on the triangle counts here, not in the arm. The convention of software that scores by the centre point alone; compare it only with results made the same way.', ("centre",)),
+                    'Seconds with the body centre on the triangle where the arms meet, frame by frame, with no entry rule: an animal half out of an arm and half on the triangle counts here, not in the arm. The convention of software that counts only frames where the animal was found (short gaps are not bridged, unlike the zone times). An alternative convention, not checked against a person; compare it only with results made the same way.', ("centre",)),
         MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s",
                     "Seconds in the window when the animal was not found for longer than the "
                     "allowed gap. This time is not assigned to any zone."),
@@ -715,7 +715,7 @@ def t_maze_alternation() -> AssayDefinition:
             MeasureSpec("centre_time", "Time at the junction", "time_in", "s",
                         "Seconds in the choice square where the arms meet.", ("centre",)),
             MeasureSpec("centre_time_on", "Time with the body centre on the junction", "time_on", "s",
-                        'Seconds with the body centre on the choice square, frame by frame, with no entry rule: an animal half out of an arm and half on the junction counts here, not in the arm. The convention of software that scores by the centre point alone; compare it only with results made the same way.', ("centre",)),
+                        'Seconds with the body centre on the choice square, frame by frame, with no entry rule: an animal half out of an arm and half on the junction counts here, not in the arm. The convention of software that counts only frames where the animal was found (short gaps are not bridged, unlike the zone times). An alternative convention, not checked against a person; compare it only with results made the same way.', ("centre",)),
             MeasureSpec("goal_entries", "Goal-arm entries", "sequence_length", "count",
                         "Entries into the two goal arms during the window. Going back to the junction and into "
                         "the same arm counts again. " + _T_ENTRY, goals),

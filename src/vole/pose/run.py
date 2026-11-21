@@ -63,7 +63,14 @@ class PoseModel:
     def predict_crops(self, crops: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """``(N, 256, 256)`` uint8 crops to crop coordinates ``(N, K, 2)`` and scores ``(N, K)``."""
         x = crops[:, None].astype(np.float32)
-        hm = self.gpu.heatmaps(x) if self.gpu is not None else self.session.run(None, {"crop": x})[0]
+        hm = None
+        if self.gpu is not None:
+            try:
+                hm = self.gpu.heatmaps(x)
+            except Exception:  # noqa: BLE001 - out of memory, a driver error: the processor from here on
+                self.gpu = None
+        if hm is None:
+            hm = self.session.run(None, {"crop": x})[0]
         return C.decode(hm)
 
     def predict_image(self, img: np.ndarray, centre: np.ndarray, animal_length_px: float

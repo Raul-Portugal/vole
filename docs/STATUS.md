@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-20, nineteenth working session (planning only: `docs/PHENOTYPING.md`). Read this first when resuming.
+Last updated: 2026-11-21, twentieth working session (the application reviewed against a user's feedback and improved: `docs/UX-REVIEW.md`). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -438,7 +438,17 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
-**Session 20 (2026-11-21): review of the application against a user's feedback, and a plan, waiting for the owner's approval: `docs/UX-REVIEW.md`** (start screen, check gallery, run choices and stop, review to-do and pose points, tidy results folder, behaviours player and pattern clips, per-video fit, scale line, speed and GPU). Measured for it: counting the plus-maze centre as "not in an arm" raises centre time by a third to a half on the owner's videos (entries barely move); on the Y-maze with the 85% rule it would multiply same-arm returns, so the default stays.
+**Session 20 (2026-11-21): the application reviewed against a user's feedback and improved** (`docs/UX-REVIEW.md`,
+approved by the owner; what was built is in its "Progress" section). In short: earlier work offered on the Videos
+step and the table types like a spreadsheet; Group plus columns of the user's own; the tests as a catalogue; a
+fit of its own for a video where the maze moved, and a drawn scale line for arm mazes; the Check step as a
+gallery of close-ups over all videos; one clear choice of how points are found, and Stop; Review as a numbered
+to-do with pose points drawn; a tidy results folder with a READ ME; a player in the Behaviours window with bouts
+judged by eye, and pattern clips. Measured for it: counting the plus-maze centre as "not in an arm" raises centre
+time by a third to a half on the owner's videos, so "time with the body centre on the centre" is now exported
+beside it (definitions bumped: plus maze 2, Y-maze 3, T-maze 2); the pose model runs on the graphics card when
+PyTorch and a GPU are there, 88.9 s -> 14.0 s on a 5.5-minute video with identical points
+(`docs/notes/pose-model-on-the-graphics-card.md`). Nobody has used the new screens by hand.
 
 **Session 19 (2026-11-20): the owner asked to plan deep phenotyping before milestone 7.** Planned, not built: `docs/PHENOTYPING.md` (a milestone "Behaviour", phases B0-B6, before milestone 7), from a survey of the existing tools, their licences and the open labelled data (`docs/research/deep-phenotyping-survey.md`). Waiting on the owner's approval of the plan and its order. Milestone 7 now follows the Behaviour milestone.
 

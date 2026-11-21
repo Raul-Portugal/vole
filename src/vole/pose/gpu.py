@@ -63,9 +63,16 @@ class TorchPose:
     def heatmaps(self, x: np.ndarray) -> np.ndarray:
         import torch
 
-        with torch.no_grad():
-            out = self.net(torch.from_numpy(np.ascontiguousarray(x)).to(self.device))
-        return out.float().cpu().numpy()
+        # full 32-bit arithmetic, only while this network runs: the card's faster TF32 convolutions moved
+        # the heatmaps by 2e-3 of their range
+        kept = torch.backends.cudnn.allow_tf32, torch.backends.cuda.matmul.allow_tf32
+        torch.backends.cudnn.allow_tf32 = torch.backends.cuda.matmul.allow_tf32 = False
+        try:
+            with torch.no_grad():
+                out = self.net(torch.from_numpy(np.ascontiguousarray(x)).to(self.device))
+            return out.float().cpu().numpy()
+        finally:
+            torch.backends.cudnn.allow_tf32, torch.backends.cuda.matmul.allow_tf32 = kept
 
 
 def from_onnx(onnx_path: str | Path, n_points: int, check: Any, device: str | None = None) -> TorchPose | None:
@@ -81,9 +88,6 @@ def from_onnx(onnx_path: str | Path, n_points: int, check: Any, device: str | No
 
         from vole.pose.network import PoseNet
 
-        # full 32-bit arithmetic: the card's faster TF32 convolutions moved heatmaps by 2e-3 of their range
-        torch.backends.cudnn.allow_tf32 = False
-        torch.backends.cuda.matmul.allow_tf32 = False
         graph = onnx.load(str(onnx_path)).graph
         weights = {i.name: numpy_helper.to_array(i) for i in graph.initializer}
         convs = [n for n in graph.node if n.op_type == "Conv"]

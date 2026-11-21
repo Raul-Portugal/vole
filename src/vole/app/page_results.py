@@ -1100,7 +1100,7 @@ class ResultsPage(Page):
         self.notes.setText(
             f"Analysis window: {w0:.2f} s to {w1:.2f} s of the video ({s.duration_words()}).\n"
             f"An entry counts when {s.entry_rule_words()}.\n"
-            f"Scale: {s.px_per_cm(self.key) or 0.0:.2f} pixels per cm, {s.scale_words() or scale_source(s.fit)}.\n"
+            f"Scale: {s.px_per_cm(self.key) or 0.0:.2f} pixels per cm, {s.scale_words() or scale_source(s.fit_for(self.key))}.\n"
             f"{result.definition.notes}")
         self.path_words.setText(PATH_WORDS[s.arena_kind])
         self._show_pictures(key, entry, r)
@@ -1320,7 +1320,7 @@ class ResultsPage(Page):
         self.notes.setText(
             f"Analysis window: {w0:.2f} s to {w1:.2f} s of the video ({s.duration_words()}).\n"
             f"Animals in the arena: {n} ({', '.join(names)}).\n"
-            f"Scale: {s.px_per_cm(self.key) or 0.0:.2f} pixels per cm, {s.scale_words() or scale_source(s.fit)}.\n"
+            f"Scale: {s.px_per_cm(self.key) or 0.0:.2f} pixels per cm, {s.scale_words() or scale_source(s.fit_for(self.key))}.\n"
             f"{by_animal[0][1].definition.notes}")
         self.pictures_title.setText("Paths")
         self.path_words.setText("The path of each animal's body centre during the analysis window, in its own "
