@@ -633,6 +633,7 @@ class BehavioursWindow(QWidget):
             self._player_key = key
             self.player.open(key)
         else:
+            self.player.set_behaviours()
             self.player._show_check()
         result = s.behaviour_result(key)
         strips = s.behaviour_strips(key)

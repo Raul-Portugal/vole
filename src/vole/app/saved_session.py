@@ -105,6 +105,9 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
         **({"custom_test": session.custom_test.to_dict()} if session.custom_test is not None else {}),
         "entry_rule": session.entry_rule, "entry_depth_cm": session.entry_depth_cm,
         "fit": session.fit.to_dict() if session.fit is not None else None,
+        **({"video_fits": {k: f.to_dict() for k, f in session.video_fits.items()}} if session.video_fits else {}),
+        **({"scale_line": {"a": list(session.scale_line["a"]), "b": list(session.scale_line["b"]),
+                           "cm": session.scale_line["cm"]}} if session.scale_line else {}),
         "polarity": session.polarity, "animal_length_cm": session.animal_length_cm,
         **({"shared_animals": session.shared_animals} if session.is_social else {}),
         "pose_model": session.pose_model, "pose_model_sha256": session.pose_model_sha256,
@@ -239,6 +242,15 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
     fit = state.get("fit")
     if fit is not None:
         session.fit = fit_from_dict({"format": FIT_FORMAT, **fit} if "format" not in fit else fit)
+    line = state.get("scale_line")
+    if isinstance(line, dict) and line.get("a") and line.get("b"):
+        session.scale_line = {"a": tuple(map(float, line["a"])), "b": tuple(map(float, line["b"])),
+                              "cm": float(line.get("cm") or 0.0)}
+    for key, own in (state.get("video_fits") or {}).items():  # videos whose maze moved: their own fits
+        try:
+            session.video_fits[str(key)] = fit_from_dict(own)
+        except (ValueError, KeyError, TypeError) as exc:
+            problems.append(f"The own fit of {Path(key).name} could not be restored ({exc}); fit it again.")
     if state.get("immobility_rule"):
         from vole.measures import ImmobilityRule
 

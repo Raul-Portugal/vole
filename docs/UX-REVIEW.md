@@ -1,7 +1,7 @@
 # Review of the application and plan (session 20, 2026-11-21)
 
-Waiting for the owner's approval. Nothing in this plan has been built yet, except phase 0, which an
-earlier session today left uncommitted.
+Approved by the owner on 2026-11-21 (order as suggested; decisions 2 and 3 as recommended). Progress is
+recorded at the end of this file.
 
 Basis: a user's written feedback (relayed by the owner), fresh screens of every step on the owner's
 first plus-maze video and of the Behaviours window (`eval/tools/app_screens.py --maze plus|bh`), the
@@ -218,3 +218,38 @@ tracking; 9-10 are what they take away. 4 touches the most code and goes later, 
 2. GPU for the pose model in the packaged build: keep the build small and use the GPU only with the
    training add-on (recommended), or make a larger GPU edition.
 3. Replace "Treatment" with user-added columns (recommended), or keep it as a fixed column.
+
+## 7. Progress (session 20, 2026-11-21)
+
+- **Phase 0** done: pose model on its own share of the progress bar, Stop reaches it, 4 threads per video.
+- **Phase 1** done: words for every test; *Open saved work* never greyed (asks before setting the list aside);
+  recent results folders offered while the list is empty; saved work found in the folder of videos just added
+  is offered; the table types like a spreadsheet (Enter down, Tab right, paste a block, Ctrl+D fills down,
+  Delete clears); Review strips share one time axis; Behaviours window *Save the tables*.
+- **Phase 6** done: one choice of how points are found, the test's recommendation marked (pose model for the
+  nose-based tests); *Stop* instead of Pause; a line on what the computer gives (threads, free memory, where
+  pose models run).
+- **Phase 5** done: Check on one video (12 frames) or all (6 each, worst first); close-ups on the animal,
+  three animal lengths wide; filters (not found, hand in view); a large view with arrow keys.
+- **Phase 7** done: numbered to-do (start, marked moments counted inside the window, fixing tools folded until
+  needed); *Show* outline / pose points / zones; pose points in their own colours with a key.
+- **Phase 9** done: `videos/<name>/` per video, `behaviours/`, `vole_files/` for Vole's own files (a folder
+  made before keeps its layout), `READ ME.txt`, `measure_definitions.csv`. The `.xlsx` summary was left out
+  (a new dependency for what the CSV already opens in Excel).
+- **Phase 10** done: a player in the Behaviours window (bouts stepped through, *Yes, it is* / *No, it is not*,
+  the share agreed, exported in `behaviour_bouts.csv` and saved with the work; strips click to seek); pattern
+  examples as looping clips from different recordings, a name per pattern (exported), per-group bars.
+  Not done: turning a "No" into a training label.
+- **Phase 2** done: Group plus columns of the user's own (Treatment is one, kept for older work), means per any
+  of them in the group table.
+- **Phase 3** done: tests grouped by what they measure, search, the chosen test described beside its settings,
+  measure definitions and "why this matters" folded.
+- **Phase 4** done: a fit of its own for a video where the maze moved (*Move the outline by the shift found*,
+  *Fit this video on its own*, *Use the shared fit again*; only that video is analysed again); a drawn scale
+  line for the plus maze, Y-maze and T-maze.
+- **Phase 8** done: "Time with the body centre on the centre" beside the centre time (plus maze v2, Y-maze v3,
+  T-maze v2); `docs/notes/centre-time-depends-on-the-exit-rule.md`.
+- **Phase 11** done in part: pose model on the graphics card (88.9 s -> 14.0 s on a 5.5-minute video, points
+  identical; `docs/notes/pose-model-on-the-graphics-card.md`); videos at once from threads and free memory
+  (`vole.machine`). Not needed: the outline-share rule takes 0.63 s on an 8-minute video (measured). Not done:
+  the pose model in the tracker's pass (one decode).

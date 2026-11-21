@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import multiprocessing as mp
-import os
 import queue as queue_module
 import time
 from typing import Any
@@ -16,9 +15,12 @@ STALL_S = 600.0  # a worker that reports nothing for this long is taken to hang 
 # the empty arena, measuring and saving send nothing; not yet timed on a one-hour video)
 
 
-def default_workers() -> int:
-    """How many videos to analyse at once: half the processor cores, at most four."""
-    return max(1, min(4, (os.cpu_count() or 2) // 2))
+def default_workers(n_videos: int | None = None, pose: bool = False) -> int:
+    """How many videos to analyse at once, from the processor threads and free memory
+    (``vole.machine.videos_at_once``)."""
+    from vole.machine import videos_at_once
+
+    return videos_at_once(n_videos, pose)
 
 
 class JobRunner(QObject):

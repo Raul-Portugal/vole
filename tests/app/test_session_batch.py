@@ -155,3 +155,71 @@ def test_the_group_table_with_the_users_own_columns_and_means_per_one_of_them(th
     assert t.extra_columns == ["Sex"] and t.summary_by == "Sex" and t.videos[0].extra == {"Sex": "F"}
     s.remove_column("Sex")
     assert s.extra_columns == [] and s.summary_by == "" and added[0].extra == {}
+
+
+def test_a_video_where_the_maze_moved_gets_its_own_fit(three_videos, tmp_path):
+    from vole.batch import CameraCheck
+
+    s, added = three_videos
+    a, b = added[0].key, added[1].key
+    shared = s.arena(a)
+    s.camera_reference = a
+    s.camera_checks[b] = CameraCheck(str(added[1].path), (12.0, -5.0), 13.0, 0.9, True, "moved")
+    fit = s.own_fit_from_shared(b, s.camera_checks[b].shift_px)
+    moved = s.arena(b)
+    for name in shared.zone_names:  # every zone moved by the shift, the shared fit untouched
+        assert (moved.zones[name] - shared.zones[name]).mean(axis=0) == pytest.approx((12.0, -5.0), abs=1e-6)
+    assert s.arena(a).zones[shared.zone_names[0]].tolist() == shared.zones[shared.zone_names[0]].tolist()
+    assert a in s.results and b not in s.results  # only that video is to be analysed again
+    assert fit is s.fit_for(b) and s.fit_for(a) is s.fit
+
+    t = Session()
+    open_session(t, save_session(s, tmp_path / "saved" / "vole_session.json"))
+    assert set(t.video_fits) == {b}
+    assert abs(t.arena(b).zones[shared.zone_names[0]] - moved.zones[shared.zone_names[0]]).max() < 1e-3
+    s.set_video_fit(b, None)
+    assert s.fit_for(b) is s.fit
+    s.remove_video(a)
+    assert a not in s.video_fits
+
+
+def test_the_arena_step_fits_a_video_on_its_own(three_videos):
+    from vole.app.page_arena import ArenaPage
+
+    from .conftest import process_until
+
+    s, added = three_videos
+    page = ArenaPage(s)
+    page.show()
+    page.refresh()
+    process_until(lambda: page._camera_running is None, 60)
+    page.chooser.combo.setCurrentIndex(1)  # the second video
+    b = page._key
+    assert b == added[1].key and page.own_box.isVisibleTo(page) and page.own_button.isVisibleTo(page)
+    shared_centre = s.fit.handles()["centre"]
+    page.own_button.click()
+    assert b in s.video_fits and page.shared_button.isVisibleTo(page)
+    own = s.video_fits[b]
+    cx, cy = own.handles()["centre"]
+    own.drag("centre", cx + 20, cy)
+    page._fit_dragged()  # a drag on screen: this video's fit only
+    assert s.fit.handles()["centre"] == pytest.approx(shared_centre)
+    assert s.fit_for(b).handles()["centre"][0] == pytest.approx(cx + 20)
+    page.shared_button.click()
+    assert b not in s.video_fits
+    page.shutdown()
+
+
+def test_the_scale_from_a_drawn_line(three_videos, tmp_path):
+    s, added = three_videos
+    k = added[0].key
+    before = s.arena(k).px_per_cm
+    s.set_scale_line({"a": (100.0, 50.0), "b": (400.0, 50.0), "cm": 30.0})
+    assert s.arena(k).px_per_cm == pytest.approx(10.0) and "line of 30 cm" in s.arena(k).notes
+    assert not s.results  # the scale sets the tracker's size limits: everything is done again
+    assert "line of 30 cm" in s.scale_words()
+    t = Session()
+    open_session(t, save_session(s, tmp_path / "saved" / "vole_session.json"))
+    assert t.arena(k).px_per_cm == pytest.approx(10.0)
+    s.set_scale_line(None)
+    assert s.arena(k).px_per_cm == pytest.approx(before)

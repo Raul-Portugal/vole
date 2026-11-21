@@ -422,7 +422,7 @@ class TstReviewPage(Page):
         return out
 
     def _draw_overlay(self, p: QPainter, s: float) -> None:
-        arena = self.session.arena()
+        arena = self.session.arena(self.key)
         r = self._result()
         if arena is None or r is None or r.analysis is None:
             return

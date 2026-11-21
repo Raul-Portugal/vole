@@ -35,7 +35,9 @@ WHY_ENTRY_RULE = (
     "If an entry counted as soon as the body centre crossed the line, every small movement there "
     "would be an entry; on our plus-maze test videos that gave about four times as many entries. Both "
     "choices here approximate the usual rule of all four paws in the zone. The Results step shows "
-    "your numbers under each rule."
+    "your numbers under each rule. The same rule decides when the animal has left an arm for the centre, "
+    "so an animal half back on the centre still counts in the arm; where a test has a centre, the time with "
+    "the body centre on it, counted without the rule, is reported beside it."
 )
 
 # the tests grouped by what they measure, as most labs think of them; a test missing here goes under "Other"

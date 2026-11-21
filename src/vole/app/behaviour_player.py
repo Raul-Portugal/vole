@@ -112,14 +112,7 @@ class BehaviourPlayer(QWidget):
             self.decoder.stop()
             self.decoder = None
         self.key = key
-        names = self.session.behaviours.behaviours()
-        self.behaviour.blockSignals(True)
-        chosen = self.behaviour.currentText()
-        self.behaviour.clear()
-        self.behaviour.addItems(names)
-        if chosen in names:
-            self.behaviour.setCurrentText(chosen)
-        self.behaviour.blockSignals(False)
+        self.set_behaviours()
         entry = self.session.behaviour_video(key) if key else None
         if entry is None or entry.index is None:
             self.index = None
@@ -135,6 +128,20 @@ class BehaviourPlayer(QWidget):
         self.slider.blockSignals(False)
         window = self.session.behaviour_window(key)
         self.seek_time(window[0] if window else 0.0)
+        self._show_check()
+
+    def set_behaviours(self) -> None:
+        """The behaviours to step through: the study's, the one chosen kept."""
+        names = self.session.behaviours.behaviours()
+        if [self.behaviour.itemText(i) for i in range(self.behaviour.count())] == names:
+            return
+        self.behaviour.blockSignals(True)
+        chosen = self.behaviour.currentText()
+        self.behaviour.clear()
+        self.behaviour.addItems(names)
+        if chosen in names:
+            self.behaviour.setCurrentText(chosen)
+        self.behaviour.blockSignals(False)
         self._show_check()
 
     def shutdown(self) -> None:
@@ -292,15 +299,17 @@ class BehaviourPlayer(QWidget):
             from .behaviours_window import behaviour_colours
 
             colours = behaviour_colours(self.session.behaviours.behaviours())
+            corner = self.view.to_widget(0.0, 0.0)  # the picture's top left, in the widget
             p.save()
             p.resetTransform()
-            x = 10.0
+            p.setClipping(False)
+            x, y = max(corner.x(), 0.0) + 8.0, max(corner.y(), 0.0) + 8.0
             for name in on:
                 text = name.capitalize()
                 w = p.fontMetrics().horizontalAdvance(text) + 16
-                p.fillRect(QRectF(x, 10, w, 22), QColor(colours.get(name, "#333333")))
+                p.fillRect(QRectF(x, y, w, 22), QColor(colours.get(name, "#333333")))
                 p.setPen(QColor("#FFFFFF"))
-                p.drawText(QRectF(x, 10, w, 22), int(Qt.AlignmentFlag.AlignCenter), text)
+                p.drawText(QRectF(x, y, w, 22), int(Qt.AlignmentFlag.AlignCenter), text)
                 x += w + 6
             p.restore()
 
@@ -474,6 +483,7 @@ class PatternExamples(QWidget):
         while self.grid.count():
             w = self.grid.takeAt(0).widget()
             if w is not None:
+                w.hide()  # at once, not when deleted
                 w.deleteLater()
 
     def load(self) -> None:

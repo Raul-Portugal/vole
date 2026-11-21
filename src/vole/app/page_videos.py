@@ -491,6 +491,7 @@ class VideosPage(Page):
         while self.recent_list.count():
             item = self.recent_list.takeAt(0)
             if item.widget() is not None:
+                item.widget().hide()  # at once: out of its layout it would show at a default size until deleted
                 item.widget().deleteLater()
         self.recent_buttons = []
         folders = [] if self.session.videos else recent.recent(4)

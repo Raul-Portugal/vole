@@ -534,6 +534,7 @@ class ReviewPage(Page):
         while self.points_key.count():
             w = self.points_key.takeAt(0).widget()
             if w is not None:
+                w.hide()  # at once, not when deleted
                 w.deleteLater()
         if names:
             self.points_key.addWidget(points_legend(names))
@@ -570,7 +571,7 @@ class ReviewPage(Page):
         self.start_spin.blockSignals(True)
         self.start_spin.setRange(0.0, float(entry.index.time_s[-1]))
         self.start_spin.blockSignals(False)
-        arena = self.session.arena()
+        arena = self.session.arena(self.key)
         if arena is not None:
             pts = np.concatenate(list(arena.zones.values()))
             (x0, y0), (x1, y1) = pts.min(axis=0) - 10, pts.max(axis=0) + 10
@@ -592,7 +593,7 @@ class ReviewPage(Page):
             if w is not None:
                 w.setVisible(timeline is not None)
         if timeline is not None:
-            arena = self.session.arena()
+            arena = self.session.arena(self.key)
             self.lanes.set_timeline(timeline, titles=("Zone", "You", "Differ"),
                                     colours=theme.zone_colours_for(arena))
             which = (arena.kind, tuple(arena.zone_names)) if arena is not None else None
@@ -1099,7 +1100,7 @@ class ReviewPage(Page):
         return ("tracker", tr.outlines.get(row, 0), centre, tr.point("nose")[row])
 
     def _draw_overlay(self, p: QPainter, s: float) -> None:
-        arena = self.session.arena()
+        arena = self.session.arena(self.key)
         if arena is not None and self.show_zones.isChecked():
             draw_arena(p, arena, s, fill_alpha=25)
         if self.session.is_social:  # every animal, in its own colour, with its name
@@ -1124,7 +1125,7 @@ class ReviewPage(Page):
             draw_corrected(p, s, animal[1], filled=animal[0] == "corrected")
 
     def _draw_start_overlay(self, p: QPainter, s: float) -> None:
-        arena = self.session.arena()
+        arena = self.session.arena(self.key)
         if arena is not None:
             draw_arena(p, arena, s, fill_alpha=0)
 

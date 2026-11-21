@@ -351,7 +351,7 @@ class ValidatePage(Page):
             return
         dialog = ScoreByHandDialog(entry.path, entry.index, tuple(r.analysis.result.window_s),
                                    scheme=self.session.scoring_scheme(), parent=self,
-                                   colours=theme.zone_colours_for(self.session.arena()))
+                                   colours=theme.zone_colours_for(self.session.arena(self.key)))
         if dialog.exec() == QDialog.DialogCode.Accepted and dialog.layer is not None:
             self.set_score(dialog.layer)
         self.setFocus()
@@ -539,7 +539,7 @@ class ValidatePage(Page):
         self.decoder.start()
         self.shown_frame = self._wanted = None
         self.view.set_image(None)
-        arena = self.session.arena()
+        arena = self.session.arena(self.key)
         if arena is not None:
             pts = np.concatenate(list(arena.zones.values()))
             (x0, y0) = np.maximum(pts.min(axis=0) - VIEW_MARGIN_PX, 0)
@@ -588,7 +588,7 @@ class ValidatePage(Page):
             item = self.legend_box.takeAt(0)
             if item.widget() is not None:
                 item.widget().deleteLater()
-        arena = self.session.arena()
+        arena = self.session.arena(self.key)
         if arena is not None and arena.kind in theme.LEGENDS:
             self.legend_box.addWidget(zone_legend(arena.kind))
         elif arena is not None and arena.kind == "custom":  # a built test: its own zones in its own colours
@@ -603,7 +603,7 @@ class ValidatePage(Page):
 
     def _refresh_timeline(self) -> None:
         self.timeline = self.session.zone_timeline(self.key) if self.key else None
-        self.lanes.set_timeline(self.timeline, colours=theme.zone_colours_for(self.session.arena()))
+        self.lanes.set_timeline(self.timeline, colours=theme.zone_colours_for(self.session.arena(self.key)))
         tl = self.timeline
         scored = tl is not None and tl.hand is not None
         self.diff_box.setVisible(scored)
@@ -726,7 +726,7 @@ class ValidatePage(Page):
         self.watch_frame(pick[0] if direction > 0 else pick[-1])
 
     def _update_watch_words(self) -> None:
-        tl, arena, frame = self.timeline, self.session.arena(), self.shown_frame
+        tl, arena, frame = self.timeline, self.session.arena(self.key), self.shown_frame
         if self.mode != "watch" or tl is None or frame is None or arena is None:
             return
         index = self._index()
@@ -916,7 +916,7 @@ class ValidatePage(Page):
     def _fill_table(self, summary: dict[str, Any]) -> None:
         from vole.validation import CANNOT_TELL, NO_ANIMAL
 
-        arena = self.session.arena()
+        arena = self.session.arena(self.key)
         scale = summary.get("px_per_cm")
         unit = "cm" if scale else "pixels"
         self.table.setHorizontalHeaderItem(1, QTableWidgetItem(f"Apart ({unit})"))
@@ -989,7 +989,7 @@ class ValidatePage(Page):
         f = self.selected
         if f is None or int(f["frame"]) != self.shown_frame:
             return
-        arena = self.session.arena()
+        arena = self.session.arena(self.key)
         if arena is not None:
             draw_arena(p, arena, s, fill_alpha=0)
         tr = r.tracks
@@ -1004,7 +1004,7 @@ class ValidatePage(Page):
         see it (corrections included)."""
         from vole.tracks import FrameState
 
-        arena = self.session.arena()
+        arena = self.session.arena(self.key)
         tl = self.timeline
         if arena is None:
             return

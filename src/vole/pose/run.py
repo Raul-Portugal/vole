@@ -1,4 +1,5 @@
-"""Run a trained pose model over a video (ONNX Runtime and NumPy; no PyTorch).
+"""Run a trained pose model over a video (ONNX Runtime and NumPy; on the graphics card through PyTorch when
+the training add-on and a GPU are there, after a check that it gives the same answers: ``vole.pose.gpu``).
 
 The fast tracker finds the animal; the model sees a crop around the tracker's body centre whose side
 is two animal lengths, and returns every point of its skeleton. The result is the tracker's
@@ -30,9 +31,14 @@ class PoseModel:
     card: dict
     skeleton: Skeleton
     session: object  # onnxruntime.InferenceSession
+    gpu: object = None  # vole.pose.gpu.TorchPose when the model runs on the graphics card
+
+    @property
+    def device(self) -> str:
+        return self.gpu.device if self.gpu is not None else "cpu"
 
     @classmethod
-    def load(cls, onnx_path: str | os.PathLike, threads: int = 0) -> PoseModel:
+    def load(cls, onnx_path: str | os.PathLike, threads: int = 0, gpu: bool = True) -> PoseModel:
         import onnxruntime as ort
 
         onnx_path = Path(onnx_path)
@@ -46,12 +52,18 @@ class PoseModel:
         if threads:
             opts.intra_op_num_threads = threads
         sess = ort.InferenceSession(str(onnx_path), opts, providers=["CPUExecutionProvider"])
-        return cls(onnx_path, card, Skeleton.from_json(card["skeleton"]), sess)
+        skeleton = Skeleton.from_json(card["skeleton"])
+        torch_model = None
+        if gpu:
+            from vole.pose.gpu import from_onnx
+
+            torch_model = from_onnx(onnx_path, len(skeleton.points), sess)
+        return cls(onnx_path, card, skeleton, sess, torch_model)
 
     def predict_crops(self, crops: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """``(N, 256, 256)`` uint8 crops to crop coordinates ``(N, K, 2)`` and scores ``(N, K)``."""
         x = crops[:, None].astype(np.float32)
-        hm = self.session.run(None, {"crop": x})[0]
+        hm = self.gpu.heatmaps(x) if self.gpu is not None else self.session.run(None, {"crop": x})[0]
         return C.decode(hm)
 
     def predict_image(self, img: np.ndarray, centre: np.ndarray, animal_length_px: float
@@ -84,7 +96,7 @@ def run_pose(
     *,
     animal_length_px: float | None = None,
     min_score: float = 0.2,
-    batch: int = 16,
+    batch: int | None = None,
     progress: Callable[[int, int], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
 ) -> Tracks:
@@ -94,6 +106,8 @@ def run_pose(
     """
     from vole.video.reader import VideoReader
 
+    if batch is None:  # the graphics card works best on larger batches
+        batch = 64 if model.device != "cpu" else 16
     sk = model.skeleton
     n_t, n_i = tracks.n_frames, tracks.n_individuals
     lengths = [animal_length_px or animal_length_from_tracks(tracks, i) for i in range(n_i)]
@@ -193,6 +207,7 @@ def run_pose(
         "held_out_error": model.card.get("held_out_error", {}).get("all"),
         "animal_length_px": lengths, "min_score": min_score,
         "trained_frames": model.card.get("trained", {}).get("frames"),
+        "device": model.device,  # where it ran; the graphics card's network was checked against ONNX Runtime's
     }
     out.validate()
     return out

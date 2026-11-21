@@ -259,3 +259,13 @@ def test_shift_sensitivity_shows_how_much_rests_on_where_the_arena_was_drawn():
     assert out["open_time"]["max"] == pytest.approx(10.0, abs=0.04)
     assert out["open_entries"]["value"] == 1 and out["open_entries"]["min"] == 0
     assert out["closed_time"] == {"value": 0.0, "min": 0.0, "max": 0.0}
+
+
+def test_centre_counted_with_the_body_centre_on_it_beside_the_entry_rule():
+    """The entry rule keeps an animal 1.5 cm into an arm in the centre, and one 1 cm back on the square
+    in the arm it came from; the second centre time counts the square frame by frame."""
+    xy = np.array([(200, 200)] * 10 + [(245, 200)] * 10 + [(300, 200)] * 10 + [(220, 200)] * 20, float)
+    res = compute_assay(make_tracks(xy), maze(), exact())
+    assert res.value("centre_time") == pytest.approx(2.0)  # on the square, then 1.5 cm into the arm
+    assert res.value("centre_time_on") == pytest.approx(3.0)  # on the square: first and last stretches
+    assert res.value("open_time") == pytest.approx(3.0)

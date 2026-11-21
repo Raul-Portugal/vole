@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup,
+    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFileDialog,
@@ -218,8 +220,8 @@ CENTRE_WORDS = ("Half the floor is the convention of the TSE system used by Stur
                 "is also common. Centre measures change a great deal with this choice, so compare only "
                 "results made with the same centre. It is stored with every result.")
 COMPARING = "Comparing the other videos with the first one…"
-MOVED_ADVICE = ("The outline is used as drawn on every video. Look at these videos with the selector above; "
-                "if the outline no longer fits them, analyse them separately with their own fit.")
+MOVED_ADVICE = ("Look at each of these videos with the selector above. If the outline no longer fits, use "
+                "\"Move the outline by the shift found\" below, or fit that video on its own.")
 
 
 CHOOSER_HINT = {False: "The same maze is used for every video. Flip through them to check it fits each one.",
@@ -364,6 +366,26 @@ class ArenaPage(Page):
         cl.addWidget(self.camera_warning)
         self.camera_box.setVisible(False)
         side.addWidget(self.camera_box)
+        # a video where the camera or maze moved: its own fit
+        self.own_box, ol = card(margins=14)
+        ol.addWidget(label("This video's fit", "sectionTitle"))
+        self.own_words = label("", "")
+        ol.addWidget(self.own_words)
+        self.shift_button = QPushButton("Move the outline by the shift found")
+        self.shift_button.setToolTip("A fit of its own for this video: the shared outline moved by what the camera "
+                                     "check measured; drag it further if needed")
+        self.shift_button.clicked.connect(lambda: self.own_fit(shifted=True))
+        self.own_button = QPushButton("Fit this video on its own")
+        self.own_button.setToolTip("Start from the shared outline; what you drag then changes this video only")
+        self.own_button.clicked.connect(lambda: self.own_fit(shifted=False))
+        self.shared_button = QPushButton("Use the shared fit again")
+        self.shared_button.clicked.connect(self.shared_fit_again)
+        for b in (self.shift_button, self.own_button, self.shared_button):
+            ol.addWidget(b)
+        self.own_count = label("", "muted")
+        ol.addWidget(self.own_count)
+        self.own_box.setVisible(False)
+        side.addWidget(self.own_box)
 
         how, hl = card(margins=14)
         self.how_text = how_text = label("", "")
@@ -655,6 +677,26 @@ class ArenaPage(Page):
         al.addLayout(lr)
         self.length_hint = label("", "muted")
         al.addWidget(self.length_hint)
+        # or the scale from a line of known length, dragged onto something measured
+        self.line_check = QCheckBox("Set the scale with a line of known length instead")
+        self.line_check.setToolTip("Drag the yellow line's two ends onto something whose real length you know "
+                                   "(a ruler on the floor, the length of one arm), and type that length")
+        self.line_check.toggled.connect(self._line_toggled)
+        al.addWidget(self.line_check)
+        line_row = QHBoxLayout()
+        self.line_cm = QDoubleSpinBox()
+        self.line_cm.setRange(0.0, 400.0)
+        self.line_cm.setDecimals(1)
+        self.line_cm.setSingleStep(0.5)
+        self.line_cm.setSuffix(" cm")
+        self.line_cm.setSpecialValueText("type its length")
+        self.line_cm.valueChanged.connect(lambda _: self._line_changed())
+        line_row.addWidget(self.line_cm)
+        line_row.addStretch(1)
+        self.line_box = QWidget()
+        self.line_box.setLayout(line_row)
+        self.line_box.setVisible(False)
+        al.addWidget(self.line_box)
         self.scale_label = label("", "")
         al.addWidget(self.scale_label)
         al.addWidget(self.pool_box)
@@ -685,6 +727,7 @@ class ArenaPage(Page):
         self.bar.addWidget(self.next_button)
 
         self.editor.fit_changed.connect(self._fit_dragged)
+        self.editor.line_changed.connect(self._line_changed)
         self.open_group.buttonToggled.connect(lambda *_: self._fields_changed())
         self.quarters_group.buttonToggled.connect(lambda *_: self._fields_changed())
         self.centre_pct.valueChanged.connect(lambda _: self._fields_changed())
@@ -700,6 +743,7 @@ class ArenaPage(Page):
         if self.chooser.key() != self._key:
             self._open_video()
         self._show_fit()
+        self._show_own()
         self._check_camera()
 
     def _open_video(self) -> None:
@@ -716,6 +760,8 @@ class ArenaPage(Page):
         self.decoder.frame_ready.connect(self._show_frame)
         self.decoder.start()
         self._check_camera()
+        self._show_fit()
+        self._show_own()
         n = entry.index.n_frames
         self.slider.blockSignals(True)
         self.slider.setRange(0, n - 1)
@@ -769,6 +815,7 @@ class ArenaPage(Page):
                         self._check_camera()  # videos were added meanwhile
                         return
                     self._show_camera()
+                    self._show_own()
                 else:
                     self._check_camera()  # the reference changed meanwhile: compare with the new one
 
@@ -819,6 +866,62 @@ class ArenaPage(Page):
     def _show_frame(self, frame: int, image) -> None:  # noqa: ANN001
         self.editor.set_image(image)
 
+    # ------------------------------------------------------------------ a fit per video
+    def _fit(self):  # noqa: ANN202 - MazeFit | None
+        """The fit of the video on show: its own when it has one, else the shared one."""
+        return self.session.fit_for(self._key)
+
+    def _set_fit(self, fit) -> None:  # noqa: ANN001
+        if self._key is not None and self._key in self.session.video_fits:
+            self.session.set_video_fit(self._key, fit)
+        else:
+            self.session.set_fit(fit)
+
+    def own_fit(self, shifted: bool = False) -> None:
+        """Give the video on show a fit of its own, from the shared one (moved by the camera check's
+        shift when ``shifted``)."""
+        if self._key is None:
+            return
+        check = self.session.camera_checks.get(self._key)
+        shift = check.shift_px if (shifted and check is not None) else (0.0, 0.0)
+        self.session.own_fit_from_shared(self._key, shift)
+        self._show_fit()
+        self._show_own()
+
+    def shared_fit_again(self) -> None:
+        if self._key is not None:
+            self.session.set_video_fit(self._key, None)
+            self._show_fit()
+            self._show_own()
+
+    def _show_own(self) -> None:
+        """The card about the video on show: its own fit or the shared one, and the buttons."""
+        s = self.session
+        several = len(s.good_videos) > 1 and s.fit is not None and not s.has_compartments
+        self.own_box.setVisible(several)
+        if not several or self._key is None:
+            return
+        own = self._key in s.video_fits
+        check = s.camera_checks.get(self._key)
+        moved = check is not None and check.moved
+        if own:
+            words = "This video has its own fit: what you drag now changes this video only."
+        elif self._key == s.camera_reference:
+            words = "The shared fit is drawn on this video; the others are compared with it."
+        elif moved:
+            dx, dy = check.shift_px
+            words = (f"The camera or maze moved in this video by about {abs(dx):.0f} px "
+                     f"{'right' if dx > 0 else 'left'} and {abs(dy):.0f} px {'down' if dy > 0 else 'up'}.")
+        else:
+            words = "This video uses the shared fit. If it does not fit here, give the video its own."
+        self.own_words.setText(words)
+        self.shift_button.setVisible(moved and not own)
+        self.own_button.setVisible(not own)
+        self.shared_button.setVisible(own)
+        n = len(s.video_fits)
+        self.own_count.setText(f"{n} video{'s have' if n != 1 else ' has'} a fit of its own." if n else "")
+        self.own_count.setVisible(bool(n))
+
     def shutdown(self) -> None:
         if self.decoder is not None:
             self.decoder.stop()
@@ -852,7 +955,7 @@ class ArenaPage(Page):
         self.drawn_box.setVisible(kind == "custom")
         self.pool_box.setVisible(kind == "water_maze")
         self.size_title.setText(SIZE_TITLE.get(kind, ""))
-        fit = self.session.fit
+        fit = self._fit()
         zones = tuple(fit.zone_names) if kind == "custom" and getattr(fit, "kind", "") == "custom" else ()
         if self._legend_kind != (kind, zones):
             while self.legend_box.count():
@@ -864,7 +967,7 @@ class ArenaPage(Page):
             self._legend_kind = (kind, zones)
 
     def _show_fit(self) -> None:
-        fit = self.session.fit
+        fit = self._fit()
         self.editor.set_fit(fit)
         if fit is None:
             return
@@ -902,25 +1005,26 @@ class ArenaPage(Page):
         self._show_paired_side()
         self._show_choice()
         self._show_holes()
+        self._show_line()
         self._update_status()
 
     def _fit_dragged(self) -> None:
-        if self.session.fit is not None:
-            self.session.set_fit(self.session.fit)
+        if self._fit() is not None:
+            self._set_fit(self._fit())
         self._show_dark_side()
         self._update_status()
 
     def _count_changed(self, n: int) -> None:
-        fit = self.session.fit
+        fit = self._fit()
         if fit is None or fit.kind != "compartments":
             return
         fit.set_count(n)
-        self.session.set_fit(fit)
+        self._set_fit(fit)
         self.editor.update()
         self._update_status()
 
     def _fields_changed(self) -> None:
-        fit = self.session.fit
+        fit = self._fit()
         if fit is None or fit.kind == "compartments":
             return
         if fit.kind == "plus_maze":
@@ -941,14 +1045,69 @@ class ArenaPage(Page):
             fit.holes = n if n >= 4 else 0  # 1-3 holes is no table
             fit.hole_diameter_cm = self.barnes_hole_cm.value()
         setattr(fit, REAL_SIZE_FIELD[fit.kind], self.arm_cm.value() or None)
-        self.session.set_fit(fit)
+        self._set_fit(fit)
         self.editor.update()
         self._show_holes()
         self._update_status()
 
-    def _update_status(self) -> None:
+    # ------------------------------------------------------------------ the scale from a drawn line
+    def _show_line(self) -> None:
+        from .session import LINE_SCALE_KINDS
+
+        s = self.session
+        fit = s.fit
+        can = fit is not None and fit.kind in LINE_SCALE_KINDS
+        self.line_check.setVisible(can)
+        on = can and s.scale_line is not None
+        for w in (self.line_check, self.line_cm):
+            w.blockSignals(True)
+        self.line_check.setChecked(on)
+        self.line_cm.setValue(s.scale_line["cm"] if on else 0.0)
+        for w in (self.line_check, self.line_cm):
+            w.blockSignals(False)
+        self.line_box.setVisible(on)
+        self.arm_cm.setEnabled(not on)
+        self.editor.set_scale_line([s.scale_line["a"], s.scale_line["b"]] if on else None,
+                                   s.scale_line["cm"] if on else 0.0)
+
+    def _line_toggled(self, on: bool) -> None:
         fit = self.session.fit
-        ppc = fit.px_per_cm if fit else None
+        if fit is None:
+            return
+        if on:  # start along the first open arm (or across the top), for the user to drag
+            arena = fit.to_arena()
+            pts = np.concatenate(list(arena.zones.values()))
+            (x0, y0), (x1, _y1) = pts.min(axis=0), pts.max(axis=0)
+            self.session.set_scale_line({"a": (x0, y0 - 15.0), "b": (x1, y0 - 15.0), "cm": 0.0})
+        else:
+            self.session.set_scale_line(None)
+        self._show_line()
+        self._update_status()
+
+    def _line_changed(self) -> None:
+        if self.session.scale_line is None or not self.editor.scale_line:
+            return
+        a, b = self.editor.scale_line
+        self.session.set_scale_line({"a": a, "b": b, "cm": self.line_cm.value()})
+        self.editor.scale_line_cm = self.line_cm.value()
+        self.editor.update()
+        self._update_status()
+
+    def _update_status(self) -> None:
+        fit = self._fit()
+        line = self.session.line_px_per_cm() if self.session.scale_line else None
+        ppc = line if line is not None else (fit.px_per_cm if fit else None)
+        if self.session.scale_line is not None and fit is not None and fit.kind not in ("compartments", "custom"):
+            if line:
+                (ax, ay), (bx, by) = self.session.scale_line["a"], self.session.scale_line["b"]
+                self.scale_label.setText(f"Scale: <b>{line:.2f} pixels per cm</b> (the line is "
+                                         f"{np.hypot(bx - ax, by - ay):.0f} pixels long on screen)")
+                self.status.setText("When the shape sits on the floor in every video, continue.")
+            else:
+                self.scale_label.setText("Drag the yellow line onto something you have measured and type its length.")
+                self.status.setText("Type the line's real length to continue.")
+            self.next_button.setEnabled(bool(line))
+            return
         if fit is not None and fit.kind == "compartments":
             self.status.setText("When each compartment holds one mouse in every video, continue.")
             self.next_button.setEnabled(True)
@@ -974,7 +1133,7 @@ class ArenaPage(Page):
 
     def _show_drawn(self) -> None:
         """The list of what to draw, each row marked drawn or not, the selected zone's row current."""
-        fit = self.session.fit
+        fit = self._fit()
         if fit is None or fit.kind != "custom":
             return
         colours = theme.custom_zone_colours(fit.zone_names)
@@ -1011,7 +1170,7 @@ class ArenaPage(Page):
             self.drawn_words.setText(f"Clicks on the picture add corners to <b>{what}</b>.")
 
     def _drawn_row_changed(self, row: int) -> None:
-        fit = self.session.fit
+        fit = self._fit()
         if fit is None or fit.kind != "custom" or row < 0:
             return
         rows = self._drawn_rows(fit)
@@ -1022,19 +1181,19 @@ class ArenaPage(Page):
 
     def undo_corner(self) -> None:
         """Take away the last corner of the selected zone."""
-        fit = self.session.fit
+        fit = self._fit()
         if fit is not None and fit.kind == "custom" and fit.selected:
             fit.undo_point()
-            self.session.set_fit(fit)
+            self._set_fit(fit)
             self.editor.update()
             self._update_status()
 
     def clear_zone(self) -> None:
         """Take away every corner of the selected zone, to draw it again."""
-        fit = self.session.fit
+        fit = self._fit()
         if fit is not None and fit.kind == "custom" and fit.selected:
             fit.clear()
-            self.session.set_fit(fit)
+            self._set_fit(fit)
             self.editor.update()
             self._update_status()
 
@@ -1063,13 +1222,13 @@ class ArenaPage(Page):
         self.next_button.setEnabled(not missing and bool(ppc))
 
     def _cpp_count_changed(self) -> None:
-        fit = self.session.fit
+        fit = self._fit()
         if fit is None or fit.kind != "place_preference":
             return
         n = 3 if self.cpp_three.isChecked() else 2
         if fit.compartments != n:
             fit.set_compartments(n)
-            self.session.set_fit(fit)
+            self._set_fit(fit)
             self.editor.update()
             self._update_status()
 
@@ -1130,7 +1289,7 @@ class ArenaPage(Page):
 
     def _show_holes(self) -> None:
         """The hole size (its largest allowed value depends on the number of holes) and the holes in words."""
-        fit = self.session.fit
+        fit = self._fit()
         if fit is None or fit.kind != "hole_board":
             return
         self.hole_size.blockSignals(True)
@@ -1146,47 +1305,47 @@ class ArenaPage(Page):
         self.hole_words.setText(words + ".")
 
     def _show_dark_side(self) -> None:
-        fit = self.session.fit
+        fit = self._fit()
         if fit is not None and fit.kind == "light_dark":
             self.dark_words.setText(f"Now: the dark compartment is on the <b>{fit.dark_side}</b>, "
                                     f"{100 * fit.dark_share:.0f}% of the box's length.")
 
     def swap_dark(self) -> None:
         """Light and dark change sides; the wall between them stays where it is."""
-        fit = self.session.fit
+        fit = self._fit()
         if fit is not None and fit.kind == "light_dark":
             fit.swap_sides()
-            self.session.set_fit(fit)
+            self._set_fit(fit)
             self.editor.update()
             self._show_dark_side()
             self._update_status()
 
     def move_letters(self) -> None:
         """A goes to B's arm, B to C's, C to A's; the outline stays where it is."""
-        fit = self.session.fit
+        fit = self._fit()
         if fit is not None and fit.kind == "y_maze":
             fit.move_letters()
-            self.session.set_fit(fit)
+            self._set_fit(fit)
             self.editor.update()
             self._update_status()
 
     def reverse_letters(self) -> None:
         """A stays; B and C swap arms; the outline stays where it is."""
-        fit = self.session.fit
+        fit = self._fit()
         if fit is not None and fit.kind == "y_maze":
             fit.reverse_letters()
-            self.session.set_fit(fit)
+            self._set_fit(fit)
             self.editor.update()
             self._update_status()
 
     def save_fit(self) -> None:
-        if self.session.fit is None:
+        if self._fit() is None:
             return
-        path, _ = QFileDialog.getSaveFileName(self, "Save the maze fit", FIT_FILE[self.session.fit.kind],
+        path, _ = QFileDialog.getSaveFileName(self, "Save the maze fit", FIT_FILE[self._fit().kind],
                                               "Maze fit (*.json)")
         if path:
             try:
-                self.session.fit.save(path)
+                self._fit().save(path)
             except OSError as e:
                 QMessageBox.warning(self, "Not saved", f"The fit could not be saved: {e}. "
                                     "Choose another folder.")
@@ -1202,7 +1361,7 @@ class ArenaPage(Page):
         except ValueError as e:
             QMessageBox.warning(self, "Not loaded", f"{e} Choose a file saved with 'Save fit…'.")
             return
-        self.session.set_fit(fit)
+        self._set_fit(fit)
         self._show_fit()
 
 

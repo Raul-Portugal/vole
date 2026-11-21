@@ -361,7 +361,7 @@ class TstValidatePage(Page):
         entry = self.session.video(self.key) if self.key else None
         if entry is None:
             return None
-        return compartment_view(self.session.arena(), self.animal(), entry.index.width, entry.index.height)
+        return compartment_view(self.session.arena(self.key), self.animal(), entry.index.width, entry.index.height)
 
     def _show_mouse(self, go_to_start: bool = True) -> None:
         window = self._window()
@@ -630,7 +630,7 @@ class TstValidatePage(Page):
 
     def _draw_overlay(self, p: QPainter, s: float) -> None:
         """While watching: the chosen mouse's compartment outlined in the colour of its state."""
-        arena = self.session.arena()
+        arena = self.session.arena(self.key)
         if not self.watching or arena is None:
             return
         polys = list(arena.zones.values())

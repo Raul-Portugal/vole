@@ -51,7 +51,10 @@ EXPLORE_KINDS = ("explore_time", "explore_bouts", "explore_latency")
 # a Barnes maze's holes checked with the nose (vole.measures.exploration.hole_measures); zones: the role or
 # zones naming every hole, the target hole first
 HOLE_KINDS = ("primary_errors", "wrong_hole_visits", "primary_hole_distance", "first_target_visit_s")
-KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", "path_to_entry",
+# time with the body centre on a zone, frame by frame, with no entry rule (the centre of a maze counted
+# whenever the body centre is on it, the convention of software that scores by the centre point alone)
+ON_KINDS = ("time_on",)
+KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", "path_to_entry", *ON_KINDS,
          *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS, *EXPLORE_KINDS, *HOLE_KINDS,
          *SOCIAL_KINDS)
 # options of the sequence kinds
@@ -460,6 +463,14 @@ def compute_assay(
             values[m.id] = number
             if text is not None:
                 texts[m.id] = text
+            continue
+        if m.kind == "time_on":
+            names = [z for n in m.zones for z in (arena.groups.get(n) or [n])]
+            centre = tracks.point("body_centre", individual)
+            on = np.zeros(len(time_s), bool)
+            for n in names:
+                on |= arena.signed_distance(n, centre) >= 0  # not found (NaN) is never on it
+            values[m.id] = float(inside[on].sum())
             continue
         in_zone = np.isin(zone_occ.zone, list(zones)) if zones else np.ones(len(time_s), bool)
         if m.kind == "time_in":

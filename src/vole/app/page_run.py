@@ -46,18 +46,18 @@ CHOICE_WORDS = {
 }
 
 
-def hardware_words() -> str:
-    """What this computer gives the analysis, in one line."""
-    import os
-
+def hardware_words(gpu: str = "") -> str:
+    """What this computer gives the analysis, in one or two lines (``gpu``: where pose models run)."""
+    from vole.machine import available_memory_gb, cpu_threads
     from vole.tracking import OPENCV_THREADS_MAX
 
     from .runner import default_workers
 
-    cores = os.cpu_count() or 1
+    threads, free = cpu_threads(), available_memory_gb()
     n = default_workers()
-    return (f"This computer: {cores} processor threads; {n} video{'s' if n != 1 else ''} analysed at a time, "
-            f"each with up to {min(OPENCV_THREADS_MAX, cores)} threads.")
+    memory = f", {free:.0f} GB of memory free" if free is not None else ""
+    return (f"This computer: {threads} processor threads{memory}; up to {n} video{'s' if n != 1 else ''} analysed "
+            f"at a time, each with up to {min(OPENCV_THREADS_MAX, threads)} threads." + (f" {gpu}" if gpu else ""))
 
 
 def _colour_words(s) -> str:  # noqa: ANN001
@@ -66,6 +66,7 @@ def _colour_words(s) -> str:  # noqa: ANN001
         return "Some mice are darker and some lighter than the floor."
     who = "The mice are" if s.is_social else "The animal is"
     return f"{who} {'darker' if s.polarity == 'dark' else 'lighter'} than the floor."
+
 
 class RunPage(Page):
     def __init__(self, session: Session, runner: Any = None) -> None:
@@ -211,6 +212,26 @@ class RunPage(Page):
         self._show_pose()
         self._build_rows()
         self._update()
+        self._show_hardware()
+
+    def _show_hardware(self) -> None:
+        """The line about the computer; whether pose models run on the graphics card is found out once,
+        off the window's thread (it loads PyTorch when the training add-on is there)."""
+        gpu = getattr(self, "_gpu_words", None)
+        self.hardware.setText(hardware_words(gpu or ""))
+        if gpu is None and not getattr(self, "_gpu_asked", False):
+            self._gpu_asked = True
+
+            def work() -> str:
+                from vole.pose.gpu import gpu_words
+
+                return gpu_words()
+
+            def done(words: str) -> None:
+                self._gpu_words = words
+                self.hardware.setText(hardware_words(words))
+
+            run_in_thread(work, done, lambda *_: None)
 
     def _build_rows(self) -> None:
         while self.grid.count():

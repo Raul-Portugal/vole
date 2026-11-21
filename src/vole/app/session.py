@@ -67,6 +67,7 @@ SIDE_CHOICES: dict[str, tuple[str, ...]] = {
 
 
 TREATMENT = "Treatment"  # the column older work always had
+LINE_SCALE_KINDS = ("plus_maze", "y_maze", "t_maze")  # mazes of arms: a drawn line may set the scale
 
 
 @dataclass
@@ -190,6 +191,11 @@ class Session(BehavioursMixin, QObject):
         self.entry_rule: str = self._default_entry_rule()
         self.entry_depth_cm: float = 2.0
         self.fit: MazeFit | None = None
+        # a video whose camera or maze moved has a fit of its own (key -> fit); the others use ``fit``
+        self.video_fits: dict[str, MazeFit] = {}
+        # the scale from a line of known length drawn on the picture, instead of the maze's real size
+        # (mazes of arms only): {"a": (x, y), "b": (x, y), "cm": length}; None: from the real size
+        self.scale_line: dict | None = None
         self.polarity: str = "dark"
         self.animal_length_cm: float = 9.0
         # a trained pose model (.onnx with its .json card) run after the fast tracker on every video
@@ -351,6 +357,7 @@ class Session(BehavioursMixin, QObject):
     def remove_video(self, key: str) -> None:
         self.videos = [v for v in self.videos if v.key != key]
         self.results.pop(key, None)
+        self.video_fits.pop(key, None)
         self.camera_checks.pop(key, None)
         if key == self.camera_reference:
             self.set_camera_reference(None)
@@ -447,6 +454,8 @@ class Session(BehavioursMixin, QObject):
         self.entry_rule = self._default_entry_rule()
         self.entry_depth_cm = self._default_entry_depth()
         first = next((v.index for v in self.good_videos), None)
+        self.scale_line = None
+        self.video_fits = {}
         self.fit = default_fit(self.arena_kind, first.width, first.height) if first is not None else None
         if self.arena_kind == "custom" and first is not None:
             from .arena_fit import CustomFit
@@ -694,18 +703,96 @@ class Session(BehavioursMixin, QObject):
         self.changed.emit("assay")
 
     # ------------------------------------------------------------------ arena and tracking
+    def fit_for(self, key: str | None) -> MazeFit | None:
+        """The fit a video is analysed with: its own when it has one, else the shared fit."""
+        if key is not None and key in self.video_fits:
+            return self.video_fits[key]
+        return self.fit
+
     def arena(self, key: str | None = None) -> Arena | None:
-        """The arena of the fit. With ``key``, that video's own: a place-preference box knows which
-        side was paired with the drug for the animal in it."""
+        """The arena of the fit. With ``key``, that video's own: its own fit if the maze moved in it,
+        and a place-preference box knows which side was paired with the drug for the animal in it."""
+        fit = self.fit_for(key)
+        if fit is None:
+            return None
+        if fit.kind == "place_preference" and key is not None:
+            entry = self.video(key)
+            arena = fit.to_arena(paired_side=entry.paired_side if entry is not None else None)
+        elif fit.kind in SIDE_CHOICES and key is not None:
+            entry = self.video(key)
+            arena = fit.to_arena(chosen=entry.paired_side if entry is not None else None)
+        else:
+            arena = fit.to_arena()
+        line = self.line_px_per_cm()
+        if line is not None and fit.kind in LINE_SCALE_KINDS:
+            arena.px_per_cm = line
+            arena.notes = (arena.notes + " " if arena.notes else "") + (
+                f"Scale from a line of {self.scale_line['cm']:g} cm drawn on the picture.")
+        return arena
+
+    # ------------------------------------------------------------------ the scale from a drawn line
+    def line_px_per_cm(self) -> float | None:
+        line = self.scale_line
+        if not line or not line.get("cm"):
+            return None
+        (ax, ay), (bx, by) = line["a"], line["b"]
+        px = float(np.hypot(bx - ax, by - ay))
+        return px / float(line["cm"]) if px > 0 else None
+
+    def set_scale_line(self, line: dict | None) -> None:
+        """Take the scale from a line of known length (None: from the maze's real size again). The
+        scale sets the tracker's size limits, so everything from the Check step on is done again."""
+        if line is not None:
+            if self.arena_kind not in LINE_SCALE_KINDS:
+                raise ValueError("this test takes its scale from the real size of the apparatus")
+            line = {"a": tuple(map(float, line["a"])), "b": tuple(map(float, line["b"])),
+                    "cm": float(line.get("cm") or 0.0)}
+        if line == self.scale_line:
+            return
+        self.scale_line = line
+        self._reset_from(CHECK, results=True)
+        self.changed.emit("fit")
+
+    def px_per_cm(self, key: str | None = None) -> float | None:
+        """The scale a video is analysed with."""
+        arena = self.arena(key)
+        return arena.px_per_cm if arena is not None else None
+
+    def scale_words(self) -> str:
+        """Where the scale comes from, for the run record's reader: "from a 30 cm line drawn ...". """
+        if self.line_px_per_cm() is not None and self.arena_kind in LINE_SCALE_KINDS:
+            return f"from a line of {self.scale_line['cm']:g} cm drawn on the picture"
+        return ""
+
+    def set_video_fit(self, key: str, fit: MazeFit | None) -> None:
+        """Give one video a fit of its own (None: it uses the shared fit again). Only that video's
+        analysis is dropped; the others keep theirs."""
+        if self.video(key) is None:
+            raise KeyError(key)
+        if fit is not None and fit.kind != self.arena_kind:
+            raise ValueError(f"a {fit.kind} fit does not suit the chosen test ({self.assay.title})")
+        if fit is None:
+            self.video_fits.pop(key, None)
+        else:
+            self.video_fits[key] = fit
+        self.results.pop(key, None)
+        self.confirmed = {s for s in self.confirmed if s < CHECK}
+        self.changed.emit("fit")
+
+    def own_fit_from_shared(self, key: str, shift: tuple[float, float] = (0.0, 0.0)) -> MazeFit | None:
+        """A copy of the shared fit for one video, moved by ``shift`` pixels (the camera check's shift:
+        the picture moved right and down by it)."""
+        import copy
+
         if self.fit is None:
             return None
-        if self.fit.kind == "place_preference" and key is not None:
-            entry = self.video(key)
-            return self.fit.to_arena(paired_side=entry.paired_side if entry is not None else None)
-        if self.fit.kind in SIDE_CHOICES and key is not None:
-            entry = self.video(key)
-            return self.fit.to_arena(chosen=entry.paired_side if entry is not None else None)
-        return self.fit.to_arena()
+        fit = copy.deepcopy(self.fit)
+        handles = fit.handles()
+        if "centre" in handles and (shift[0] or shift[1]):
+            cx, cy = handles["centre"]
+            fit.drag("centre", cx + float(shift[0]), cy + float(shift[1]))
+        self.set_video_fit(key, fit)
+        return fit
 
     def set_paired_side(self, key: str, side: str) -> None:
         """The side paired with the drug for the animal in one video (``"left"``, ``"right"`` or
@@ -1137,7 +1224,7 @@ class Session(BehavioursMixin, QObject):
         from vole.validation import summarise
 
         r = self.results.get(key)
-        arena = self.arena()
+        arena = self.arena(key)
         if r is None or r.tracks is None or arena is None:
             return None
         order = {c.frame: i for i, c in enumerate(r.check_frames or [])}
@@ -1229,7 +1316,7 @@ class Session(BehavioursMixin, QObject):
     def _compare_score(self, r: VideoResult) -> None:
         from vole.scoring import compare_layers, scored_stretch, zone_group_layer
 
-        arena = self.arena()
+        arena = self.arena(next((k for k, v in self.results.items() if v is r), None))
         if arena is None or r.analysis is None or r.manual_score is None:
             return
         stretch = scored_stretch(r.manual_score, r.analysis.result.window_s)  # only what the user scored
@@ -1252,7 +1339,7 @@ class Session(BehavioursMixin, QObject):
         from vole.scoring import zone_timeline
 
         r = self.results.get(key)
-        arena = self.arena()
+        arena = self.arena(key)
         if r is None or r.analysis is None or arena is None or self.has_compartments:
             return None
         return zone_timeline(r.analysis.result, arena, r.analysis.tracks, r.manual_score)
@@ -1368,7 +1455,7 @@ class Session(BehavioursMixin, QObject):
             "median_px": float(np.median(d)) if len(d) else None,
             "p95_px": float(np.percentile(d, 95)) if len(d) else None,
             "max_px": float(d.max()) if len(d) else None,
-            "px_per_cm": self.fit.px_per_cm if self.fit is not None else None,
+            "px_per_cm": self.px_per_cm(),
         }
 
     def unfinished_videos(self) -> list[VideoEntry]:
@@ -1495,7 +1582,7 @@ class Session(BehavioursMixin, QObject):
             return ASSAY in self.confirmed and (self.assay_id != "custom" or self.custom_test is not None)
         if step == ARENA:
             return ARENA in self.confirmed and self.fit is not None and (
-                bool(self.fit.px_per_cm) or self.has_compartments) and not getattr(self.fit, "missing", list)()
+                bool(self.px_per_cm()) or self.has_compartments) and not getattr(self.fit, "missing", list)()
         if step == CHECK:
             return self.check_done
         if step == RUN:

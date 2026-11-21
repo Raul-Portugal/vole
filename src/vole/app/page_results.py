@@ -540,6 +540,7 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
         stem = v.path.stem
         vdir = out_dir / VIDEOS_DIR / stem  # everything about one video in its own folder
         vdir.mkdir(parents=True, exist_ok=True)
+        arena = session.arena(v.key) or arena  # its own fit, if the maze moved in this video
         if per_animal:  # one row per frame per animal
             from vole.export import write_immobility_frames_csv
 
@@ -1099,7 +1100,7 @@ class ResultsPage(Page):
         self.notes.setText(
             f"Analysis window: {w0:.2f} s to {w1:.2f} s of the video ({s.duration_words()}).\n"
             f"An entry counts when {s.entry_rule_words()}.\n"
-            f"Scale: {s.fit.px_per_cm:.2f} pixels per cm, {scale_source(s.fit)}.\n"
+            f"Scale: {s.px_per_cm(self.key) or 0.0:.2f} pixels per cm, {s.scale_words() or scale_source(s.fit)}.\n"
             f"{result.definition.notes}")
         self.path_words.setText(PATH_WORDS[s.arena_kind])
         self._show_pictures(key, entry, r)
@@ -1319,7 +1320,7 @@ class ResultsPage(Page):
         self.notes.setText(
             f"Analysis window: {w0:.2f} s to {w1:.2f} s of the video ({s.duration_words()}).\n"
             f"Animals in the arena: {n} ({', '.join(names)}).\n"
-            f"Scale: {s.fit.px_per_cm:.2f} pixels per cm, {scale_source(s.fit)}.\n"
+            f"Scale: {s.px_per_cm(self.key) or 0.0:.2f} pixels per cm, {s.scale_words() or scale_source(s.fit)}.\n"
             f"{by_animal[0][1].definition.notes}")
         self.pictures_title.setText("Paths")
         self.path_words.setText("The path of each animal's body centre during the analysis window, in its own "
@@ -1379,6 +1380,7 @@ class ResultsPage(Page):
             return
         self._tile_running.update(keys)
         arena = self.session.arena()
+        arenas = {k: self.session.arena(k) for k in keys}
         jobs = []
         for k in keys:
             entry, r = self.session.video(k), self.session.results.get(k)
@@ -1393,8 +1395,9 @@ class ResultsPage(Page):
                         image = self._pictures[k][0]
                         out[k] = (analysis, image.copy())
                         continue
-                    path_img = tile_picture(path, index, arena, analysis)
-                    out[k] = (analysis, to_qimage(cv2.cvtColor(crop_to_arena(path_img, arena), cv2.COLOR_BGR2RGB)))
+                    own = arenas.get(k) or arena  # its own fit, if the maze moved in this video
+                    path_img = tile_picture(path, index, own, analysis)
+                    out[k] = (analysis, to_qimage(cv2.cvtColor(crop_to_arena(path_img, own), cv2.COLOR_BGR2RGB)))
                 except Exception:  # noqa: BLE001 - a tile without a picture is still a tile
                     continue
             return out
@@ -1461,7 +1464,7 @@ class ResultsPage(Page):
             return
         self.path_pic.setText("Drawing…")
         self.heat_pic.setText("")
-        arena = self.session.arena()
+        arena = self.session.arena(key)
         analysis = r.analysis
 
         def work():

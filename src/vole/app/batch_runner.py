@@ -46,6 +46,7 @@ class BatchRunner(QObject):
                  stall_s: float = STALL_S, poll_ms: int = 300, target: Any = None) -> None:
         super().__init__(parent)
         self.stall_s = stall_s
+        self._fixed_workers = max_workers  # None: decided at each start from the machine and the videos
         self.max_workers = max_workers or default_workers()
         self._target = target  # the worker function (vole.batch.worker_process); replaceable for tests
         self._ctx = mp.get_context("spawn")
@@ -87,6 +88,8 @@ class BatchRunner(QObject):
             self.all_finished.emit()
             return
         self._close_project()
+        if not self._fixed_workers:  # free memory now, and no more workers than videos
+            self.max_workers = default_workers(len(jobs), pose=any((j.points or {}).get("pose_model") for j in jobs))
         self._project = open_project(working_folder(folders.pop()), PROJECT_NAME)
         recover(self._project, REQUEUE_S)
         indexes = indexes or {}

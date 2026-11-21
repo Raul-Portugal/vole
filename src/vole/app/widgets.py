@@ -406,11 +406,15 @@ class ArenaEditor(FrameView):
     place. A Y-maze has its arm letters written on the arms."""
 
     fit_changed = Signal()
+    line_changed = Signal()
     HIT_PX = 13
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.fit: MazeFit | None = None
+        # a line of known length to take the scale from: [[x, y], [x, y]] and its length (None: none)
+        self.scale_line: list[list[float]] | None = None
+        self.scale_line_cm: float = 0.0
         self._drag: str | None = None
         self._offset = (0.0, 0.0)
         # words written under a handle of the same name, e.g. {"object_2": "novel"}: the per-video
@@ -418,6 +422,36 @@ class ArenaEditor(FrameView):
         self.tags: dict[str, str] = {}
         self.setMouseTracking(True)
         self.overlays.append(self._draw_fit)
+        self.overlays.append(self._draw_scale_line)
+
+    def set_scale_line(self, line: list | None, cm: float = 0.0) -> None:
+        self.scale_line = [list(map(float, line[0])), list(map(float, line[1]))] if line else None
+        self.scale_line_cm = cm
+        self.update()
+
+    def _draw_scale_line(self, p: QPainter, s: float) -> None:
+        if not self.scale_line:
+            return
+        a, b = QPointF(*self.scale_line[0]), QPointF(*self.scale_line[1])
+        p.setPen(QPen(QColor(0, 0, 0, 170), 4.0 / s))
+        p.drawLine(a, b)
+        p.setPen(QPen(QColor("#FFD54F"), 2.0 / s, Qt.PenStyle.DashLine))
+        p.drawLine(a, b)
+        r = 6.0 / s
+        p.setPen(QPen(QColor("#000000"), 1.5 / s))
+        p.setBrush(QColor("#FFD54F"))
+        for pt in (a, b):
+            p.drawRect(QRectF(pt.x() - r, pt.y() - r, 2 * r, 2 * r))
+        if self.scale_line_cm:
+            f = p.font()
+            f.setPointSizeF(max(8.0, 10.0 / s))
+            p.setFont(f)
+            text = f"{self.scale_line_cm:g} cm"
+            mid = QPointF((a.x() + b.x()) / 2 + 8 / s, (a.y() + b.y()) / 2 - 8 / s)
+            path = QPainterPath()
+            path.addText(mid, f, text)
+            p.strokePath(path, QPen(QColor(0, 0, 0, 220), 3.5 / s))
+            p.fillPath(path, QColor("#FFD54F"))
 
     def set_fit(self, fit: MazeFit | None) -> None:
         self.fit = fit
@@ -428,7 +462,13 @@ class ArenaEditor(FrameView):
         self.update()
 
     def handle_at(self, pos: QPointF) -> str | None:
-        """The handle under a widget position, or ``"centre"`` inside the maze, or ``None``."""
+        """The handle under a widget position, or ``"centre"`` inside the maze, or ``None``. The ends of
+        a scale line come first (``"line_a"``, ``"line_b"``)."""
+        if self.scale_line:
+            for name, (x, y) in zip(("line_a", "line_b"), self.scale_line, strict=True):
+                w = self.to_widget(x, y)
+                if ((w.x() - pos.x()) ** 2 + (w.y() - pos.y()) ** 2) ** 0.5 <= self.HIT_PX:
+                    return name
         if self.fit is None:
             return None
         best, best_d = None, float(self.HIT_PX)
@@ -453,6 +493,11 @@ class ArenaEditor(FrameView):
 
     def press(self, pos: QPointF) -> bool:
         name = self.handle_at(pos)
+        if name in ("line_a", "line_b"):
+            hx, hy = self.scale_line[0 if name == "line_a" else 1]
+            px, py = self.to_picture(pos)
+            self._drag, self._offset = name, (hx - px, hy - py)
+            return True
         if name is None and self.fit is not None and self.fit.kind == "custom":
             return self._add_corner(pos)
         if name is None or self.fit is None:
@@ -481,6 +526,12 @@ class ArenaEditor(FrameView):
         return True
 
     def move(self, pos: QPointF) -> None:
+        if self._drag in ("line_a", "line_b") and self.scale_line:
+            px, py = self.to_picture(pos)
+            self.scale_line[0 if self._drag == "line_a" else 1] = [px + self._offset[0], py + self._offset[1]]
+            self.update()
+            self.line_changed.emit()
+            return
         if self._drag is None or self.fit is None:
             return
         px, py = self.to_picture(pos)

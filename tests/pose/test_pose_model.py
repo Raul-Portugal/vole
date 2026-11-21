@@ -246,3 +246,25 @@ def test_pose_model_has_its_share_of_the_progress_bar(monkeypatch: pytest.Monkey
     ran_pose.clear()
     out = P._track_then_pose("v.mp4", None, "dark", 9.0, None, seen.append, 1, "m.onnx")
     assert out.attrs["cancelled"] and ran_pose == []
+
+
+def test_the_graphics_card_gives_the_processors_answers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Where PyTorch and a GPU are there, the model runs on the GPU only after matching ONNX Runtime; with
+    VOLE_DEVICE=cpu it stays on the processor."""
+    from vole.pose.general import general_model_path
+    from vole.pose.gpu import device_name
+    from vole.pose.run import PoseModel
+
+    path = general_model_path()
+    if path is None or not device_name():
+        pytest.skip("no general model, or no GPU PyTorch can use")
+    model = PoseModel.load(path, threads=2)
+    assert model.device in ("cuda", "mps")
+    crops = (np.random.default_rng(3).random((5, 256, 256)) * 255).astype(np.uint8)
+    p_gpu, s_gpu = model.predict_crops(crops)
+    cpu = PoseModel.load(path, threads=2, gpu=False)
+    p_cpu, s_cpu = cpu.predict_crops(crops)
+    assert cpu.device == "cpu"
+    assert np.allclose(p_gpu, p_cpu, atol=1e-3) and np.allclose(s_gpu, s_cpu, atol=1e-5)
+    monkeypatch.setenv("VOLE_DEVICE", "cpu")
+    assert PoseModel.load(path, threads=2).device == "cpu"
