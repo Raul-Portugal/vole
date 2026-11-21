@@ -213,3 +213,36 @@ def test_general_model_when_built() -> None:
     # other labs' pictures are not comparable, so they are held to a share of the animal's length
     assert by["dlc"]["all"]["mean_px"] < 4.6
     assert all(v["all"]["mean_pct_length"] < 8 for v in by.values())
+
+
+def test_pose_model_has_its_share_of_the_progress_bar(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The bar does not stop at the tracker's last report while the pose model runs, and a stop
+    during tracking does not start the pose model."""
+    import vole.pipeline as P
+
+    seen: list[float] = []
+    ran_pose: list[bool] = []
+
+    def fake_track(video, arena, polarity, length, params, progress, n_animals=1):
+        for f in (0.0, 0.5, 0.96):
+            progress(f)
+        tr = Tracks.empty(np.arange(3) / 30)
+        tr.attrs["cancelled"] = len(seen) > 100
+        return tr
+
+    def fake_pose(video, tracks, model, progress=None):
+        ran_pose.append(True)
+        for f in (0.0, 0.5, 1.0):
+            progress(f)
+        return tracks
+
+    monkeypatch.setattr(P, "track", fake_track)
+    monkeypatch.setattr(P, "run_pose_model", fake_pose)
+    P._track_then_pose("v.mp4", None, "dark", 9.0, None, seen.append, 1, "m.onnx")
+    assert seen == pytest.approx([0.0, 0.25, 0.48, 0.5, 0.75, 1.0])
+    assert ran_pose == [True]
+
+    seen.extend([0.0] * 200)  # the fake tracker now says it was stopped
+    ran_pose.clear()
+    out = P._track_then_pose("v.mp4", None, "dark", 9.0, None, seen.append, 1, "m.onnx")
+    assert out.attrs["cancelled"] and ran_pose == []

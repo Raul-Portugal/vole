@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 import sys
 from collections.abc import Callable
@@ -357,8 +358,12 @@ def run_pose_model(video: str | Path, tracks: Tracks, model_path: str | Path,
     tracker's are untouched). The model file's path and fingerprint go into the tracks, so the
     run record names the exact model."""
     from vole.pose.run import PoseModel, run_pose
+    from vole.tracking import OPENCV_THREADS_MAX
 
-    model = PoseModel.load(model_path)
+    # at most four threads, like the tracker's OpenCV: the application runs up to four videos at
+    # once, and three pose runs each taking every core ran 2.3x slower than with four threads each
+    # (8-minute Y-maze videos, 16 cores: 390 s against 172 s, 2026-11-21)
+    model = PoseModel.load(model_path, threads=min(OPENCV_THREADS_MAX, os.cpu_count() or 1))
     stop = [False]
 
     def prog(done: int, total: int) -> None:
@@ -368,7 +373,35 @@ def run_pose_model(video: str | Path, tracks: Tracks, model_path: str | Path,
     out = run_pose(model, video, tracks, progress=prog, should_stop=lambda: stop[0])
     out.attrs["pose_model"] = {**out.attrs["pose_model"], "path": str(Path(model_path).resolve()),
                                "sha256": file_sha256(model_path)}
+    if stop[0]:
+        out.attrs["cancelled"] = True  # stopped part-way: the points are not complete
     return out
+
+
+POSE_SHARE = 0.5  # of the progress bar, when a pose model runs after the tracker (on the owner's
+# Y-maze videos the two take about as long)
+
+
+def _part(progress: Callable[[float], bool | None] | None, start: float,
+          share: float) -> Callable[[float], bool | None] | None:
+    """A progress report for one stage, placed on [start, start + share] of the whole."""
+    if progress is None:
+        return None
+    return lambda f: progress(start + share * min(max(f, 0.0), 1.0))
+
+
+def _track_then_pose(video: str | Path, arena: Arena, polarity: str, animal_length_cm: float,
+                     params: ClassicalParams | None, progress: Callable[[float], bool | None] | None,
+                     n_animals: int, pose_model: str | Path | None) -> Tracks:
+    """The fast tracker, then the pose model if there is one, on one progress bar (a pose model
+    reporting nothing looked stuck at the tracker's last report, 96%, for minutes)."""
+    if pose_model is None:
+        return track(video, arena, polarity, animal_length_cm, params, progress, n_animals=n_animals)
+    tracks = track(video, arena, polarity, animal_length_cm, params, _part(progress, 0.0, 1 - POSE_SHARE),
+                   n_animals=n_animals)
+    if tracks.attrs.get("cancelled"):
+        return tracks
+    return run_pose_model(video, tracks, pose_model, progress=_part(progress, 1 - POSE_SHARE, POSE_SHARE))
 
 
 def import_points(video: str | Path, results_file: str | Path, options: dict[str, Any] | None = None) -> Tracks:
@@ -421,9 +454,7 @@ def analyse_video(
 
         tracks = track_compartments(video, arena, CompartmentParams(polarity=polarity), progress=progress)
         return measure(video, tracks, arena, definition, start_s, duration_s)
-    tracks = track(video, arena, polarity, animal_length_cm, params, progress, n_animals=n_animals)
-    if pose_model is not None:
-        tracks = run_pose_model(video, tracks, pose_model)
+    tracks = _track_then_pose(video, arena, polarity, animal_length_cm, params, progress, n_animals, pose_model)
     return measure(video, tracks, arena, definition, start_s, duration_s)
 
 
@@ -514,7 +545,7 @@ def reproduce(video: str | Path, record: dict[str, Any],
         if not path.is_file() or file_sha256(path) != pm.get("sha256"):
             raise ReproduceError(f"the pose model {pm.get('file', '')} is no longer at {path} or has changed "
                                  "since, so the run cannot be repeated exactly")
-        tracks = run_pose_model(video, tracks, path)
+        tracks = run_pose_model(video, tracks, path, progress=progress)
     corrections = [Correction.from_dict(c) for c in record.get("corrections") or []]
     return measure(video, tracks, arena, definition, start_s=settings["start_s"],
                    duration_s=settings.get("duration_s"), corrections=corrections,
