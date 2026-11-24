@@ -438,6 +438,12 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
+**Session 21 (2026-11-24): second review, planned, not built** (`docs/REVIEW-2.md`, waiting for the owner's
+decisions). Found in the code: a computer going to sleep fails every video in progress; several stages report no
+progress, so the bar freezes and the video fails after 10 minutes; the keep-alive dies on one database error; pose
+points are not drawn for several animals; contacts jump to their end on purpose; the head/tail decision loses the
+link between frames when the outline is round (gap 2b, never measured on real consecutive frames).
+
 **Session 20 (2026-11-21): the application reviewed against a user's feedback and improved** (`docs/UX-REVIEW.md`,
 approved by the owner; what was built is in its "Progress" section). In short: earlier work offered on the Videos
 step and the table types like a spreadsheet; Group plus columns of the user's own; the tests as a catalogue; a
