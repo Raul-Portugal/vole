@@ -1,0 +1,54 @@
+"""What separates two groups: effect sizes with intervals against the largest difference chance gives."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from vole.behaviour.groups import group_differences, hedges_g, words
+
+
+def _data(n_per_group: int, n_measures: int, shift: float, seed: int = 1):
+    rng = np.random.default_rng(seed)
+    animals = [f"a{i}" for i in range(2 * n_per_group)]
+    groups = {k: ("saline" if i < n_per_group else "drug") for i, k in enumerate(animals)}
+    measures = {}
+    for m in range(n_measures):
+        v = rng.normal(size=len(animals))
+        if m == 0:
+            v[n_per_group:] += shift  # only the first measure truly differs
+        measures[f"m{m}"] = dict(zip(animals, v.tolist(), strict=True))
+    return measures, groups
+
+
+def test_hedges_g_matches_a_hand_calculation():
+    a, b = np.array([1.0, 2.0, 3.0]), np.array([3.0, 4.0, 5.0])
+    # pooled SD 1, difference 2, correction 1 - 3 / (4 * 6 - 9) = 0.8
+    assert hedges_g(a, b) == pytest.approx(1.6)
+
+
+def test_a_true_difference_ranks_first_and_beats_chance():
+    measures, groups = _data(10, 20, shift=2.5)
+    d = group_differences(measures, groups, "saline", "drug", permutations=4000, resamples=500)
+    top = d.rows[0]
+    assert top.name == "m0" and top.hedges_g > 1.5 and top.g_low > 0 and top.above_chance
+    assert top.q < 0.05
+    assert len(top.values_a) == 10 and len(top.values_b) == 10
+    assert sum(r.above_chance for r in d.rows) <= 2
+    assert "differ more than that: m0" in words(d)
+
+
+def test_without_a_difference_nothing_beats_chance_usually():
+    hits = 0
+    for seed in range(10):
+        measures, groups = _data(8, 20, shift=0.0, seed=seed)
+        d = group_differences(measures, groups, "saline", "drug", permutations=300, resamples=100, seed=seed)
+        hits += any(r.above_chance for r in d.rows)
+        assert d.chance_max_g > 0.8  # 20 measures, 8 + 8 animals: the best of them looks large by chance
+    assert hits <= 2  # about 5% expected
+
+
+def test_too_few_animals_is_refused_in_words():
+    measures, groups = _data(2, 3, shift=0.0)
+    with pytest.raises(ValueError, match="at least three animals"):
+        group_differences(measures, groups, "saline", "drug")

@@ -163,3 +163,83 @@ def test_discovery_over_the_study_and_its_groups(two_videos):
     files = {p.name for p in s.write_behaviour_files(s.out_dir)}
     assert {"patterns.csv", "pattern_use.csv", "pattern_bouts.csv"} <= files
     assert any("hidden Markov" in m for m in s.behaviour_methods())
+
+
+def test_patterns_on_the_video_and_what_separates_two_groups(qapp, synth_maze, synth_tracks, tmp_path):
+    """Second review (2026-11-24): each pattern's bouts as a lane on the video, plain words for it, and every
+    per-animal number ranked by how far apart two groups are, against what chance gives; exported."""
+    from vole.video import build_index
+
+    synth, fit, animal_cm = synth_maze
+    _, paths = synth_tracks
+    s = Session()
+    s.animal_length_cm = animal_cm
+    s.out_dir = tmp_path / "results"
+    keys = []
+    for i in range(4):
+        copy = tmp_path / f"mouse{i}.mp4"
+        shutil.copy(synth.video_path, copy)
+        s.add_video(copy)
+        keys.append(str(copy))
+        s.set_index(str(copy), build_index(copy))
+        s.set_subject(str(copy), group="saline" if i < 2 else "drug")
+    s.set_fit(type(fit)(**fit.__dict__))
+    s.duration_min = 0.08
+    for k in keys:
+        s.set_tracks(k, load_tracks(paths["tracks"]))
+    s.run_discovery(n_patterns=3, n_runs=2)
+    lanes = s.pattern_lanes(keys[0])
+    assert [lane["pattern"] for lane in lanes] == [1, 2, 3]
+    assert sum(len(lane["bouts"]) for lane in lanes) > 0
+    assert abs(sum(lane["share"] for lane in lanes) - 1.0) < 1e-6
+    s.set_pattern_name(2, "rearing?")
+    assert s.pattern_lanes(keys[0])[1]["label"] == "rearing?"
+    bouts = s.pattern_bouts(1)
+    assert bouts and all(k in keys for k, _, _ in bouts)
+    assert "SD" not in s.pattern_words(1) and s.pattern_words(1)
+    assert s.comparable_groups() == []  # two animals a group: too few to compare
+    # the four copies are the same video: every animal has the same numbers, so nothing can be compared
+    with pytest.raises(ValueError):
+        s.compare_two_groups("saline", "drug", permutations=50)
+
+
+def test_two_groups_that_move_differently_are_told_apart(qapp, synth_maze, synth_tracks, tmp_path):
+    from dataclasses import replace
+
+    from vole.video import build_index
+
+    synth, fit, animal_cm = synth_maze
+    _, paths = synth_tracks
+    base = load_tracks(paths["tracks"])
+    s = Session()
+    s.animal_length_cm = animal_cm
+    s.out_dir = tmp_path / "results"
+    keys = []
+    for i in range(6):
+        copy = tmp_path / f"mouse{i}.mp4"
+        shutil.copy(synth.video_path, copy)
+        s.add_video(copy)
+        keys.append(str(copy))
+        s.set_index(str(copy), build_index(copy))
+        s.set_subject(str(copy), group="saline" if i < 3 else "drug")
+    s.set_fit(type(fit)(**fit.__dict__))
+    s.duration_min = 0.08
+    for i, k in enumerate(keys):
+        tr = replace(base, position=base.position.copy())
+        # the drug group's path is stretched about its middle (more distance), each animal a little differently
+        factor = (1.0 + 0.02 * i) if i < 3 else (1.25 + 0.02 * i)
+        mid = np.nanmean(tr.position[:, 0, 0], axis=0)
+        tr.position[:, 0] = mid + (tr.position[:, 0] - mid) * factor
+        s.set_tracks(k, tr)
+    c = s.compare_two_groups("saline", "drug", include=("measures",), permutations=200)
+    names = [r.name for r in c.rows]
+    distance = next(r for r in c.rows if r.name.lower().startswith("distance"))
+    assert distance.hedges_g > 2 and names.index(distance.name) < 3
+    assert "measures compared between saline (3 animals) and drug (3 animals)" in s.group_comparison_words()
+    dots = s.subject_group_values(distance)
+    assert len(dots) == 6 and {g for _, g, _ in dots} == {"saline", "drug"}
+    s.out_dir.mkdir(parents=True, exist_ok=True)
+    files = {p.name for p in s.write_behaviour_files_in(s.out_dir)}
+    assert "group_differences.csv" in files
+    text = (s.out_dir / "group_differences.csv").read_text(encoding="utf-8")
+    assert "above_chance" in text and "saline" in text

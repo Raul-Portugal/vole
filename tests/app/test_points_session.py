@@ -118,3 +118,73 @@ def test_batch_request_with_points_is_its_own_analysis(tmp_path, numbered_video)
     b = request(project, numbered_video[0], arena, of_def(), points={"pose_model": {"path": "m.onnx", "sha256": "x"}})
     assert a != b
     assert tracking_key(project.get_run(b).record)["points"] == {"pose_model": {"path": "m.onnx", "sha256": "x"}}
+
+
+def test_a_folder_of_results_gives_each_video_its_own_file(qapp, numbered_video, tmp_path) -> None:  # noqa: ANN001
+    """Second review (2026-11-24): a whole folder of DeepLabCut results at once, matched by file name, one set of
+    choices for all; a video without a file keeps Vole's tracking."""
+    import shutil
+
+    from vole.app.page_run import RunPage
+    from vole.video import build_index
+
+    s = Session()
+    s.out_dir = tmp_path / "out"
+    names = ["mouse1", "mouse10", "mouse2"]
+    for n in names:
+        v = tmp_path / f"{n}.mp4"
+        shutil.copy(numbered_video[0], v)
+        s.add_video(v)
+        s.set_index(str(v), build_index(v))
+    s.set_assay_choice("open_field")
+    results = tmp_path / "dlc"
+    results.mkdir()
+    for n in ("mouse1", "mouse10"):  # DeepLabCut names its files after the video
+        _write_csv(results / f"{n}DLC_resnet50_testshuffle1_1000.csv", 50)
+    (results / "mouse1DLC_resnet50_testshuffle1_1000.h5").write_bytes(b"")  # its .h5 is left alone
+    files = s.points_files_in(results)
+    keys = {Path(k).stem: k for k in files}
+    assert set(keys) == {"mouse1", "mouse10"}
+    assert files[keys["mouse1"]].name.startswith("mouse1DLC") and files[keys["mouse1"]].suffix == ".csv"
+    page = RunPage(s)
+    dialog = page.use_points_files(files)
+    assert dialog is not None and any("1 more video" in w.text() for w in dialog.findChildren(type(dialog.status)))
+    assert "No results file for mouse2.mp4" in dialog.notes_label.text()
+    assert dialog.apply()
+    assert all(s.job_points(k) is not None for k in keys.values())
+    third = next(v.key for v in s.good_videos if v.path.stem == "mouse2")
+    assert s.job_points(third) is None  # no file: tracked by Vole
+    dialog.close()
+
+
+def test_the_deeplabcut_window_hands_its_files_on_and_says_what_failed(qapp, numbered_video, tmp_path,
+                                                                     monkeypatch) -> None:  # noqa: ANN001
+    import shutil
+
+    from vole.app.deeplabcut_dialog import DeepLabCutDialog
+    from vole.pose.deeplabcut_run import DlcRun
+    from vole.video import build_index
+
+    monkeypatch.setenv("VOLE_CONFIG_DIR", str(tmp_path / "config"))
+    s = Session()
+    s.out_dir = tmp_path / "out"
+    for n in ("a", "b"):
+        v = tmp_path / f"{n}.mp4"
+        shutil.copy(numbered_video[0], v)
+        s.add_video(v)
+        s.set_index(str(v), build_index(v))
+    dialog = DeepLabCutDialog(s)
+    assert not dialog.run_button.isEnabled()  # DeepLabCut not checked yet
+    assert "Check your DeepLabCut first" in dialog.run_words.text()
+    dest = dialog._dest()
+    dest.mkdir(parents=True)
+    _write_csv(dest / "aDLC_resnet50_xshuffle1_100.csv", 50)
+    got = []
+    dialog.files_ready.connect(got.append)
+    run = DlcRun(results={str((tmp_path / "a.mp4").resolve()): [str(dest / "aDLC_resnet50_xshuffle1_100.csv")]},
+                 failed={str((tmp_path / "b.mp4").resolve()): "RuntimeError: out of memory"}, version="3.0.0")
+    dialog._finished(run)
+    assert "DeepLabCut 3.0.0 gave points for 1 video" in dialog.run_words.text()
+    assert "b.mp4: RuntimeError: out of memory" in dialog.problem.text()
+    assert len(got) == 1 and len(got[0]) == 1
+    dialog.close()

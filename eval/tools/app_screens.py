@@ -6,7 +6,7 @@ open field, zero maze, light/dark box, water maze and place preference on drawn 
 drawn open field, ``cu_``); ``--maze pose`` shows pose mode on Sturman et al.'s open-field video OFT_11
 (points from DeepLabCut, a pose model, labelling and training, ``p_``); ``--maze so`` the social test on a
 drawn video of two look-alike mice sharing an open field (the contacts to check, ``so_``); ``--maze bh``
-the Behaviours window on two drawn plus-maze videos (rules, a behaviour taught and trained, ``bh_``). Also shows the trust tools: a corrected stretch on the Review page, the
+the Behaviours window on four drawn plus-maze videos (rules, a behaviour taught and trained, Watch, patterns, Groups, ``bh_``). Also shows the trust tools: a corrected stretch on the Review page, the
 two-minute check (mid-check and its result), scoring by hand, and the Results cards on the check,
 on how much the numbers rest on the maze outline, and the methods text.
 
@@ -54,19 +54,23 @@ def wait_until(cond: Callable[[], bool], timeout: float, what: str) -> None:
 
 
 def watch_screens(validate, s, key: str, grab, with_stand_in: bool) -> None:  # noqa: ANN001
-    """The whole video on the Validate step: a moment a third of the way into the analysis window,
-    then (``with_stand_in``) with a stand-in hand scoring: the software's zones, each change 0.4 s
-    earlier, and 6 s of the wrong place half way through, at the first difference of 1 s or more.
-    The stand-in is taken away again so that later screens are unchanged."""
+    """Watching the whole video, on the Review step since the second review (2026-11-24): a moment a third of the
+    way into the analysis window, with the zone the animal is in filled and named; then (``with_stand_in``) with a
+    stand-in hand scoring: the software's zones, each change 0.4 s earlier, and 6 s of the wrong place half way
+    through, at the first difference of 1 s or more (shown from a second before). The stand-in is taken away again
+    so that later screens are unchanged. The Review page is found from the Validate page's window."""
+    from vole.app.session import REVIEW, VALIDATE
     from vole.scoring import zone_group_layer
 
+    win = validate.window()
+    review = win.page_for(REVIEW)
+    win.go(REVIEW)
     r = s.results[key]
-    validate.watch()
     w0, w1 = r.analysis.result.window_s
-    target = validate._frame_of(w0 + (w1 - w0) / 3)
-    validate.watch_frame(target)
-    wait_until(lambda: validate.shown_frame == target, 30, "a frame of the whole video")
-    grab("7_validate_watch")
+    target = review._frame_of(w0 + (w1 - w0) / 3)
+    review.seek_frame(target)
+    wait_until(lambda: review.current == target, 30, "a frame of the whole video")
+    grab("6_review_watch")
     if with_stand_in:
         auto = zone_group_layer(r.analysis.result, s.arena())
         starts, stops, labels = list(auto.start_s), list(auto.stop_s), list(auto.label)
@@ -87,17 +91,16 @@ def watch_screens(validate, s, key: str, grab, with_stand_in: bool) -> None:  # 
                             start_s=np.array([starts[j] for j in order]), stop_s=np.array([stops[j] for j in order]),
                             label=[labels[j] for j in order], individual=[""] * len(order))
         s.set_manual_score(key, manual)
-        validate.watch_frame(int(validate.timeline.frame[0]))
-        wait_until(lambda: validate.shown_frame == int(validate.timeline.frame[0]), 30, "the first frame")
-        validate.jump_difference(1)
-        diffs = validate.timeline.differences(1.0)
-        if diffs:
-            wait_until(lambda: validate.shown_frame == diffs[0]["frame"], 30, "the first difference")
-        validate.watch_frame((validate._wanted or 0) + 10)
-        wait_until(lambda: validate.shown_frame == validate._wanted, 30, "a frame inside the difference")
-        grab("7_validate_watch_scored")
+        first = int(review._zone_tl.frame[0])
+        review.seek_frame(first)
+        wait_until(lambda: review.current == first, 30, "the first frame")
+        review.jump_difference(1)
+        wait_until(lambda: review.current == review._requested, 30, "the first difference")
+        review.seek_frame(review.current + 40)
+        wait_until(lambda: review.current == review._requested, 30, "a frame inside the difference")
+        grab("6_review_watch_scored")
         s.set_manual_score(key, None)
-    validate.leave_watch()
+    win.go(VALIDATE)
 
 
 def explore_screens(win, validate, s, key: str, grab) -> None:  # noqa: ANN001
@@ -250,7 +253,7 @@ def main() -> int:
     if args.maze == "pose":  # pose mode on Sturman et al.'s open-field video OFT_11
         theme.apply(app, "light")
         code |= pose_pass(out)
-    if args.maze == "bh":  # the Behaviours window on two drawn plus-maze videos
+    if args.maze == "bh":  # the Behaviours window on four drawn plus-maze videos
         theme.apply(app, "light")
         code |= behaviours_pass(out)
     if args.maze == "so":  # the social test on a drawn video of two mice
@@ -1414,14 +1417,14 @@ def pose_pass(out: Path) -> int:
 
 
 def behaviours_pass(out: Path, seconds: float = 60.0) -> int:
-    """The Behaviours window on two drawn plus-maze videos (``bh_*.png``): opened from Results, the head-dip
-    and grooming rules and a behaviour to teach, both videos scored by hand (through the session, standing in
-    for a person: the head-dip rule's bouts are scored as "sniffing"), training, suggested stretches and the
-    scoring window. Light and dark."""
+    """The Behaviours window on four drawn plus-maze videos (``bh_*.png``): opened from Results, the head-dip
+    and grooming rules and a behaviour to teach, the videos scored by hand (through the session, standing in
+    for a person: the head-dip rule's bouts are scored as "sniffing"), training, suggested stretches, the Watch
+    step with a bout chosen, the scoring window, patterns found without labels and watched (lane, bout, clips),
+    and the Groups step (two groups of two). Light and dark."""
     from dataclasses import replace
 
     import numpy as np
-    from PySide6.QtWidgets import QScrollArea
 
     from vole.app import theme
     from vole.app.arena_fit import PlusMazeFit
@@ -1431,7 +1434,7 @@ def behaviours_pass(out: Path, seconds: float = 60.0) -> int:
     from vole.tracks import IntervalLayer
 
     paths, synth = [], None
-    for i, seed in enumerate((3, 11)):
+    for i, seed in enumerate((3, 11, 17, 23, 29, 31)):  # six: two groups of three for the Groups step
         sc = replace(standard_scenarios()["standard_plus_maze"], name=f"bh_maze_{i + 1}", duration_s=seconds, seed=seed)
         synth = render_scenario(sc, out / "videos" / f"bh_maze_{i + 1}")
         paths.append(Path(synth.video_path))
@@ -1517,16 +1520,24 @@ def behaviours_pass(out: Path, seconds: float = 60.0) -> int:
     wait_until(lambda: bw.training is None and not bw.busy, 600, "the training")
     grab(bw, "5_trained")
     bw.suggest("sniffing")
-    area = bw.left.parentWidget().parentWidget()
-    assert isinstance(area, QScrollArea)
+    area = bw.behaviours_area
     settle()
-    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum() // 2)
-    grab(bw, "6_suggestions")
     area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
-    grab(bw, "6_add_end")
+    grab(bw, "6_suggestions")
     area.verticalScrollBar().setValue(0)
+
+    # Watch: head dips on the second video, one bout chosen and shown while it lasts
+    bw.show_tab(1)
     bw.video_list.setCurrentRow(1)
-    grab(bw, "7_second_video")
+    bw.choose("behaviour", "head dip")
+    if bw.bout_items:
+        bw.go_to_bout(min(2, len(bw.bout_items) - 1))
+        _, a, b = bw.bout_items[bw.selected]
+        bw.player.seek_time((a + b) / 2)  # paused in the bout: its name on the picture
+    bw.measures_button.setChecked(True)
+    wait_until(lambda: bw.player.view.image() is not None, 30, "the player's picture")
+    grab(bw, "7_watch_bout")
+    bw.measures_button.setChecked(False)
 
     start = bw.suggested["sniffing"][0] if bw.suggested.get("sniffing") else None
     dialog = bw.scoring_dialog(start[0] if start else keys[0], start[1] if start else None)
@@ -1537,12 +1548,47 @@ def behaviours_pass(out: Path, seconds: float = 60.0) -> int:
     grab(dialog, "8_scoring")
     dialog.reject()
 
-    win.appearance.setCurrentIndex(win.appearance.findData("dark"))
-    bw.video_list.setCurrentRow(0)
-    grab(bw, "5_trained")
-    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum() // 2)
-    grab(bw, "6_suggestions")
+    # patterns found without labels, then watched: a pattern's typical bout, the patterns lane, the clips
+    bw.show_tab(0)
+    bw.n_patterns.setValue(8)
+    bw.discover()
+    wait_until(lambda: not bw.busy, 900, "the patterns")
+    settle()
+    area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+    grab(bw, "9_patterns")
     area.verticalScrollBar().setValue(0)
+    bw.patterns_view.selectRow(0)
+    bw._watch_pattern_row(0)
+    if bw.bout_items:
+        _, a, b = bw.bout_items[0]
+        bw.player.seek_time((a + b) / 2)
+    wait_until(lambda: bw.player.view.image() is not None, 30, "the player's picture")
+    grab(bw, "10_watch_pattern")
+    bw.clips_box.setChecked(True)
+    wait_until(lambda: len(bw.overview.clips) > 0, 120, "the clips")
+    bw.watch_area.verticalScrollBar().setValue(bw.watch_area.verticalScrollBar().maximum())
+    grab(bw, "11_clips")
+    bw.clips_box.setChecked(False)
+    bw.watch_area.verticalScrollBar().setValue(0)
+
+    # Groups: two groups of three videos
+    for i, k in enumerate(keys):
+        s.set_subject(k, group="control" if i % 2 == 0 else "treated")
+    bw.show_tab(2)
+    grab(bw, "12_groups_empty")
+    bw.compare()
+    wait_until(lambda: not bw.busy, 300, "the comparison")
+    if bw.diff_table.rowCount():
+        bw.diff_table.selectRow(0)
+    grab(bw, "13_groups")
+
+    win.appearance.setCurrentIndex(win.appearance.findData("dark"))
+    bw.show_tab(0)
+    grab(bw, "5_trained")
+    bw.show_tab(1)
+    grab(bw, "10_watch_pattern")
+    bw.show_tab(2)
+    grab(bw, "13_groups")
     grab(win, "1_results")
     win.appearance.setCurrentIndex(win.appearance.findData("light"))
     results.export()
@@ -1552,7 +1598,6 @@ def behaviours_pass(out: Path, seconds: float = 60.0) -> int:
     bw.close()
     win.close()
     return 0
-
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()

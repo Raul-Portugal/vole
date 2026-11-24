@@ -28,12 +28,16 @@ from .errors import (
     SchemaTooNew,
     VideoNotFound,
 )
-from .models import RUN_KINDS, Arena, ResultRow, Run, Subject, Video
+from .models import RUN_KINDS, Arena, ResultRow, Run, RunState, Subject, Video
 from .schema import CURRENT_VERSION, MIGRATIONS
 
 DB_NAME = "project.sqlite"
 SUBFOLDERS = ("tracks", "arenas", "cache")
 BUSY_TIMEOUT_MS = 10_000
+MAX_TAKEN_BACK = 2  # a run taken back from a silent worker this often fails on the next silence
+GAVE_UP = ("The analysis of this video stopped responding {n} times and was given up. The other videos are "
+           "not affected. Try it again on its own; if it stops again, convert the file (for example to MP4) "
+           "and analyse the copy.")
 _SUBJECT_FIELDS = ("name", "group", "treatment", "sex", "notes", "extra")
 _TIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
 
@@ -66,7 +70,11 @@ class Project:
         conn = sqlite3.connect(db_file, timeout=BUSY_TIMEOUT_MS / 1000, isolation_level=None)
         conn.row_factory = sqlite3.Row
         conn.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
-        conn.execute("PRAGMA journal_mode = WAL")
+        # WAL needs memory shared between processes, which network and cloud-synchronised folders do not
+        # give reliably (SQLite's own advice); there the older rollback journal is the safer choice
+        from vole.machine import is_remote_path
+
+        conn.execute("PRAGMA journal_mode = DELETE" if is_remote_path(db_file) else "PRAGMA journal_mode = WAL")
         conn.execute("PRAGMA synchronous = NORMAL")
         conn.execute("PRAGMA foreign_keys = ON")
         return conn
@@ -453,7 +461,23 @@ class Project:
             started_at=row["started_at"],
             heartbeat_at=row["heartbeat_at"],
             finished_at=row["finished_at"],
+            attempts=row["attempts"] if "attempts" in row.keys() else 0,
+            stage=row["stage"] if "stage" in row.keys() else None,
         )
+
+    def run_states(self, run_ids: Iterable[int]) -> dict[int, RunState]:
+        """Status, progress and stage of several runs in one read, without their settings."""
+        ids = [int(i) for i in run_ids]
+        out: dict[int, RunState] = {}
+        for k in range(0, len(ids), 500):  # SQLite's limit on parameters
+            chunk = ids[k:k + 500]
+            rows = self._conn.execute(
+                f"SELECT id, status, progress, stage, worker_id, error FROM runs WHERE id IN "
+                f"({','.join('?' * len(chunk))})", chunk).fetchall()
+            for r in rows:
+                out[int(r["id"])] = RunState(int(r["id"]), r["status"], float(r["progress"]), r["stage"],
+                                             r["worker_id"], r["error"])
+        return out
 
     def enqueue_run(self, video_id: int, kind: str, record: dict[str, Any]) -> int:
         """Queue an analysis of one video with one complete set of settings."""
@@ -513,7 +537,7 @@ class Project:
             now = _now()
             c.execute(
                 "UPDATE runs SET status='running', worker_id=?, started_at=?, heartbeat_at=?,"
-                " progress=0, error=NULL, finished_at=NULL WHERE id=?",
+                " progress=0, stage=NULL, error=NULL, finished_at=NULL WHERE id=?",
                 (worker_id, now, now, row["id"]),
             )
         return self.get_run(int(row["id"]))
@@ -548,14 +572,18 @@ class Project:
         self._transition(run_id, ("running",), "send a heartbeat for", "heartbeat_at=?", [_now()],
                          worker_id)
 
-    def set_progress(self, run_id: int, fraction: float, worker_id: str | None = None) -> None:
-        """Record how far a running analysis has got (0 to 1); also counts as a heartbeat."""
+    def set_progress(self, run_id: int, fraction: float, worker_id: str | None = None,
+                     stage: str | None = None) -> None:
+        """Record how far a running analysis has got (0 to 1) and, if given, the stage it is in; also
+        counts as a heartbeat."""
         if not 0.0 <= fraction <= 1.0:
             raise ProjectError("Progress must be a fraction between 0 and 1.")
-        self._transition(
-            run_id, ("running",), "set progress of", "progress=?, heartbeat_at=?",
-            [fraction, _now()], worker_id,
-        )
+        if stage is None:
+            self._transition(run_id, ("running",), "set progress of", "progress=?, heartbeat_at=?",
+                             [fraction, _now()], worker_id)
+        else:
+            self._transition(run_id, ("running",), "set progress of", "progress=?, stage=?, heartbeat_at=?",
+                             [fraction, stage, _now()], worker_id)
 
     def finish_run(
         self, run_id: int, tracks_relpath: str, worker_id: str | None = None,
@@ -583,7 +611,7 @@ class Project:
         """Put a running analysis back in the queue (its worker was asked to stop: a pause)."""
         self._transition(
             run_id, ("running",), "put back in the queue",
-            "status='queued', worker_id=NULL, progress=0, started_at=NULL", [], worker_id,
+            "status='queued', worker_id=NULL, progress=0, stage=NULL, started_at=NULL", [], worker_id,
         )
 
     def cancel_run(self, run_id: int) -> None:
@@ -593,15 +621,18 @@ class Project:
             "status='cancelled', finished_at=?", [_now()],
         )
 
-    def requeue_stale(self, timeout_s: float) -> int:
-        """Put runs whose worker went silent for ``timeout_s`` seconds back in the queue."""
+    def requeue_stale(self, timeout_s: float, max_taken_back: int = MAX_TAKEN_BACK) -> int:
+        """Put runs whose worker went silent for ``timeout_s`` seconds back in the queue. A run that
+        was already taken back ``max_taken_back`` times is failed instead, so a video that makes every
+        worker stall cannot be restarted for ever. Returns how many were put back."""
         cutoff = (datetime.now(UTC) - timedelta(seconds=timeout_s)).strftime(_TIME_FORMAT)
+        stale = "status='running' AND (heartbeat_at IS NULL OR heartbeat_at < ?)"
         with self._tx() as c:
+            c.execute(f"UPDATE runs SET status='failed', error=?, finished_at=? WHERE {stale} AND attempts >= ?",
+                      (GAVE_UP.format(n=max_taken_back + 1), _now(), cutoff, max_taken_back))
             cur = c.execute(
-                "UPDATE runs SET status='queued', worker_id=NULL, progress=0"
-                " WHERE status='running' AND (heartbeat_at IS NULL OR heartbeat_at < ?)",
-                (cutoff,),
-            )
+                "UPDATE runs SET status='queued', worker_id=NULL, progress=0, stage=NULL, attempts=attempts+1"
+                f" WHERE {stale}", (cutoff,))
         return cur.rowcount
 
     def requeue_failed(self) -> int:
@@ -609,7 +640,7 @@ class Project:
         with self._tx() as c:
             cur = c.execute(
                 "UPDATE runs SET status='queued', worker_id=NULL, progress=0, error=NULL,"
-                " finished_at=NULL WHERE status='failed'"
+                " finished_at=NULL, attempts=0, stage=NULL WHERE status='failed'"
             )
         return cur.rowcount
 

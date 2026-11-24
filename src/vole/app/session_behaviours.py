@@ -16,9 +16,27 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from vole.behaviour.workspace import RULES, RuleInfo, Workspace, rules_for
 from vole.scoring import Behaviour, ScoringScheme
 from vole.tracks import IntervalLayer
+
+MIN_PER_GROUP = 3  # animals per group before "what separates my groups" compares them
+
+# a discovery feature's plain words when high and when low (z-scored against all moments)
+FEATURE_WORDS = {
+    "speed": ("moving fast", "still or slow"), "turning": ("turning", "going straight"),
+    "length": ("stretched long", "short, hunched"), "width": ("wide", "narrow"),
+    "elongation": ("stretched out", "rounded"), "eccentricity": ("elongated outline", "round outline"),
+    "length_change": ("lengthening and shortening", "steady length"),
+    "area_change": ("outline changing", "outline steady"),
+    "nose_to_centre": ("nose far from the body", "nose tucked in"),
+    "tail_to_centre": ("tail base far from the body", "tail base close in"),
+    "nose_speed_own": ("head moving on its own", "head still"),
+    "body_motion": ("body moving in place", "body still"),
+    "head_angle": ("head turned to the side", "head in line"), "ear_spread": ("ears wide apart", "ears close"),
+}
 
 
 class BehavioursMixin:
@@ -432,9 +450,166 @@ class BehavioursMixin:
             text += " " + c["warning"]
         return text
 
+    # ------------------------------------------------------------------ patterns on the video (Watch)
+    def pattern_label(self, pattern: int) -> str:
+        """A pattern's name for the screens: the person's name for it, or "Pattern n" (1-based)."""
+        return self.pattern_names().get(int(pattern), f"Pattern {int(pattern)}")
+
+    def pattern_lanes(self, key: str) -> list[dict]:
+        """For one subject, every discovered pattern's bouts (for a lane under the video): pattern (1-based),
+        label, stable or not, bouts [(start, stop)], share of this subject's time. Empty before discovery or
+        for a subject it did not use."""
+        res = getattr(self, "discovery", None)
+        if res is None or key not in res.subjects:
+            return []
+        stable = res.stability.get("stable", [True] * res.n_patterns)
+        use = res.usage(key)
+        by: dict[int, list[tuple[float, float]]] = {j: [] for j in range(res.n_patterns)}
+        for a, b, j in res.bouts(key):
+            by[j].append((float(a), float(b)))
+        return [{"pattern": j + 1, "label": self.pattern_label(j + 1), "stable": bool(stable[j]),
+                 "bouts": by[j], "share": float(use[j])} for j in range(res.n_patterns)]
+
+    def pattern_bouts(self, pattern: int, k: int | None = None) -> list[tuple[str, float, float]]:
+        """Bouts of one pattern (1-based) across every recording, to step through in the player: the most typical
+        first (closest to its usual length, one per recording before a second from the same one), then the
+        rest. (subject key, start s, stop s)."""
+        from vole.behaviour.discover import pattern_examples
+
+        res = getattr(self, "discovery", None)
+        if res is None:
+            return []
+        total = sum(1 for subj in res.subjects for *_, j in res.bouts(subj) if j == pattern - 1)
+        return pattern_examples(res, pattern - 1, k=total if k is None else k, min_s=0.0)
+
+    def pattern_words(self, pattern: int) -> str:
+        """What a pattern looks like, in plain words from its most distinctive features (no standard deviations):
+        "moving fast, stretched out, nose far from the body"."""
+        res = getattr(self, "discovery", None)
+        if res is None:
+            return ""
+        z = res.means[pattern - 1]
+        order = [i for i in np.argsort(-np.abs(np.nan_to_num(z))) if np.isfinite(z[i]) and abs(z[i]) >= 0.5][:3]
+        bits = []
+        for i in order:
+            high, low = FEATURE_WORDS.get(res.features[i], (f"more {res.features[i]}", f"less {res.features[i]}"))
+            bits.append(high if z[i] > 0 else low)
+        return ", ".join(bits) if bits else "close to the animal's usual posture and movement"
+
+    # ------------------------------------------------------------------ what separates the groups
+    def comparable_groups(self) -> list[str]:
+        """The groups (from the Videos step) with at least three subjects, in name order (with two animals a group's
+        spread, and so an effect size and its interval, means nothing)."""
+        sizes: dict[str, int] = {}
+        for g in self.discovery_groups().values():
+            sizes[g] = sizes.get(g, 0) + 1
+        return sorted(g for g, n in sizes.items() if n >= MIN_PER_GROUP)
+
+    def group_measures(self, include: tuple[str, ...] = ("patterns", "behaviours", "measures")
+                       ) -> tuple[dict[str, dict[str, float]], dict[str, str], dict[str, str]]:
+        """Every per-subject number that can be compared between groups: each discovered pattern's share of time,
+        each named behaviour's % of the window, and (one animal per video) the test's own measures. Returns
+        (measure -> {subject: value}, measure -> kind, measure -> note)."""
+        measures: dict[str, dict[str, float]] = {}
+        kinds: dict[str, str] = {}
+        notes: dict[str, str] = {}
+        res = getattr(self, "discovery", None)
+        if "patterns" in include and res is not None:
+            stable = res.stability.get("stable", [True] * res.n_patterns)
+            for j in range(res.n_patterns):
+                name = f"{self.pattern_label(j + 1)} (share of time)"
+                measures[name] = {k: float(res.usage(k)[j]) for k in res.subjects}
+                kinds[name] = "pattern"
+                if not stable[j]:
+                    notes[name] = "not found again in most fits: read with care"
+        if "behaviours" in include:
+            for key, per in self.behaviours.results.items():
+                for b, r in per.items():
+                    m = r.get("measures") or {}
+                    v = m.get("percent")
+                    if v is not None and np.isfinite(v):
+                        measures.setdefault(f"{b} (% of the test)", {})[key] = float(v)
+                        kinds[f"{b} (% of the test)"] = "behaviour"
+        if "measures" in include:
+            for v, r in self.done_results():  # type: ignore[attr-defined]
+                if r.analysis is None or len(r.analysis.results_by_animal) != 1:
+                    continue
+                result = r.analysis.result
+                for m in result.definition.measures:
+                    val = result.values.get(m.id)
+                    if m.id in result.texts or val is None or not np.isfinite(val):
+                        continue
+                    name = f"{m.label} ({m.unit})" if m.unit else m.label
+                    measures.setdefault(name, {})[v.key] = float(val)
+                    kinds[name] = "measure"
+        subjects = set(self.discovery_groups())
+        out = {}
+        for name, per in measures.items():
+            per = {k: x for k, x in per.items() if k in subjects}
+            if len(per) >= 4 and np.ptp(list(per.values())) > 0:  # a measure the same for everyone tells nothing
+                out[name] = per
+        return out, kinds, notes
+
+    def compare_two_groups(self, group_a: str, group_b: str,
+                           include: tuple[str, ...] = ("patterns", "behaviours", "measures"),
+                           permutations: int = 2000):  # noqa: ANN201 - vole.behaviour.groups.GroupDifferences
+        """Rank every comparable measure by how far apart the two groups are (``vole.behaviour.groups``); kept for
+        the export. Raises ValueError in words when it cannot be done."""
+        from vole.behaviour.groups import group_differences
+
+        measures, kinds, notes = self.group_measures(include)
+        if not measures:
+            raise ValueError("nothing to compare yet: find behaviours or patterns first, or analyse the videos")
+        groups = self.discovery_groups()
+        # a measure is used for the animals that have it; animals missing any measure are left out of all, so
+        # keep measures most animals have
+        wanted = [k for k, g in groups.items() if g in (group_a, group_b)]
+        measures = {m: per for m, per in measures.items() if sum(k in per for k in wanted) == len(wanted)}
+        if not measures:
+            raise ValueError("no measure exists for every animal of the two groups")
+        self.group_comparison = group_differences(measures, groups, group_a, group_b, kinds=kinds, notes=notes,
+                                                  permutations=permutations)
+        self.changed.emit("behaviours")  # type: ignore[attr-defined]
+        return self.group_comparison
+
+    def group_comparison_words(self) -> str:
+        from vole.behaviour.groups import words
+
+        c = getattr(self, "group_comparison", None)
+        return words(c) + (" " + c.warning if c is not None and c.warning else "") if c is not None else ""
+
+    def subject_group_values(self, row) -> list[tuple[str, str, float]]:  # noqa: ANN001 - groups.Difference
+        """(subject label, group, value) for every animal of a compared row: a dot per animal."""
+        c = getattr(self, "group_comparison", None)
+        if c is None:
+            return []
+        names = dict(self.behaviour_subjects())
+        groups = self.discovery_groups()
+        measures, _, _ = self.group_measures()
+        per = measures.get(row.name, {})
+        return [(names.get(k, k), groups[k], v) for k, v in sorted(per.items()) if groups.get(k) in (c.group_a, c.group_b)]
+
+    def video_labels(self, video_key: str) -> list:  # noqa: ANN201 - list[vole.labelled_video.Label]
+        """The named behaviours (the software's bouts) and the discovered patterns of every subject of one video,
+        as words to write on a labelled video while they last."""
+        from vole.labelled_video import Label
+
+        out = []
+        for key, _ in self.behaviour_subjects():
+            path, i = self._split_subject(key)
+            if path != video_key:
+                continue
+            animal = i if "::" in key else 0
+            for name, strip in self.behaviour_strips(key).items():
+                out += [Label(float(a), float(b), name, animal) for a, b in (strip.get("software") or [])]
+            for lane in self.pattern_lanes(key):
+                out += [Label(a, b, lane["label"], animal) for a, b in lane["bouts"]]
+        return out
+
     def write_behaviour_files_in(self, folder: str | Path) -> list[Path]:
         """:meth:`write_behaviour_files` into ``folder``, made only when there is something to write."""
-        if not ((self.behaviours.sources and self.behaviours.results) or getattr(self, "discovery", None) is not None):
+        if not ((self.behaviours.sources and self.behaviours.results) or getattr(self, "discovery", None) is not None
+                or getattr(self, "group_comparison", None) is not None):
             return []
         Path(folder).mkdir(parents=True, exist_ok=True)
         return self.write_behaviour_files(folder)
@@ -475,4 +650,22 @@ class BehavioursMixin:
                     for a, b, p in res.bouts(k):
                         w.writerow([names.get(k, k), p + 1, round(a, 3), round(b, 3)])
             out += [folder / "patterns.csv", folder / "pattern_use.csv", folder / "pattern_bouts.csv"]
+        c = getattr(self, "group_comparison", None)
+        if c is not None:
+            import csv
+
+            path = folder / "group_differences.csv"
+            with path.open("w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                w.writerow(["# B minus A in pooled standard deviations (Hedges' g); interval from resampling animals; "
+                            f"p from {c.permutations} shufflings of the group labels; q: Benjamini-Hochberg over every "
+                            f"row; above_chance: |g| above {c.chance_max_g:.3f}, the 95th percentile of the largest |g| "
+                            "over all rows with the labels shuffled"])
+                keys = ["measure", "kind", "mean_a", "mean_b", "n_a", "n_b", "hedges_g", "g_95_low", "g_95_high", "p",
+                        "q", "above_chance", "note"]
+                w.writerow(["group_a", "group_b", *keys])
+                for r in c.rows:
+                    row = r.to_row()
+                    w.writerow([c.group_a, c.group_b, *[row[k] for k in keys]])
+            out.append(path)
         return out

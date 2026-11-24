@@ -32,6 +32,10 @@ STATUS_WORDS = {"waiting": "Waiting", "running": "Analysing", "done": "Done",
                 "cancelled": "Stopped (kept in the queue)", "error": "Could not be analysed"}
 
 OUTLINE, GENERAL, OWN = "outline", "general", "own"
+REMOTE_WORDS = ("This folder is on a network drive or in a folder kept in step by a cloud service (OneDrive, "
+                "Dropbox...). Analysing works, but more slowly, and the record of the queue is less safe there "
+                "if two computers use it. A folder on this computer is better; copy the results afterwards.")
+
 CHOICE_WORDS = {
     OUTLINE: ("Outline only (Vole's own tracking)",
               "The body centre, the nose and the outline, from the animal's shape. Fast; enough for tests scored by "
@@ -77,6 +81,9 @@ class RunPage(Page):
         self.session = session
         self.runner = runner or BatchRunner(parent=self)
         self.runner.progress.connect(self._progress)
+        self._stages: dict[str, str] = {}  # what each video's analysis is doing now, in words
+        if hasattr(self.runner, "stage"):
+            self.runner.stage.connect(self._stage)
         self.runner.done.connect(self._done)
         self.runner.failed.connect(self._failed)
         self.runner.cancelled.connect(self._cancelled)
@@ -99,6 +106,9 @@ class RunPage(Page):
         self.identity_words = label("", "muted")
         self.identity_words.setVisible(False)
         wl.addWidget(self.identity_words)
+        self.remote_words = label(REMOTE_WORDS, "warning")
+        self.remote_words.setVisible(False)
+        wl.addWidget(self.remote_words)
         self.body_layout.addWidget(where)
 
         pose, ql = card()
@@ -145,8 +155,21 @@ class RunPage(Page):
         self.pose_problem = label("", "error")
         self.pose_problem.setVisible(False)
         ql.addWidget(self.pose_problem)
-        ql.addWidget(label("Points from DeepLabCut or SLEAP: choose them per video below (Points from a file).",
-                           "muted"))
+        ql.addWidget(label("Points from DeepLabCut or SLEAP instead: per video below (Points from a file), for "
+                           "every video from a folder of results, or let Vole run your DeepLabCut.", "muted"))
+        other = QHBoxLayout()
+        self.folder_points_button = QPushButton("Points from a folder of results…")
+        self.folder_points_button.setToolTip("A folder of DeepLabCut or SLEAP results: each video takes the file whose "
+                                             "name starts with the video's name")
+        self.folder_points_button.clicked.connect(self.choose_points_folder)
+        self.dlc_button = QPushButton("Run DeepLabCut…")
+        self.dlc_button.setToolTip("Run your own DeepLabCut installation on every video: your trained project, or "
+                                   "DeepLabCut's pretrained mouse model")
+        self.dlc_button.clicked.connect(self.open_deeplabcut)
+        other.addWidget(self.folder_points_button)
+        other.addWidget(self.dlc_button)
+        other.addStretch(1)
+        ql.addLayout(other)
         self.body_layout.addWidget(pose)
         self._cards: dict[str, dict] = {}  # pose model path -> its card
         self.label_window = None
@@ -186,10 +209,17 @@ class RunPage(Page):
         session.changed.connect(self._session_changed)
 
     # ------------------------------------------------------------------ display
+    def _remote_warning(self) -> None:
+        from vole.machine import is_remote_path
+
+        out = self.session.out_dir
+        self.remote_words.setVisible(bool(out) and is_remote_path(out))
+
     def refresh(self) -> None:
         if self.session.out_dir is None:
             self.session.out_dir = self.session.default_out_dir()
         self.folder.setText(str(self.session.out_dir or ""))
+        self._remote_warning()
         s = self.session
         if s.has_compartments:
             rule = s.immobility_rule
@@ -280,6 +310,8 @@ class RunPage(Page):
             text = STATUS_WORDS[status]
             if status == "running":
                 text = f"Analysing… {fraction * 100:.0f}%"
+                if self._stages.get(key):
+                    text += f" ({self._stages[key]})"
             if status == "done" and (r.analysis is None):
                 text = "Computing the measures…"
             words.setText(text)
@@ -448,6 +480,41 @@ class RunPage(Page):
         dialog.open()
         return dialog
 
+    def choose_points_folder(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Folder of DeepLabCut or SLEAP results",
+                                                  str(self.session.out_dir or ""))
+        if not folder:
+            return
+        files = self.session.points_files_in(folder)
+        if not files:
+            self.status.setText("No results file in that folder starts with the name of one of the videos.")
+            return
+        self.use_points_files(files)
+
+    def open_deeplabcut(self):  # noqa: ANN201 - DeepLabCutDialog
+        from .deeplabcut_dialog import DeepLabCutDialog
+
+        dialog = DeepLabCutDialog(self.session, self)
+        dialog.files_ready.connect(self.use_points_files)
+        dialog.open()
+        return dialog
+
+    def use_points_files(self, files: dict) -> PointsFileDialog | None:
+        """Each video's own results file, with one set of choices for all: shown on the first video's file."""
+        keys = [v.key for v in self.session.good_videos if v.key in files]
+        if not keys:
+            return None
+        first = keys[0]
+        dialog = PointsFileDialog(self.session, first, self, also={k: files[k] for k in keys[1:]})
+        dialog.load_file(files[first])
+        dialog.finished.connect(lambda _r: (self._update_rows(), self._update()))
+        dialog.open()
+        missing = [v.name for v in self.session.good_videos if v.key not in files]
+        if missing:
+            dialog.notes_label.setText(f"No results file for {', '.join(missing[:5])}{'...' if len(missing) > 5 else ''}"
+                                       f": {'these are' if len(missing) != 1 else 'it is'} tracked by Vole.")
+        return dialog
+
     def use_tracking(self, key: str) -> None:
         try:
             self.session.set_points_file(key, None)
@@ -527,6 +594,11 @@ class RunPage(Page):
         self.runner.cancel()
         self.status.setText("Pausing…")
         self.cancel_button.setEnabled(False)
+
+    def _stage(self, key: str, words: str) -> None:
+        self._stages[key] = words
+        self.session.result(key).status = "running"
+        self._update_rows()
 
     def _progress(self, key: str, fraction: float) -> None:
         r = self.session.result(key)

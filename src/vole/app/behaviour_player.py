@@ -1,33 +1,69 @@
-"""Watching behaviours: the video of one recording with the bouts found, stepped through bout by bout
-and judged by eye, and short looping clips of the patterns found without labels."""
+"""Watching behaviours: the video of one recording with the animal and the behaviours on show written on the
+picture, played by the frames' own timestamps; the strips of named behaviours and discovered patterns on one
+time axis beneath it; and, as an optional overview, short looping clips of one pattern side by side."""
 
 from __future__ import annotations
 
+import math
+import time
 from pathlib import Path
 
 import cv2
 import numpy as np
-from PySide6.QtCore import QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPaintEvent, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QComboBox,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QPushButton,
     QSlider,
     QVBoxLayout,
     QWidget,
 )
 
+from . import theme
 from .session import Session, format_duration
+from .stretches import LEAD_IN_S, WATCH_SPEEDS, lead_in
 from .threads import FrameDecoder, run_in_thread, to_qimage
 from .widgets import FrameView, draw_animal, label
 
-CLIP_FRAMES = 10  # pictures per example clip
-CLIP_SIZE = 150  # pixels, square
-CLIP_STEP_MS = 160  # the clips loop at about real speed for a 1.5 s bout
+WATCH_LEAD_S = 2.0  # a bout chosen from the list is shown from this long before it to this long after it
+CLIP_FRAMES = 10  # pictures per overview clip
+CLIP_SIZE = 130  # pixels, square
+CLIP_STEP_MS = 160
+OVERVIEW_CLIPS = 6
+PATTERNS_LANE = "Patterns"
+
+
+def clock(seconds: float) -> str:
+    """Video time as minutes and seconds, 1:05."""
+    seconds = max(float(seconds), 0.0)
+    m, s = divmod(int(round(seconds)), 60)
+    return f"{m}:{s:02d}"
+
+
+def clock_fine(seconds: float) -> str:
+    """Video time to a tenth of a second, 1:05.3."""
+    seconds = max(float(seconds), 0.0)
+    m, s = divmod(seconds, 60.0)
+    return f"{int(m)}:{s:04.1f}"
+
+
+def behaviour_colours(names: list[str]) -> dict[str, str]:
+    return {n: theme.CUSTOM_PALETTE[i % len(theme.CUSTOM_PALETTE)] for i, n in enumerate(names)}
+
+
+def pattern_colour(pattern: int) -> str:
+    """A colour per discovered pattern (1-based), hues spread by the golden angle so neighbours differ."""
+    c = QColor.fromHsv(int((pattern - 1) * 137.5) % 360, 150, 215)
+    return c.name()
+
+
+def text_colour_on(background: str) -> str:
+    """Black or white, whichever reads better on ``background``."""
+    c = QColor(background)
+    luminance = 0.299 * c.red() + 0.587 * c.green() + 0.114 * c.blue()
+    return "#111111" if luminance > 160 else "#FFFFFF"
 
 
 def bout_at(bouts: list[tuple[float, float]], t: float) -> int | None:
@@ -38,11 +74,53 @@ def bout_at(bouts: list[tuple[float, float]], t: float) -> int | None:
     return None
 
 
+class PlayerView(FrameView):
+    """The video picture with name tags in its top-left corner, drawn in the widget's own pixels so they are
+    never cut by the picture's edge or scaled with it."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.tags = lambda: []  # () -> [(text, colour, strong)]
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        if self.image() is None:
+            return
+        tags = self.tags()
+        if not tags:
+            return
+        p = QPainter(self)
+        font = QFont(self.font())
+        font.setPointSizeF(10.5)
+        font.setBold(True)
+        p.setFont(font)
+        fm = QFontMetrics(font)
+        corner = self.to_widget(0.0, 0.0)
+        left = max(corner.x(), 0.0) + 8.0
+        x, y = left, max(corner.y(), 0.0) + 8.0
+        h = fm.height() + 8
+        for text, colour, strong in tags:
+            w = fm.horizontalAdvance(text) + 20
+            if x + w > self.width() - 8 and x > left:
+                x, y = left, y + h + 4
+            rect = QRectF(x, y, w, h)
+            p.fillRect(rect, QColor(colour))
+            if strong:
+                p.setPen(QPen(QColor("#FFFFFF"), 2))
+                p.drawRect(rect.adjusted(1, 1, -1, -1))
+            p.setPen(QColor(text_colour_on(colour)))
+            p.drawText(rect, int(Qt.AlignmentFlag.AlignCenter), text)
+            x += w + 6
+        p.end()
+
+
 class BehaviourPlayer(QWidget):
-    """One recording's video, the animal drawn on it, the behaviours on at each moment written on the
-    picture; ``Next bout`` / ``Previous bout`` of a chosen behaviour, and the person's verdict on each."""
+    """One recording's video with the animal drawn on it. Plays by the frames' timestamps at 0.5-4 times real
+    speed; :meth:`watch` shows one bout from two seconds before it to two seconds after it, then stops (or
+    loops), with its name on the picture while it lasts."""
 
     moved = Signal(float)  # the time on show changed (the strips draw a cursor there)
+    stopped = Signal()  # playing a bout reached its end
 
     def __init__(self, session: Session, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -52,19 +130,30 @@ class BehaviourPlayer(QWidget):
         self.index = None
         self.current = 0
         self.playing = False
+        self.speed = 1.0
+        self.loop = False
+        self.mark: tuple[float, float, str, str] | None = None  # the bout chosen: start, stop, name, colour
+        self.span: tuple[float, float] | None = None  # what is played of it: lead-in to two seconds after
+        self.clock = time.monotonic  # replaced in tests
+        self._play_until: float | None = None
+        self._play_t0 = 0.0
+        self._play_wall0 = 0.0
+        self._play_speed = 1.0
         self._timer = QTimer(self)
-        self._timer.setInterval(33)
+        self._timer.setInterval(15)
         self._timer.timeout.connect(self._tick)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
-        self.view = FrameView()
-        self.view.setMinimumHeight(260)
+        self.view = PlayerView()
+        self.view.setMinimumHeight(340)
         self.view.overlays.append(self._overlay)
+        self.view.tags = self._tags
         lay.addWidget(self.view, 1)
         controls = QHBoxLayout()
         self.play_button = QPushButton("Play")
         self.play_button.setFixedWidth(70)
+        self.play_button.setToolTip("Play or pause (Space)")
         self.play_button.clicked.connect(self.toggle_play)
         controls.addWidget(self.play_button)
         for text, step in (("◀", -1), ("▶", 1)):
@@ -78,32 +167,17 @@ class BehaviourPlayer(QWidget):
         controls.addWidget(self.slider, 1)
         self.time_label = label("", "muted", wrap=False)
         controls.addWidget(self.time_label)
+        self.speed_button = QPushButton("1×")
+        self.speed_button.setFixedWidth(48)
+        self.speed_button.setToolTip("Playing speed: 0.5, 1, 2 or 4 times real time")
+        self.speed_button.clicked.connect(self.next_speed)
+        controls.addWidget(self.speed_button)
+        self.loop_button = QPushButton("Loop this bout")
+        self.loop_button.setCheckable(True)
+        self.loop_button.setToolTip("Play the chosen bout again and again, from 2 s before it to 2 s after it")
+        self.loop_button.toggled.connect(self._set_loop)
+        controls.addWidget(self.loop_button)
         lay.addLayout(controls)
-        bouts = QHBoxLayout()
-        bouts.addWidget(label("Bouts of", "", wrap=False))
-        self.behaviour = QComboBox()
-        self.behaviour.currentIndexChanged.connect(lambda _: self._show_check())
-        bouts.addWidget(self.behaviour)
-        self.prev_bout = QPushButton("‹ Previous")
-        self.next_bout = QPushButton("Next ›")
-        self.prev_bout.clicked.connect(lambda: self.jump(-1))
-        self.next_bout.clicked.connect(lambda: self.jump(1))
-        bouts.addWidget(self.prev_bout)
-        bouts.addWidget(self.next_bout)
-        self.counter = label("", "muted", wrap=False)
-        bouts.addWidget(self.counter)
-        bouts.addStretch(1)
-        self.agree_button = QPushButton("Yes, it is")
-        self.agree_button.setToolTip("The bout on show is this behaviour (Y)")
-        self.agree_button.clicked.connect(lambda: self.judge(True))
-        self.disagree_button = QPushButton("No, it is not")
-        self.disagree_button.setToolTip("The bout on show is not this behaviour (N)")
-        self.disagree_button.clicked.connect(lambda: self.judge(False))
-        bouts.addWidget(self.agree_button)
-        bouts.addWidget(self.disagree_button)
-        lay.addLayout(bouts)
-        self.check_words = label("", "muted")
-        lay.addWidget(self.check_words)
 
     # ------------------------------------------------------------------ opening
     def open(self, key: str | None) -> None:
@@ -112,12 +186,12 @@ class BehaviourPlayer(QWidget):
             self.decoder.stop()
             self.decoder = None
         self.key = key
-        self.set_behaviours()
+        self.mark = self.span = None
         entry = self.session.behaviour_video(key) if key else None
         if entry is None or entry.index is None:
             self.index = None
             self.view.set_image(None)
-            self._show_check()
+            self.time_label.setText("")
             return
         self.index = entry.index
         self.decoder = FrameDecoder(entry.path, entry.index, self)
@@ -128,21 +202,6 @@ class BehaviourPlayer(QWidget):
         self.slider.blockSignals(False)
         window = self.session.behaviour_window(key)
         self.seek_time(window[0] if window else 0.0)
-        self._show_check()
-
-    def set_behaviours(self) -> None:
-        """The behaviours to step through: the study's, the one chosen kept."""
-        names = self.session.behaviours.behaviours()
-        if [self.behaviour.itemText(i) for i in range(self.behaviour.count())] == names:
-            return
-        self.behaviour.blockSignals(True)
-        chosen = self.behaviour.currentText()
-        self.behaviour.clear()
-        self.behaviour.addItems(names)
-        if chosen in names:
-            self.behaviour.setCurrentText(chosen)
-        self.behaviour.blockSignals(False)
-        self._show_check()
 
     def shutdown(self) -> None:
         self.pause()
@@ -157,117 +216,125 @@ class BehaviourPlayer(QWidget):
     def now(self) -> float:
         return self._time(self.current)
 
+    def frame_at(self, t: float) -> int:
+        """The frame on show at time ``t`` (the last one starting at or before it)."""
+        return self.index.frame_at_time(float(t)) if self.index is not None else 0
+
     def seek_time(self, t: float) -> None:
         if self.index is None:
             return
-        self.seek_frame(int(min(np.searchsorted(self.index.time_s, t), self.index.n_frames - 1)))
+        self.seek_frame(self.frame_at(t))
 
     def seek_frame(self, frame: int, from_slider: bool = False) -> None:
         if self.index is None:
             return
-        frame = int(min(max(frame, 0), self.index.n_frames - 1))
-        if not from_slider:
+        if not from_slider or self.playing:
             self.pause()
+        self._go(frame)
+
+    def _go(self, frame: int) -> None:
+        """Show ``frame`` without changing whether the video plays."""
+        frame = int(min(max(frame, 0), self.index.n_frames - 1))
         self.current = frame
         if self.decoder is not None:
             self.decoder.request(frame)
-        self._after_move()
+        t = self.now()
+        self.slider.blockSignals(True)
+        self.slider.setValue(frame)
+        self.slider.blockSignals(False)
+        self.time_label.setText(f"{format_duration(t)} / {format_duration(self.index.timing().duration_s)}")
+        self.moved.emit(t)
+        self.view.update()
 
     def step(self, n: int) -> None:
         self.seek_frame(self.current + n)
-
-    def _after_move(self) -> None:
-        t = self.now()
-        self.slider.blockSignals(True)
-        self.slider.setValue(self.current)
-        self.slider.blockSignals(False)
-        if self.index is not None:
-            self.time_label.setText(f"{format_duration(t)} / {format_duration(self.index.timing().duration_s)}")
-        self.moved.emit(t)
-        self._show_check()
-        self.view.update()
 
     def _show_frame(self, frame: int, image: QImage) -> None:
         if frame == self.current or self.playing:
             self.view.set_image(image)
 
+    # ------------------------------------------------------------------ playing
     def toggle_play(self) -> None:
         if self.playing:
             self.pause()
         else:
-            self.playing = True
-            self.play_button.setText("Pause")
-            self._timer.start()
+            self.play()
+
+    def play(self, from_s: float | None = None, until_s: float | None = None) -> None:
+        """Play from where the video is (or from ``from_s``), up to ``until_s`` if given, at the chosen speed;
+        the frame on show is the one whose timestamp the clock has reached."""
+        if self.index is None:
+            return
+        if from_s is not None:
+            self._go(self.frame_at(from_s))
+        elif self.current >= self.index.n_frames - 1:
+            return
+        self.playing = True
+        self._play_until = until_s
+        self._play_t0 = self.now() if from_s is None else float(from_s)
+        self._play_speed = self.speed
+        self._play_wall0 = self.clock()
+        self.play_button.setText("Pause")
+        self._timer.start()
 
     def pause(self) -> None:
         self.playing = False
+        self._play_until = None
         self._timer.stop()
         self.play_button.setText("Play")
 
+    def next_speed(self) -> None:
+        i = WATCH_SPEEDS.index(self.speed) if self.speed in WATCH_SPEEDS else 1
+        self.speed = WATCH_SPEEDS[(i + 1) % len(WATCH_SPEEDS)]
+        self.speed_button.setText(f"{self.speed:g}×")
+        if self.playing:
+            until = self._play_until
+            self.pause()
+            self.play(until_s=until)  # the clock starts again at the new speed from the frame on show
+
+    def _set_loop(self, on: bool) -> None:
+        self.loop = bool(on)
+
     def _tick(self) -> None:
-        if self.index is None or self.current >= self.index.n_frames - 1:
+        if self.index is None:
             self.pause()
             return
-        self.current += 1
-        if self.decoder is not None:
-            self.decoder.request(self.current)
-        self._after_move()
-
-    # ------------------------------------------------------------------ bouts
-    def bouts(self) -> list[tuple[float, float]]:
-        name = self.behaviour.currentText()
-        if not self.key or not name:
-            return []
-        strip = self.session.behaviour_strips(self.key).get(name) or {}
-        return [(float(a), float(b)) for a, b in (strip.get("software") or [])]
-
-    def jump(self, direction: int) -> None:
-        """Go to the start of the next (or previous) bout of the chosen behaviour."""
-        bouts, t = self.bouts(), self.now()
-        starts = [a for a, _ in bouts]
-        if direction > 0:
-            later = [a for a in starts if a > t + 1e-6]
-            target = later[0] if later else None
-        else:
-            here = bout_at(bouts, t)
-            earlier = [a for a in starts if a < (bouts[here][0] if here is not None else t) - 1e-6]
-            target = earlier[-1] if earlier else None
-        if target is not None:
-            self.seek_time(target)
-
-    def judge(self, agree: bool) -> None:
-        """The person's verdict on the bout on show, then on to the next bout."""
-        bouts = self.bouts()
-        i = bout_at(bouts, self.now())
-        if i is None or not self.key:
+        t = self._play_t0 + (self.clock() - self._play_wall0) * self._play_speed
+        until = self._play_until
+        if until is not None and t >= until:
+            self._go(self.frame_at(until))
+            if self.loop and self.span is not None:
+                self.play(from_s=self.span[0], until_s=self.span[1])
+                return
+            self.pause()
+            self.stopped.emit()
             return
-        self.session.set_bout_check(self.key, self.behaviour.currentText(), bouts[i][0], agree)
-        self.jump(1)
-        self._show_check()
+        if t >= float(self.index.time_s[-1]):
+            self._go(self.index.n_frames - 1)
+            self.pause()
+            return
+        frame = self.frame_at(t)
+        if frame != self.current:
+            self._go(frame)
 
-    def _show_check(self) -> None:
-        bouts = self.bouts()
-        name = self.behaviour.currentText()
-        i = bout_at(bouts, self.now())
-        self.counter.setText(f"bout {i + 1} of {len(bouts)}" if i is not None else
-                             f"{len(bouts)} bout{'s' if len(bouts) != 1 else ''}")
-        for b in (self.agree_button, self.disagree_button):
-            b.setEnabled(i is not None)
-        self.prev_bout.setEnabled(bool(bouts))
-        self.next_bout.setEnabled(bool(bouts))
-        self.check_words.setText(self.session.bout_check_words(self.key, name) if self.key and name else "")
-        if i is not None and self.key:
-            verdict = self.session.bout_checks(self.key, name).get(f"{bouts[i][0]:.3f}")
-            self.agree_button.setText("Yes, it is ✓" if verdict is True else "Yes, it is")
-            self.disagree_button.setText("No, it is not ✓" if verdict is False else "No, it is not")
+    def watch(self, start_s: float, stop_s: float, name: str, colour: str) -> None:
+        """Show one bout: from two seconds before it to two seconds after it, then stop (or loop); its name is
+        on the picture while it lasts."""
+        if self.index is None:
+            return
+        first, last = float(self.index.time_s[0]), float(self.index.time_s[-1])
+        self.mark = (float(start_s), float(stop_s), name, colour)
+        self.span = (lead_in(start_s, first, WATCH_LEAD_S), min(float(stop_s) + WATCH_LEAD_S, last))
+        self.pause()
+        self.play(from_s=self.span[0], until_s=self.span[1])
+
+    def clear_mark(self) -> None:
+        self.mark = self.span = None
+        self.view.update()
 
     def keyPressEvent(self, event) -> None:  # noqa: ANN001
         k = event.key()
-        if k == Qt.Key.Key_Y:
-            self.judge(True)
-        elif k == Qt.Key.Key_N:
-            self.judge(False)
-        elif k == Qt.Key.Key_Space:
+        if k == Qt.Key.Key_Space:
             self.toggle_play()
         elif k == Qt.Key.Key_Right:
             self.step(1)
@@ -289,32 +356,223 @@ class BehaviourPlayer(QWidget):
             if row < tracks.n_frames and tracks.frame[row] == frame and tracks.found(i)[row]:
                 draw_animal(p, s, tracks.outlines.get(row, i), tracks.point("body_centre", i)[row],
                             tracks.point("nose", i)[row])
-        # the behaviours on now, written in the corner of the picture
+
+    def _tags(self) -> list[tuple[str, str, bool]]:
+        """The name tags on the picture: the chosen bout's while it lasts (outlined), and every named behaviour
+        found at this moment."""
+        if not self.key:
+            return []
         t = self.now()
-        on = []
+        out = []
+        chosen = None
+        if self.mark is not None and self.mark[0] <= t < self.mark[1]:
+            chosen = self.mark[2]
+            out.append((chosen, self.mark[3], True))
+        colours = behaviour_colours(self.session.behaviours.behaviours())
         for name, strip in self.session.behaviour_strips(self.key).items():
+            if name.capitalize() == chosen:
+                continue
             if bout_at([(float(a), float(b)) for a, b in (strip.get("software") or [])], t) is not None:
-                on.append(name)
-        if on:
-            from .behaviours_window import behaviour_colours
-
-            colours = behaviour_colours(self.session.behaviours.behaviours())
-            corner = self.view.to_widget(0.0, 0.0)  # the picture's top left, in the widget
-            p.save()
-            p.resetTransform()
-            p.setClipping(False)
-            x, y = max(corner.x(), 0.0) + 8.0, max(corner.y(), 0.0) + 8.0
-            for name in on:
-                text = name.capitalize()
-                w = p.fontMetrics().horizontalAdvance(text) + 16
-                p.fillRect(QRectF(x, y, w, 22), QColor(colours.get(name, "#333333")))
-                p.setPen(QColor("#FFFFFF"))
-                p.drawText(QRectF(x, y, w, 22), int(Qt.AlignmentFlag.AlignCenter), text)
-                x += w + 6
-            p.restore()
+                out.append((name.capitalize(), colours.get(name, "#555555"), False))
+        return out
 
 
-# ---------------------------------------------------------------------- patterns found without labels
+# ---------------------------------------------------------------------- strips on one time axis
+class BehaviourStrips(QWidget):
+    """Lanes on the analysis window's time axis: each named behaviour (the software's bouts and, beneath, the
+    person's, with the stretch the person scored shaded) and one lane of the patterns found without labels,
+    each pattern in its own colour. A click on a coloured block goes to a second before it begins; a click
+    elsewhere goes to that moment. The bout chosen in the list is marked across the lanes."""
+
+    TITLE_W = 150
+    LANE_H = 16
+    GAP = 4
+    BLOCK_GAP = 8
+    AXIS_H = 18
+
+    seek = Signal(float)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.window: tuple[float, float] | None = None
+        self.rows: list[tuple[str, str, dict]] = []  # name, colour, strip
+        self.patterns: list[dict] = []  # session.pattern_lanes(key)
+        self.hidden: set[str] = set()  # lanes ticked off (behaviour names, PATTERNS_LANE)
+        self.position: float | None = None
+        self.mark: tuple[float, float] | None = None
+        self._blocks: list[tuple[QRectF, float, float]] = []  # where the coloured blocks were drawn
+        self.setMouseTracking(True)
+        self.setToolTip("Click a coloured block to watch it from a second before; click elsewhere to go there")
+        self._resize()
+
+    def set_position(self, t: float | None) -> None:
+        self.position = t
+        self.update()
+
+    def set_mark(self, span: tuple[float, float] | None) -> None:
+        self.mark = span
+        self.update()
+
+    def set_data(self, window: tuple[float, float] | None, rows: list[tuple[str, str, dict]],
+                 patterns: list[dict] | None = None) -> None:
+        self.window, self.rows, self.patterns = window, rows, list(patterns or [])
+        self._resize()
+        self.update()
+
+    def set_hidden(self, hidden: set[str]) -> None:
+        self.hidden = set(hidden)
+        self._resize()
+        self.update()
+
+    def _lanes(self) -> list[tuple[str, str, str, object]]:
+        """(group, lane title, kind, data) per lane shown; kind "software", "person", "error" or "patterns"."""
+        out: list[tuple[str, str, str, object]] = []
+        for name, _, strip in self.rows:
+            if name in self.hidden:
+                continue
+            out.append((name, name.capitalize(), "error" if strip.get("error") else "software", strip))
+            if strip.get("person") is not None:
+                out.append((name, "your scoring", "person", strip))
+        if self.patterns and PATTERNS_LANE not in self.hidden:
+            out.append((PATTERNS_LANE, "Patterns", "patterns", self.patterns))
+        return out
+
+    def _resize(self) -> None:
+        lanes = self._lanes()
+        groups = len({g for g, *_ in lanes})
+        h = len(lanes) * (self.LANE_H + self.GAP) + max(groups - 1, 0) * self.BLOCK_GAP + self.AXIS_H + 8
+        self.setFixedHeight(max(h, 44))
+
+    def _x(self, t: float) -> float:
+        a, b = self.window or (0.0, 1.0)
+        w = max(self.width() - self.TITLE_W - 8, 1)
+        return self.TITLE_W + (min(max(t, a), b) - a) / max(b - a, 1e-9) * w
+
+    def _t(self, x: float) -> float:
+        a, b = self.window or (0.0, 1.0)
+        w = max(self.width() - self.TITLE_W - 8, 1)
+        return a + min(max((x - self.TITLE_W) / w, 0.0), 1.0) * (b - a)
+
+    def block_at(self, pos: QPointF) -> tuple[float, float] | None:
+        """The coloured block under ``pos`` (start, stop), a few pixels' slack for narrow ones."""
+        best = None
+        for rect, a, b in self._blocks:
+            if rect.adjusted(-3, 0, 3, 0).contains(pos):
+                d = abs(rect.center().x() - pos.x())
+                if best is None or d < best[0]:
+                    best = (d, a, b)
+        return (best[1], best[2]) if best else None
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: ANN001
+        over = self.block_at(event.position())
+        self.setCursor(Qt.CursorShape.PointingHandCursor if over else Qt.CursorShape.ArrowCursor)
+        super().mouseMoveEvent(event)
+
+    def mousePressEvent(self, event) -> None:  # noqa: ANN001
+        if self.window is None:
+            return
+        block = self.block_at(event.position())
+        if block is not None:
+            self.seek.emit(lead_in(block[0], self.window[0], LEAD_IN_S))
+        else:
+            self.seek.emit(self._t(event.position().x()))
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+        th = theme.current()
+        colours = {n: c for n, c, _ in self.rows}
+        right = self.width() - 8
+        y = 2.0
+        previous = None
+        self._blocks = []
+        lanes = self._lanes()
+        if not lanes or self.window is None:
+            p.setPen(QColor(th.muted))
+            p.drawText(QRectF(0, 0, self.width(), self.height()), int(Qt.AlignmentFlag.AlignCenter),
+                       "Nothing found on this video yet." if self.window is None else "Every lane is ticked off.")
+            p.end()
+            return
+        top = y
+        for group, title, kind, data in lanes:
+            if previous is not None and previous != group:
+                y += self.BLOCK_GAP
+            previous = group
+            rect = QRectF(self.TITLE_W, y, right - self.TITLE_W, self.LANE_H)
+            p.setPen(QColor(th.text if kind != "person" else th.muted))
+            p.drawText(QRectF(0, y - 3, self.TITLE_W - 8, self.LANE_H + 6),
+                       int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
+                       p.fontMetrics().elidedText(title, Qt.TextElideMode.ElideRight, self.TITLE_W - 10))
+            bg = QColor(th.text)
+            bg.setAlpha(22)
+            if kind == "error":
+                waiting = data["error"] == "not trained yet"
+                p.setPen(QColor(th.muted if waiting else th.error_text))
+                p.drawText(rect.adjusted(6, 0, 0, 0), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
+                           "Not trained yet" if waiting else f"Could not be found: {data['error']}")
+                y += self.LANE_H + self.GAP
+                continue
+            if kind == "patterns":
+                p.fillRect(rect, bg)
+                for lane in data:
+                    colour = QColor(pattern_colour(lane["pattern"]))
+                    if not lane["stable"]:
+                        colour.setAlpha(110)
+                    for a, b in lane["bouts"]:
+                        x0, x1 = self._x(a), self._x(b)
+                        block = QRectF(x0, y, max(x1 - x0, 1.5), self.LANE_H)
+                        p.fillRect(block, colour)
+                        self._blocks.append((block, float(a), float(b)))
+                y += self.LANE_H + self.GAP
+                continue
+            colour = QColor(colours[group])
+            if kind == "person":
+                stretch = data.get("stretch")
+                if stretch:  # the scored stretch: a light band; outside it nothing was scored
+                    band = QColor(th.text)
+                    band.setAlpha(45)
+                    p.fillRect(QRectF(self._x(stretch[0]), y, self._x(stretch[1]) - self._x(stretch[0]), self.LANE_H),
+                               band)
+                p.setPen(QPen(QColor(th.border)))
+                p.drawRect(rect)
+                bouts = data.get("person") or []
+                colour.setAlpha(200)
+            else:
+                p.fillRect(rect, bg)
+                bouts = data.get("software") or []
+            for a, b in bouts:
+                x0, x1 = self._x(a), self._x(b)
+                block = QRectF(x0, y + (3 if kind == "person" else 0), max(x1 - x0, 1.5),
+                               self.LANE_H - (6 if kind == "person" else 0))
+                p.fillRect(block, colour)
+                self._blocks.append((block, float(a), float(b)))
+            y += self.LANE_H + self.GAP
+        bottom = y
+        a, b = self.window
+        if self.mark is not None and self.mark[1] >= a and self.mark[0] <= b:  # the bout chosen, across the lanes
+            x0, x1 = self._x(self.mark[0]), self._x(self.mark[1])
+            p.setPen(QPen(QColor(th.text), 1.5))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawRect(QRectF(x0 - 2, top - 1, max(x1 - x0, 1.5) + 4, bottom - top - self.GAP + 2))
+        # time axis
+        p.setPen(QColor(th.muted))
+        p.drawLine(QPointF(self.TITLE_W, y + 2), QPointF(right, y + 2))
+        for frac in (0.0, 0.25, 0.5, 0.75, 1.0):
+            t = a + frac * (b - a)
+            x = self._x(t)
+            p.drawLine(QPointF(x, y + 2), QPointF(x, y + 5))
+            align = (Qt.AlignmentFlag.AlignLeft if frac == 0 else Qt.AlignmentFlag.AlignRight if frac == 1
+                     else Qt.AlignmentFlag.AlignHCenter)
+            box = QRectF(x - (0 if frac == 0 else 60 if frac == 1 else 30), y + 4, 60, self.AXIS_H)
+            p.drawText(box, int(align | Qt.AlignmentFlag.AlignTop), clock(t))
+        if self.position is not None and a <= self.position <= b:
+            p.setPen(QPen(QColor(th.accent), 2))
+            x = self._x(self.position)
+            p.drawLine(QPointF(x, 0), QPointF(x, y + 2))
+        p.end()
+
+
+# ---------------------------------------------------------------------- an overview of one pattern
 def clip_pictures(session: Session, subject: str, start_s: float, stop_s: float, n: int = CLIP_FRAMES,
                   size: int = CLIP_SIZE) -> list[np.ndarray]:
     """``n`` pictures (RGB, ``size`` square) spread over a bout, each centred on the animal and three of
@@ -333,7 +591,7 @@ def clip_pictures(session: Session, subject: str, start_s: float, stop_s: float,
     out = []
     with VideoReader(entry.path, index=entry.index) as reader:
         for t in np.linspace(start_s, max(stop_s - 1e-3, start_s), n):
-            frame = int(min(np.searchsorted(entry.index.time_s, t), entry.index.n_frames - 1))
+            frame = entry.index.frame_at_time(float(t))
             row = int(min(np.searchsorted(tracks.time_s, t), tracks.n_frames - 1))
             c = centre[row]
             img = reader.read(frame, "bgr")
@@ -350,17 +608,17 @@ def clip_pictures(session: Session, subject: str, start_s: float, stop_s: float,
 
 
 class Clip(QLabel):
-    """A short loop of pictures; click to go to that moment in the player."""
+    """A short loop of pictures of one bout; click to watch the bout in the player."""
 
-    clicked = Signal(str, float)
+    clicked = Signal(str, float, float)
 
-    def __init__(self, pictures: list[np.ndarray], subject: str, start_s: float, words: str) -> None:
+    def __init__(self, pictures: list[np.ndarray], subject: str, start_s: float, stop_s: float, words: str) -> None:
         super().__init__()
         self.frames = [QPixmap.fromImage(to_qimage(p)) for p in pictures]
-        self.subject, self.start_s = subject, start_s
+        self.subject, self.start_s, self.stop_s = subject, start_s, stop_s
         self.at = 0
         self.setFixedSize(CLIP_SIZE, CLIP_SIZE)
-        self.setToolTip(words + ". Click to watch it in the player above.")
+        self.setToolTip(words + ". Click to watch it in the player, with two seconds before and after.")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._timer = QTimer(self)
         self._timer.setInterval(CLIP_STEP_MS)
@@ -377,134 +635,59 @@ class Clip(QLabel):
         self._timer.stop()
 
     def mousePressEvent(self, event) -> None:  # noqa: ANN001
-        self.clicked.emit(self.subject, self.start_s)
+        self.clicked.emit(self.subject, self.start_s, self.stop_s)
 
 
-class GroupBars(QWidget):
-    """A pattern's share of time per group: a bar per group (mean), its spread and n."""
+class OverviewClips(QWidget):
+    """A compact row of small looping clips of one pattern's most typical bouts, from different recordings:
+    seeing several side by side is the quickest way to judge whether a pattern is one thing. Optional; a click
+    opens the bout in the player."""
 
-    def __init__(self) -> None:
-        super().__init__()
-        self.rows: list[tuple[str, float, float, int]] = []
-        self.setFixedHeight(10)
-
-    def set_rows(self, rows: list[tuple[str, float, float, int]]) -> None:
-        self.rows = rows
-        self.setFixedHeight(max(len(rows) * 22 + 4, 10))
-        self.update()
-
-    def paintEvent(self, event) -> None:  # noqa: ANN001
-        from . import theme
-
-        if not self.rows:
-            return
-        p = QPainter(self)
-        t = theme.current()
-        top = max(m + sd for _, m, sd, _ in self.rows) or 1.0
-        name_w, right = 120, self.width() - 130
-        for k, (g, m, sd, n) in enumerate(self.rows):
-            y = 2 + 22 * k
-            p.setPen(QColor(t.text))
-            p.drawText(QRectF(0, y, name_w - 8, 18), int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter),
-                       p.fontMetrics().elidedText(g, Qt.TextElideMode.ElideRight, name_w - 10))
-            w = (right - name_w) * m / top
-            p.fillRect(QRectF(name_w, y + 3, max(w, 1), 12), QColor(t.accent))
-            if sd > 0:
-                x0, x1 = name_w + (right - name_w) * max(m - sd, 0) / top, name_w + (right - name_w) * (m + sd) / top
-                p.setPen(QColor(t.text))
-                p.drawLine(int(x0), int(y + 9), int(x1), int(y + 9))
-            p.setPen(QColor(t.muted))
-            p.drawText(QRectF(right + 6, y, 124, 18), int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter),
-                       f"{100 * m:.1f}% (n = {n})")
-        p.end()
-
-
-class PatternExamples(QWidget):
-    """For the pattern chosen: example clips from different recordings, a name for it, and how much
-    of their time each group spends in it."""
-
-    watch = Signal(str, float)  # subject, time: show it in the player
+    watch = Signal(str, float, float)  # subject, start, stop
 
     def __init__(self, session: Session) -> None:
         super().__init__()
         self.session = session
         self.clips: list[Clip] = []
         self._generation = 0
+        self.pattern: int | None = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(6)
-        top = QHBoxLayout()
-        top.addWidget(label("Watch pattern", "", wrap=False))
-        self.chooser = QComboBox()
-        self.chooser.currentIndexChanged.connect(lambda _: self.load())
-        top.addWidget(self.chooser, 1)
-        lay.addLayout(top)
+        lay.setSpacing(4)
         self.words = label("", "muted")
         lay.addWidget(self.words)
-        self.grid = QGridLayout()
-        self.grid.setSpacing(8)
-        lay.addLayout(self.grid)
-        name_row = QHBoxLayout()
-        name_row.addWidget(label("Your name for it", "", wrap=False))
-        self.name_edit = QLineEdit()
-        self.name_edit.setPlaceholderText("for example: rearing, grooming, turning (from the clips)")
-        self.name_edit.editingFinished.connect(self._named)
-        name_row.addWidget(self.name_edit, 1)
-        lay.addLayout(name_row)
-        self.groups_title = label("Share of time in this pattern, per group (mean and spread across animals)",
-                                  "muted")
-        lay.addWidget(self.groups_title)
-        self.bars = GroupBars()
-        lay.addWidget(self.bars)
+        self.row = QHBoxLayout()
+        self.row.setSpacing(8)
+        lay.addLayout(self.row)
 
-    def refresh(self) -> None:
-        rows = self.session.discovery_table()
-        self.setVisible(bool(rows))
-        given = self.session.pattern_names()
-        current = self.chooser.currentData()
-        self.chooser.blockSignals(True)
-        self.chooser.clear()
-        for row in sorted(rows, key=lambda r: (not r["stable"], -r["share"])):  # stable and common first
-            j = row["pattern"]
-            name = f" ({given[j]})" if j in given else ""
-            self.chooser.addItem(f"Pattern {j}{name}: {100 * row['share']:.1f}% of time"
-                                 + ("" if row["stable"] else ", did not come back in most fits"), j)
-        if current is not None and self.chooser.findData(current) >= 0:
-            self.chooser.setCurrentIndex(self.chooser.findData(current))
-        self.chooser.blockSignals(False)
-        if rows:
-            self.load()
+    def stop(self) -> None:
+        for c in self.clips:
+            c.stop()
 
     def _clear(self) -> None:
         for c in self.clips:
             c.stop()
-            c.deleteLater()
         self.clips = []
-        while self.grid.count():
-            w = self.grid.takeAt(0).widget()
+        while self.row.count():
+            item = self.row.takeAt(0)
+            w = item.widget()
             if w is not None:
                 w.hide()  # at once, not when deleted
                 w.deleteLater()
 
-    def load(self) -> None:
-        """Pictures of the chosen pattern's examples, made off the window's thread."""
-        from vole.behaviour.discover import pattern_examples, pattern_use_by_group
-
-        res = getattr(self.session, "discovery", None)
-        j = self.chooser.currentData()
+    def show_pattern(self, pattern: int | None) -> None:
+        """Clips of the pattern's most typical bouts, made off the window's thread."""
+        self.pattern = pattern
         self._clear()
-        if res is None or j is None:
-            return
-        self.name_edit.setText(self.session.pattern_names().get(int(j), ""))
-        examples = pattern_examples(res, int(j) - 1)
-        names = dict(self.session.behaviour_subjects())
-        self.words.setText(f"{len(examples)} example{'s' if len(examples) != 1 else ''} from "
-                           f"{len({e[0] for e in examples})} recording(s), close to this pattern's typical length; "
-                           "click one to watch it in the player." if examples else "No example of this pattern.")
-        use = pattern_use_by_group(res, self.session.discovery_groups(), int(j) - 1)
-        self.bars.set_rows(use)
-        self.groups_title.setVisible(bool(use))
         self._generation += 1
+        if pattern is None or getattr(self.session, "discovery", None) is None:
+            self.words.setText("Choose a pattern to see its typical bouts side by side.")
+            return
+        examples = self.session.pattern_bouts(pattern, k=OVERVIEW_CLIPS)
+        names = dict(self.session.behaviour_subjects())
+        self.words.setText(f"The {len(examples)} most typical bouts of {self.session.pattern_label(pattern)}, "
+                           "one per recording where possible; click one to watch it." if examples else
+                           "No bout of this pattern.")
         run = self._generation
 
         def work() -> list[tuple[str, float, float, list[np.ndarray]]]:
@@ -513,29 +696,30 @@ class PatternExamples(QWidget):
         def done(made: list) -> None:
             if run != self._generation:
                 return
-            for k, (subj, a, b, pictures) in enumerate(made):
+            for subj, a, b, pictures in made:
                 if not pictures:
                     continue
-                clip = Clip(pictures, subj, a, f"{names.get(subj, Path(subj).name)}, {format_duration(a)} to "
-                                              f"{format_duration(b)}")
+                name = names.get(subj, Path(subj).name)
+                clip = Clip(pictures, subj, a, b, f"{name}, {clock_fine(a)} to {clock_fine(b)}")
                 clip.clicked.connect(self.watch)
                 box = QWidget()
                 bl = QVBoxLayout(box)
                 bl.setContentsMargins(0, 0, 0, 0)
                 bl.setSpacing(2)
                 bl.addWidget(clip)
-                bl.addWidget(label(f"{names.get(subj, Path(subj).name)[:22]}\n{format_duration(a)}", "muted"))
+                bl.addWidget(label(f"{name[:18]}\n{clock_fine(a)}", "muted", wrap=False))
                 self.clips.append(clip)
-                self.grid.addWidget(box, k // 3, k % 3, Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+                self.row.addWidget(box, 0, Qt.AlignmentFlag.AlignTop)
+            self.row.addStretch(1)
 
-        run_in_thread(work, done, lambda exc, _tb: self.words.setText(f"The examples could not be shown: {exc}"))
-
-    def _named(self) -> None:
-        j = self.chooser.currentData()
-        if j is not None and self.name_edit.text().strip() != self.session.pattern_names().get(int(j), ""):
-            self.session.set_pattern_name(int(j), self.name_edit.text())
-            self.refresh()
+        run_in_thread(work, done, lambda exc, _tb: self.words.setText(f"The clips could not be made: {exc}"))
 
 
-__all__ = ["BehaviourPlayer", "PatternExamples", "bout_at", "clip_pictures"]
+def number(value: float | None, digits: int = 1) -> str:
+    if value is None or (isinstance(value, float) and not math.isfinite(value)):
+        return "–"
+    return f"{value:.{digits}f}"
 
+
+__all__ = ["BehaviourPlayer", "BehaviourStrips", "OverviewClips", "PlayerView", "behaviour_colours", "bout_at",
+           "clip_pictures", "clock", "pattern_colour"]

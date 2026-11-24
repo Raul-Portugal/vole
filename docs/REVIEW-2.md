@@ -5,7 +5,13 @@ named, two independent read-only audits made for this review (batch runs; the Be
 Validate screens), and the existing records in `docs/STATUS.md`. Nothing was changed in the code.
 Nothing below has been measured yet unless it says so; each phase starts by measuring.
 
-Status: **waiting for the owner's approval** (decisions in section 4).
+Status: **approved by the owner on 2026-11-24**, order as in section 2, with two changes:
+- **Watching the video with the tracking drawn and the zones found is important** to the owner. So
+  nothing of the watching is removed: Validate's "Watch the whole video" features (the zone filled, its
+  name beside the picture, the strips, Next/Previous difference) are moved into Review's player, which
+  becomes the one place to watch; only "Track by hand" goes (into the check as "more frames").
+- **DeepLabCut SuperAnimal**: make Vole able to use it through the user's own DeepLabCut installation and
+  tell the user how, if viable; skip if not. Route (a) is built first, (b) on the same path.
 
 ## 1. The owner's points, one by one
 
@@ -206,7 +212,8 @@ colleagues (written with Windows' own encoder, never libx264; see the licence no
 ### 1.8 Review and Validate overlap — partly agree
 
 Agree: **"Track by hand"** on Review (click the animal every 0.5-5 s) is a second, denser version of
-the blind check, and **"Watch the whole video"** on Validate repeats Review's player. Both go.
+the blind check, and **"Watch the whole video"** on Validate repeats Review's player. (Owner's decision:
+watching stays, in one place, Review; "Track by hand" goes.)
 
 Disagree that the check is now redundant because the whole video can be watched: watching with the
 tracking drawn invites agreement and gives no number. The blind two-minute check gives a median error
@@ -215,8 +222,10 @@ what a reviewer asks for. Neither can be had by watching (`docs/notes/the-check-
 the-tracker.md`).
 
 Plan (phase 4):
-- **Review = "Watch and fix"**: the start, the marked moments, contacts, fixes, and (once scored by
-  hand) where you and the software differ, with Next.
+- **Review = "Watch and fix"**, the one place to watch: the video with the tracking drawn, the zone
+  the animal is in filled and named beside the picture, the strips, the start, the marked moments,
+  contacts, fixes, and (once scored by hand) where you and the software differ, with Next. Everything
+  Validate's "Watch the whole video" offered moves here (owner, 2026-11-24: watching is important).
 - **Validate = "Measure accuracy (optional, for your methods)"**: the blind check and scoring by
   hand, nothing else, with one line saying what each gives and that it can be skipped. "Track by hand"
   becomes "check more frames" inside the check.

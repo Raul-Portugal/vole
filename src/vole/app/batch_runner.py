@@ -16,11 +16,13 @@ from .runner import STALL_S, default_workers
 CRASHED = ("The analysis of this video stopped unexpectedly (the worker ended with code {code}). The "
            "other videos are not affected. Try this video again; if it stops again, the file may be "
            "damaged.")
-STALLED = ("The analysis of this video made no progress for {minutes:.0f} minutes and was stopped. The "
-           "other videos are not affected. The file may be damaged; try converting it or analysing it "
-           "again.")
+STALLED = ("The analysis of this video made no progress for {minutes:.0f} minutes{where} and was stopped. "
+           "The other videos are not affected. Try it again on its own; if it stops again, the file may be "
+           "damaged: convert it (for example to MP4) and analyse the copy.")
 REQUEUE_S = 60.0  # after a crash of the whole program, a run silent this long is queued again (a live
 # worker says it is alive every 20 s)
+SLEEP_GAP_S = 30.0  # the window's checks this far apart: the computer slept (or the window froze)
+STALL_PER_VIDEO_S = 1.0  # a stage may be silent at most this long per second of video (and at least stall_s)
 PROJECT_NAME = "Vole study"
 
 
@@ -37,15 +39,19 @@ class BatchRunner(QObject):
     """
 
     progress = Signal(str, float)
+    stage = Signal(str, str)  # what the analysis of a video is doing now, in words
     done = Signal(str, dict)
     failed = Signal(str, str)
     cancelled = Signal(str)
     all_finished = Signal()
 
     def __init__(self, max_workers: int | None = None, parent: QObject | None = None,
-                 stall_s: float = STALL_S, poll_ms: int = 300, target: Any = None) -> None:
+                 stall_s: float = STALL_S, poll_ms: int = 300, target: Any = None,
+                 stall_per_video_s: float = STALL_PER_VIDEO_S) -> None:
         super().__init__(parent)
         self.stall_s = stall_s
+        self.stall_per_video_s = stall_per_video_s
+        self._limits: dict[str, float] = {}  # key -> how long its analysis may stay silent
         self._fixed_workers = max_workers  # None: decided at each start from the machine and the videos
         self.max_workers = max_workers or default_workers()
         self._target = target  # the worker function (vole.batch.worker_process); replaceable for tests
@@ -56,9 +62,11 @@ class BatchRunner(QObject):
         self._refused: dict[str, str] = {}  # job key -> why it could not be queued
         self._workers: dict[str, Any] = {}  # worker id -> Process
         self._reported: set[str] = set()
-        self._last: dict[str, tuple[float, float]] = {}  # key -> (progress, when it last changed)
+        self._last: dict[str, tuple[tuple, float]] = {}  # key -> ((progress, stage), when it last changed)
         self.reused = 0
         self._recovered = time.monotonic()
+        self._polled = time.monotonic()
+        self._gpu_lock: Any = None
         self._timer = QTimer(self)
         self._timer.setInterval(poll_ms)
         self._timer.timeout.connect(self.poll)
@@ -111,8 +119,14 @@ class BatchRunner(QObject):
                 self._project.cancel_run(run.id)  # asked for with settings no longer in use
         self.reused = sum(self._project.get_run(r).status == "done" for r in wanted)
         self._reported, self._last = set(), {}
+        self._limits = {key: self._limit(run_id) for key, run_id in self._runs.items()}
         self._stop = self._ctx.Event()
+        self._gpu_lock = self._ctx.Lock()
         self._workers = {}
+        self._polled = time.monotonic()
+        from vole.machine import keep_awake
+
+        keep_awake(True)  # a sleep in the middle used to fail every video in progress
         self._timer.start()
         for key, message in self._refused.items():
             self.failed.emit(key, message)
@@ -124,15 +138,27 @@ class BatchRunner(QObject):
         if self._stop is not None:
             self._stop.set()
 
-    def _launch(self) -> None:
+    def _limit(self, run_id: int) -> float:
+        """How long the analysis of this run may go without any progress or change of stage: at least
+        ``stall_s``, longer for a long video (an hour of video: an hour)."""
+        try:
+            duration = float(self._project.get_video(self._project.get_run(run_id).video_id).duration_s)
+        except Exception:  # noqa: BLE001 - the plain limit then
+            duration = 0.0
+        return max(self.stall_s, self.stall_per_video_s * duration)
+
+    def _launch(self, states: dict[int, Any] | None = None) -> None:
         from vole.batch import worker_process
         from vole.project.store import new_worker_id
 
-        waiting = sum(self._project.get_run(r).status == "queued" for r in self._runs.values())
+        states = states if states is not None else self._project.run_states(self._runs.values())
+        waiting = sum(s.status == "queued" for s in states.values())
         while waiting > 0 and len(self._workers) < self.max_workers:
             wid = new_worker_id()
-            proc = self._ctx.Process(target=self._target or worker_process,
-                                     args=(str(self._project.path), wid, self._stop), daemon=True)
+            args = (str(self._project.path), wid, self._stop)
+            if self._target is None:
+                args = (*args, self._gpu_lock)
+            proc = self._ctx.Process(target=self._target or worker_process, args=args, daemon=True)
             proc.start()
             self._workers[wid] = proc
             waiting -= 1
@@ -150,30 +176,46 @@ class BatchRunner(QObject):
         from vole.batch import run_files
 
         now = time.monotonic()
+        gap = now - self._polled
+        self._polled = now
+        if gap > SLEEP_GAP_S:
+            # the computer slept (or the window was frozen): nobody worked meanwhile, so the silence is not
+            # the workers' fault. Their clocks restart, and taking runs back waits until they have said
+            # they are alive again.
+            self._last = {k: (v[0], v[1] + gap) for k, v in self._last.items()}
+            self._recovered = now + REQUEUE_S
         for wid, proc in list(self._workers.items()):
             if not proc.is_alive():
                 proc.join(0.1)
                 if proc.exitcode not in (0, None):
-                    self._fail_runs_of(wid, CRASHED.format(code=proc.exitcode))
+                    self._fail_runs_of(wid, CRASHED.format(code=proc.exitcode) + self._log_words(wid))
                 del self._workers[wid]
+        states = self._project.run_states(self._runs.values())
         for key, run_id in self._runs.items():
             if key in self._reported:
                 continue
-            run = self._project.get_run(run_id)
+            run = states.get(run_id)
+            if run is None:
+                continue
             if run.status == "running":
-                p, since = self._last.get(key, (-1.0, now))
-                if run.progress != p:
-                    self._last[key] = (run.progress, now)
-                    self.progress.emit(key, float(run.progress))
-                elif now - since > self.stall_s and run.worker_id in self._workers:
+                seen, since = self._last.get(key, ((-1.0, None), now))
+                if (run.progress, run.stage) != seen:
+                    self._last[key] = ((run.progress, run.stage), now)
+                    if run.progress != seen[0]:
+                        self.progress.emit(key, float(run.progress))
+                    if run.stage and run.stage != seen[1]:
+                        self.stage.emit(key, run.stage)
+                elif now - since > self._limits.get(key, self.stall_s) and run.worker_id in self._workers:
                     proc = self._workers.pop(run.worker_id)
                     proc.terminate()
                     proc.join(2.0)
-                    self._project.fail_run(run_id, STALLED.format(minutes=self.stall_s / 60), run.worker_id)
-                    run = self._project.get_run(run_id)
+                    where = f" while {run.stage}" if run.stage else ""
+                    self._project.fail_run(run_id, STALLED.format(
+                        minutes=self._limits.get(key, self.stall_s) / 60, where=where), run.worker_id)
+                    run = self._project.run_states([run_id])[run_id]
             if run.status == "done":
                 self._reported.add(key)
-                self.done.emit(key, {k: str(v) for k, v in run_files(self._project, run).items()})
+                self.done.emit(key, {k: str(v) for k, v in run_files(self._project, self._project.get_run(run_id)).items()})
             elif run.status == "failed":
                 self._reported.add(key)
                 self.failed.emit(key, run.error or "The analysis failed; no reason was recorded.")
@@ -187,7 +229,8 @@ class BatchRunner(QObject):
 
                 recover(self._project, REQUEUE_S)
                 self._recovered = now
-            self._launch()
+                states = None  # read again: runs may be back in the queue
+            self._launch(states)
         if not self._workers:
             left = [k for k in self._runs if k not in self._reported]
             if stopping or not left:
@@ -195,7 +238,25 @@ class BatchRunner(QObject):
                     self._reported.add(k)
                     self.cancelled.emit(k)
                 self._timer.stop()
+                self._finished_waking()
                 self.all_finished.emit()
+
+    def _log_words(self, wid: str) -> str:
+        """Where the crashed worker's own words are, if it left any."""
+        from vole.batch import worker_log
+
+        try:
+            log = worker_log(self._project.path, wid)
+            if log.is_file() and log.stat().st_size > 0:
+                return f" What it said is in {log}."
+        except OSError:
+            pass
+        return ""
+
+    def _finished_waking(self) -> None:
+        from vole.machine import keep_awake
+
+        keep_awake(False)
 
     def _close_project(self) -> None:
         if self._project is not None:
@@ -211,6 +272,7 @@ class BatchRunner(QObject):
                 proc.terminate()
         self._workers = {}
         self._timer.stop()
+        self._finished_waking()
         self._close_project()
 
 

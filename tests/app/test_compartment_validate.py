@@ -124,7 +124,10 @@ def test_scoring_a_mouse_compares_watches_and_forgets(page):
     if long:
         p.watch_frame(0)
         process_until(lambda: p.shown_frame == 0)
-        p.jump_difference(1)
+        p.jump_difference(1)  # a second before the difference begins (second review, 2026-11-24)
+        index = s.video(key).index
+        process_until(lambda: p.shown_frame == index.frame_at_time(max(long[0]["start_s"] - 1.0, 0.0)))
+        p.watch_frame(long[0]["frame"])
         process_until(lambda: p.shown_frame == long[0]["frame"])
         assert "different" in p.view_words.text() and "You:" in p.view_words.text()
     w0 = r.analysis.results_by_animal[0][1].window_s[0]

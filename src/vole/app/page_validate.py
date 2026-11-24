@@ -3,19 +3,17 @@ shown without any mark of the tracking, and sees how far the tracking was from t
 
 from __future__ import annotations
 
-import time
 from typing import Any
 
 import numpy as np
-from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import QBrush, QImage, QKeyEvent, QPainter, QPen
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QImage, QKeyEvent, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
     QHeaderView,
     QPushButton,
     QScrollArea,
-    QSlider,
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -31,18 +29,12 @@ from .threads import FrameDecoder
 from .widgets import (
     FrameView,
     Page,
-    ZoneLanes,
     card,
     draw_animal,
     draw_arena,
-    draw_corrected,
     draw_cross,
     label,
-    polygon,
-    qcolor,
-    zone_colour,
     zone_group,
-    zone_legend,
 )
 
 ZONE_WORDS = {"open": "open arm", "closed": "closed arm", "centre": "centre", "wall": "near the walls",
@@ -125,14 +117,14 @@ def exploration_words(comparison: dict[str, Any]) -> str:
 
 # "Next difference" skips shorter ones: a person presses as the animal crosses a line, the software
 # changes zone once the animal is far enough in by the zone rule.
-MIN_DIFFERENCE_S = 1.0
-WATCH_SPEEDS = (0.5, 1.0, 2.0, 4.0)
 
 
 class ValidatePage(Page):
     def __init__(self, session: Session) -> None:
-        super().__init__("Validate", "Check the tracking against your own eyes. Click the middle of the "
-                                     "animal's body on each picture; it takes about two minutes.", scroll=False)
+        super().__init__("Validate", "Optional: measure how accurate the tracking is, for your methods. Click "
+                                     "the middle of the animal's body on twenty pictures shown without the tracking "
+                                     "(about two minutes), or score the video by hand. Watching the video, which "
+                                     "you do on Review, cannot give this number.", scroll=False)
         self.session = session
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.key: str | None = None
@@ -156,47 +148,6 @@ class ValidatePage(Page):
         left.addWidget(self.view, 1)
         self.view_words = label("", "muted")
         left.addWidget(self.view_words)
-        self.player = QWidget()
-        controls = QHBoxLayout(self.player)
-        controls.setContentsMargins(0, 0, 0, 0)
-        self.play_button = QPushButton("Play")
-        self.play_button.setFixedWidth(80)
-        self.play_button.setToolTip("Play or pause (Space)")
-        self.play_button.clicked.connect(self.toggle_play)
-        self.speed_button = QPushButton("1×")
-        self.speed_button.setFixedWidth(48)
-        self.speed_button.setToolTip("Playing speed")
-        self.speed_button.clicked.connect(self.next_speed)
-        self.step_back = QPushButton("◀")
-        self.step_fwd = QPushButton("▶")
-        for b, n in ((self.step_back, -1), (self.step_fwd, 1)):
-            b.setFixedWidth(38)
-            b.setToolTip("Previous frame (Left)" if n < 0 else "Next frame (Right)")
-            b.clicked.connect(lambda _=False, k=n: self.step(k))
-        self.slider = QSlider(Qt.Orientation.Horizontal)
-        self.slider.valueChanged.connect(self.watch_frame)
-        self.time_label = label("", "muted", wrap=False)
-        self.time_label.setMinimumWidth(130)
-        for w in (self.play_button, self.speed_button, self.step_back, self.step_fwd):
-            controls.addWidget(w)
-        controls.addWidget(self.slider, 1)
-        controls.addWidget(self.time_label)
-        left.addWidget(self.player)
-        self.lanes = ZoneLanes()
-        self.lanes.seek.connect(self.watch_time)
-        left.addWidget(self.lanes)
-        self.legend_holder = QWidget()
-        self.legend_box = QVBoxLayout(self.legend_holder)
-        self.legend_box.setContentsMargins(0, 0, 0, 0)
-        left.addWidget(self.legend_holder)
-        self.timeline = None  # the ZoneTimeline on show while watching
-        self.speed = 1.0
-        self.playing = False
-        self._play_t0 = self._play_wall0 = 0.0
-        self._timer = QTimer(self)
-        self._timer.setInterval(15)
-        self._timer.timeout.connect(self._tick)
-        self._back_to = "check"  # the mode to go back to after watching
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(["Time", "Apart", "Your zone", "Tracked zone", "Tracking said"])
         self.table.verticalHeader().setVisible(False)
@@ -229,9 +180,11 @@ class ValidatePage(Page):
         self.panels = QStackedWidget()
         self.panels.addWidget(self._check_panel())
         self.panels.addWidget(self._result_panel())
-        self.panels.addWidget(self._watch_panel())
         side.addWidget(self.panels)
-        side.addWidget(self._watch_card())
+        from .hand_tracking import HandTrackingCard
+
+        self.hand_card = HandTrackingCard(session, lambda: self.key)
+        side.addWidget(self.hand_card)
         side.addWidget(self._score_panel())
         side.addWidget(self._explore_panel())
         side.addStretch(1)
@@ -272,54 +225,6 @@ class ValidatePage(Page):
             cl.addWidget(b)
         self.answer_words = label("", "muted")
         cl.addWidget(self.answer_words)
-        return box
-
-    def _watch_card(self) -> QWidget:
-        box, wl = card(margins=14)
-        self.watch_box = box
-        wl.addWidget(label("Look through the whole video", "sectionTitle"))
-        wl.addWidget(label("Play the video with the tracking drawn on it and the zone the software puts "
-                           "the animal in, by the rule you chose, on every frame.", "muted"))
-        self.watch_button = QPushButton("Watch the whole video")
-        self.watch_button.clicked.connect(self.watch)
-        wl.addWidget(self.watch_button)
-        return box
-
-    def _watch_panel(self) -> QWidget:
-        box, wl = card(margins=14)
-        wl.addWidget(label("Where the animal is", "sectionTitle"))
-        self.where_words = label("", "")
-        self.where_words.setObjectName("bigNumber")
-        wl.addWidget(self.where_words)
-        self.where_detail = label("", "muted")
-        wl.addWidget(self.where_detail)
-        self.diff_box = QWidget()
-        dl = QVBoxLayout(self.diff_box)
-        dl.setContentsMargins(0, 6, 0, 0)
-        dl.setSpacing(6)
-        dl.addWidget(label("You and the software", "sectionTitle"))
-        self.diff_words = label("", "")
-        dl.addWidget(self.diff_words)
-        nav = QHBoxLayout()
-        self.prev_diff = QPushButton("‹ Previous")
-        self.next_diff = QPushButton("Next ›")
-        self.prev_diff.setToolTip("Go to the previous stretch where you and the software disagree (key P)")
-        self.next_diff.setToolTip("Go to the next stretch where you and the software disagree (key D)")
-        self.prev_diff.clicked.connect(lambda: self.jump_difference(-1))
-        self.next_diff.clicked.connect(lambda: self.jump_difference(1))
-        nav.addWidget(self.prev_diff)
-        nav.addWidget(self.next_diff)
-        dl.addLayout(nav)
-        dl.addWidget(label(f"Next and Previous skip differences shorter than {MIN_DIFFERENCE_S:.0f} s. Those are "
-                           "expected where the animal crosses a line: you press as it crosses, the software "
-                           "changes zone once the animal is far enough in by the zone rule.", "muted"))
-        wl.addWidget(self.diff_box)
-        self.watch_note = label("", "muted")
-        wl.addWidget(self.watch_note)
-        self.leave_watch_button = QPushButton("Back to the check")
-        self.leave_watch_button.clicked.connect(self.leave_watch)
-        wl.addWidget(self.leave_watch_button)
-        wl.addStretch(1)  # the panels share one height; keep this one's words together at the top
         return box
 
     def _score_panel(self) -> QWidget:
@@ -509,21 +414,14 @@ class ValidatePage(Page):
         if what in ("manual", "measures", "results"):
             self._show_score()
             self._show_explore()
-            if self.mode == "watch":
-                self._refresh_timeline()
-                self.view.update()
 
     def _result(self) -> VideoResult | None:
         return self.session.results.get(self.key) if self.key else None
 
     def _open(self) -> None:
-        """Open the video picked in the chooser; while watching, go on watching the new one."""
-        was_watching = self.mode == "watch"
-        if was_watching:
-            self._set_mode("check")
+        """Open the video picked in the chooser."""
         self._open_video()
-        if was_watching and self.key == self.chooser.key():
-            self.watch()
+        self.hand_card.update_words()
 
     def _open_video(self) -> None:
         key = self.chooser.key()
@@ -558,93 +456,15 @@ class ValidatePage(Page):
                 self._show_check_frame()
 
     def _set_mode(self, mode: str) -> None:
-        if mode != "watch":
-            self.pause()
         self.mode = mode
-        self.panels.setCurrentIndex({"check": 0, "result": 1, "watch": 2}[mode])
+        self.panels.setCurrentIndex({"check": 0, "result": 1}[mode])
         self.table.setVisible(mode == "result")
-        watching = mode == "watch"
-        self.player.setVisible(watching)
-        self.lanes.setVisible(watching)
-        self.legend_holder.setVisible(watching)
-        self.watch_box.setVisible(not watching)
         self.view.set_picking(mode == "check")
         self.selected = None
         if mode != "result":
             self.view_words.setText("")
 
     # ------------------------------------------------------------------ the whole video
-    def watch(self) -> None:
-        """Show the whole video with the tracking and the software's zone on every frame, and,
-        if the video was scored by hand, where the person and the software differ."""
-        r = self._result()
-        if r is None or r.analysis is None or self.key is None:
-            return
-        if self.mode != "watch":
-            self._back_to = self.mode
-        self._set_mode("watch")
-        self.leave_watch_button.setText("Back to the check" if self._back_to == "check" else "Back to the result")
-        while self.legend_box.count():
-            item = self.legend_box.takeAt(0)
-            if item.widget() is not None:
-                item.widget().deleteLater()
-        arena = self.session.arena(self.key)
-        if arena is not None and arena.kind in theme.LEGENDS:
-            self.legend_box.addWidget(zone_legend(arena.kind))
-        elif arena is not None and arena.kind == "custom":  # a built test: its own zones in its own colours
-            self.legend_box.addWidget(zone_legend("custom", arena.zone_names))
-        index = self._index()
-        self.slider.blockSignals(True)
-        self.slider.setRange(0, index.n_frames - 1 if index is not None else 0)
-        self.slider.blockSignals(False)
-        self._refresh_timeline()
-        self.watch_frame(self._frame_of(r.analysis.result.window_s[0]))
-        self.setFocus()
-
-    def _refresh_timeline(self) -> None:
-        self.timeline = self.session.zone_timeline(self.key) if self.key else None
-        self.lanes.set_timeline(self.timeline, colours=theme.zone_colours_for(self.session.arena(self.key)))
-        tl = self.timeline
-        scored = tl is not None and tl.hand is not None
-        self.diff_box.setVisible(scored)
-        if scored:
-            every = tl.differences()
-            long = tl.differences(MIN_DIFFERENCE_S)
-            if tl.scored_s is None:
-                self.diff_words.setText("Your scoring does not cover the analysis window.")
-            elif not every:
-                self.diff_words.setText("You agree on every frame you scored.")
-            else:
-                secs = sum(d["stop_s"] - d["start_s"] for d in every)
-                n = len(every)
-                self.diff_words.setText(
-                    f"You disagree in {n} stretch{'es' if n != 1 else ''}, {secs:.1f} s in all; {len(long)} "
-                    f"of them last {MIN_DIFFERENCE_S:.0f} s or more. They are red on the bottom strip.")
-            self.prev_diff.setEnabled(bool(long))
-            self.next_diff.setEnabled(bool(long))
-            self.watch_note.setText("Under the video: the software's zone on the top strip, your scoring in "
-                                    "the middle. Paler where the animal was not found; the shaded ends lie "
-                                    "outside the analysis window.")
-        else:
-            self.watch_note.setText("If you mean to score this video by hand, do it before looking through it "
-                                    "here, so that the software's zones cannot sway you. Under the video: the "
-                                    "software's zone over time, paler where the animal was not found; the "
-                                    "shaded ends lie outside the analysis window.")
-        self._update_watch_words()
-
-    def leave_watch(self) -> None:
-        self.pause()
-        r = self._result()
-        if self._back_to == "result" and r is not None and r.validation is not None:
-            self.show_result()
-        else:
-            self._set_mode("check")
-            if self.pos >= len(self.frames) and self.frames:
-                self.finish()
-            else:
-                self._show_check_frame()
-        self.setFocus()
-
     def _index(self):  # noqa: ANN202
         entry = self.session.video(self.key) if self.key else None
         return entry.index if entry else None
@@ -653,113 +473,6 @@ class ValidatePage(Page):
         index = self._index()
         return index.frame_at_time(t) if index is not None else 0
 
-    def watch_frame(self, frame: int) -> None:
-        index = self._index()
-        if self.mode != "watch" or index is None:
-            return
-        frame = min(max(int(frame), 0), index.n_frames - 1)
-        if frame != self._wanted:
-            self._request(frame)
-
-    def watch_time(self, t: float) -> None:
-        self.watch_frame(self._frame_of(t))
-
-    def step(self, n: int) -> None:
-        self.pause()
-        base = self._wanted if self._wanted is not None else 0
-        self.watch_frame(base + n)
-
-    def toggle_play(self) -> None:
-        if self.playing:
-            self.pause()
-        else:
-            self.play()
-
-    def play(self) -> None:
-        index = self._index()
-        if index is None or self.mode != "watch":
-            return
-        self.playing = True
-        self._play_t0 = float(index.time_s[self._wanted or 0])
-        self._play_wall0 = time.monotonic()
-        self.play_button.setText("Pause")
-        self._timer.start()
-
-    def pause(self) -> None:
-        self.playing = False
-        self._timer.stop()
-        self.play_button.setText("Play")
-
-    def next_speed(self) -> None:
-        i = WATCH_SPEEDS.index(self.speed) if self.speed in WATCH_SPEEDS else 1
-        self.speed = WATCH_SPEEDS[(i + 1) % len(WATCH_SPEEDS)]
-        self.speed_button.setText(f"{self.speed:g}×")
-        if self.playing:
-            self.play()  # restart the clock at the new speed from the frame on show
-
-    def _tick(self) -> None:
-        index = self._index()
-        if index is None:
-            self.pause()
-            return
-        t = self._play_t0 + (time.monotonic() - self._play_wall0) * self.speed
-        if t >= float(index.time_s[-1]):
-            self.watch_frame(index.n_frames - 1)
-            self.pause()
-            return
-        self.watch_frame(index.frame_at_time(t))
-
-    def jump_difference(self, direction: int) -> None:
-        """Go to the start of the next (or previous) stretch, at least MIN_DIFFERENCE_S long, where the
-        hand scoring and the software disagree."""
-        tl = self.timeline
-        if tl is None or self.mode != "watch":
-            return
-        self.pause()
-        frames = [d["frame"] for d in tl.differences(MIN_DIFFERENCE_S)]
-        here = self._wanted if self._wanted is not None else -1
-        pick = [f for f in frames if f > here] if direction > 0 else [f for f in frames if f < here]
-        if not pick:
-            self.status.setText("No more differences after this point." if direction > 0 else
-                                "No differences before this point.")
-            return
-        self.watch_frame(pick[0] if direction > 0 else pick[-1])
-
-    def _update_watch_words(self) -> None:
-        tl, arena, frame = self.timeline, self.session.arena(self.key), self.shown_frame
-        if self.mode != "watch" or tl is None or frame is None or arena is None:
-            return
-        index = self._index()
-        if index is not None:
-            t = float(index.time_s[frame])
-            self.time_label.setText(f"{format_duration(t)} / {format_duration(index.timing().duration_s)}")
-            self.lanes.set_position(t)
-        row = tl.row_at(frame)
-        if row is None:
-            self.where_words.setText("—")
-            self.where_detail.setText("This frame was not analysed.")
-            self.view_words.setText("")
-            return
-        soft = tl.software[row]
-        inside = tl.window_s[0] <= tl.time_s[row] < tl.window_s[1]
-        words = place_words(arena, soft)
-        self.where_words.setText(words[:1].upper() + words[1:] if soft is not None else "—")
-        bits = []
-        if not tl.found[row]:
-            bits.append("The animal was not found on this frame; the software keeps the zone it was last seen in.")
-        if not inside:
-            bits.append("Outside the analysis window: this moment does not count.")
-        self.where_detail.setText(" ".join(bits) if bits else "The software's zone, by the zone rule you chose.")
-        words = f"Software: {place_words(arena, soft)}"
-        if tl.hand is not None:
-            hand = tl.hand[row]
-            if tl.scored_s is not None and tl.scored_s[0] <= tl.time_s[row] < tl.scored_s[1]:
-                words += f"   ·   You: {place_words(arena, hand)}"
-                words += "   ·   different" if hand != soft else "   ·   the same"
-            else:
-                words += "   ·   You: not scored here"
-        self.view_words.setText(words)
-
     def _request(self, frame: int) -> None:
         self._wanted = frame
         if self.decoder is not None:
@@ -767,15 +480,10 @@ class ValidatePage(Page):
         self.view.update()
 
     def _show_frame(self, frame: int, image: QImage) -> None:
-        if frame != self._wanted and self.mode != "watch":
-            return  # an older request (while watching, any frame on its way is shown)
+        if frame != self._wanted:
+            return  # an older request
         self.shown_frame = frame
         self.view.set_image(image)
-        if self.mode == "watch":
-            self.slider.blockSignals(True)
-            self.slider.setValue(frame)
-            self.slider.blockSignals(False)
-            self._update_watch_words()
 
     def _update_bar(self) -> None:
         done = self.session.done_results()
@@ -855,12 +563,6 @@ class ValidatePage(Page):
             self.cannot_tell()
         elif self.mode == "check" and event.key() == Qt.Key.Key_Backspace:
             self.back()
-        elif self.mode == "watch" and event.key() == Qt.Key.Key_Space:
-            self.toggle_play()
-        elif self.mode == "watch" and event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right):
-            self.step(-1 if event.key() == Qt.Key.Key_Left else 1)
-        elif self.mode == "watch" and event.key() in (Qt.Key.Key_D, Qt.Key.Key_P):
-            self.jump_difference(1 if event.key() == Qt.Key.Key_D else -1)
         else:
             super().keyPressEvent(event)
 
@@ -975,9 +677,6 @@ class ValidatePage(Page):
     # ------------------------------------------------------------------ drawing
     def _draw_overlay(self, p: QPainter, s: float) -> None:
         r = self._result()
-        if r is not None and self.mode == "watch" and self.shown_frame is not None:
-            self._draw_watch_overlay(p, s, r)
-            return
         if r is None or self.shown_frame is None or self.shown_frame != self._wanted:
             return
         if self.mode == "check":
@@ -999,36 +698,7 @@ class ValidatePage(Page):
         if f["x"] is not None:
             draw_cross(p, s, f["x"], f["y"])
 
-    def _draw_watch_overlay(self, p: QPainter, s: float, r: VideoResult) -> None:
-        """The zones, the one the software puts the animal in filled, and the animal as the measures
-        see it (corrections included)."""
-        from vole.tracks import FrameState
-
-        arena = self.session.arena(self.key)
-        tl = self.timeline
-        if arena is None:
-            return
-        draw_arena(p, arena, s, fill_alpha=0)
-        row = tl.row_at(self.shown_frame) if tl is not None else None
-        if row is None:
-            return
-        for name in zones_of(arena, tl.software[row]):
-            colour = zone_colour(arena, name)
-            p.setPen(QPen(qcolor(colour, 255), 3.0 / s))
-            p.setBrush(QBrush(qcolor(colour, 90)))
-            p.drawPolygon(polygon(arena.zones[name]))
-        tr = r.shown_tracks
-        if tr is None or row >= tr.n_frames or not tr.found(0)[row]:
-            return
-        state = int(tr.state[row, 0])
-        centre = tr.point("body_centre")[row]
-        if state in (FrameState.CORRECTED, FrameState.INTERPOLATED):
-            draw_corrected(p, s, centre, filled=state == FrameState.CORRECTED)
-        else:
-            draw_animal(p, s, tr.outlines.get(row, 0), centre, tr.point("nose")[row])
-
     def shutdown(self) -> None:
-        self.pause()
         if self.decoder is not None:
             self.decoder.stop()
         self.decoder = None

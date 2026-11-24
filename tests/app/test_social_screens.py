@@ -133,7 +133,7 @@ def test_contacts_card_lists_the_listed_contacts_and_the_counts(qapp, pair_video
     s, key = _session(pair_video, "Rex, Tom", tmp_path)
     page = _review(s)
     card = page.contacts
-    assert card.isVisibleTo(page) and not page.hand_card.isVisibleTo(page)
+    assert card.isVisibleTo(page) and not hasattr(page, "hand_card")
     assert not page.move_button.isVisibleTo(page)  # the fixes of one animal's position are not offered
     contacts = s.contacts(key)
     listed = [i for i, c in enumerate(contacts) if c["listed"]]

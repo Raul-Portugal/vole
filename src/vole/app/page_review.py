@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import numpy as np
 from PySide6.QtCore import QRectF, Qt, QTimer, Signal
@@ -25,6 +26,7 @@ from PySide6.QtWidgets import (
 from .page_arena import VideoChooser
 from .page_social import ContactsCard, draw_animals, worst_state
 from .session import Session, VideoResult, format_duration
+from .stretches import MIN_DIFFERENCE_S, WATCH_SPEEDS
 from .threads import FrameDecoder
 from .widgets import (
     FrameView,
@@ -153,6 +155,8 @@ class ReviewPage(Page):
         self.current = 0
         self._requested = -1
         self.playing = False
+        self._play_until: float | None = None
+        self._marked_sel: int | None = None
         self._play_t0 = 0.0
         self._play_wall0 = 0.0
         self._timer = QTimer(self)
@@ -173,7 +177,9 @@ class ReviewPage(Page):
         self.view.picked.connect(self.move_centre_to)
         self.stretch_start: int | None = None  # video frames of a marked stretch
         self.stretch_end: int | None = None
-        self._kept_marks: dict[str, dict] = {}  # hand marks made so far, per video, while the app runs
+        self._zone_tl = None  # the zone strip's data (vole.scoring.ZoneTimeline) of the video on show
+        self._difference_sel: int | None = None
+        self.speed = 1.0
         left.addWidget(self.view, 1)
         controls = QHBoxLayout()
         self.play_button = QPushButton("Play")
@@ -189,12 +195,20 @@ class ReviewPage(Page):
         self.slider.valueChanged.connect(self._slider_moved)
         self.time_label = label("", "muted", wrap=False)
         self.time_label.setMinimumWidth(150)
+        self.speed_button = QPushButton("1×")
+        self.speed_button.setFixedWidth(44)
+        self.speed_button.setToolTip("Playing speed: 0.5, 1, 2 or 4 times")
+        self.speed_button.clicked.connect(self.next_speed)
         controls.addWidget(self.play_button)
+        controls.addWidget(self.speed_button)
         controls.addWidget(self.back_button)
         controls.addWidget(self.fwd_button)
         controls.addWidget(self.slider, 1)
         controls.addWidget(self.time_label)
         left.addLayout(controls)
+        # where the software puts the animal on the frame on show (and the person, once scored by hand)
+        self.where_line = label("", "", wrap=False)
+        left.addWidget(self.where_line)
         # what is drawn on the picture
         shows = QHBoxLayout()
         shows.addWidget(label("Show:", "muted", wrap=False))
@@ -242,6 +256,11 @@ class ReviewPage(Page):
         vl.addWidget(self.chooser)
         self.quality = label("", "muted")
         vl.addWidget(self.quality)
+        self.labelled_button = QPushButton("Save a labelled video…")
+        self.labelled_button.setToolTip("A copy of this video with the tracking, the pose points, the zones and any "
+                                        "behaviours found drawn on it (MP4), for talks and colleagues")
+        self.labelled_button.clicked.connect(lambda: self.save_labelled_video())
+        vl.addWidget(self.labelled_button)
         side.addWidget(vids)
         self.warning = label("", "warning")
         self.warning.setVisible(False)
@@ -249,6 +268,7 @@ class ReviewPage(Page):
         # animals sharing an arena: the contacts after which the names may have been exchanged
         self.contacts = ContactsCard(session)
         self.contacts.go_to.connect(self._go_to_contact)
+        self.contacts.play_span.connect(self._play_contact)
         self.contacts.span.connect(self._contact_span)
         self.contacts.said.connect(self.status_say)
         self.contacts.setVisible(False)
@@ -307,8 +327,11 @@ class ReviewPage(Page):
         ll.addLayout(nav)
         side.addWidget(look)
         side.addWidget(self._fix_card())
-        self.hand_card = self._hand_card()
-        side.addWidget(self.hand_card)
+        side.addWidget(self._differences_card())
+        self.blind_note = label("If you mean to score this video by hand or do the check on the Validate step, do "
+                                "it before watching here: once you have seen the tracking and the zones, your own "
+                                "judgement is no longer blind to them.", "muted")
+        side.addWidget(self.blind_note)
         self._update_fix_controls()
         side.addStretch(1)
         self.side_scroll = scroll = QScrollArea()
@@ -439,24 +462,29 @@ class ReviewPage(Page):
         if not on:
             self.move_button.setChecked(False)
 
-    def _hand_card(self) -> QWidget:
-        box, hl = card(margins=14)
-        hl.addWidget(label("Optional: track by hand", "sectionTitle"))
-        hl.addWidget(label("Click the animal on every few seconds of video, to see how far the tracking "
-                           "is from where you put it.", "muted"))
-        self.hand_button = QPushButton("Track by hand")
-        self.hand_button.setToolTip("Mark the animal's body centre on every 0.5, 1, 2 or 5 seconds of the "
-                                    "analysis window")
-        self.hand_button.clicked.connect(self.track_by_hand)
-        hl.addWidget(self.hand_button)
-        self.hand_words = label("", "")
-        self.hand_words.setVisible(False)
-        hl.addWidget(self.hand_words)
-        self.hand_forget_button = QPushButton("Discard the hand tracking")
-        self.hand_forget_button.setToolTip("Forget the marks you made by hand on this video")
-        self.hand_forget_button.clicked.connect(self.discard_hand_tracking)
-        self.hand_forget_button.setVisible(False)
-        hl.addWidget(self.hand_forget_button)
+    def _differences_card(self) -> QWidget:
+        """Once the video is scored by hand: where the person and the software disagree, one by one."""
+        box, dl = card(margins=14)
+        self.diff_card = box
+        dl.addWidget(label("You and the software", "sectionTitle"))
+        self.diff_words = label("", "")
+        dl.addWidget(self.diff_words)
+        nav = QHBoxLayout()
+        self.prev_diff = QPushButton("‹ Previous")
+        self.next_diff = QPushButton("Next ›")
+        self.prev_diff.setToolTip("Go to the previous stretch where you and the software disagree (key P)")
+        self.next_diff.setToolTip("Go to the next stretch where you and the software disagree (key D)")
+        self.prev_diff.clicked.connect(lambda: self.jump_difference(-1))
+        self.next_diff.clicked.connect(lambda: self.jump_difference(1))
+        nav.addWidget(self.prev_diff)
+        self.diff_counter = label("", "muted", wrap=False)
+        nav.addWidget(self.diff_counter, 1, Qt.AlignmentFlag.AlignCenter)
+        nav.addWidget(self.next_diff)
+        dl.addLayout(nav)
+        dl.addWidget(label(f"Next and Previous skip differences shorter than {MIN_DIFFERENCE_S:.0f} s: those are "
+                           "expected where the animal crosses a line (you press as it crosses, the software "
+                           "changes zone once the animal is far enough in by the zone rule).", "muted"))
+        box.setVisible(False)
         return box
 
     # ------------------------------------------------------------------ opening
@@ -481,7 +509,6 @@ class ReviewPage(Page):
             self.fix_toggle.setChecked(True)  # the answers are the list itself
         for w in self._position_fixes:
             w.setVisible(not social)
-        self.hand_card.setVisible(not social)
         if social:
             self.move_button.setChecked(False)
 
@@ -491,6 +518,15 @@ class ReviewPage(Page):
     def _go_to_contact(self, frame: int) -> None:
         self.pause()
         self.seek_frame(frame)
+
+    def _play_contact(self, start_s: float, stop_s: float) -> None:
+        """Play a contact from a second before it to just after it, then stop where the names are judged."""
+        from .stretches import CONTACT_TAIL_S, lead_in
+
+        self.pause()
+        t0 = lead_in(start_s)
+        self.seek_time(t0)
+        self.play(from_s=t0, until_s=stop_s + CONTACT_TAIL_S)
 
     def _contact_span(self, span) -> None:  # noqa: ANN001 - (start_s, stop_s) or None
         self.timeline.set_stretch(*(span if span is not None else (None, None)))
@@ -504,6 +540,7 @@ class ReviewPage(Page):
             self._refresh_tracks()
         elif what == "manual":
             self._update_fix_controls()
+            self._show_zones()  # a scoring by hand adds its strips and the differences
         elif what == "measures":
             self._show_result()
 
@@ -587,6 +624,10 @@ class ReviewPage(Page):
         from . import theme
 
         timeline = self.session.zone_timeline(self.key) if self.key and not self.session.is_social else None
+        self._zone_tl = timeline
+        self._difference_sel = None
+        self._show_differences()
+        self._update_where()
         self.lanes.setVisible(timeline is not None)
         for k in range(self.zone_legend_box.count()):
             w = self.zone_legend_box.itemAt(k).widget()
@@ -684,8 +725,9 @@ class ReviewPage(Page):
             self.time_label.setText(f"{format_duration(t)} / {format_duration(index.timing().duration_s)}")
             self.timeline.set_position(t)
             self.lanes.set_position(t)
+        self._update_where()
         marked = getattr(self, "_marked", None)
-        if marked is not None and len(marked):
+        if marked is not None and len(marked) and getattr(self, "_marked_sel", None) is None:
             seen = int(np.sum(marked <= frame))
             self.marked_counter.setText(f"{seen} of {len(marked)}" if seen else f"– of {len(marked)}")
 
@@ -696,17 +738,31 @@ class ReviewPage(Page):
         else:
             self.play()
 
-    def play(self) -> None:
+    def play(self, from_s: float | None = None, until_s: float | None = None) -> None:
+        """Play from where the video is (or from ``from_s``), up to ``until_s`` if given."""
         if self._index() is None:
             return
         self.playing = True
-        self._play_t0 = self._time_of(self.current)
+        self._play_until = until_s
+        self._play_t0 = self._time_of(self.current) if from_s is None else float(from_s)
+        self._play_speed = self.speed
         self._play_wall0 = time.monotonic()
         self.play_button.setText("Pause")
         self._timer.start()
 
+    def next_speed(self) -> None:
+        speeds = WATCH_SPEEDS
+        i = speeds.index(self.speed) if self.speed in speeds else 1
+        self.speed = speeds[(i + 1) % len(speeds)]
+        self.speed_button.setText(f"{self.speed:g}×")
+        if self.playing:
+            until = self._play_until
+            self.pause()
+            self.play(until_s=until)  # the clock starts again at the new speed from the frame on show
+
     def pause(self) -> None:
         self.playing = False
+        self._play_until = None
         self._timer.stop()
         self.play_button.setText("Play")
 
@@ -715,33 +771,44 @@ class ReviewPage(Page):
         if index is None:
             self.pause()
             return
-        t = self._play_t0 + (time.monotonic() - self._play_wall0)
+        t = self._play_t0 + (time.monotonic() - self._play_wall0) * getattr(self, "_play_speed", 1.0)
+        until = getattr(self, "_play_until", None)
+        if until is not None and t >= until:
+            self.seek_frame(index.frame_at_time(until))
+            self.pause()
+            return
         if t >= float(index.time_s[-1]):
             self.seek_frame(index.n_frames - 1)
             self.pause()
             return
         self.seek_frame(index.frame_at_time(t))
 
-    def marked_starts(self) -> np.ndarray:
-        """The first frame of every stretch where the animal was not found or worth a look, in the
-        analysis window (outside it nothing is measured, so nothing needs looking at)."""
+    def marked_stretches(self) -> list[tuple[int, int]]:
+        """Every stretch where the animal was not found or worth a look, in the analysis window (outside it
+        nothing is measured, so nothing needs looking at), as (first, last) video frame."""
         from vole.tracks import FrameState
+
+        from .stretches import runs
 
         r = self._result()
         tracks = r.shown_tracks if r is not None else None
         if tracks is None:
-            return np.zeros(0, np.int64)
+            return []
         state = worst_state(tracks.state) if self.session.is_social else tracks.state[:, 0]
         bad = (state == FrameState.NOT_FOUND) | (state == FrameState.DOUBTFUL)
         if r.analysis is not None:
             w0, w1 = r.analysis.result.window_s
             bad &= (tracks.time_s >= w0) & (tracks.time_s <= w1)
-        starts = np.flatnonzero(bad & ~np.concatenate([[False], bad[:-1]]))
-        return tracks.frame[starts]
+        return [(int(tracks.frame[a]), int(tracks.frame[b])) for a, b in runs(bad)]
+
+    def marked_starts(self) -> np.ndarray:
+        """The first frame of every marked stretch (``marked_stretches``)."""
+        return np.array([a for a, _ in self.marked_stretches()], np.int64)
 
     def _show_marked(self) -> None:
         frames = self.marked_starts()
         self._marked = frames
+        self._marked_sel = None
         n = len(frames)
         if n == 0:
             self.marked_words.setText("Nothing marked in the analysis window: the animal was found on every frame "
@@ -756,27 +823,107 @@ class ReviewPage(Page):
         self.prev_problem.setEnabled(n > 0)
         self.next_problem.setEnabled(n > 0)
 
+    def _show_differences(self) -> None:
+        tl = self._zone_tl
+        scored = tl is not None and tl.hand is not None
+        self.diff_card.setVisible(scored)
+        if not scored:
+            return
+        every, long = tl.differences(), tl.differences(MIN_DIFFERENCE_S)
+        if tl.scored_s is None:
+            self.diff_words.setText("Your scoring does not cover the analysis window.")
+        elif not every:
+            self.diff_words.setText("You agree on every frame you scored.")
+        else:
+            secs = sum(d["stop_s"] - d["start_s"] for d in every)
+            n = len(every)
+            self.diff_words.setText(f"You disagree in {n} stretch{'es' if n != 1 else ''}, {secs:.1f} s in all; "
+                                    f"{len(long)} of them last {MIN_DIFFERENCE_S:.0f} s or more (red on the Differ "
+                                    "strip).")
+        self.prev_diff.setEnabled(bool(long))
+        self.next_diff.setEnabled(bool(long))
+        self.diff_counter.setText("")
+
+    def jump_difference(self, direction: int) -> None:
+        """Go to the next (or previous) stretch of at least MIN_DIFFERENCE_S where the scoring by hand and the
+        software disagree: a second before it begins, marked on the strip."""
+        from .stretches import lead_in, step
+
+        tl = self._zone_tl
+        if tl is None or tl.hand is None:
+            return
+        self.pause()
+        diffs = tl.differences(MIN_DIFFERENCE_S)
+        k = step([d["start_s"] for d in diffs], [d["stop_s"] for d in diffs], self._difference_sel,
+                 self._time_of(self.current), direction)
+        if k is None:
+            self.status.setText("No more differences after this point." if direction > 0 else
+                                "No differences before this point.")
+            return
+        self._difference_sel = k
+        d = diffs[k]
+        self.seek_time(lead_in(d["start_s"]))
+        if self.stretch_start is None and self.stretch_end is None:
+            self.timeline.set_stretch(d["start_s"], d["stop_s"])
+        self.diff_counter.setText(f"{k + 1} of {len(diffs)}")
+        self.status.setText(f"Difference {k + 1} of {len(diffs)}: from {format_duration(d['start_s'])} to "
+                            f"{format_duration(d['stop_s'])}, shown from a second before.")
+
+    def _update_where(self) -> None:
+        """The line under the video: the zone the software puts the animal in on the frame on show, and the
+        person's, once scored by hand."""
+        from .page_validate import place_words
+
+        tl, arena = self._zone_tl, self.session.arena(self.key) if self.key else None
+        if tl is None or arena is None:
+            self.where_line.setText("")
+            return
+        row = tl.row_at(self.current)
+        if row is None:
+            self.where_line.setText("This frame was not analysed.")
+            return
+        soft = tl.software[row]
+        words = f"Software: {place_words(arena, soft)}"
+        if not tl.found[row]:
+            words += " (animal not found here: the zone it was last in)"
+        if not tl.window_s[0] <= tl.time_s[row] < tl.window_s[1]:
+            words += "  ·  outside the analysis window"
+        if tl.hand is not None:
+            if tl.scored_s is not None and tl.scored_s[0] <= tl.time_s[row] < tl.scored_s[1]:
+                hand = tl.hand[row]
+                words += f"   ·   You: {place_words(arena, hand)}"
+                words += "   ·   different" if hand != soft else "   ·   the same"
+            else:
+                words += "   ·   You: not scored here"
+        self.where_line.setText(words)
+
     def jump_problem(self, direction: int) -> None:
-        """Go to the next (or previous) stretch where the animal was doubtful or not found."""
+        """Go to the next (or previous) stretch where the animal was doubtful or not found: a second before
+        it begins, with the stretch marked on the strip."""
+        from .stretches import lead_in, step
 
         r = self._result()
         tracks = r.shown_tracks if r is not None else None
-        if tracks is None:
+        index = self._index()
+        if tracks is None or index is None:
             return
-        frames = self.marked_starts()
+        stretches = self.marked_stretches()
         self.pause()
-        if direction > 0:
-            later = frames[frames > self.current]
-            if len(later):
-                self.seek_frame(int(later[0]))
-            else:
-                self.status.setText("No more frames to check after this one.")
-        else:
-            earlier = frames[frames < self.current]
-            if len(earlier):
-                self.seek_frame(int(earlier[-1]))
-            else:
-                self.status.setText("No frames to check before this one.")
+        starts = [self._time_of(a) for a, _ in stretches]
+        stops = [self._time_of(b) for _, b in stretches]
+        k = step(starts, stops, getattr(self, "_marked_sel", None), self._time_of(self.current), direction)
+        if k is None:
+            self.status.setText("No more marked moments after this one." if direction > 0
+                                else "No marked moments before this one.")
+            return
+        self._marked_sel = k
+        window0 = r.analysis.result.window_s[0] if r.analysis is not None else 0.0
+        self.seek_time(lead_in(starts[k], min(window0, starts[k])))
+        if self.stretch_start is None and self.stretch_end is None:  # not while the user marks one to fix
+            self.timeline.set_stretch(starts[k], stops[k])
+        self.marked_counter.setText(f"{k + 1} of {len(stretches)}")
+        self.status.setText(f"Marked moment {k + 1} of {len(stretches)}: from {format_duration(starts[k])} to "
+                            f"{format_duration(stops[k])}, shown from a second before.")
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.matches(QKeySequence.StandardKey.Undo):
@@ -788,6 +935,8 @@ class ReviewPage(Page):
             self.contacts.answer("right")
         elif self.session.is_social and event.key() == Qt.Key.Key_X and not event.modifiers():
             self.contacts.answer("exchanged")
+        elif event.key() in (Qt.Key.Key_D, Qt.Key.Key_P) and not event.modifiers() and self.diff_card.isVisible():
+            self.jump_difference(1 if event.key() == Qt.Key.Key_D else -1)
         elif event.key() == Qt.Key.Key_Space:
             self.toggle_play()
         elif event.key() == Qt.Key.Key_Left:
@@ -923,35 +1072,6 @@ class ReviewPage(Page):
             self.correction_rows.append((line, take))
         self.corrections_list.addStretch(1)
 
-    # ------------------------------------------------------------------ tracking by hand
-    def track_by_hand(self) -> None:
-        """Open the window where the user clicks the animal on every Nth frame."""
-        from PySide6.QtWidgets import QDialog
-
-        from .mark_by_hand import MarkByHandDialog
-
-        r = self._result()
-        entry = self.session.video(self.key) if self.key else None
-        if r is None or entry is None or r.analysis is None or r.tracks is None:
-            return
-        self.pause()
-        self.move_button.setChecked(False)
-        kept = self._kept_marks.get(self.key, {})
-        dialog = MarkByHandDialog(entry.path, entry.index, r.tracks, tuple(r.analysis.result.window_s),
-                                  marks=kept.get("marks"), every_s=kept.get("every_s", 1.0), parent=self)
-        accepted = dialog.exec() == QDialog.DialogCode.Accepted
-        self._kept_marks[self.key] = {"marks": dict(dialog.marks), "every_s": dialog.every_s}
-        if accepted and dialog.result is not None:
-            self.session.set_manual_tracks(self.key, dialog.result)
-        self.setFocus()
-
-    def discard_hand_tracking(self) -> None:
-        if self.key is None:
-            return
-        self.session.set_manual_tracks(self.key, None)
-        self._kept_marks.pop(self.key, None)
-        self.status.setText("Discarded the tracking by hand.")
-
     def set_move_mode(self, on: bool) -> None:
         if self.move_button.isChecked() != on:
             self.move_button.setChecked(on)  # comes back here through toggled
@@ -1071,12 +1191,6 @@ class ReviewPage(Page):
             b.setEnabled(has)
         self.stretch_forget_button.setEnabled(self.stretch_start is not None or self.stretch_end is not None)
         self._rebuild_corrections()
-        words = track_comparison_words(r.track_comparison) if r is not None else ""
-        self.hand_words.setText(words)
-        self.hand_words.setVisible(bool(words))
-        self.hand_forget_button.setVisible(r is not None and r.manual_tracks is not None)
-        self.hand_button.setText("Track by hand again" if r is not None and r.manual_tracks is not None
-                                 else "Track by hand")
 
     # ------------------------------------------------------------------ drawing
     def _animal_at(self, frame: int):  # noqa: ANN202
@@ -1103,10 +1217,13 @@ class ReviewPage(Page):
         arena = self.session.arena(self.key)
         if arena is not None and self.show_zones.isChecked():
             draw_arena(p, arena, s, fill_alpha=25)
+            self._fill_zone(p, s, arena)
         if self.session.is_social:  # every animal, in its own colour, with its name
             r = self._result()
             if r is not None and r.shown_tracks is not None:
-                draw_animals(p, s, r.shown_tracks, self.current)
+                # with a pose model every animal's points too (they were computed, but not drawn, before)
+                names = self._pose_names(r.shown_tracks) if self.show_points.isChecked() else []
+                draw_animals(p, s, r.shown_tracks, self.current, names)
             return
         animal = self._animal_at(self.current)
         if animal is None:
@@ -1123,6 +1240,87 @@ class ReviewPage(Page):
                 draw_points(p, s, names, xy)
         else:
             draw_corrected(p, s, animal[1], filled=animal[0] == "corrected")
+
+    def labelled_video_inputs(self) -> dict | None:
+        """What the labelled video of the video on show draws: the corrected tracks, the zones with the one the
+        animal is in filled on each row, the pose points, and behaviours or patterns found (words while they
+        last). None when there is nothing to draw."""
+        from .page_validate import zones_of
+        from .widgets import zone_colour
+
+        r = self._result()
+        entry = self.session.video(self.key) if self.key else None
+        if r is None or entry is None or r.shown_tracks is None:
+            return None
+        tracks = r.shown_tracks
+        arena = self.session.arena(self.key)
+        zones = dict(arena.zones) if arena is not None else None
+        filled = None
+        tl = self._zone_tl
+        if tl is not None and arena is not None:
+            filled = [[] for _ in range(tracks.n_frames)]
+            for row in range(min(len(tl.software), tracks.n_frames)):
+                filled[row] = [z for z in zones_of(arena, tl.software[row]) if z in arena.zones]
+        colours = ({z: zone_colour(arena, z) for z in arena.zones} if arena is not None else None)
+        window = r.analysis.result.window_s if r.analysis is not None else (None, None)
+        return {"video": entry.path, "tracks": tracks, "zones": zones, "filled_per_row": filled,
+                "zone_colours": colours, "point_names": self._pose_names(tracks) or ["nose"],
+                "labels": self.session.video_labels(str(entry.path)), "start_s": window[0], "stop_s": window[1]}
+
+    def save_labelled_video(self, path: str | None = None) -> None:
+        """Ask where (unless ``path``), then write the labelled video in a thread; the status line follows it."""
+        from PySide6.QtWidgets import QFileDialog
+
+        from vole.labelled_video import write_labelled_video
+
+        from .threads import run_in_thread
+
+        inputs = self.labelled_video_inputs()
+        if inputs is None:
+            return
+        if path is None:
+            folder = self.session.out_dir or Path(inputs["video"]).parent
+            suggested = str(Path(folder) / f"{Path(inputs['video']).stem}_labelled.mp4")
+            path, _ = QFileDialog.getSaveFileName(self, "Save a labelled video", suggested, "MP4 video (*.mp4)")
+            if not path:
+                return
+        self.labelled_button.setEnabled(False)
+        self.status.setText("Writing the labelled video (the analysis window)…")
+        self._labelled_progress = 0.0
+
+        def work() -> str:
+            return str(write_labelled_video(inputs.pop("video"), inputs.pop("tracks"), path,
+                                            progress=lambda f: setattr(self, "_labelled_progress", f), **inputs))
+
+        def done(out: str) -> None:
+            self.labelled_button.setEnabled(True)
+            self.status.setText(f"Labelled video saved: {out}")
+
+        def failed(exc: BaseException, _tb: str) -> None:
+            self.labelled_button.setEnabled(True)
+            self.status.setText(f"The labelled video could not be written: {exc}")
+
+        run_in_thread(work, done, failed)
+
+    def _fill_zone(self, p: QPainter, s: float, arena) -> None:  # noqa: ANN001
+        """The zone the software puts the animal in on this frame, by the test's zone rule, filled."""
+        from PySide6.QtGui import QBrush, QPen
+
+        from . import theme
+        from .page_validate import zones_of
+        from .widgets import polygon, qcolor, zone_colour
+
+        tl = self._zone_tl
+        row = tl.row_at(self.current) if tl is not None else None
+        if row is None:
+            return
+        for name in zones_of(arena, tl.software[row]):
+            if name not in arena.zones:
+                continue
+            colour = zone_colour(arena, name)
+            p.setPen(QPen(qcolor(colour, 255), 3.0 / s))
+            p.setBrush(QBrush(qcolor(colour, 80 if theme.current().name == "dark" else 70)))
+            p.drawPolygon(polygon(arena.zones[name]))
 
     def _draw_start_overlay(self, p: QPainter, s: float) -> None:
         arena = self.session.arena(self.key)

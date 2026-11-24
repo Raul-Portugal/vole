@@ -62,9 +62,14 @@ def counts_words(contacts: list[dict]) -> str:
             f"{left} still to check ({total}).")
 
 
-def draw_animals(p: QPainter, scale: float, tracks, frame: int) -> None:  # noqa: ANN001 - vole.tracks.Tracks
+def draw_animals(p: QPainter, scale: float, tracks, frame: int,  # noqa: ANN001 - vole.tracks.Tracks
+                 point_names: list[str] | None = None) -> None:
     """Every animal on a video frame: its outline, body centre and nose in its own colour, and its name on a
-    dark label placed away from the other animals (drawn last, so no outline covers a name)."""
+    dark label placed away from the other animals (drawn last, so no outline covers a name).
+
+    ``point_names``: a pose model's (or imported) points to draw for every animal, each filled in the point's
+    own colour (as in the key under the picture) and ringed in the animal's colour, joined to its body centre
+    by a thin line so that the points of animals close together are not mixed up."""
     row = int(np.searchsorted(tracks.frame, frame))
     if row >= tracks.n_frames or tracks.frame[row] != frame:
         return
@@ -73,6 +78,8 @@ def draw_animals(p: QPainter, scale: float, tracks, frame: int) -> None:  # noqa
         if not tracks.found(i)[row]:
             continue
         colour = QColor(theme.animal_colour(i))
+        if point_names:
+            _draw_pose_points(p, scale, tracks, row, i, point_names, colour)
         outline = tracks.outlines.get(row, i)
         if outline is not None and len(outline) >= 3:
             p.setBrush(Qt.BrushStyle.NoBrush)
@@ -114,6 +121,29 @@ def draw_animals(p: QPainter, scale: float, tracks, frame: int) -> None:  # noqa
         p.drawRoundedRect(box, 3.0 / scale, 3.0 / scale)
         p.setPen(QColor(theme.animal_colour(i)))
         p.drawText(box, int(Qt.AlignmentFlag.AlignCenter), name)
+
+
+def _draw_pose_points(p: QPainter, scale: float, tracks, row: int, i: int, names: list[str],  # noqa: ANN001
+                      colour: QColor) -> None:
+    from .widgets import point_colour
+
+    centre = tracks.point("body_centre", i)[row] if "body_centre" in tracks.keypoints else None
+    have_centre = centre is not None and bool(np.all(np.isfinite(centre)))
+    line = QColor(colour)
+    line.setAlpha(170)
+    for name in names:
+        if name not in tracks.keypoints:
+            continue
+        pt = tracks.point(name, i)[row]
+        if not np.all(np.isfinite(pt)):
+            continue
+        if have_centre:
+            p.setPen(QPen(line, 1.2 / scale))
+            p.drawLine(QPointF(float(centre[0]), float(centre[1])), QPointF(float(pt[0]), float(pt[1])))
+        p.setPen(QPen(colour, 2.0 / scale))
+        p.setBrush(QColor(point_colour(name, names)))
+        r = 4.0 / scale
+        p.drawEllipse(QPointF(float(pt[0]), float(pt[1])), r, r)
 
 
 def worst_state(state: np.ndarray) -> np.ndarray:
@@ -169,8 +199,9 @@ class ContactsCard(QFrame):
     """The Review step's card for animals sharing an arena: the contacts after which the software may have
     given the animals each other's names, and the two answers to each (names right, or exchange two names)."""
 
-    go_to = Signal(int)  # a video frame: the end of the contact chosen
+    go_to = Signal(int)  # a video frame: the end of the contact chosen ("Go to the end")
     span = Signal(object)  # (start_s, stop_s) of the contact chosen, or None
+    play_span = Signal(float, float)  # play the contact chosen: from a second before it to just after it
     said = Signal(str)  # a line for the status bar
 
     def __init__(self, session: Session) -> None:
@@ -200,9 +231,21 @@ class ContactsCard(QFrame):
         lay.addWidget(self.list)
         self.empty_line = label("", "muted")
         lay.addWidget(self.empty_line)
-        self.help = label("Choose a contact: the video shows the moment just after it. Step around it with "
-                          "◀ ▶, then say whether each animal still carries its own name.", "muted")
+        self.help = label("Choose a contact: the video plays it from a second before and stops just after it, "
+                          "where the names are judged. Step around it with ◀ ▶, then say whether each animal "
+                          "still carries its own name.", "muted")
         lay.addWidget(self.help)
+        ends = QHBoxLayout()
+        ends.setContentsMargins(0, 0, 0, 0)
+        self.again_button = QPushButton("Play it again")
+        self.again_button.clicked.connect(self._replay)
+        self.end_button = QPushButton("Go to the end")
+        self.end_button.setToolTip("The first moment after the contact: the answer applies from here")
+        self.end_button.clicked.connect(self._go_to_end)
+        ends.addWidget(self.again_button)
+        ends.addWidget(self.end_button)
+        ends.addStretch(1)
+        lay.addLayout(ends)
         # three or four animals in a contact: which two to exchange
         self.pair_box = QWidget()
         pl = QHBoxLayout(self.pair_box)
@@ -310,12 +353,23 @@ class ContactsCard(QFrame):
             return
         c = self._contacts[i]
         self.span.emit((c["start_s"], c["stop_s"]))
-        self.go_to.emit(int(c["frame"]))
+        self.play_span.emit(float(c["start_s"]), float(c["stop_s"]))
+
+    def _replay(self) -> None:
+        i = self.selected_index()
+        if i is not None:
+            c = self._contacts[i]
+            self.play_span.emit(float(c["start_s"]), float(c["stop_s"]))
+
+    def _go_to_end(self) -> None:
+        i = self.selected_index()
+        if i is not None:
+            self.go_to.emit(int(self._contacts[i]["frame"]))
 
     def _update_controls(self) -> None:
         i = self.selected_index()
         c = self._contacts[i] if i is not None else None
-        for b in (self.right_button, self.exchange_button):
+        for b in (self.right_button, self.exchange_button, self.again_button, self.end_button):
             b.setEnabled(c is not None)
         several = c is not None and len(c["names"]) > 2
         self.pair_box.setVisible(several)

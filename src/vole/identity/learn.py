@@ -76,6 +76,11 @@ def status() -> dict:
     return _STATUS
 
 
+def out_of_memory(exc: BaseException) -> bool:
+    """Whether a PyTorch error says the graphics card ran out of memory."""
+    return "out of memory" in str(exc).lower()
+
+
 def pick_device(name: str = "auto"):  # noqa: ANN201
     import os
 
@@ -191,6 +196,7 @@ def learn_embeddings(pics: np.ndarray, frags: Fragments, n: int, settings: Learn
     best_sil, best_state, best_batch = -np.inf, None, 0
     since, stopped = 0, "most batches"
     t0 = time.perf_counter()
+    told = t0
     b = 0
     P = st.pairs_per_batch
     for b in range(1, st.max_batches + 1):
@@ -227,9 +233,14 @@ def learn_embeddings(pics: np.ndarray, frags: Fragments, n: int, settings: Learn
             if since >= st.patience:
                 stopped = "grouping no longer improving"
                 break
-            if time.perf_counter() - t0 > st.max_seconds:
-                stopped = "time limit"
-                break
+        # time limit, progress and Stop every half second, not only at the checks: on a processor a check
+        # came every 40-60 s, minutes with four videos at once, and the window took that for a hang
+        now = time.perf_counter()
+        if now - t0 > st.max_seconds:
+            stopped = "time limit"
+            break
+        if now - told >= 0.5:
+            told = now
             if progress is not None and progress(min(b / st.max_batches, 1.0)) is False:
                 stopped = "cancelled"
                 break

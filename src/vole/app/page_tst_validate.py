@@ -26,8 +26,8 @@ from vole.scoring import IMMOBILE, MIN_VIDEOS_FOR_AGREEMENT, MOBILE
 
 from . import theme
 from .page_arena import VideoChooser
-from .page_validate import MIN_DIFFERENCE_S, WATCH_SPEEDS
 from .session import Session, format_duration
+from .stretches import MIN_DIFFERENCE_S, WATCH_SPEEDS
 from .threads import FrameDecoder
 from .widgets import FrameView, Legend, Page, ZoneLanes, card, label, polygon
 
@@ -110,6 +110,7 @@ class TstValidatePage(Page):
         self.timeline = None  # the mouse's ZoneTimeline while watching
         self.shown_frame: int | None = None
         self._wanted: int | None = None
+        self._difference_sel: int | None = None
         self.speed = 1.0
         self.playing = False
         self._play_t0 = self._play_wall0 = 0.0
@@ -560,15 +561,22 @@ class TstValidatePage(Page):
         tl = self.timeline
         if tl is None or not self.watching:
             return
+        from .stretches import lead_in, step
+
         self.pause()
-        frames = [d["frame"] for d in tl.differences(MIN_DIFFERENCE_S)]
-        here = self._wanted if self._wanted is not None else -1
-        pick = [f for f in frames if f > here] if direction > 0 else [f for f in frames if f < here]
-        if not pick:
+        diffs = tl.differences(MIN_DIFFERENCE_S)
+        index = self._index()
+        here = self._wanted if self._wanted is not None else 0
+        now = float(index.time_s[here]) if index is not None and diffs else 0.0
+        k = step([d["start_s"] for d in diffs], [d["stop_s"] for d in diffs], self._difference_sel, now, direction)
+        if k is None or index is None:
             self.status.setText("No more differences after this point." if direction > 0 else
                                 "No differences before this point.")
             return
-        self.watch_frame(pick[0] if direction > 0 else pick[-1])
+        self._difference_sel = k
+        # a second before the difference begins, so both sides of it are seen
+        self.watch_frame(index.frame_at_time(lead_in(diffs[k]["start_s"])))
+        self.status.setText(f"Difference {k + 1} of {len(diffs)}, shown from a second before it.")
 
     def _words_for(self, lab) -> str:  # noqa: ANN001
         return {IMMOBILE: self.session.assay.still, MOBILE: "moving"}.get(lab, "—")

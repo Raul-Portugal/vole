@@ -1005,7 +1005,20 @@ class Timeline(QWidget):
         self.seek.emit(a + min(max((x - self.gutter) / w, 0.0), 1.0) * (b - a))
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
-        self._seek_to(event.position().x())
+        """A click on a red or yellow mark (or within a few pixels of one: they are often one pixel wide) goes
+        to a second before that stretch begins; anywhere else, to the moment clicked."""
+        from .stretches import block_start, lead_in
+
+        x = event.position().x()
+        if len(self.time_s):
+            a, b = self._span()
+            w = max(self.width() - self.gutter, 1)
+            t = a + min(max((x - self.gutter) / w, 0.0), 1.0) * (b - a)
+            start = block_start(self.time_s, self.severity >= 3, t, tolerance_s=3.0 * (b - a) / w)
+            if start is not None:
+                self.seek.emit(lead_in(start, a))
+                return
+        self._seek_to(x)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if event.buttons() & Qt.MouseButton.LeftButton:

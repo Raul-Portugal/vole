@@ -12,6 +12,7 @@ A frame with no plausible animal is recorded as "not found". Nothing is filled i
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -359,15 +360,57 @@ class _Takeover:
         return rival
 
 
+def _dump_shapes(folder: str, video_path, time_s: np.ndarray, shapes: list, body_px: float,  # noqa: ANN001
+                 sx: float, sy: float) -> None:
+    """Each frame's shape before the whole-video head/tail decision, in the working picture's pixels."""
+    n = len(shapes)
+    arr = {k: np.full((n, 2), np.nan) for k in ("centre", "nose", "tail_base")}
+    ev, ori, length, width, tail = (np.full(n, np.nan) for _ in range(5))
+    for i, s in enumerate(shapes):
+        if s is None:
+            continue
+        arr["centre"][i], arr["nose"][i], arr["tail_base"][i] = s.centre, s.nose, s.tail_base
+        ev[i], ori[i], length[i], width[i], tail[i] = (s.head_evidence, s.orientation, s.length, s.width,
+                                                        float(s.tail_found))
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(Path(folder) / f"{Path(video_path).stem}.shapes.npz", time_s=time_s, body_px=body_px,
+                        sx=sx, sy=sy, evidence=ev, orientation=ori, length=length, width=width, tail_found=tail,
+                        **arr)
+
+
+# How strongly neighbouring frames must agree on which end is the head, against one frame's own look (the narrower
+# end, a visible tail). Chosen on Sturman's 20 open-field videos against DeepLabCut's nose and tail base (frames the
+# wrong way round 4.4% -> 0.35%, swaps 5.1 -> 0.8 a minute) and checked on their 24 plus-maze videos, not used for
+# the choice (9.1% -> 3.4%, 8.0 -> 3.0 a minute). Until 2026-11-24 the weights were 4 and 2, and the link was the
+# axes' directions alone: a rounded outline cut the chain and each frame decided by itself (the owner saw the nose
+# and tail swap quickly). See docs/notes/head-and-tail-need-the-ends-to-stay-put.md.
+HEAD_LINK_WEIGHT = 32.0
+HEAD_EVIDENCE_WEIGHT = 1.0
+HEAD_POINT_SCALE = 0.5  # body lengths: how far the ends must sit apart from the other way round to be sure
+
+
+def end_link(nose0: np.ndarray, tail0: np.ndarray, nose1: np.ndarray, tail1: np.ndarray, scale_px: float) -> float:
+    """From -1 to 1: how much more the second frame's two ends lie on the first frame's (nose near nose, tail base
+    near tail base) than the other way round. A nose tip barely moves between frames even when a rounded outline's
+    axis turns a quarter round, so this links frames where the axes' directions say nothing."""
+    straight = float(np.hypot(*(nose1 - nose0)) + np.hypot(*(tail1 - tail0)))
+    crossed = float(np.hypot(*(nose1 - tail0)) + np.hypot(*(tail1 - nose0)))
+    return float(np.clip((crossed - straight) / max(scale_px, 1e-9), -1.0, 1.0))
+
+
 def _resolve_head_tail(
-    time_s: np.ndarray, shapes: list[BodyShape | None], body_px: float
+    time_s: np.ndarray, shapes: list[BodyShape | None], body_px: float,
+    link_weight: float | None = None, evidence_weight: float | None = None,
 ) -> np.ndarray:
     """Decide, for the whole track at once, which frames have head and tail the wrong way round.
 
-    Three kinds of evidence are combined: a visible tail (strong), the animal usually moving
-    nose-first (medium, only when it is actually moving), and the heading not reversing between
-    neighbouring frames (strong). Returns a boolean array: ``True`` = exchange the ends.
+    Three kinds of evidence are combined: a visible tail and the narrower end (each frame's own look), the
+    animal usually moving nose-first (only when it is actually moving), and the ends staying where they were
+    between neighbouring frames: the stronger of the two ends' positions (``end_link``) and the axes' directions.
+    Returns a boolean array: ``True`` = exchange the ends.
     """
+    link_weight = HEAD_LINK_WEIGHT if link_weight is None else link_weight
+    evidence_weight = HEAD_EVIDENCE_WEIGHT if evidence_weight is None else evidence_weight
     n = len(shapes)
     flip = np.zeros(n, bool)
     idx = [i for i, s in enumerate(shapes) if s is not None]
@@ -376,10 +419,12 @@ def _resolve_head_tail(
     centre = np.array([shapes[i].centre for i in idx])
     head = np.array([[np.cos(shapes[i].orientation), np.sin(shapes[i].orientation)] for i in idx])
     evidence = np.array([shapes[i].head_evidence for i in idx])
+    noses = np.array([shapes[i].nose for i in idx], float)
+    tails = np.array([shapes[i].tail_base for i in idx], float)
     t = time_s[idx]
 
     # direction of travel over about a fifth of a second, where the animal is really moving
-    unary = 2.0 * evidence
+    unary = evidence_weight * evidence
     for a in range(len(idx)):
         lo = max(a - 3, 0)
         hi = min(a + 3, len(idx) - 1)
@@ -399,9 +444,13 @@ def _resolve_head_tail(
     sign = np.array([1.0, -1.0])
     for a in range(1, len(idx)):
         linked = (t[a] - t[a - 1]) < 0.5
-        agree = float(head[a] @ head[a - 1]) if linked else 0.0
+        agree = 0.0
+        if linked:
+            axes = float(head[a] @ head[a - 1])
+            ends = end_link(noses[a - 1], tails[a - 1], noses[a], tails[a], HEAD_POINT_SCALE * body_px)
+            agree = ends if abs(ends) >= abs(axes) else axes
         for s in (0, 1):
-            trans = cost[a - 1] - 4.0 * agree * sign * sign[s]
+            trans = cost[a - 1] - link_weight * agree * sign * sign[s]
             back[a, s] = int(np.argmin(trans))
             cost[a, s] = trans[back[a, s]] - sign[s] * unary[a]
     s = int(np.argmin(cost[-1]))
@@ -563,9 +612,15 @@ def track_video(
     from vole.tracking import limit_opencv_threads
 
     limit_opencv_threads()
+    from vole.stage import BACKGROUND, TRACKING, set_stage
+
     with VideoReader(video_path) as reader:
         index = reader.index
+        set_stage(BACKGROUND)
         st = _prepare(reader, context, params)
+        set_stage(TRACKING)
+        if progress is not None:
+            progress(0.0)
         scale, body_px, size, sx, sy = st.scale, st.body_px, st.size, st.sx, st.sy
         expected_area, seg, search, background = st.expected_area, st.seg, st.search, st.background
         max_speed_px = params.max_speed_cm_s / context.animal_length_cm * body_px  # per second
@@ -626,6 +681,8 @@ def track_video(
                 break
 
     shapes = [o.shape if o is not None else None for o in obs]
+    if os.environ.get("VOLE_SHAPE_DUMP"):  # for trying ways of deciding head and tail without tracking again
+        _dump_shapes(os.environ["VOLE_SHAPE_DUMP"], video_path, time_s, shapes, body_px, sx, sy)
     flip = _resolve_head_tail(time_s, shapes, body_px)
     conf = _confidence(obs)
 

@@ -35,7 +35,8 @@ _STANDARD_ALIASES: dict[str, tuple[str, ...]] = {
     NOSE: ("nose", "snout"),
     TAIL_BASE: ("tailbase", "tail_base", "tail1", "tailstart", "tailroot"),
     BODY_CENTRE: (
-        "bodycentre", "bodycenter", "body_centre", "body_center", "centroid", "midback", "mid_back",
+        "bodycentre", "bodycenter", "body_centre", "body_center", "mousecenter", "mouse_center", "mousecentre",
+        "centroid", "midback", "mid_back",
         "spine2", "backcentre", "backcenter", "torso", "thorax",
     ),
 }

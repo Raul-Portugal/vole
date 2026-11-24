@@ -96,6 +96,48 @@ def animal_length_from_tracks(tracks: Tracks, individual: int = 0) -> float:
                      "nothing to look at: check the arena and the animal's look and size on the Check step")
 
 
+ENDS_LINK_WEIGHT = 32.0  # as the tracker's head/tail decision (``tracking.classical.tracker``)
+ENDS_TRACKER_WEIGHT = 1.0  # how much the tracker's own decided ends count on each frame
+
+
+def ends_in_order(time_s: np.ndarray, nose: np.ndarray, tail: np.ndarray, tracker_nose: np.ndarray,
+                  tracker_tail: np.ndarray, animal_length_px: float) -> np.ndarray:
+    """Frames on which a pose model's nose and tail base should be exchanged: decided over the whole video at once,
+    from the ends staying where they were between neighbouring frames (strong) and agreeing with the tracker's
+    decided head and tail on each frame (weak). The model sees one frame at a time and now and then gives the two
+    ends the wrong way round for a frame or two. Only frames with both ends are decided."""
+    from vole.tracking.classical.tracker import HEAD_POINT_SCALE, end_link
+
+    ok = np.flatnonzero(np.isfinite(nose).all(1) & np.isfinite(tail).all(1))
+    flip = np.zeros(len(time_s), bool)
+    if len(ok) < 2:
+        return flip
+    scale = HEAD_POINT_SCALE * animal_length_px
+    unary = np.zeros(len(ok))
+    have = np.isfinite(tracker_nose[ok]).all(1) & np.isfinite(tracker_tail[ok]).all(1)
+    for a in np.flatnonzero(have):
+        i = ok[a]
+        unary[a] = ENDS_TRACKER_WEIGHT * end_link(tracker_nose[i], tracker_tail[i], nose[i], tail[i], scale)
+    link = np.zeros(len(ok))
+    for a in range(1, len(ok)):
+        if time_s[ok[a]] - time_s[ok[a - 1]] < 0.5:
+            link[a] = ENDS_LINK_WEIGHT * end_link(nose[ok[a - 1]], tail[ok[a - 1]], nose[ok[a]], tail[ok[a]], scale)
+    cost = np.zeros((len(ok), 2))
+    back = np.zeros((len(ok), 2), np.int8)
+    sign = np.array([1.0, -1.0])
+    cost[0] = [-unary[0], unary[0]]
+    for a in range(1, len(ok)):
+        for s in (0, 1):
+            trans = cost[a - 1] - link[a] * sign * sign[s]
+            back[a, s] = int(np.argmin(trans))
+            cost[a, s] = trans[back[a, s]] - sign[s] * unary[a]
+    s = int(np.argmin(cost[-1]))
+    for a in range(len(ok) - 1, -1, -1):
+        flip[ok[a]] = bool(s)
+        s = int(back[a, s])
+    return flip
+
+
 def run_pose(
     model: PoseModel,
     video_path: str | os.PathLike,
@@ -182,6 +224,17 @@ def run_pose(
     sure = np.isfinite(scs) & (scs >= min_score)
     pts[~sure] = np.nan
     scs[~sure] = np.nan
+    exchanged = 0
+    if NOSE in std and TAIL_BASE in std:  # the model's two ends kept the right way round from frame to frame
+        kn, kt = sk.points.index(std[NOSE]), sk.points.index(std[TAIL_BASE])
+        tn, tt = tracks.keypoint_index(NOSE), tracks.keypoint_index(TAIL_BASE)
+        for i in range(n_i):
+            flip = ends_in_order(tracks.time_s, pts[:, i, kn], pts[:, i, kt], tracks.position[:, i, tn],
+                                 tracks.position[:, i, tt], lengths[i])
+            if flip.any():
+                pts[flip, i, kn], pts[flip, i, kt] = pts[flip, i, kt].copy(), pts[flip, i, kn].copy()
+                scs[flip, i, kn], scs[flip, i, kt] = scs[flip, i, kt].copy(), scs[flip, i, kn].copy()
+                exchanged += int(flip.sum())
     for k, p in enumerate(sk.points):
         targets = [names.index(out_name[p])]
         for vole_name, theirs in std.items():
@@ -215,6 +268,7 @@ def run_pose(
         "animal_length_px": lengths, "min_score": min_score,
         "trained_frames": model.card.get("trained", {}).get("frames"),
         "device": model.device,  # where it ran; the graphics card's network was checked against ONNX Runtime's
+        "ends_exchanged": exchanged,  # frames whose nose and tail base were exchanged to agree with their neighbours
     }
     out.validate()
     return out

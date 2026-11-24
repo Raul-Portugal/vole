@@ -96,6 +96,9 @@ def track(
 
 def _context(video: str | Path, arena: Arena, polarity: str, animal_length_cm: float,
              n_animals: int = 1) -> TrackerContext:
+    from vole.stage import INDEX, set_stage
+
+    set_stage(INDEX)
     index = build_index(video)
     return TrackerContext(
         arena_mask=arena.floor_mask(index.width, index.height), px_per_cm=arena.px_per_cm,
@@ -352,18 +355,39 @@ def _pose_record(tracks: Tracks) -> dict[str, Any]:
     return out
 
 
+_POSE_MODELS: dict[tuple, Any] = {}  # kept loaded between the videos one worker analyses
+
+
+def _pose_model(model_path: str | Path, threads: int) -> Any:
+    """The pose model, loaded once per process for a given file (reading it, rebuilding it for the
+    graphics card and checking it there took seconds for every video)."""
+    from vole.pose.run import PoseModel
+
+    p = Path(model_path).resolve()
+    st = p.stat()
+    key = (str(p), st.st_size, st.st_mtime_ns, threads)
+    model = _POSE_MODELS.get(key)
+    if model is None:
+        _POSE_MODELS.clear()
+        model = _POSE_MODELS[key] = PoseModel.load(p, threads=threads)
+    return model
+
+
 def run_pose_model(video: str | Path, tracks: Tracks, model_path: str | Path,
                    progress: Callable[[float], bool | None] | None = None) -> Tracks:
     """The pose model's points added to the fast tracker's tracks (a new ``Tracks``; the
     tracker's are untouched). The model file's path and fingerprint go into the tracks, so the
     run record names the exact model."""
-    from vole.pose.run import PoseModel, run_pose
+    from vole.pose.run import run_pose
+    from vole.stage import POSE, POSE_LOAD, set_stage
     from vole.tracking import OPENCV_THREADS_MAX
 
     # at most four threads, like the tracker's OpenCV: the application runs up to four videos at
     # once, and three pose runs each taking every core ran 2.3x slower than with four threads each
     # (8-minute Y-maze videos, 16 cores: 390 s against 172 s, 2026-11-21)
-    model = PoseModel.load(model_path, threads=min(OPENCV_THREADS_MAX, os.cpu_count() or 1))
+    set_stage(POSE_LOAD)
+    model = _pose_model(model_path, min(OPENCV_THREADS_MAX, os.cpu_count() or 1))
+    set_stage(POSE)
     stop = [False]
 
     def prog(done: int, total: int) -> None:
@@ -455,6 +479,9 @@ def analyse_video(
         tracks = track_compartments(video, arena, CompartmentParams(polarity=polarity), progress=progress)
         return measure(video, tracks, arena, definition, start_s, duration_s)
     tracks = _track_then_pose(video, arena, polarity, animal_length_cm, params, progress, n_animals, pose_model)
+    from vole.stage import MEASURING, set_stage
+
+    set_stage(MEASURING)
     return measure(video, tracks, arena, definition, start_s, duration_s)
 
 

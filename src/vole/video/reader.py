@@ -23,6 +23,7 @@ _FORMATS = {"gray": "gray", "rgb": "rgb24", "bgr": "bgr24"}
 
 
 
+UNMATCHED_LIMIT = 300  # decoded frames in a row, from the start of a read, none of them in the frame list
 DECODE_THREAD_TYPE = "AUTO"  # how the decoder may use threads (FFmpeg's "AUTO", "SLICE", "FRAME"; "NONE": one)
 
 class VideoReader:
@@ -73,10 +74,21 @@ class VideoReader:
     def _decoded(self) -> Iterator[tuple[int, av.VideoFrame]]:
         """Frames from the running decoder, each with its frame number from the index."""
         assert self._decoder is not None
+        unknown = 0
+        matched = False
         for frame in self._decoder:
             i = self.index.frame_of_pts(frame.pts) if frame.pts is not None else -1
             if i < 0:
+                unknown += 1
+                if not matched and unknown >= UNMATCHED_LIMIT:
+                    # every decoded frame so far is missing from the frame list: the file's frames and its
+                    # list disagree throughout (some AVI files), and reading on would find nothing at all
+                    # after minutes of silence
+                    raise VideoError(
+                        f"The frames of {self.path.name} do not match its list of frames, so they cannot be "
+                        "timed. Convert the file (for example to MP4 with a video converter) and use the copy.")
                 continue  # a frame the index does not know (broken stream); skip it
+            matched = True
             self._next = i + 1
             yield i, frame
         self._decoder = None

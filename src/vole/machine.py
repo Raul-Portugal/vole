@@ -13,6 +13,8 @@ from __future__ import annotations
 import ctypes
 import os
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from vole.tracking import OPENCV_THREADS_MAX
 
@@ -50,6 +52,79 @@ def available_memory_gb() -> float | None:
         return pages * size / 1024 ** 3
     except (OSError, ValueError, AttributeError):
         return None
+
+
+def is_remote_path(path: str | os.PathLike) -> bool:
+    """Whether ``path`` is on a network drive or in a folder a cloud service keeps in step (OneDrive,
+    Dropbox, Google Drive, iCloud): places where a database shared by several processes is not safe and
+    reading a video is slow. A guess from the drive type and the folder's name; False when unsure."""
+    p = os.path.abspath(os.fspath(path))
+    low = p.replace("\\", "/").lower()
+    if any(f"/{name}" in low for name in ("onedrive", "dropbox", "google drive", "googledrive", "icloud")):
+        return True
+    if low.startswith("//"):  # \\server\share
+        return True
+    if sys.platform == "win32":
+        try:
+            drive = os.path.splitdrive(p)[0]
+            if drive:
+                DRIVE_REMOTE = 4
+                return int(ctypes.windll.kernel32.GetDriveTypeW(drive + "\\")) == DRIVE_REMOTE
+        except (OSError, AttributeError, ValueError):
+            return False
+    return False
+
+
+def keep_awake(on: bool) -> None:
+    """Ask Windows not to sleep while videos are being analysed (a sleep in the middle of a batch used to
+    fail every video in progress), and allow it again afterwards. The screen may still turn off. Nothing
+    on other systems."""
+    if sys.platform != "win32":
+        return
+    ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+    try:
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
+    except (OSError, AttributeError):
+        pass
+
+
+def limit_worker_threads(threads: int = OPENCV_THREADS_MAX) -> None:
+    """Keep one worker process within its share of the processor: PyTorch (learned identity, the pose
+    model) otherwise starts one thread per core in every worker, on top of OpenCV's and the decoder's,
+    and four workers at once then fight over the cores."""
+    # read by PyTorch and NumPy's libraries when they start; importing PyTorch here only to set it would
+    # cost every worker a second and a few hundred MB
+    for var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        os.environ[var] = str(threads)
+    torch = sys.modules.get("torch")
+    if torch is not None:
+        try:
+            torch.set_num_threads(threads)
+        except RuntimeError:
+            pass
+
+
+_GPU_LOCK = None  # set in each batch worker: one lock shared by all the workers of a batch
+
+
+def share_gpu(lock: object) -> None:
+    """Give this process the batch's graphics-card lock (``multiprocessing`` lock, or None)."""
+    global _GPU_LOCK
+    _GPU_LOCK = lock
+
+
+@contextmanager
+def gpu_slot() -> Iterator[bool]:
+    """``with gpu_slot() as free:`` - True when this process may use the graphics card for a heavy stage
+    (learning identity puts every picture of a video on it), False when another worker of the batch is
+    using it, in which case the stage runs on the processor. Outside a batch it is always True."""
+    lock = _GPU_LOCK
+    got = lock is None or bool(lock.acquire(False))
+    try:
+        yield got
+    finally:
+        if got and lock is not None:
+            lock.release()
 
 
 def videos_at_once(n_videos: int | None = None, pose: bool = False) -> int:

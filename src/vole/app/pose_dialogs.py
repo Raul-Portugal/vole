@@ -59,9 +59,13 @@ class PointsFileDialog(QDialog):
     centre (and the nose and tail base), the likelihood cut-off and the frame offset; Apply hands
     the choices to ``Session.set_points_file`` and shows its notes."""
 
-    def __init__(self, session: Session, key: str, parent=None) -> None:  # noqa: ANN001
+    def __init__(self, session: Session, key: str, parent=None,  # noqa: ANN001
+                 also: dict[str, str | Path] | None = None) -> None:
+        """``also``: more videos, each with its own results file, that take the same choices (a folder of
+        results, or DeepLabCut just run on every video); ``key``'s file is shown to choose them."""
         super().__init__(parent)
         self.session, self.key = session, key
+        self.also = {k: str(v) for k, v in (also or {}).items() if k != key}
         self.table = None
         self.notes: list[str] = []
         entry = session.video(key)
@@ -70,7 +74,9 @@ class PointsFileDialog(QDialog):
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 16, 18, 16)
         root.setSpacing(10)
-        root.addWidget(label(f"Video: {entry.name if entry else key}", "sectionTitle"))
+        more = (f" (and {len(self.also)} more video{'s' if len(self.also) != 1 else ''}, each with its own file: the "
+                "choices below are used for all)") if self.also else ""
+        root.addWidget(label(f"Video: {entry.name if entry else key}{more}", "sectionTitle"))
         root.addWidget(label(INTRO, "muted"))
 
         row = QHBoxLayout()
@@ -265,6 +271,12 @@ class PointsFileDialog(QDialog):
             self.problem.setText(str(exc))
             self.problem.setVisible(True)
             return False
+        if self.also:
+            problems = self.session.set_points_for_videos(self.also, self.options())
+            names = {k: (self.session.video(k).name if self.session.video(k) else k) for k in problems}
+            took = len(self.also) - len(problems)
+            self.notes = list(self.notes) + [f"The same choices were used for {took} more video{'s' if took != 1 else ''}."]
+            self.notes += [f"{names[k]}: {why}" for k, why in problems.items()]
         self.problem.setVisible(False)
         self.notes_label.setText("\n".join(self.notes))
         self.status.setText("These points will be used for this video. Press Start to analyse it.")

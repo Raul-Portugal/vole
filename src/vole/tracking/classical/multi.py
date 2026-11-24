@@ -346,9 +346,15 @@ def track_video_multi(
     crops = CropStore()
     last_crop = np.full(n, -np.inf)
     track_share = 0.85 if use_identity else 1.0
+    from vole.stage import BACKGROUND, CONTACTS, TRACKING_SEVERAL, set_stage
+
     with VideoReader(video_path) as reader:
         index = reader.index
+        set_stage(BACKGROUND)
         st = _prepare(reader, context, params)
+        set_stage(TRACKING_SEVERAL)
+        if progress is not None:
+            progress(0.0)
         body_px, expected_area = st.body_px, st.expected_area
         max_speed_px = params.max_speed_cm_s / context.animal_length_cm * body_px
         # a group of touching animals may be up to n animals big; a hand is judged against that
@@ -414,6 +420,7 @@ def track_video_multi(
                 cancelled = True
                 break
 
+    set_stage(CONTACTS)
     _mark_lost(dets, analysed, time_s, contact, kind, margin)
     _mark_reappear(dets, analysed, contact, kind, margin, body_px)
     events = _contact_events(time_s, contact, kind, margin, n)
@@ -424,6 +431,8 @@ def track_video_multi(
     ident = None
     if use_identity and not cancelled:
         ident, ident_record = _learn_identity(crops, events, dets, time_s, body_px, n, progress, track_share)
+        if ident_record.get("stopped") == "cancelled":  # Stop pressed while learning: not a finished analysis
+            cancelled = True
     elif learned_identity != "off":
         ident_record["why"] = "needs PyTorch (the 'train' add-on)"
     else:
@@ -574,13 +583,27 @@ def _learn_identity(crops, events: list[ContactEvent], dets: list[list[_Detectio
     def prog(x: float) -> bool | None:
         return progress(track_share + (1 - track_share) * x) if progress is not None else None
 
-    try:
-        from vole.identity.learn import pick_device
+    from vole.identity.learn import out_of_memory, pick_device
+    from vole.machine import gpu_slot
+    from vole.stage import IDENTITY, set_stage
 
-        # a deeper network where there is a GPU (real UDMT mice: 98.4% of the person's frames right against 95.1%
-        # for the light one), the light one on a processor (0.4-0.6 s a batch instead of several)
-        network = "light" if pick_device("auto").type == "cpu" else "deep"
-        res = learn_embeddings(pics, frags, n, LearnSettings(network=network), prog)
+    set_stage(IDENTITY)
+    try:
+        # one video at a time on the graphics card (all its pictures go there at once: about 1.4 GB for an
+        # hour of four mice); the others learn on the processor meanwhile
+        with gpu_slot() as gpu_free:
+            device = "auto" if gpu_free else "cpu"
+            # a deeper network where there is a GPU (real UDMT mice: 98.4% of the person's frames right against
+            # 95.1% for the light one), the light one on a processor (0.4-0.6 s a batch instead of several)
+            network = "light" if pick_device(device).type == "cpu" else "deep"
+            try:
+                res = learn_embeddings(pics, frags, n, LearnSettings(network=network, device=device), prog)
+            except RuntimeError as exc:
+                if not out_of_memory(exc):
+                    raise
+                # the graphics card was full: learn on the processor instead of failing the video
+                record["gpu_out_of_memory"] = True
+                res = learn_embeddings(pics, frags, n, LearnSettings(network="light", device="cpu"), prog)
     except ValueError as exc:
         record["why"] = str(exc)
         return None, record

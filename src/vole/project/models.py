@@ -71,6 +71,20 @@ class Run:
     started_at: str | None
     heartbeat_at: str | None
     finished_at: str | None
+    attempts: int = 0  # times taken back from a worker that went silent
+    stage: str | None = None  # what a running analysis is doing ("learning the empty arena")
+
+
+@dataclass(frozen=True)
+class RunState:
+    """The few fields of a run the window checks several times a second (no settings parsed)."""
+
+    id: int
+    status: str
+    progress: float
+    stage: str | None
+    worker_id: str | None
+    error: str | None
 
 
 @dataclass(frozen=True)

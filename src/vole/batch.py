@@ -25,6 +25,9 @@ What a batch does:
 from __future__ import annotations
 
 import math
+import os
+import shutil
+import sqlite3
 import threading
 import time
 import traceback
@@ -284,56 +287,104 @@ def output_folder(project: Project, video_id: int, run_id: int) -> Path:
     return project.path / "tracks" / f"{video_id:04d}_{Path(video.abs_path).stem}" / f"run_{run_id:04d}"
 
 
+def parent_alive() -> bool:
+    """False once the program that started this worker has gone (crashed, or killed by the user). A
+    worker left behind then puts its video back in the queue and ends, instead of holding it."""
+    import multiprocessing as mp
+
+    parent = mp.parent_process()
+    return parent is None or parent.is_alive()
+
+
 class _KeepAlive:
     """Tells the project every ``ALIVE_S`` seconds that a run is still being worked on, from a
     thread with its own database connection, so that slow phases with no progress to report
-    (learning the empty arena, measuring, saving a long video) do not look like a dead worker."""
+    (learning the empty arena, measuring, saving a long video) do not look like a dead worker.
 
-    def __init__(self, project_dir: Path, run_id: int, worker_id: str) -> None:
+    A passing database error (locked by another worker for longer than the wait, a moment of disk or
+    network trouble) is tried again at the next beat; only "this run is no longer yours" ends it. It also
+    stops beating once the program that started the worker is gone, so the run can be taken back."""
+
+    def __init__(self, project_dir: Path, run_id: int, worker_id: str,
+                 alive: Callable[[], bool] = parent_alive) -> None:
         self._stop = threading.Event()
         self.lost = False
+        self.orphaned = False
+        self._alive = alive
         self._thread = threading.Thread(target=self._beat, args=(project_dir, run_id, worker_id), daemon=True)
         self._thread.start()
 
     def _beat(self, project_dir: Path, run_id: int, worker_id: str) -> None:
-        project = Project.open(project_dir)
+        project: Project | None = None
         try:
             while not self._stop.wait(ALIVE_S):
+                if not self._alive():
+                    self.orphaned = True
+                    return
                 try:
+                    if project is None:
+                        project = Project.open(project_dir)
                     project.heartbeat(run_id, worker_id)
                 except RunStateError:
                     self.lost = True
                     return
+                except (sqlite3.Error, OSError):
+                    if project is not None:  # open again at the next beat
+                        try:
+                            project.close()
+                        except (sqlite3.Error, OSError):
+                            pass
+                        project = None
         finally:
-            project.close()
+            if project is not None:
+                try:
+                    project.close()
+                except (sqlite3.Error, OSError):
+                    pass
 
     def stop(self) -> None:
         self._stop.set()
         self._thread.join(5.0)
 
 
-def run_one(project: Project, run: Any, worker_id: str, stop: Callable[[], bool]) -> str:
+def run_one(project: Project, run: Any, worker_id: str, stop: Callable[[], bool],
+            alive_check: Callable[[], bool] = parent_alive) -> str:
     """Analyse one claimed run. Returns "done", "failed", "stopped" (back in the queue) or
     "lost" (the run was taken back from this worker)."""
+    from . import stage as stage_words
+
     video = project.get_video(run.video_id)
     name = Path(video.abs_path).name
     last = [0.0]
+    fraction_now = [0.0]
     lost = [False]
 
+    def store(fraction: float, words: str | None) -> None:
+        try:
+            project.set_progress(run.id, min(max(fraction, 0.0), 1.0), worker_id, stage=words)
+        except RunStateError:
+            lost[0] = True
+        except (sqlite3.Error, OSError):
+            pass  # a passing database problem: the next report tries again; the keep-alive says we live
+
     def progress(fraction: float) -> bool:
+        fraction_now[0] = fraction
         now = time.monotonic()
         if now - last[0] >= HEARTBEAT_S:
             last[0] = now
-            try:
-                project.set_progress(run.id, min(max(fraction, 0.0), 1.0), worker_id)
-            except RunStateError:
-                lost[0] = True
-        return not (stop() or lost[0] or alive.lost)
+            store(fraction, stage_words.current())
+        return not (stop() or lost[0] or alive.lost or alive.orphaned)
 
-    alive = _KeepAlive(project.path, run.id, worker_id)
+    def new_stage(words: str) -> None:  # stored at once: a change of stage is progress too
+        last[0] = time.monotonic()
+        store(fraction_now[0], words)
+
+    alive = _KeepAlive(project.path, run.id, worker_id, alive_check)
+    stage_words.listen(new_stage)
     try:
         return _run_one(project, run, worker_id, progress, lost, alive, name)
     finally:
+        stage_words.listen(None)
         alive.stop()
 
 
@@ -348,7 +399,7 @@ def run_files(project: Project, run: Any) -> dict[str, Path]:
 
 def _run_one(project: Project, run: Any, worker_id: str, progress: Callable[[float], bool],
              lost: list[bool], alive: _KeepAlive, name: str) -> str:
-    from .pipeline import analyse_video, plain_error, points_kwargs, save_analysis
+    from .pipeline import analyse_video, plain_error, points_kwargs
 
     rec = run.record
     try:
@@ -360,12 +411,15 @@ def _run_one(project: Project, run: Any, worker_id: str, progress: Callable[[flo
                                  **points_kwargs(rec.get("points")))
         if lost[0] or alive.lost:
             return "lost"
-        if analysis.tracks.attrs.get("cancelled"):
+        if analysis.tracks.attrs.get("cancelled") or alive.orphaned:
             project.release_run(run.id, worker_id)
             return "stopped"
         project.heartbeat(run.id, worker_id)  # still ours? (raises if it was taken back) before writing files
+        from .stage import SAVING, set_stage
+
+        set_stage(SAVING)
         out = output_folder(project, run.video_id, run.id)
-        paths = save_analysis(analysis, arena, out)
+        paths = _save_whole(analysis, arena, out)
         project.finish_run(run.id, Path(paths["tracks"]).relative_to(project.path).as_posix(),
                            worker_id, results=_rows(analysis))
         return "done"
@@ -383,6 +437,22 @@ def _run_one(project: Project, run: Any, worker_id: str, progress: Callable[[flo
         except RunStateError:
             return "lost"
         return "failed"
+
+
+def _save_whole(analysis: Any, arena: Arena, out: Path) -> dict[str, Path]:
+    """Write the analysis into a folder beside ``out`` and give it its name only when every file is
+    written, so a crash or a full disk while saving never leaves a finished-looking folder with half its
+    files (a later run would have reused it)."""
+    from .pipeline import save_analysis
+
+    partial = out.with_name(out.name + ".partial")
+    if partial.exists():
+        shutil.rmtree(partial)
+    paths = save_analysis(analysis, arena, partial)
+    if out.exists():  # left by an attempt that was taken back (or by an older version): replace it
+        shutil.rmtree(out)
+    os.replace(partial, out)
+    return {k: out / Path(v).name for k, v in paths.items()}
 
 
 def run_worker(project_dir: str | Path, stop: Callable[[], bool] | None = None,
@@ -407,17 +477,63 @@ def run_worker(project_dir: str | Path, stop: Callable[[], bool] | None = None,
     return counts
 
 
-def worker_process(project_dir: str, worker_id: str, stop_event: Any) -> None:
+LOGS_DIR = "logs"
+
+
+def worker_log(project_dir: str | Path, worker_id: str) -> Path:
+    """Where a worker writes what went wrong if it crashes (Python's last words, or the native crash
+    report): ``logs/worker_<id>.log`` in the project folder. Removed when the worker ends cleanly with
+    nothing in it."""
+    return Path(project_dir) / LOGS_DIR / f"worker_{worker_id}.log"
+
+
+def worker_process(project_dir: str, worker_id: str, stop_event: Any, gpu_lock: Any = None) -> None:
     """Entry point of a worker process started by the application: :func:`run_worker` until the
-    queue is empty or ``stop_event`` is set (the analysis in progress then goes back to the queue)."""
-    import os
+    queue is empty or ``stop_event`` is set (the analysis in progress then goes back to the queue), or
+    the application has gone (then too). ``gpu_lock`` is shared by the batch's workers so that one at a
+    time uses the graphics card for learning identity."""
+    import faulthandler
     import sys
 
-    if sys.stdout is None:  # started from a windowed program: give prints somewhere to go
-        sys.stdout = open(os.devnull, "w")  # noqa: SIM115
-    if sys.stderr is None:
-        sys.stderr = open(os.devnull, "w")  # noqa: SIM115
-    run_worker(project_dir, stop=stop_event.is_set, worker_id=worker_id)
+    from .machine import limit_worker_threads, share_gpu
+    from .tracking import OPENCV_THREADS_MAX
+
+    log_path = worker_log(project_dir, worker_id)
+    log = None
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log = open(log_path, "w", encoding="utf-8", buffering=1)  # noqa: SIM115
+    except OSError:
+        pass
+    if log is not None:  # started from a windowed program there is no console: keep a crash's words
+        sys.stdout = sys.stderr = log
+        faulthandler.enable(log)
+    else:
+        if sys.stdout is None:
+            sys.stdout = open(os.devnull, "w")  # noqa: SIM115
+        if sys.stderr is None:
+            sys.stderr = open(os.devnull, "w")  # noqa: SIM115
+    limit_worker_threads(OPENCV_THREADS_MAX)
+    share_gpu(gpu_lock)
+    checked = [0.0, True]
+
+    def stop() -> bool:
+        if stop_event.is_set():
+            return True
+        now = time.monotonic()
+        if now - checked[0] > 2.0:
+            checked[0], checked[1] = now, parent_alive()
+        return not checked[1]
+
+    run_worker(project_dir, stop=stop, worker_id=worker_id)
+    if log is not None:
+        faulthandler.disable()
+        log.close()
+        try:
+            if log_path.stat().st_size == 0:
+                log_path.unlink()
+        except OSError:
+            pass
 
 
 def recover(project: Project, stale_s: float = STALE_S) -> int:

@@ -163,11 +163,35 @@ class VideoError(Exception):
     """A video could not be opened or read. The message is written for the user."""
 
 
+_BUILT: dict[tuple, VideoIndex] = {}  # the last few indexes built in this process
+_BUILT_MAX = 8
+
+
 def build_index(path: str | os.PathLike) -> VideoIndex:
-    """Read every frame's timestamp from the file. Fast: nothing is decoded."""
+    """Read every frame's timestamp from the file. Fast: nothing is decoded.
+
+    An index already built in this process for the same unchanged file (same size and modification
+    time) is returned again: one analysis used to read the whole file three times for it (the tracker's
+    settings, the tracker, the pose model), minutes for a long video on a network drive."""
     path = Path(path)
     if not path.exists():
         raise VideoError(f"The video file was not found: {path}")
+    try:
+        st = path.stat()
+        key = (str(path.resolve()), st.st_size, st.st_mtime_ns)
+    except OSError:
+        key = None
+    if key is not None and key in _BUILT:
+        return _BUILT[key]
+    index = _build_index(path)
+    if key is not None:
+        if len(_BUILT) >= _BUILT_MAX:
+            _BUILT.pop(next(iter(_BUILT)))
+        _BUILT[key] = index
+    return index
+
+
+def _build_index(path: Path) -> VideoIndex:
     try:
         container = av.open(str(path))
     except av.error.FFmpegError as e:  # corrupt or not a video

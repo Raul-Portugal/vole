@@ -61,6 +61,13 @@ def _v1(conn: Connection) -> None:
         conn.execute(statement)
 
 
+def _v2(conn: Connection) -> None:
+    """How often a run was taken back from a silent worker (so a video that keeps stalling ends as
+    failed instead of being restarted for ever), and the stage a running analysis is in."""
+    conn.execute("ALTER TABLE runs ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
+    conn.execute("ALTER TABLE runs ADD COLUMN stage TEXT")
+
+
 # Step i upgrades a database from version i to version i + 1.
-MIGRATIONS: list[Callable[[Connection], None]] = [_v1]
+MIGRATIONS: list[Callable[[Connection], None]] = [_v1, _v2]
 CURRENT_VERSION = len(MIGRATIONS)

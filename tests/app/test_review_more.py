@@ -12,7 +12,7 @@ from vole.corrections import interpolate, not_visible, set_point
 from vole.tracks import FrameState
 
 from .conftest import process_until
-from .test_trust_pages import click, go_to, key, open_review, session  # noqa: F401
+from .test_trust_pages import click, go_to, key, open_review, open_validate, session  # noqa: F401
 
 
 # ---------------------------------------------------------------------------- the list
@@ -250,7 +250,7 @@ def test_finish_needs_two_marks_then_hands_over_the_right_tracks(hand):
 def test_finishing_gives_the_session_a_comparison_and_the_page_a_sentence(session):  # noqa: F811
     s, k = session
     r = s.results[k]
-    page = open_review(s)
+    page = open_validate(s)
     # click exactly where the tracker is, 4 px off on x on two frames, and one frame where it had nothing
     frames = [int(r.tracks.frame[i]) for i in (40, 60, 80)]
     clicks = {}
@@ -263,18 +263,19 @@ def test_finishing_gives_the_session_a_comparison_and_the_page_a_sentence(sessio
     s.set_manual_tracks(k, manual_tracks(r.tracks.time_s, clicks, frame=r.tracks.frame))
     c = r.track_comparison
     assert c["n_marks"] == 3 and c["n_compared"] == 3 and c["median_px"] == pytest.approx(4.0)
-    assert page.hand_words.isVisible() and "You marked the animal on 3 frames." in page.hand_words.text()
-    assert page.hand_forget_button.isVisible() and page.hand_button.text() == "Track by hand again"
-    page.discard_hand_tracking()
+    card = page.hand_card  # on Validate since the second review: Review is for watching and fixing
+    assert card.words.isVisibleTo(page) and "You marked the animal on 3 frames." in card.words.text()
+    assert card.forget_button.isVisibleTo(page) and card.button.text() == "Track by hand again"
+    card.discard()
     assert r.manual_tracks is None and r.track_comparison is None
-    assert not page.hand_words.isVisible() and not page.hand_forget_button.isVisible()
+    assert not card.words.isVisibleTo(page) and not card.forget_button.isVisibleTo(page)
     page.shutdown()
 
 
-def test_the_review_button_opens_the_window_and_keeps_marks_for_next_time(session, monkeypatch):  # noqa: F811
+def test_the_validate_button_opens_the_window_and_keeps_marks_for_next_time(session, monkeypatch):  # noqa: F811
     s, k = session
     r = s.results[k]
-    page = open_review(s)
+    page = open_validate(s)
     seen = {}
 
     def fake_exec(self):  # noqa: ANN001
@@ -291,13 +292,13 @@ def test_the_review_button_opens_the_window_and_keeps_marks_for_next_time(sessio
         return self.DialogCode.Rejected
 
     monkeypatch.setattr(MarkByHandDialog, "exec", fake_exec)
-    page.hand_button.click()  # closed without finishing: nothing is kept in the session
+    page.hand_card.button.click()  # closed without finishing: nothing is kept in the session
     assert r.manual_tracks is None and seen["marks_in"] == {}
     seen["finish"] = True
-    page.hand_button.click()  # but the window remembers the marks for this run of the app
+    page.hand_card.button.click()  # but the window remembers the marks for this run of the app
     assert len(seen["marks_in"]) == 2
     assert r.manual_tracks is not None and r.track_comparison["n_marks"] == 2
-    assert "You marked the animal on 2 frames." in page.hand_words.text()
+    assert "You marked the animal on 2 frames." in page.hand_card.words.text()
     page.shutdown()
 
 

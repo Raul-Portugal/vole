@@ -888,6 +888,27 @@ class Session(BehavioursMixin, QObject):
             self.changed.emit("tracking")
         return notes
 
+    def set_points_for_videos(self, files: dict[str, str | Path], options: dict | None = None) -> dict[str, str]:
+        """:meth:`set_points_file` for several videos at once, each with its own results file and the same
+        choices (which point is which, the likelihood cut-off, the frame offset). Returns, per video that could
+        not take its file, why in words; the others take theirs."""
+        from vole.pose.importers import ImportProblem
+
+        problems: dict[str, str] = {}
+        for key, path in files.items():
+            try:
+                self.set_points_file(key, path, options)
+            except (ImportProblem, ValueError, KeyError, OSError) as exc:
+                problems[key] = str(exc)
+        return problems
+
+    def points_files_in(self, folder: str | Path) -> dict[str, Path]:
+        """Each video's DeepLabCut or SLEAP results file in ``folder``, matched by the video's file name."""
+        from vole.pose.deeplabcut_run import results_for_videos
+
+        found = results_for_videos(folder, [v.path for v in self.good_videos])
+        return {v.key: found[str(v.path)] for v in self.good_videos if str(v.path) in found}
+
     def suggest_points_offset(self, key: str, path: str | Path | None = None,
                               point: str | None = None) -> tuple[int, dict[int, float]] | None:
         """The frame offset at which this video's imported body centre lies closest to the fast tracker's

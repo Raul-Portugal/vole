@@ -270,34 +270,28 @@ def test_results_show_the_check_the_sensitivity_and_the_methods_text(session):
     assert "corrected by hand in 1 of 1 video" in page.methods.toPlainText()
 
 
-def test_the_whole_video_shows_the_zone_on_every_frame_and_the_differences_with_a_hand_scoring(session):
+def test_review_shows_the_zone_on_every_frame_and_the_differences_with_a_hand_scoring(session):
+    """Watching is on Review (second review, 2026-11-24): the zone the software puts the animal in is filled and
+    named under the video; once scored by hand, Next/Previous difference go a second before each difference."""
+    from vole.app.page_validate import place_words
     from vole.scoring import ManualScore, plus_maze_scheme
 
     s, k = session
     r = s.results[k]
-    page = open_validate(s)
-    assert page.mode == "check" and not page.watch_box.isHidden() and page.lanes.isHidden()
-    wait_for_picture(page)
-    page.watch_button.click()
-    assert page.mode == "watch" and not page.view.picking and page.watch_box.isHidden()
-    assert not page.lanes.isHidden() and not page.player.isHidden()
-    assert page.timeline is not None and page.timeline.hand is None and page.diff_box.isHidden()
-    assert len(page.lanes.lanes) == 1  # the software's strip only
-    process_until(lambda: page.shown_frame == page._wanted and page.view_words.text().startswith("Software:"))
-    tl = page.timeline
-    row = tl.row_at(page.shown_frame)
-    from vole.app.page_validate import place_words
-
-    assert page.where_words.text().lower() == place_words(s.arena(), tl.software[row]).lower()
-    # step and play through the video
-    before = page.shown_frame
+    page = open_review(s)
+    assert page.diff_card.isHidden() and page._zone_tl is not None
+    process_until(lambda: page.where_line.text().startswith("Software:"))
+    tl = page._zone_tl
+    row = tl.row_at(page.current)
+    assert place_words(s.arena(), tl.software[row]) in page.where_line.text()
+    before = page.current
     key(page, Qt.Key.Key_Right)
-    process_until(lambda: page.shown_frame == before + 1)
+    process_until(lambda: page.current == before + 1)
     page.next_speed()
-    assert page.speed == 2.0
+    assert page.speed == 2.0 and page.speed_button.text() == "2×"
     key(page, Qt.Key.Key_Space)
     assert page.playing
-    process_until(lambda: page.shown_frame > before + 5)
+    process_until(lambda: page.current > before + 5)
     key(page, Qt.Key.Key_Space)
     assert not page.playing
     page.view.grab()  # the zone fill and the animal draw without error
@@ -307,23 +301,27 @@ def test_the_whole_video_shows_the_zone_on_every_frame_and_the_differences_with_
     score = ManualScore(plus_maze_scheme())
     score.press("closed", w0)
     s.set_manual_score(k, score.to_layer(w1))
-    assert page.timeline.hand is not None and len(page.lanes.lanes) == 3
-    assert not page.diff_box.isHidden()
-    diffs = page.timeline.differences(1.0)
+    assert page._zone_tl.hand is not None and len(page.lanes.lanes) == 3
+    assert not page.diff_card.isHidden()
+    diffs = page._zone_tl.differences(1.0)
     if diffs:
-        page.watch_frame(page.timeline.frame[0])
-        process_until(lambda: page.shown_frame == int(page.timeline.frame[0]))
+        page.seek_frame(int(page._zone_tl.frame[0]))
+        process_until(lambda: page.current == int(page._zone_tl.frame[0]))
         key(page, Qt.Key.Key_D)
-        process_until(lambda: page.shown_frame == diffs[0]["frame"])
-        assert "different" in page.view_words.text()
+        index = s.video(k).index
+        target = index.frame_at_time(max(diffs[0]["start_s"] - 1.0, 0.0))
+        process_until(lambda: page.current == target)
+        assert page.diff_counter.text() == f"1 of {len(diffs)}"
     else:
-        assert page.timeline.differs().sum() < len(page.timeline.time_s)
-    # clicking on the strips moves through the video
-    page.lanes.seek.emit(w0 + 1.0)
-    process_until(lambda: abs(float(r.analysis.tracks.time_s[page.timeline.row_at(page.shown_frame)])
-                              - (w0 + 1.0)) < 0.05)
-    page.leave_watch_button.click()
-    assert page.mode == "check" and page.lanes.isHidden() and page.view.picking
+        assert page._zone_tl.differs().sum() < len(page._zone_tl.time_s)
+    page.shutdown()
+
+
+def test_validate_no_longer_has_a_player(session):
+    s, k = session
+    page = open_validate(s)
+    assert not hasattr(page, "watch_button") and not hasattr(page, "player")
+    assert page.hand_card.isVisibleTo(page)
     page.shutdown()
 
 
@@ -347,4 +345,23 @@ def test_review_shows_the_zone_strip_and_redraws_it_after_a_correction(session):
     page.seek_frame(int(r.tracks.frame[10]))
     process_until(lambda: page.current == int(r.tracks.frame[10]))
     assert page.lanes.position == pytest.approx(float(r.tracks.time_s[10]))
+    page.shutdown()
+
+
+def test_review_saves_a_labelled_video_of_the_analysis_window(session, tmp_path):
+    import av
+
+    from vole.app.threads import busy_tasks
+
+    s, k = session
+    page = open_review(s)
+    process_until(lambda: page._zone_tl is not None)
+    inputs = page.labelled_video_inputs()
+    assert inputs["filled_per_row"] is not None and any(inputs["filled_per_row"])
+    out = tmp_path / "labelled.mp4"
+    page.save_labelled_video(str(out))
+    process_until(lambda: busy_tasks() == 0 and out.exists(), timeout=120)
+    assert "Labelled video saved" in page.status.text()
+    with av.open(str(out)) as c:
+        assert c.streams.video[0].frames > 0 or sum(1 for _ in c.decode(video=0)) > 0
     page.shutdown()
