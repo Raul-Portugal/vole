@@ -107,3 +107,24 @@ def test_one_model_at_a_time_is_asked_for(tmp_path):
         run_deeplabcut(sys.executable, [], tmp_path, config=None, superanimal=None)
     with pytest.raises(ValueError, match="no config.yaml"):
         run_deeplabcut(sys.executable, [], tmp_path, config=tmp_path / "missing.yaml")
+
+
+def test_a_file_named_after_another_video_is_not_taken(tmp_path):
+    """Review of 2026-11-24: mouse1 alone in the list must not take mouse10's newer file."""
+    import time
+
+    folder = tmp_path / "dlc"
+    folder.mkdir()
+    (folder / "mouse1DLC_resnet50_x.csv").write_text("x")
+    time.sleep(0.05)
+    (folder / "mouse10DLC_resnet50_x.csv").write_text("x")
+    found = results_for_videos(folder, [tmp_path / "mouse1.mp4"])
+    assert found[str(tmp_path / "mouse1.mp4")].name == "mouse1DLC_resnet50_x.csv"
+    assert results_for_videos(folder, [tmp_path / "a" / "mouse1.mp4", tmp_path / "b" / "mouse1.mp4"]) == {}
+
+
+def test_two_videos_of_one_name_are_refused(tmp_path):
+    config = tmp_path / "config.yaml"
+    config.write_text("x")
+    with pytest.raises(ValueError, match="two videos are called"):
+        run_deeplabcut(sys.executable, [tmp_path / "a" / "m.mp4", tmp_path / "b" / "m.mp4"], tmp_path, config=config)

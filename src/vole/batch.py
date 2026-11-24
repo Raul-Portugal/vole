@@ -447,12 +447,24 @@ def _save_whole(analysis: Any, arena: Arena, out: Path) -> dict[str, Path]:
 
     partial = out.with_name(out.name + ".partial")
     if partial.exists():
-        shutil.rmtree(partial)
+        _patiently(shutil.rmtree, partial)
     paths = save_analysis(analysis, arena, partial)
     if out.exists():  # left by an attempt that was taken back (or by an older version): replace it
-        shutil.rmtree(out)
-    os.replace(partial, out)
+        _patiently(shutil.rmtree, out)
+    _patiently(os.replace, partial, out)
     return {k: out / Path(v).name for k, v in paths.items()}
+
+
+def _patiently(fn: Callable, *args: Any, tries: int = 10, wait_s: float = 0.5) -> Any:
+    """Windows refuses to rename or delete a folder while another program has a file in it open for a moment (the
+    virus scanner looking at a new file, the search indexer, OneDrive or Dropbox): try again a few times."""
+    for k in range(tries):
+        try:
+            return fn(*args)
+        except PermissionError:
+            if k == tries - 1:
+                raise
+            time.sleep(wait_s)
 
 
 def run_worker(project_dir: str | Path, stop: Callable[[], bool] | None = None,

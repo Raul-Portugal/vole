@@ -381,11 +381,12 @@ def _dump_shapes(folder: str, video_path, time_s: np.ndarray, shapes: list, body
 # How strongly neighbouring frames must agree on which end is the head, against one frame's own look (the narrower
 # end, a visible tail). Chosen on Sturman's 20 open-field videos against DeepLabCut's nose and tail base (frames the
 # wrong way round 4.4% -> 0.35%, swaps 5.1 -> 0.8 a minute) and checked on their 24 plus-maze videos, not used for
-# the choice (9.1% -> 3.4%, 8.0 -> 3.0 a minute). Until 2026-11-24 the weights were 4 and 2, and the link was the
+# the choice (8.3% -> 2.3%, 8.3 -> 2.3 a minute). Until 2026-11-24 the weights were 4 and 2, and the link was the
 # axes' directions alone: a rounded outline cut the chain and each frame decided by itself (the owner saw the nose
 # and tail swap quickly). See docs/notes/head-and-tail-need-the-ends-to-stay-put.md.
 HEAD_LINK_WEIGHT = 32.0
 HEAD_EVIDENCE_WEIGHT = 1.0
+HEAD_JUMP = 0.5  # body lengths the centre may move between neighbouring frames and still link them
 HEAD_POINT_SCALE = 0.5  # body lengths: how far the ends must sit apart from the other way round to be sure
 
 
@@ -443,7 +444,10 @@ def _resolve_head_tail(
     cost[0] = [-unary[0], unary[0]]
     sign = np.array([1.0, -1.0])
     for a in range(1, len(idx)):
-        linked = (t[a] - t[a - 1]) < 0.5
+        # a jump of the body centre (the detection moved to something else, or two animals' names were exchanged
+        # in a contact) cuts the link: the strong link must not carry one animal's ends onto another
+        jumped = float(np.hypot(*(centre[a] - centre[a - 1]))) > HEAD_JUMP * body_px
+        linked = (t[a] - t[a - 1]) < 0.5 and not jumped
         agree = 0.0
         if linked:
             axes = float(head[a] @ head[a - 1])

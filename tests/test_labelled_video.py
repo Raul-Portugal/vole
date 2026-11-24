@@ -62,3 +62,13 @@ def test_an_unusable_encoder_falls_back(numbered_video, tmp_path, monkeypatch):
                                stop_s=0.5)
     with av.open(str(out)) as c:
         assert c.streams.video[0].codec_context.name == "mpeg4"
+
+
+def test_a_stopped_video_is_not_kept(numbered_video, tmp_path):
+    from vole.video import build_index
+
+    path, _ = numbered_video
+    index = build_index(path)
+    out = write_labelled_video(path, _tracks(index.time_s, np.arange(index.n_frames)), tmp_path / "c.mp4",
+                               should_stop=lambda: True)
+    assert out is None and not list(tmp_path.glob("c*.mp4"))

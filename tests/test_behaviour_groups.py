@@ -52,3 +52,14 @@ def test_too_few_animals_is_refused_in_words():
     measures, groups = _data(2, 3, shift=0.0)
     with pytest.raises(ValueError, match="at least three animals"):
         group_differences(measures, groups, "saline", "drug")
+
+
+def test_a_measure_without_spread_gets_no_p_and_does_not_lower_the_others():
+    measures, groups = _data(5, 5, shift=0.0, seed=3)
+    before = group_differences(measures, groups, "saline", "drug", permutations=500, resamples=100)
+    measures["flat"] = {k: 0.0 for k in groups}
+    after = group_differences(measures, groups, "saline", "drug", permutations=500, resamples=100)
+    flat = next(r for r in after.rows if r.name == "flat")
+    assert np.isnan(flat.p) and np.isnan(flat.q) and not flat.above_chance
+    q_before = {r.name: r.q for r in before.rows}
+    assert all(abs(r.q - q_before[r.name]) < 1e-9 for r in after.rows if r.name != "flat")

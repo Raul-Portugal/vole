@@ -112,7 +112,13 @@ def group_differences(measures: dict[str, dict[str, float]], groups: dict[str, s
         ge += np.nan_to_num(gp, nan=0.0) >= np.abs(np.nan_to_num(g, nan=np.inf)) - 1e-12
         max_null[i] = np.nanmax(gp) if np.isfinite(gp).any() else 0.0
     p = (ge + 1) / (permutations + 1)
-    q = _bh(p)
+    # a measure without spread in the two groups has no effect size: no p either, and it is left out of the
+    # correction (it would lower every other row's q)
+    defined = np.isfinite(g)
+    p[~defined] = np.nan
+    q = np.full(len(names), np.nan)
+    if defined.any():
+        q[defined] = _bh(p[defined])
     chance = float(np.percentile(max_null, 95))
     # intervals: resample animals within each group
     ia, ib = np.flatnonzero(~is_b), np.flatnonzero(is_b)
@@ -120,8 +126,11 @@ def group_differences(measures: dict[str, dict[str, float]], groups: dict[str, s
     for i in range(resamples):
         pick = np.concatenate([rng.choice(ia, na), rng.choice(ib, nb)])
         boot[i] = _g_matrix(values[pick], is_b[pick])
-    low = np.nanpercentile(boot, 2.5, axis=0)
-    high = np.nanpercentile(boot, 97.5, axis=0)
+    low, high = np.full(len(names), np.nan), np.full(len(names), np.nan)
+    some = np.isfinite(boot).any(axis=0)  # a measure without spread in every resample has no interval
+    if some.any():
+        low[some] = np.nanpercentile(boot[:, some], 2.5, axis=0)
+        high[some] = np.nanpercentile(boot[:, some], 97.5, axis=0)
     distinct = math.comb(na + nb, nb)
     min_p = max(1.0 / (permutations + 1), 1.0 / distinct)
     rows = []
@@ -133,10 +142,13 @@ def group_differences(measures: dict[str, dict[str, float]], groups: dict[str, s
                                (notes or {}).get(m, "")))
     rows.sort(key=lambda d: -abs(d.hedges_g) if np.isfinite(d.hedges_g) else 0.0)
     warning = ""
-    if min_p * len(names) > 0.05:
-        warning = (f"With {na} and {nb} animals the smallest possible p-value is {min_p:.3g}; after correcting for "
-                   f"{len(names)} measures none can be significant on its own. Read the effect sizes against the "
-                   "chance line.")
+    if min(na, nb) < 8:
+        warning = (f"With {min(na, nb)} animals in the smaller group the effect sizes and their intervals are rough "
+                   "(the intervals are likely too narrow). ")
+    if min_p * int(defined.sum()) > 0.05:
+        warning += (f"With {na} and {nb} animals the smallest possible p-value is {min_p:.3g}; after correcting for "
+                    f"{int(defined.sum())} measures none can be significant on its own. Read the effect sizes against "
+                    "the chance line.")
     return GroupDifferences(group_a, group_b, rows, chance, permutations, min_p, warning)
 
 

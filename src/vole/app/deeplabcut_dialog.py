@@ -277,7 +277,10 @@ class DeepLabCutDialog(QDialog):
             self.problem.setVisible(True)
             self._update()
             return
-        files = self.session.points_files_in(self._dest())
+        # exactly the files this run wrote for each video (an older file in the folder is not taken for a video
+        # that failed this time)
+        by_path = {str(v.path.resolve()): v.key for v in self.session.good_videos}
+        files = {by_path[v]: Path(csvs[-1]) for v, csvs in result.results.items() if csvs and v in by_path}
         names = {str(v.path.resolve()): v.name for v in self.session.good_videos}
         failed = [f"{names.get(v, Path(v).name)}: {why}" for v, why in result.failed.items()]
         n = len(files)

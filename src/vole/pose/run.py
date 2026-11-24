@@ -98,14 +98,20 @@ def animal_length_from_tracks(tracks: Tracks, individual: int = 0) -> float:
 
 ENDS_LINK_WEIGHT = 32.0  # as the tracker's head/tail decision (``tracking.classical.tracker``)
 ENDS_TRACKER_WEIGHT = 1.0  # how much the tracker's own decided ends count on each frame
+ENDS_MODEL_WEIGHT = 4.0  # how much the model's own answer counts on each frame (times its lower score of the two)
 
 
 def ends_in_order(time_s: np.ndarray, nose: np.ndarray, tail: np.ndarray, tracker_nose: np.ndarray,
-                  tracker_tail: np.ndarray, animal_length_px: float) -> np.ndarray:
+                  tracker_tail: np.ndarray, animal_length_px: float,
+                  scores: np.ndarray | None = None) -> np.ndarray:
     """Frames on which a pose model's nose and tail base should be exchanged: decided over the whole video at once,
     from the ends staying where they were between neighbouring frames (strong) and agreeing with the tracker's
-    decided head and tail on each frame (weak). The model sees one frame at a time and now and then gives the two
-    ends the wrong way round for a frame or two. Only frames with both ends are decided."""
+    decided head and tail on each frame (weak), against the model's own answer on each frame (stronger than the
+    tracker's, weighted by the model's lower score of the two ends: ``scores`` (frames, 2)). The model sees one frame
+    at a time and now and then gives the two ends the wrong way round for a frame or two; those are put right. A
+    long stretch where the model and the tracker disagree keeps the model's ends (the tracker is wrong more often:
+    review of 2026-11-24 found the tracker's mistakes copied onto a correct model). Only frames with both ends are
+    decided."""
     from vole.tracking.classical.tracker import HEAD_POINT_SCALE, end_link
 
     ok = np.flatnonzero(np.isfinite(nose).all(1) & np.isfinite(tail).all(1))
@@ -118,6 +124,8 @@ def ends_in_order(time_s: np.ndarray, nose: np.ndarray, tail: np.ndarray, tracke
     for a in np.flatnonzero(have):
         i = ok[a]
         unary[a] = ENDS_TRACKER_WEIGHT * end_link(tracker_nose[i], tracker_tail[i], nose[i], tail[i], scale)
+    own = np.ones(len(ok)) if scores is None else np.nan_to_num(np.nanmin(scores[ok], axis=1), nan=0.0)
+    unary += ENDS_MODEL_WEIGHT * np.clip(own, 0.0, 1.0)
     link = np.zeros(len(ok))
     for a in range(1, len(ok)):
         if time_s[ok[a]] - time_s[ok[a - 1]] < 0.5:
@@ -230,7 +238,7 @@ def run_pose(
         tn, tt = tracks.keypoint_index(NOSE), tracks.keypoint_index(TAIL_BASE)
         for i in range(n_i):
             flip = ends_in_order(tracks.time_s, pts[:, i, kn], pts[:, i, kt], tracks.position[:, i, tn],
-                                 tracks.position[:, i, tt], lengths[i])
+                                 tracks.position[:, i, tt], lengths[i], scores=scs[:, i, [kn, kt]])
             if flip.any():
                 pts[flip, i, kn], pts[flip, i, kt] = pts[flip, i, kt].copy(), pts[flip, i, kn].copy()
                 scs[flip, i, kn], scs[flip, i, kt] = scs[flip, i, kt].copy(), scs[flip, i, kn].copy()

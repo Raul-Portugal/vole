@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-21, twentieth working session (the application reviewed against a user's feedback and improved: `docs/UX-REVIEW.md`). Read this first when resuming.
+Last updated: 2026-11-24, twenty-first working session (a second review against the owner's notes, approved and built: `docs/REVIEW-2.md`). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -163,9 +163,11 @@ software does not see; not checked.
    time from 16.3 to 21.2 s on one. Where the arms end makes no difference. The Results step
    now shows this for every video (for the first video, with the outline moved 3 pixels each
    way: open-arm time 15.7-18.0 s around 16.3; centre 71.8-75.0 s; open-arm entries 3-5). Confirmed in session 9 on Sturman's 24 plus-maze videos: moving the outline 0.3 cm changes centre time by a median 17.6 s (worst 79 s) and open-arm entries by 2, more than Vole and DeepLabCut differ (4.3 s, 1). Snapping the outline to the maze's edges would be the remedy (not started). See `docs/notes/arena-fit-moves-plus-maze-numbers.md`.
-2b. **Head and tail on real frames** are the wrong way round in 1.9% of single frames, against a
-   bar of 0.5%. The tracker's whole-video pass, which should fix most of these, has not been
-   measured on real video (it needs labelled consecutive frames, which we do not have yet).
+2b. **Head and tail on real frames.** Single frames: wrong way round in 1.9% (bar 0.5%). The whole-video
+   decision, measured for the first time in session 21 on every frame of Sturman's 44 videos against DeepLabCut:
+   4.4% (open field) and 8.3% (plus maze) before, mostly quick swaps (the owner saw them); 0.35% and 2.3% since
+   (the plus maze was not used to choose the setting). What remains on the plus maze: stretches of 1-5 s where
+   no tail shows and the ends look alike. See `docs/notes/head-and-tail-need-the-ends-to-stay-put.md`.
 3. **Implant cable.** The cable is taken for the tail in 17–29% of frames of the cable scenario.
    The body centre is unaffected (0.4 mm). See `docs/notes/cable-is-not-yet-told-from-tail.md`.
 4. **Hand at the arena edge.** 16 frames of the hand scenario still give a position where
@@ -438,11 +440,19 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
-**Session 21 (2026-11-24): second review, planned, not built** (`docs/REVIEW-2.md`, waiting for the owner's
-decisions). Found in the code: a computer going to sleep fails every video in progress; several stages report no
-progress, so the bar freezes and the video fails after 10 minutes; the keep-alive dies on one database error; pose
-points are not drawn for several animals; contacts jump to their end on purpose; the head/tail decision loses the
-link between frames when the outline is round (gap 2b, never measured on real consecutive frames).
+**Session 21 (2026-11-24): second review against the owner's notes, approved and built** (`docs/REVIEW-2.md`; its
+"Progress" section lists what was built and checked). In short: batch runs survive a sleeping computer and silent
+stages, name every stage, restart a video at most twice, leave when the window is gone, share the graphics card
+(`docs/notes/batch-runs-must-survive-sleep-and-silence.md`); head and tail swap far less (gap 2b); every list opens a
+second before its stretch; pose points are drawn for every animal; Review is the one place to watch (zone filled and
+named, speed, differences with a hand scoring, a labelled MP4), Validate the place to measure (the blind check,
+scoring by hand, tracking by hand); the Behaviours window has three steps (Behaviours, Watch with patterns on the
+video and bouts in context, Groups: what separates two groups against the chance line, at least three animals a
+group); DeepLabCut can be run from Vole in the user's own installation (own project or SuperAnimal-TopViewMouse) and
+a folder of results imported at once. Unchanged results checked: the owner's plus-maze videos and Sturman's open
+fields, identical. Nobody has used the new screens by hand; DeepLabCut was run only with a stand-in (none installed).
+Left: DeepLabCut multi-animal files give the first animal only; compartment tests still watch on Validate (their
+Review has no player); patterns cannot be hidden.
 
 **Session 20 (2026-11-21): the application reviewed against a user's feedback and improved** (`docs/UX-REVIEW.md`,
 approved by the owner; what was built is in its "Progress" section). In short: earlier work offered on the Videos

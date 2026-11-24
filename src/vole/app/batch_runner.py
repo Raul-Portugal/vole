@@ -210,8 +210,13 @@ class BatchRunner(QObject):
                     proc.terminate()
                     proc.join(2.0)
                     where = f" while {run.stage}" if run.stage else ""
-                    self._project.fail_run(run_id, STALLED.format(
-                        minutes=self._limits.get(key, self.stall_s) / 60, where=where), run.worker_id)
+                    from vole.project.errors import RunStateError
+
+                    try:
+                        self._project.fail_run(run_id, STALLED.format(
+                            minutes=self._limits.get(key, self.stall_s) / 60, where=where), run.worker_id)
+                    except RunStateError:
+                        pass  # it finished (or was taken back) in the meantime
                     run = self._project.run_states([run_id])[run_id]
             if run.status == "done":
                 self._reported.add(key)

@@ -592,7 +592,7 @@ def clip_pictures(session: Session, subject: str, start_s: float, stop_s: float,
     with VideoReader(entry.path, index=entry.index) as reader:
         for t in np.linspace(start_s, max(stop_s - 1e-3, start_s), n):
             frame = entry.index.frame_at_time(float(t))
-            row = int(min(np.searchsorted(tracks.time_s, t), tracks.n_frames - 1))
+            row = int(min(max(np.searchsorted(tracks.time_s, t, side="right") - 1, 0), tracks.n_frames - 1))
             c = centre[row]
             img = reader.read(frame, "bgr")
             h, w = img.shape[:2]

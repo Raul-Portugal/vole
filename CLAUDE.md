@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Session 21 (2026-11-24):** a second review against the owner's notes from running the application, planned, not built: `docs/REVIEW-2.md` (batch runs that stall or fail, nose and tail swapping, pose points of several animals, lists that jump to the start, DeepLabCut models, Behaviours window with Watch and Groups, Review against Validate). Waiting for the owner's decisions (its section 4).
+**Session 21 (2026-11-24):** a second review against the owner's notes, approved and built: `docs/REVIEW-2.md` (its "Progress" section). Batch runs safe against sleep and silent stages (`vole.stage`, `docs/notes/batch-runs-must-survive-sleep-and-silence.md`); head and tail linked by where the ends are (`docs/notes/head-and-tail-need-the-ends-to-stay-put.md`; measure with `eval/tools/head_tail_sturman.py`); lists open a second before a stretch (`app/stretches.py`); Review watches, Validate measures (`app/hand_tracking.py`); labelled video (`vole.labelled_video`); Behaviours window in three steps with `vole.behaviour.groups`; DeepLabCut run from the user's installation (`vole.pose.deeplabcut_run`, `app/deeplabcut_dialog.py`).
 
 **Session 20 (2026-11-21):** the application reviewed against a user's feedback and improved, `docs/UX-REVIEW.md` (approved; its "Progress" section lists what was built: start-up and typing on Videos, own columns, test catalogue, per-video fit and scale line on Arena, Check gallery, Run choice and Stop, Review to-do and pose points, results folder layout `videos/`, `behaviours/`, `vole_files/`, Behaviours player and pattern clips, centre time on the square, pose model on the GPU via `vole.pose.gpu`, `vole.machine` for videos at once).
 
@@ -14,6 +14,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 ## Where things are
 - `docs/PHENOTYPING.md` — the plan for behaviour classification and discovery (approved; B0-B5 done).
+- `docs/REVIEW-2.md` — the second review of the application (session 21) and what was built for it.
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
 - `docs/research/` — evidence: prior art, assay conventions (the spec for assay measures), licences and datasets, the two feasibility tests.
 - `docs/notes/` — lessons learned, one per file, one-line summary first. Update, don't duplicate; delete if wrong. Read them before touching the tracker.

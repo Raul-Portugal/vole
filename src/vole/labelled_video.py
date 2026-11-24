@@ -118,9 +118,10 @@ def write_labelled_video(video: str | os.PathLike, tracks: Tracks, out_path: str
                          zone_colours: dict[str, str] | None = None, point_names: Sequence[str] = (),
                          labels: Sequence[Label] = (), start_s: float | None = None, stop_s: float | None = None,
                          progress: Callable[[float], None] | None = None,
-                         should_stop: Callable[[], bool] | None = None) -> Path:
+                         should_stop: Callable[[], bool] | None = None) -> Path | None:
     """Write ``out_path`` (.mp4): the frames of ``video`` from ``start_s`` to ``stop_s`` (all when None) with the
-    analysis drawn. ``filled_per_row[r]``: the zones to fill on tracks row ``r`` (the zone the animal is in)."""
+    analysis drawn. ``filled_per_row[r]``: the zones to fill on tracks row ``r`` (the zone the animal is in). None
+    when stopped part-way (nothing is kept)."""
     import av
 
     from vole.video import VideoReader
@@ -138,6 +139,8 @@ def write_labelled_video(video: str | os.PathLike, tracks: Tracks, out_path: str
         tmp = out_path.with_name(out_path.stem + ".writing" + out_path.suffix)
         used = None
         for enc in ENCODERS:
+            if not _encoder_works(enc, index.width - index.width % 2, index.height - index.height % 2, tmp):
+                continue  # opens, but fails on a real frame (a Media Foundation encoder that is not there)
             try:
                 container = av.open(str(tmp), "w")
                 stream = container.add_stream(enc, rate=rate)
@@ -160,9 +163,11 @@ def write_labelled_video(video: str | os.PathLike, tracks: Tracks, out_path: str
         rows = {int(f): r for r, f in enumerate(tracks.frame)}
         n = max(last - first + 1, 1)
         last_pts = -1
+        stopped = False
         try:
             for fno, img in reader.frames(first, last + 1, fmt="bgr"):
                 if should_stop is not None and should_stop():
+                    stopped = True
                     break
                 t = float(index.time_s[fno])
                 r = rows.get(fno)
@@ -181,10 +186,37 @@ def write_labelled_video(video: str | os.PathLike, tracks: Tracks, out_path: str
                     progress((fno - first) / n)
             for packet in stream.encode():
                 container.mux(packet)
-        finally:
+        except BaseException:
             container.close()
+            tmp.unlink(missing_ok=True)  # nothing half-written is left behind
+            raise
+        container.close()
+    if stopped:  # stopped part-way: not a finished video
+        tmp.unlink(missing_ok=True)
+        return None
     os.replace(tmp, out_path)
     return out_path
+
+
+def _encoder_works(name: str, width: int, height: int, beside: Path) -> bool:
+    """Whether ``name`` can really encode a frame here (an encoder can open and still fail on the first frame)."""
+    import av
+
+    probe = beside.with_name(beside.stem + ".probe.mp4")
+    try:
+        with av.open(str(probe), "w") as c:
+            s = c.add_stream(name, rate=30)
+            s.width, s.height, s.pix_fmt = max(width, 16), max(height, 16), "yuv420p"
+            frame = av.VideoFrame.from_ndarray(np.zeros((s.height, s.width, 3), np.uint8), format="bgr24")
+            for packet in s.encode(frame):
+                c.mux(packet)
+            for packet in s.encode():
+                c.mux(packet)
+        return True
+    except Exception:  # noqa: BLE001 - not usable on this computer
+        return False
+    finally:
+        probe.unlink(missing_ok=True)
 
 
 def bouts_as_labels(bouts: dict[str, list[tuple[float, float]]], animal: int | None = None) -> list[Label]:

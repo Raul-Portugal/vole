@@ -115,10 +115,6 @@ def exploration_words(comparison: dict[str, Any]) -> str:
     return text
 
 
-# "Next difference" skips shorter ones: a person presses as the animal crosses a line, the software
-# changes zone once the animal is far enough in by the zone rule.
-
-
 class ValidatePage(Page):
     def __init__(self, session: Session) -> None:
         super().__init__("Validate", "Optional: measure how accurate the tracking is, for your methods. Click "

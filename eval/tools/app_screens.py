@@ -731,12 +731,10 @@ def plus_pass(video: Path, out: Path) -> int:
     d.finish()
     s.set_manual_tracks(key, d.result)
     d.close()
-    print(review.hand_words.text())
-    review_fix("6_review_hand")
-    win.resize(1100, 700)
-    review_fix("6_review_hand_smallest")
-    win.resize(*SIZE)
     win.advance(5)
+    # the comparison with the tracking is on the Validate step since the second review (2026-11-24)
+    validate.hand_card.update_words()
+    print(validate.hand_card.words.text())
 
     # 7 Validate. The script answers the check by clicking where the tracker put the body
     # centre plus a few pixels (so the result shows small, honest-looking distances), says

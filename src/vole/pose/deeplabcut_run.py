@@ -65,12 +65,17 @@ if args.get("check_only"):
 dest = args["dest"]
 os.makedirs(dest, exist_ok=True)
 
+def mine(name, stem):
+    rest = name[len(stem):] if name.startswith(stem) else None
+    return rest is not None and (rest[:1] in ("_", ".", "-", " ") or rest.startswith("DLC"))
+
 def results_for(video, since):
     stem = os.path.splitext(os.path.basename(video))[0]
     found = []
     for folder in {dest, os.path.dirname(os.path.abspath(video))}:
         for path in glob.glob(os.path.join(folder, stem + "*.h5")):
-            if os.path.getmtime(path) >= since - 1 and not path.endswith("_full.h5"):
+            if (os.path.getmtime(path) >= since - 1 and not path.endswith("_full.h5")
+                    and mine(os.path.basename(path), stem)):
                 found.append(path)
     out = []
     for h5 in sorted(found, key=os.path.getmtime):
@@ -87,11 +92,13 @@ for i, video in enumerate(videos):
     since = time.time()
     try:
         if args.get("superanimal"):
-            try:
+            import inspect
+            params = inspect.signature(deeplabcut.video_inference_superanimal).parameters
+            if "model_name" in params:  # DeepLabCut 3
                 deeplabcut.video_inference_superanimal([video], args["superanimal"], model_name=args.get("model", "hrnet_w32"),
                                                        detector_name=args.get("detector", "fasterrcnn_resnet50_fpn_v2"),
                                                        dest_folder=dest, video_adapt=False)
-            except TypeError:
+            else:  # DeepLabCut 2.3
                 deeplabcut.video_inference_superanimal([video], args["superanimal"], scale_list=[],
                                                        videotype=os.path.splitext(video)[1], video_adapt=False)
         else:
@@ -190,6 +197,11 @@ def run_deeplabcut(python: str | os.PathLike, videos: list[str | os.PathLike], d
         raise ValueError("give either the project's config.yaml or the SuperAnimal model, not both")
     if config is not None and not Path(config).is_file():
         raise ValueError(f"there is no config.yaml at {config}")
+    stems = [Path(v).stem for v in videos]
+    twice = sorted({s for s in stems if stems.count(s) > 1})
+    if twice:
+        raise ValueError(f"two videos are called {twice[0]}: DeepLabCut names its results after the video, so run them "
+                         "separately or rename one")
     dest = Path(dest)
     helper = _helper_file(dest)
     vids = [str(Path(v).resolve()) for v in videos]
@@ -266,6 +278,15 @@ def run_deeplabcut(python: str | os.PathLike, videos: list[str | os.PathLike], d
     return run
 
 
+def belongs(file_name: str, stem: str) -> bool:
+    """Whether a results file is named after the video ``stem``: the name goes on with DeepLabCut's "DLC" or a
+    separator, so ``mouse1`` does not take ``mouse10DLC_....csv``."""
+    if not file_name.startswith(stem):
+        return False
+    rest = file_name[len(stem):]
+    return rest[:1] in ("_", ".", "-", " ") or rest.startswith("DLC")
+
+
 def results_for_videos(folder: str | os.PathLike, videos: list[str | os.PathLike]) -> dict[str, Path]:
     """For each video, the DeepLabCut or SLEAP results file in ``folder`` whose name starts with the video's name
     (the longest such name wins, so ``mouse1`` does not take ``mouse10``'s file; among several for one video the
@@ -273,10 +294,13 @@ def results_for_videos(folder: str | os.PathLike, videos: list[str | os.PathLike
     folder = Path(folder)
     files = [p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in (".csv", ".h5", ".hdf5")
              and not p.name.startswith("vole_")]
+    names = [Path(v).stem for v in videos]
+    unique = {s for s in names if names.count(s) == 1}  # two videos of one name cannot be told apart by file name
+    videos = [v for v in videos if Path(v).stem in unique]
     stems = sorted({Path(v).stem for v in videos}, key=len, reverse=True)
     best: dict[str, Path] = {}
     for p in sorted(files, key=lambda p: (p.suffix.lower() != ".csv", -p.stat().st_mtime)):
-        owner = next((s for s in stems if p.name.startswith(s)), None)
+        owner = next((s for s in stems if belongs(p.name, s)), None)
         if owner is None:
             continue
         if p.suffix.lower() != ".csv" and not p.name.endswith(".analysis.h5"):

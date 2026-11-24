@@ -33,3 +33,12 @@ def test_frames_without_both_ends_are_left_alone():
     nose[10:15] = np.nan
     flip = ends_in_order(t, nose, tail, nose, tail, 40.0)
     assert not flip.any()
+
+
+def test_a_long_stretch_where_the_tracker_is_wrong_keeps_the_models_ends():
+    """Review of 2026-11-24: the tracker reversed for 10 s must not reverse a sure model."""
+    t, nose, tail = _walk(n=600, turn=True)
+    tracker_nose, tracker_tail = nose.copy(), tail.copy()
+    tracker_nose[200:500], tracker_tail[200:500] = tail[200:500], nose[200:500]
+    scores = np.full((600, 2), 0.9)
+    assert not ends_in_order(t, nose, tail, tracker_nose, tracker_tail, 40.0, scores).any()

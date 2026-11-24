@@ -269,3 +269,46 @@ Each phase ends with its tests, lint, a commit and STATUS updated.
 3. **Order**: as in section 2 (recommended), or something first.
 4. Optional: where the results folder of the batch that stalled is, and whether the computer slept
    or the folder was on a network or OneDrive drive.
+
+## 5. Progress (session 21, 2026-11-24)
+
+Built the same day as approved, in the order of section 2. What each point became, and how it was checked:
+
+- **1.2 Batch runs** (phase 1): see `docs/notes/batch-runs-must-survive-sleep-and-silence.md`. Checked: 15 new tests
+  (an hour's sleep simulated, the keep-alive through database errors, a worker left behind, two restarts then a
+  plain failure, every stage reported, the frame list read once per video, a save that fails leaves nothing that
+  looks finished); unchanged results on the owner's three plus-maze videos (84 values) and Sturman's 20 open fields
+  (481 numbers), identical to the record. Not reproduced on the owner's own failed batch (its folder was not given).
+- **1.1 Head and tail** (phase 3): see `docs/notes/head-and-tail-need-the-ends-to-stay-put.md`. Measured for the
+  first time on real consecutive frames: open field 4.4% -> 0.35% of frames the wrong way round against DeepLabCut,
+  plus maze (not used to choose) 8.3% -> 2.3%; quick swaps 5.1 -> 0.8 and 8.3 -> 2.3 a minute. A jump of the body
+  centre cuts the link (several animals). The pose model's own ends are kept in order too, without letting the
+  tracker overrule a sure model. Not built: marking frames whose ends cannot be told as "not sure" for Review.
+- **1.3 Pose points of every animal** (phase 2): drawn in the point's colour, ringed in the animal's. Test.
+- **1.4 Lists** (phase 2): every list (marked moments, contacts, differences, corrections, bouts, strip clicks) goes
+  to a second before the stretch, marks it, and moves by item (`app/stretches.py`); a contact plays through and
+  stops half a second after it, with "Play it again" and "Go to the end".
+- **1.8 Review and Validate** (phase 4, with the owner's change): Review is the one place to watch: the zone the
+  animal is in filled and named under the video, speed 0.5-4x, differences with a hand scoring (D / P), a note that
+  scoring after watching is not blind, and "Save a labelled video…" (1.7). Validate measures: the blind check,
+  scoring by hand, and tracking by hand (moved from Review). Compartment tests still watch on Validate: their
+  Review has no player yet.
+- **1.6 / 1.7 Behaviours window** (phase 5, screens built by a subagent on a tested session layer, looked at in
+  both themes): three steps. Watch: the video with a lane per behaviour and a Patterns lane on one time axis, a
+  list of bouts (a pattern's across all videos, most typical first), each played from 2 s before to 2 s after,
+  N / P / Y / X / Space, speed, loop; small clips only as an optional overview. Groups: what separates two groups,
+  patterns, behaviours and the test's measures ranked by Hedges' g with a 95% interval against the chance line
+  (the 95th percentile of the largest |g| with group labels shuffled), p and Benjamini-Hochberg q, a dot per
+  animal, "Watch typical bouts"; at least three animals a group; `group_differences.csv`. Patterns described in
+  words, not standard deviations. Not built: hiding a pattern.
+- **1.5 DeepLabCut** (phase 6): "Run DeepLabCut…" on the Run step runs the user's own installation as a separate
+  program (checked first: version, graphics card), with the lab's project (`config.yaml`, the snapshot it names)
+  or SuperAnimal-TopViewMouse (downloaded by DeepLabCut under its own licence; said on screen); then one set of
+  choices for every video. "Points from a folder of results…" does the same for files made elsewhere. Tested with a
+  stand-in DeepLabCut (none is installed here): never run against a real one. A multi-animal file still gives its
+  first animal only.
+- **Independent review** (fresh context): pass with fixes. Fixed: the pose model's ends could be overruled by the
+  tracker over long stretches; a measure without spread got the smallest p and lowered the others' q; a results
+  file could go to the wrong video (`mouse1` taking `mouse10`'s) and an old file could be taken after a failed run;
+  a stopped labelled video was kept as finished, and an encoder that opens but cannot encode was not caught; a
+  run's folder could fail to be renamed while a scanner held a file (now retried); smaller ones.
