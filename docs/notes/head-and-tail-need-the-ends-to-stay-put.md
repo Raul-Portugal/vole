@@ -38,4 +38,10 @@ briefly lost or round, and nothing on the stretch says which end is the head. A 
 ends are wrong on 0.14% of plus-maze frames); its own ends are now also kept in order from frame to frame and
 against the tracker's (`pose/run.py`, `ends_in_order`).
 
+Measured again end to end after re-tracking all 44 videos with the new decision: 0.35% and 2.3%, as offline;
+body centres and every zone measure identical to the record. One plus-maze video (EPM_3) stays at 30% (29%
+before): not yet looked at whether Vole or DeepLabCut has that mouse backwards.
+
 Several animals use the same decision per animal (`multi.py`), including the pictures learned identity trains on.
+Rechecked with the change: DAMM's five clips and UDMT's three mice give the same results as recorded in sessions
+17-18 (none unlisted; UDMT 8 of 117 contacts listed), and the drawn tests miss the same bars.

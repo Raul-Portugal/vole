@@ -283,7 +283,9 @@ Built the same day as approved, in the order of section 2. What each point becam
   first time on real consecutive frames: open field 4.4% -> 0.35% of frames the wrong way round against DeepLabCut,
   plus maze (not used to choose) 8.3% -> 2.3%; quick swaps 5.1 -> 0.8 and 8.3 -> 2.3 a minute. A jump of the body
   centre cuts the link (several animals). The pose model's own ends are kept in order too, without letting the
-  tracker overrule a sure model. Not built: marking frames whose ends cannot be told as "not sure" for Review.
+  tracker overrule a sure model. Rechecked after it: zone measures of all 44 videos identical; drawn tests miss the
+  same bars as before (2 single, 8 assay); several mice unchanged (DAMM five clips 75-94% found, names right 73-90%;
+  UDMT 8 of 117 contacts listed; no unlisted name change on either); packaged build's self-check passed. Not built: marking frames whose ends cannot be told as "not sure" for Review.
 - **1.3 Pose points of every animal** (phase 2): drawn in the point's colour, ringed in the animal's. Test.
 - **1.4 Lists** (phase 2): every list (marked moments, contacts, differences, corrections, bouts, strip clicks) goes
   to a second before the stretch, marks it, and moves by item (`app/stretches.py`); a contact plays through and

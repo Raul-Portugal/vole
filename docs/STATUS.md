@@ -450,7 +450,9 @@ scoring by hand, tracking by hand); the Behaviours window has three steps (Behav
 video and bouts in context, Groups: what separates two groups against the chance line, at least three animals a
 group); DeepLabCut can be run from Vole in the user's own installation (own project or SuperAnimal-TopViewMouse) and
 a folder of results imported at once. Unchanged results checked: the owner's plus-maze videos and Sturman's open
-fields, identical. Nobody has used the new screens by hand; DeepLabCut was run only with a stand-in (none installed).
+fields, identical; after the head-and-tail change, every zone measure of Sturman's 44 videos identical, the drawn
+tests miss the same bars as before (2 single, 8 assay), several mice unchanged (DAMM 75-94% found, names right
+73-90%; UDMT 8 of 117 contacts listed; none unlisted on either), packaged build's self-check passed. Nobody has used the new screens by hand; DeepLabCut was run only with a stand-in (none installed).
 Left: DeepLabCut multi-animal files give the first animal only; compartment tests still watch on Validate (their
 Review has no player); patterns cannot be hidden.
 
