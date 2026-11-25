@@ -1,0 +1,47 @@
+{
+ "setup": "~\\Desktop\\Fable_Behavior Analyser\\dist\\Vole-0.0.1.dev0-setup.exe",
+ "setup_mb": 234.1,
+ "install_s": 6.5,
+ "install_exit": 0,
+ "install_record": {
+  "version": "0.0.1.dev0",
+  "dir": "~\\AppData\\Local\\Temp\\vole_install_check_mnh9xcos\\Programs\\Vole",
+  "shortcuts": [
+   "~\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Vole.lnk"
+  ],
+  "registered": true
+ },
+ "shortcut_made": true,
+ "registered": {
+  "DisplayName": "Vole",
+  "DisplayVersion": "0.0.1.dev0",
+  "UninstallString": "\"~\\AppData\\Local\\Temp\\vole_install_check_mnh9xcos\\Programs\\Vole\\Vole.exe\" --uninstall",
+  "InstallLocation": "~\\AppData\\Local\\Temp\\vole_install_check_mnh9xcos\\Programs\\Vole"
+ },
+ "installed_mb": 502.1,
+ "self_check_s": 154.7,
+ "self_check_exit": 0,
+ "self_check": {
+  "version": "0.0.1.dev0",
+  "code_revision": "8c804d5+changes",
+  "packaged": true,
+  "video": "plus_maze_example.mp4",
+  "outcome": "done",
+  "seconds": 154.0,
+  "pose_model": "general_mouse_topview.onnx",
+  "files": {
+   "tracks": "~\\AppData\\Local\\Temp\\vole_install_check_mnh9xcos\\self_check\\plus_maze_example_tracks.h5",
+   "frames": "~\\AppData\\Local\\Temp\\vole_install_check_mnh9xcos\\self_check\\plus_maze_example_frames.csv",
+   "measures_long": "~\\AppData\\Local\\Temp\\vole_install_check_mnh9xcos\\self_check\\plus_maze_example_measures_long.csv",
+   "measures_wide": "~\\AppData\\Local\\Temp\\vole_install_check_mnh9xcos\\self_check\\plus_maze_example_measures_wide.csv",
+   "run_record": "~\\AppData\\Local\\Temp\\vole_install_check_mnh9xcos\\self_check\\plus_maze_example_run.json"
+  }
+ },
+ "uninstall_exit": 0,
+ "after_uninstall": {
+  "folder_gone": true,
+  "registry_gone": true,
+  "shortcuts_gone": true,
+  "settings_kept": true
+ }
+}

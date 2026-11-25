@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-25, twenty-second working session (B6: independent review of the Behaviour milestone, pass with fixes, acted on). Read this first when resuming.
+Last updated: 2026-11-25, twenty-third working session (milestone 7 begun: example video, help, first-run guide, Windows setup program). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -439,6 +439,35 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 23 (2026-11-25): milestone 7 (release) begun, on Windows.** Built:
+- **Example video** (`vole.example`): the first 5.5 minutes of Sturman et al. (2020)'s EPM_6 (CC BY 4.0, credit in
+  `ABOUT THIS VIDEO.txt` and in Help), cut without re-encoding (34 MB). "Try the example video" on the Videos step
+  copies it to Documents\Vole example, so its results are the user's. Through every step scripted
+  (`app_screens.py --maze ex`, fit from DeepLabCut's maze points): start found at 24.7 s (the DeepLabCut
+  comparison's window starts at 24.72 s), analysed in 71 s, found 100%, open-arm time 95.9 s of 300 s.
+- **Help** (F1, or the Help button; `app/help_text.py`, words without Qt): getting started, one page per step, how
+  accurate Vole is (measured numbers with what they were measured against), where results go, when something goes
+  wrong, about and credits. Opens on the current step.
+- **First-run guide**: a band above each step saying what to do there (the example has its own words); on at
+  first start, then as the user left it (`app/prefs.py`, `settings.json` beside the recent-work list).
+- **Setup program** (`packaging/setup_vole.py`, built by `build_windows.py` into `dist/Vole-<version>-setup.exe`):
+  installs for the current user without administrator rights to %LOCALAPPDATA%\Programs\Vole, Start-menu and
+  optional desktop shortcut, an entry in Windows' installed apps; installing again replaces the application and
+  keeps results and settings. `Vole.exe --uninstall` removes shortcuts, entry and folder (only a copy the setup
+  program made; refuses any other folder). Our own small program, not Inno Setup (nothing to download or install
+  on this machine); unsigned, so Windows warns (the help says what to click).
+- **Proof so far (weaker than the design's):** no clean machine (Windows Sandbox is not available here):
+  `eval/tools/install_check.py` installs, runs the installed copy's self-check on its example from another folder
+  with Python and uv removed from PATH, uninstalls, and checks what is left. **Passed** (measured, `eval/results/install_check/`): setup program 234 MB, installed quietly in 6.5 s (502 MB on disk), shortcut and apps entry made; the installed copy analysed the example in 154 s with the pose model; uninstall removed folder, shortcut and entry and kept the settings. The setup window itself was not clicked through (only its quiet mode was run). No person new to Vole
+  has tried it: a fresh reviewer (Sonnet, medium) walked the first-run screens as a biologist would; verdict
+  "almost": guide too vague on Arena, Run (Start below the fold), Review and Results. The guide's wording was
+  changed for each; the layout points were not (Start button below the choices on Run; the warning on a Check
+  close-up when a hand is in view; Results' measures below the gallery).
+**Next:** a person who has never seen Vole runs the example from the setup program (the owner's colleague, or
+whoever the owner names: design section 16, item 6); macOS and Linux need a hosted repository (item 3); an FFmpeg
+build without the GPL encoders and code signing before any public release (item 4 and section 15); the layout
+points above.
 
 **Session 22, second part (2026-11-25): first real videos for novel object and T-maze, and a plus maze from a
 fourth lab** (BehaviorDEPOT's demos 6, 5 and 3; the reference is their DeepLabCut and BehaviorDEPOT's own
