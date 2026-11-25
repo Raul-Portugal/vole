@@ -277,3 +277,92 @@ which slightly favours Vole; a point counts where the model was sure, 98% of poi
   P1-P3 are aimed at it.
 - The same network trained *with* this lab's frames scores 3.6 px on its held-out mice. A user who labels some
   frames is already in DeepLabCut's range; the zero-shot case is what this plan must close.
+
+## 10. Progress (session 24, 2026-11-25)
+
+**Built** (evaluation tools in `eval/tools/parity/`, product code in `vole.pose` and `vole.behaviour`):
+- Evaluation installs, never shipped (`eval/envs/`, gitignored): DeepLabCut 3.0.2 with SuperAnimal-TopViewMouse
+  (HRNet-w32, ResNet-50; no RTMPose for this model), sleap-nn 0.3.5, keypoint-MoSeq 0.8.7 (processor only: no GPU
+  JAX on Windows). Runners write one shared prediction format; `score.py` scores any of them on a test set.
+- Test sets in SuperAnimal's 27 point names (`testsets.py`, `corpus.py`): Labouesse (1,792 pictures), Parenting
+  adult (377), DLC open field (1,066), TriMouse (112 pictures, 336 mice), Chan (1,625). Point mappings were checked
+  against TopViewMouse-5K's own conversion of the same pictures. That corrected TriMouse's spine and Chan's sides:
+  they are hips.
+- Data: TopViewMouse-5K (5,460 pictures, 13 sources; Kiehn Lab Openfield's 787 annotations are empty in the
+  published file), MARS top view (15,000 pictures, two mice each, CC BY-NC), TriMouse, Parenting. ADPT was
+  downloaded and **left out**: its cameras look into a home cage at an angle, not from above.
+- **Pseudo-labels** (`pseudo.py`): the Bohacek lab's own DeepLabCut points, kept only where every body point has
+  likelihood ≥ 0.95 and the body length is within 25% of the recording's median. Frames are chosen far apart in
+  posture and at least 2 s apart in time.
+  - 3,552 frames from 296 recordings (light/dark box, fear-conditioning box, marble burying).
+  - 4,224 frames from 352 open-field recordings; 59 recordings have no video in the archive.
+  - Checked by eye on a sheet: points on the mice, frame numbering right.
+- Training (`vole.pose.train`):
+  - each animal's own length;
+  - crop centred midway between nose and tail base;
+  - pictures compressed in memory;
+  - crops cut on threads;
+  - wider or deeper networks;
+  - warm-up;
+  - **start from a trained model by point name** (SuperAnimal's keypoint matching; a `.pt` is now saved beside
+    each model).
+  - Label import keeps every animal of a multi-animal DeepLabCut file. The GPU runner reads the network's size
+    from the card.
+- **Movement syllables** (`vole.behaviour.syllables`, D2): keypoint-MoSeq's model reimplemented from the paper in
+  two stages: a Kalman smoother with keypoint-MoSeq's confidence noise prior, on whitened pose dimensions, then a
+  sticky autoregressive HMM by EM, with stickiness tuned to a 0.4 s median. On drawn mice with three known regimes
+  and 2% wild low-confidence points: agreement with the truth 0.67-0.80 (adjusted Rand), fits agree 0.77-0.91.
+
+**Measured: zero-shot, model A** (Vole's network, CSPNeXt-s, 4.5 M weights, trained on TopViewMouse-5K without
+the DLC open field and TriMouse, 3,390 mice, 30,000 steps; `eval/results/parity/zero_shot.json`). The crops for
+Vole, and SuperAnimal's "same boxes", are placed from the labels; "own detector" is how users run SuperAnimal.
+Mean error in pixels:
+
+| Set (who saw it) | Points | Vole A | SuperAnimal, same boxes | SuperAnimal, own detector |
+|---|---|---|---|---|
+| Labouesse (neither) | nose / ears / tail base | **3.1 / 3.8 / 3.1** | 4.2 / 4.6 / 3.8 | 5.6 / 5.9 / 5.5 |
+| | centre / sides / tail end | 8.0 / 9.7 / 45 | 7.2 / 9.8 / 48 | 8.5 / 11.2 / **11** |
+| Parenting adult (neither) | nose / ears / tail base | **8.1** / 9.5 / **9.0** | 9.9 / 10.4 / 10.2 | 9.5 / 9.4 / 12.8 |
+| DLC open field (Vole: no; SuperAnimal's released weights: yes; its paper, held out: 4.88 overall) | nose / tail base / ears | 5.1 / 4.5 / 13.0 | 4.8 / 5.1 / 4.8 | 3.3 / 3.6 / 3.4 |
+| TriMouse (as above; paper: 9.01) | nose / ears / tail base | 9.2 / 6.2 / 6.1 | 3.2 / 3.6 / 3.8 | 4.7 / 4.6 / 4.1 |
+
+Meaning:
+- On the two labs neither model saw, a network about a sixth of HRNet-w32's size, trained on two fewer sources,
+  matches or beats SuperAnimal on the head and tail base.
+- The tail end is lost whenever the crop is placed from the labels: it is two body lengths wide. SuperAnimal's own
+  detector boxes include the tail.
+- Spine points on TriMouse and Parenting are about 20-25 px off for both models on Parenting: the sources'
+  conventions, not the network.
+- The DLC open field's ears are the known convention gap (that lab puts them at 0.08 of the length behind the
+  nose).
+
+**Measured: zero-shot, model B** (model A's sources plus 7,776 pseudo-labelled frames from the Bohacek lab's
+DeepLabCut outputs and 3,000 MARS pictures; 17,166 mice, 40,000 steps). Mean error in pixels, A → B:
+
+| Set | nose | ears | tail base |
+|---|---|---|---|
+| Labouesse | 3.1 → 3.3 | 3.8 → 4.0 | 3.1 → 3.0 |
+| Parenting adult | 8.1 → 7.3 | 9.5 → 10.0 | 9.0 → 9.8 |
+| DLC open field | 5.1 → 4.7 | 13.0 → 14.1 | 4.5 → 4.1 |
+| TriMouse | 9.2 → **6.9** | 6.2 → **3.9** | 6.1 → **3.8** |
+
+Meaning: more mice from more labs helps most where the test lab looks least like the training labs (TriMouse,
+now level with SuperAnimal on ears and tail base though SuperAnimal was trained on it); elsewhere it is level.
+The pseudo-labels did not hurt. B is the starting point for the few-label benchmark.
+
+**Measured: syllables on Sturman's open field (D1, first pass)** (the Bohacek lab's 11 body points, 20 videos,
+moments 10 per second inside the raters' span, 119,495 moments; `eval/results/parity/kpms_sturman.json`,
+`vole_syllables_sturman.json`). Agreement with the raters' majority (supported rearing, unsupported rearing,
+grooming, none):
+
+| | Median syllable | Syllables used | NMI | AMI (chance-adjusted) | Fits agree (ARI) | Time |
+|---|---|---|---|---|---|---|
+| keypoint-MoSeq 0.8.7, kappa 2.3e6, 3 fits | 2.76 s | 41-62 | 0.026-0.032 | 0.024-0.029 | 0.43 | 3.2 h CPU |
+| Vole syllables, 5 fits | 0.44 s | 31 | 0.061 | 0.049 | 0.42 | 1.0 h CPU |
+| Vole's present discovery (windows, 20 patterns) | — | 20 | 0.137 | — | 0.51 | — |
+
+Meaning, provisional: keypoint-MoSeq's full model came out far stickier than its kappa scan aimed for (the scan
+is on the AR-HMM stage; its documentation lowers kappa for the full model). It is being refitted with the AR-HMM
+at 2.3e6 and the full model at 2.3e4 before D-bars 1-2 are judged. Movement syllables, from either tool, line up
+with named behaviours less well than Vole's present window patterns: syllables describe sub-second movements,
+the raters label behaviours lasting seconds.

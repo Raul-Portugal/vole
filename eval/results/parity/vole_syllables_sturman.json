@@ -1,0 +1,42 @@
+{
+ "tool": "vole.behaviour.syllables",
+ "settings": {
+  "version": "parity-D2",
+  "kappa": 66.26080035999946,
+  "ar_kappa": null,
+  "latent_dim": 10,
+  "ar_iters": null,
+  "full_iters": 60,
+  "seeds": 5,
+  "best_model": "best",
+  "median_duration_s": 0.44,
+  "n_syllables_above_0.5pct": 31,
+  "fitting_time_s": 3672.7,
+  "jax_backend": "none (NumPy, processor)"
+ },
+ "moments": 119495,
+ "nmi_by_fit": {
+  "best": 0.061
+ },
+ "ari_between_fits": null,
+ "ami_by_fit": {
+  "best": 0.049
+ },
+ "patterns_by_fit": {
+  "best": 31
+ },
+ "vole_discovery_recorded": {
+  "nmi": 0.137,
+  "stability": {
+   "agreement_between_runs_ari_mean": 0.511,
+   "agreement_with_best_ari": [
+    0.508,
+    0.557,
+    0.48,
+    0.454
+   ],
+   "n_stable": 14,
+   "runs": 5
+  }
+ }
+}

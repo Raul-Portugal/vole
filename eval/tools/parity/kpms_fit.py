@@ -50,6 +50,9 @@ def main():
     ap.add_argument("--posterior", default=None, help="heading back bodyparts (default: tailbase if present, else last)")
     ap.add_argument("--fps", type=float, required=True)
     ap.add_argument("--kappa", type=float, default=None, help="kappa of the full model (AR-HMM stage uses 100x)")
+    ap.add_argument("--ar-kappa", type=float, default=None,
+                    help="kappa of the AR-HMM stage (default 100x --kappa); the docs tune kappa on the AR-HMM and lower "
+                         "it 10-100x for the full model, which keeps syllables longer at the same kappa")
     ap.add_argument("--target-duration-s", type=float, default=None, help="scan kappa to reach this median duration")
     ap.add_argument("--scan-kappas", default="1e3,1e4,1e5,1e6,1e7,1e8,1e9")
     ap.add_argument("--scan-iters", type=int, default=25)
@@ -57,6 +60,8 @@ def main():
     ap.add_argument("--ar-iters", type=int, default=50)
     ap.add_argument("--full-iters", type=int, default=200)
     ap.add_argument("--num-states", type=int, default=None, help="max syllables (default 100)")
+    ap.add_argument("--jitter", type=float, default=1e-3, help="keypoint-MoSeq's jitter (docs: raise it for NaNs)")
+    ap.add_argument("--parallel-message-passing", choices=("auto", "on", "off"), default="auto")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     if a.kappa is None and a.target_duration_s is None:
@@ -95,7 +100,7 @@ def main():
     pca = kpms.fit_pca(**data, **config())
     kpms.save_pca(pca, str(proj))
     cs = np.cumsum(pca.explained_variance_ratio_)
-    latent = int(np.searchsorted(cs, 0.9) + 1)
+    latent = int(min(10, np.searchsorted(cs, 0.9) + 1))  # docs: 90% of the variance or 10, whichever is lower
     kpms.update_config(str(proj), latent_dim=latent)
     if a.num_states:
         kpms.update_config(str(proj), num_states=a.num_states)
@@ -135,18 +140,31 @@ def main():
     for seed in range(a.seeds):
         name = f"seed{seed}"
         t0 = time.time()
-        m = new_model(seed, kappa * 100)  # AR-HMM stage: larger kappa, as in the docs
+        m = new_model(seed, a.ar_kappa or kappa * 100)  # AR-HMM stage: larger kappa, as in the docs
         m, _ = kpms.fit_model(m, data, metadata, str(proj), name, ar_only=True, num_iters=a.ar_iters,
                               generate_progress_plots=False, verbose=False)
         t_ar = time.time() - t0
         m, _d, _md, it = kpms.load_checkpoint(str(proj), name)
         m = kpms.update_hypparams(m, kappa=kappa)
         t0 = time.time()
-        m, _ = kpms.fit_model(m, data, metadata, str(proj), name, ar_only=False, start_iter=it,
-                              num_iters=it + a.full_iters, generate_progress_plots=False, verbose=False)
+        pmp = {"auto": None, "on": True, "off": False}[a.parallel_message_passing]
+        target = it + a.full_iters
+        restarts = 0
+        while True:  # the full model sometimes stops on NaNs: go back to the last saved state with a new key
+            m, _ = kpms.fit_model(m, data, metadata, str(proj), name, ar_only=False, start_iter=it,
+                                  num_iters=target, generate_progress_plots=False, verbose=False,
+                                  jitter=a.jitter, parallel_message_passing=pmp, save_every_n_iters=5)
+            m2, _d, _md, it2 = kpms.load_checkpoint(str(proj), name)
+            if it2 >= target or restarts >= 10:
+                break
+            restarts += 1
+            print(f"seed {seed}: NaNs; resuming from iteration {it2} with a new random key ({restarts})", flush=True)
+            m2["seed"] = jax.random.PRNGKey(10_000 * (seed + 1) + restarts)
+            m, it = m2, it2
         t_full = time.time() - t0
         kpms.reindex_syllables_in_checkpoint(str(proj), name)
-        fits.append({"model": name, "seed": seed, "ar_time_s": t_ar, "full_time_s": t_full,
+        fits.append({"model": name, "seed": seed, "ar_time_s": t_ar, "full_time_s": t_full, "nan_restarts": restarts,
+                     "full_iters_done": int(it2 - (target - a.full_iters)),
                      "time_per_ar_iter_s": t_ar / max(a.ar_iters, 1),
                      "time_per_full_iter_s": t_full / max(a.full_iters, 1)})
         print(f"seed {seed}: AR {t_ar:.1f}s ({t_ar / max(a.ar_iters, 1):.2f}s/it), full {t_full:.1f}s "
@@ -190,7 +208,7 @@ def main():
     summary = {
         "tool": "keypoint-moseq", "version": version("keypoint-moseq"), "jax": jax.__version__,
         "jax_backend": jax.default_backend(), "recordings": names, "bodyparts": bp, "fps": a.fps,
-        "latent_dim": latent, "pca_variance": float(cs[latent - 1]), "kappa": kappa, "kappa_scan": scan,
+        "latent_dim": latent, "pca_variance": float(cs[latent - 1]), "kappa": kappa, "ar_kappa": a.ar_kappa or kappa * 100, "kappa_scan": scan,
         "kappa_scan_time_s": t_scan, "target_duration_s": a.target_duration_s, "seeds": a.seeds,
         "ar_iters": a.ar_iters, "full_iters": a.full_iters, "best_model": bname, "fits": fits,
         "n_syllables_above_0.5pct": int((freq > 0.005).sum()), "n_syllables_used": int((freq > 0).sum()),

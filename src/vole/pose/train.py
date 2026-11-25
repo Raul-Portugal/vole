@@ -52,6 +52,7 @@ class TrainSettings:
     threads: int = 0  # threads that cut training crops (0: one, in the training loop)
     warmup: int = 0  # steps of linearly rising learning rate before the cosine decay
     init_from: str | None = None  # start from a trained model's weights (its ``.pt``); points matched by name
+    min_frames: int = 20  # fewer usable frames refuse to train (benchmarks of a few labels lower it)
 
 
 @dataclass
@@ -224,9 +225,9 @@ def train_model(
         held_idx = [i for i in usable if store.frames[i].group in hg]
     else:
         train_idx, held_idx = split_held_out(store, st.held_out_share, st.seed)
-    if len(train_idx) + len(held_idx) < 20:
+    if len(train_idx) + len(held_idx) < st.min_frames:
         raise ValueError(f"only {len(train_idx) + len(held_idx)} frames have at least two labelled points; "
-                         "label at least 20 to train a first model")
+                         f"label at least {st.min_frames} to train a first model")
     compress = st.compress if st.compress is not None else len(train_idx) > 3000
     regions = _regions(store, train_idx, lengths, st.length_from, compress)
     dev = _device(st.device)

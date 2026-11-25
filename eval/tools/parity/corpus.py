@@ -86,7 +86,9 @@ def renamed_testset(name: str, source: str, groups: list[str] | None = None) -> 
     out_images = []
     for im in ts["images"]:
         animals = [[a[k] for k, _ in keep] for a in im["animals"]]
-        out_images.append({**im, "animals": animals})
+        animals = [a for a in animals if sum(q is not None for q in a) >= 2]  # mouse points, not arena corners
+        if animals:
+            out_images.append({**im, "animals": animals})
     return {"name": name, "source": source, "points": [n for _, n in keep], "images": out_images}
 
 

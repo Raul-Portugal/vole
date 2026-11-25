@@ -1,0 +1,52 @@
+{
+ "tool": "keypoint-moseq",
+ "settings": {
+  "version": "0.8.7",
+  "kappa": 2320000.0,
+  "ar_kappa": null,
+  "latent_dim": 10,
+  "ar_iters": 50,
+  "full_iters": 100,
+  "seeds": 3,
+  "best_model": "seed2",
+  "median_duration_s": 2.76,
+  "n_syllables_above_0.5pct": 9,
+  "fitting_time_s": 11439.480984687805,
+  "jax_backend": "cpu"
+ },
+ "moments": 119495,
+ "nmi_by_fit": {
+  "seed0": 0.03,
+  "seed1": 0.026,
+  "seed2": 0.032
+ },
+ "ari_between_fits": {
+  "mean": 0.429,
+  "min": 0.389,
+  "max": 0.493
+ },
+ "ami_by_fit": {
+  "seed0": 0.028,
+  "seed1": 0.024,
+  "seed2": 0.029
+ },
+ "patterns_by_fit": {
+  "seed0": 41,
+  "seed1": 51,
+  "seed2": 62
+ },
+ "vole_discovery_recorded": {
+  "nmi": 0.137,
+  "stability": {
+   "agreement_between_runs_ari_mean": 0.511,
+   "agreement_with_best_ari": [
+    0.508,
+    0.557,
+    0.48,
+    0.454
+   ],
+   "n_stable": 14,
+   "runs": 5
+  }
+ }
+}

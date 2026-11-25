@@ -94,7 +94,7 @@ def vole_train(ts: dict, train_images: list[dict], name: str, init: str | None, 
     sk = Skeleton("bench", pts, pairs, ("nose", "tail_base"), {"nose": "nose", "tail_base": "tail_base"})
     frames = [LabelledFrame(np.array([[np.nan, np.nan] if q is None else q for q in im["animals"][0]], np.float32),
                             image=im["image"], group=im["group"]) for im in train_images]
-    st = TrainSettings(steps=steps, batch=16, held_out_groups=[], init_from=init, threads=4,
+    st = TrainSettings(steps=steps, batch=16, held_out_groups=[], init_from=init, threads=4, min_frames=1,
                        warmup=0 if init else min(200, steps // 10), learning_rate=1e-3 if init else 2e-3)
     r = train_model(LabelStore(sk, frames), out, name, st)
     return r.onnx_path
