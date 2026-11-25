@@ -440,6 +440,23 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
+**Session 22, second part (2026-11-25): first real videos for novel object and T-maze, and a plus maze from a
+fourth lab** (BehaviorDEPOT's demos 6, 5 and 3; the reference is their DeepLabCut and BehaviorDEPOT's own
+analysis, **not a person**; `docs/notes/behaviordepot-demos-object-tmaze-plus-maze.md`):
+- **Novel object:** the shipped general pose model's nose a median 0.22 cm from theirs on a set-up it never saw;
+  exploration 40.6 s against 40.3 s, moment kappa 0.92 (the outline's nose alone: 34.0 s, kappa 0.82).
+- **T-maze:** first choice the same on 9 of 11 trials, one trial without a choice; the arms must be drawn out to
+  the far wall's foot (drawn tighter: 6 of 8). Doors the experimenter moves were found as the animal while the
+  mouse was out of the maze (about 130 s).
+- **Plus maze, on BehaviorDEPOT's own zones:** zone the same on 98.8% of seconds, body centre 0.47 cm from
+  their point, open-arm time 265 s against 264 s; closed-arm time 130 s against 157 s because Vole lost a
+  mouse resting at closed-arm ends for 43 s (cause not found; not the zone outlines). Their stored calibration
+  (23 px/cm) was wrong for the video and made Vole find the mouse on 7% of frames until the scale came from
+  the mouse.
+**Next from here:** why the resting mouse at a closed-arm end is lost on demo 3 (tracker work: run the full checks
+of CLAUDE.md after any change); doors and slots the experimenter moves (a T-maze run's window should start
+after the door); a T-maze arm template that reaches the far wall's foot, or a warning on the Arena step.
+
 **Session 22 (2026-11-25): B6, the independent review of the Behaviour milestone** (fresh context, Opus, medium
 effort): **pass with fixes**, acted on. Sound: the time grid from timestamps, Hedges' g and its interval, the
 permutation tests (whole animals shuffled), Benjamini-Hochberg, the JSON trees, pair features for the right animal,

@@ -9,3 +9,9 @@ Summary: the animal length the user types sets the tracker's size limits (0.3 to
 **Side finding, unverified.** With the Y-maze's assumed 50 cm arms the mouse looks 13 cm long, 1.4 times the plus-maze mouse with its assumed 30 cm arms. One of the two assumed sizes is probably wrong (the Y-maze arms may be nearer 35-40 cm). Distances on the owner's Y-maze videos should not be trusted until the owner gives the real arm length.
 
 **How to apply.** A size rule that depends on a user setting needs a check the user sees before running. If the factor 1.6 proves too strict for rats (longer tails, more stretching), widen it rather than move the tracker's limits.
+
+**A real case (session 22, 2026-11-25).** BehaviorDEPOT's demo 3 plus maze came with a stored calibration
+of 23 px/cm that is wrong for that video (arms would be 12-15 cm). Used as the arena's scale, it made the
+expected mouse about three times its real size in the picture: found on 6.6% of frames; with the scale
+from the mouse, 88.7%. A wrong scale fails the same way as a wrong typed length, so the Check step's
+length warning is the guard (`behaviordepot-demos-object-tmaze-plus-maze.md`).
