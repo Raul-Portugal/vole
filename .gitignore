@@ -32,5 +32,5 @@ dist/
 Thumbs.db
 .DS_Store
 
-# The example video, cut from eval/data by python -m vole.example make
-/src/vole/example_data/
+
+

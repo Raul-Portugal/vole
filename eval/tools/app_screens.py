@@ -210,7 +210,7 @@ def compartment_validate_screens(validate, s, key: str, grab, out: Path, prefix:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--maze", choices=("both", "y", "plus", "tst", "fst", "fz", "of", "zm", "ld", "wm", "pp", "bm", "tm", "cu",
-                                        "no", "ol", "tc", "hb", "new", "pose", "so", "bh", "ex"),
+                                        "no", "ol", "tc", "hb", "new", "pose", "so", "bh"),
                     default="both")
     ap.add_argument("--video", default=None, help="the plus-maze video")
     ap.add_argument("--y-video", default=Y_VIDEO)
@@ -256,9 +256,6 @@ def main() -> int:
     if args.maze == "bh":  # the Behaviours window on four drawn plus-maze videos
         theme.apply(app, "light")
         code |= behaviours_pass(out)
-    if args.maze == "ex":  # the first start: the guide, help, and the example video end to end
-        theme.apply(app, "light")
-        code |= example_pass(out)
     if args.maze == "so":  # the social test on a drawn video of two mice
         theme.apply(app, "light")
         code |= social_pass(out)
@@ -599,103 +596,6 @@ def tst_pass(video: Path, out: Path, assay_id: str = "tail_suspension", prefix: 
     print(json.dumps(summary, indent=1))
     win.close()
     return 0
-
-
-def example_pass(out: Path) -> int:
-    """The first start on a fresh settings folder: the welcome card, help, and the example video through
-    every step with the guide on (pictures ``ex_``). The arena is fitted from Sturman's DeepLabCut maze points
-    when they are downloaded (``eval/data/sturman_dlc``), else from a hand fit."""
-    import shutil
-    import tempfile
-
-    from vole.app import recent, theme
-    from vole.app.arena_fit import PlusMazeFit
-    from vole.app.threads import busy_tasks
-    from vole.app.window import MainWindow
-
-    cfg = Path(tempfile.mkdtemp(prefix="vole_first_run_"))
-    os.environ["VOLE_CONFIG_DIR"] = str(cfg)
-    assert recent.config_dir() == cfg
-    win = MainWindow(appearance="light")
-    win.resize(*SIZE)
-    win.show()
-    s = win.session
-    videos, assay, arena_page, check, run, review, validate, results = win.pages
-
-    def grab(name: str, widget=None) -> None:  # noqa: ANN001
-        wait_until(lambda: busy_tasks() == 0, 300, "background tasks")
-        path = out / f"ex_{name}_{theme.current().name}.png"
-        (widget or win).grab().save(str(path))
-        print("saved", path, flush=True)
-
-    assert win.first_run and win.guide.isVisible(), "the guide should be on at the first start"
-    grab("0_welcome")
-    win.show_help("start")
-    wait_until(lambda: True, 2, "help")
-    grab("0_help", win._help)
-    win._help.show_topic("accuracy")
-    grab("0_help_accuracy", win._help)
-    win._help.close()
-    folder = out / "example_folder"
-    shutil.rmtree(folder, ignore_errors=True)
-    assert videos.add_example(folder)
-    wait_until(lambda: s.is_complete(0), 60, "the example to be read")
-    grab("1_videos")
-    win.advance(0)
-    s.set_assay_choice("elevated_plus_maze")
-    assay.refresh()
-    grab("2_assay")
-    win.advance(1)
-    fit = PlusMazeFit(centre=(640, 470), arm_width_px=60, open_axis="horizontal", arm_length_cm=30.0,
-                      arm_lengths_px={"left": 320, "right": 320, "up": 320, "down": 320})
-    dlc = Path("eval/data/sturman_dlc/EPM/EPM_6.csv")
-    if dlc.is_file():
-        sys.path.insert(0, str(Path(__file__).parent))
-        import sturman_dlc
-
-        fit = sturman_dlc.plus_fit(sturman_dlc.read_dlc(dlc))
-        print("fit from DeepLabCut's maze points:", fit, flush=True)
-    s.set_fit(fit)
-    arena_page.refresh()
-    wait_until(lambda: arena_page.editor.image() is not None, 30, "the arena frame")
-    grab("3_arena")
-    win.advance(2)
-    check.start_check()
-    wait_until(lambda: s.check_done, 300, "the tracking check")
-    grab("4_check")
-    win.advance(3)
-    run.refresh()
-    t0 = time.monotonic()
-    run.start()
-    wait_until(lambda: s.run_finished(), 900, "the analysis")
-    print(f"example analysed in {time.monotonic() - t0:.0f} s", flush=True)
-    grab("5_run")
-    failed = [r.message for r in s.results.values() if r.status != "done"]
-    if failed:
-        print("FAILED:", failed)
-        return 1
-    win.advance(4)
-    wait_until(lambda: review.view.image() is not None, 30, "the review frame")
-    grab("6_review")
-    win.advance(5)
-    grab("7_validate")
-    win.advance(6)
-    grab("8_results")
-    key = s.good_videos[0].key
-    r = s.results[key]
-    print("window", [round(x, 1) for x in r.analysis.result.window_s], "measures",
-          {k: round(v, 2) for k, v in list(r.analysis.result.values.items())[:8]}, flush=True)
-    theme.apply(QApplication_instance(), "dark")
-    win.set_appearance("dark")
-    grab("8_results")
-    win.close()
-    return 0
-
-
-def QApplication_instance():  # noqa: ANN201, N802
-    from PySide6.QtWidgets import QApplication
-
-    return QApplication.instance()
 
 
 def plus_pass(video: Path, out: Path) -> int:

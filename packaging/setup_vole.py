@@ -193,8 +193,7 @@ def run_window(zip_path: Path) -> int:
             return
         state["exe"] = Path(record["dir"]) / f"{APP}.exe"
         words["text"] = ("Vole is installed. Open it from the Start menu"
-                         + (" or the desktop" if desktop.get() else "") + ". The first time, it offers an example "
-                         "video and a guide through each step.")
+                         + (" or the desktop" if desktop.get() else "") + ".")
         install_button.grid_remove()
         open_button.grid(row=0, column=1, padx=(6, 0))
         close_button["text"] = "Close"

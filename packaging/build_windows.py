@@ -48,16 +48,6 @@ def main() -> None:
             cmd += ["--add-data", f"{f}{sep}vole_models"]
     else:
         print("note: no general pose model in src/vole/pose/models; the build will not carry one")
-    from vole import example
-
-    if example.example_path() is None and (ROOT / example.SOURCE).is_file():
-        example.make(ROOT / example.SOURCE)  # cut once from Sturman's EPM_6 (eval/data, downloaded)
-    if example.example_path() is not None:  # the example video and its credit
-        sep = ";" if sys.platform == "win32" else ":"
-        for f in (example.example_path(), example.bundled_dir() / example.CREDITS_NAME):
-            cmd += ["--add-data", f"{f}{sep}vole_example"]
-    else:
-        print("note: no example video (python -m vole.example make); the build will not carry one")
     cmd.append(str(ROOT / "packaging" / "vole_app.py"))
     subprocess.run(cmd, check=True, cwd=ROOT)
     app = dist / "Vole"

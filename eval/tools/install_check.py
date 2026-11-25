@@ -5,7 +5,7 @@
 What it checks (each printed, and written to eval/out/install_check.json):
 1. the setup program installs quietly into a fresh folder, with a Start-menu shortcut and an entry in
    Windows' list of apps (HKCU only; no administrator rights);
-2. the installed Vole.exe runs its self-check on the example video it carries, from a different working
+2. the installed Vole.exe runs its self-check on Sturman et al.'s plus-maze video EPM_6, from a different working
    folder and with Python and uv removed from PATH (so nothing of the development set-up can help it);
 3. ``Vole.exe --uninstall --quiet`` removes the shortcut, the entry and the folder, and keeps the user's
    settings folder.
@@ -50,7 +50,7 @@ def clean_env() -> dict:
 
 
 def main() -> int:
-    from vole import __version__, example
+    from vole import __version__
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--setup", default=str(ROOT / "dist" / f"Vole-{__version__}-setup.exe"))
@@ -76,8 +76,8 @@ def main() -> int:
     report["installed_mb"] = round(sum(f.stat().st_size for f in target.rglob("*") if f.is_file()) / 2**20, 1)
     print(json.dumps(report, indent=1), flush=True)
 
-    # the installed copy, on the example it carries, from elsewhere and without Python on PATH
-    video = target / "_internal" / "vole_example" / example.NAME
+    # the installed copy, on a real plus-maze video, from elsewhere and without Python on PATH
+    video = ROOT / "eval" / "data" / "sturman" / "EPM_6.mp4"
     fit = ROOT / "eval" / "out" / "install_check_fit.json"
     sys.path.insert(0, str(ROOT / "eval" / "tools"))
     import sturman_dlc
