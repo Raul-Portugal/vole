@@ -121,7 +121,7 @@ def test_the_behaviours_window_from_adding_to_export(two_videos, tmp_path):
 
     s.out_dir = tmp_path / "results_here"
     saved = w.save_files()  # straight from the window, without the Results step
-    assert {p.name for p in saved} == {"behaviours.csv", "behaviour_bouts.csv"}
+    assert {p.name for p in saved} == {"behaviours.csv", "behaviour_bouts.csv", "behaviours_run_record.json"}
     assert "results_here" in w.status.text()
 
     out = export_all(s, tmp_path / "export")

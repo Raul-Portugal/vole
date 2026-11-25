@@ -48,3 +48,15 @@ against 0.91-0.94), plus-maze rearing 0.22 -> 0.45; grooming unchanged (0.60 ope
 0.33 -> 0.27. So: for behaviours of the head (dips, rearing) run the pose model first; grooming needs something
 neither outline nor these five points give (paws, or the picture itself). A classifier trained with pose points
 refuses tracks without them, in words.
+
+**What the held-out card may and may not count (B6 review, session 22, 2026-11-25).** The card's kappa
+in the application was the best of 162 smoothing settings judged on the same held-out probabilities:
+on random features with labels unrelated to them, 3 videos, it read 0.01-0.08 where the truth is 0. It
+is now nested (each fold's smoothing chosen on the other folds only); the classifier itself still keeps
+the smoothing chosen on all videos. Folds are by **recording**, not by animal: two animals of one
+social video share light, day and each other's features (one's speed is the other's `other_speed`),
+so they always fall in the same fold, training needs two different videos, and a video counts as
+"learned from" if any of its animals was. Videos with the behaviour are spread over folds first, and
+training asks for the behaviour on at least two videos, so no training set is without it. Values on
+videos the classifier learned from are fitted, not found: exports mark them (`learned_from_this_video`)
+and the group table notes how many of each group they are.

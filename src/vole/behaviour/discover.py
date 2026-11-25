@@ -96,9 +96,16 @@ class DiscoverResult:
 
 
 # ----------------------------------------------------------------------------------------- data
-def _subject_matrix(tracks, arena, individual: int, s: DiscoverSettings, names: list[str] | None):  # noqa: ANN001
-    ft = frame_features(tracks, individual, arena)
-    names = names or [n for n in FEATURES if n in ft.names and np.isfinite(ft.column(n)).mean() > 0.5]
+def _usable_features(ft) -> list[str]:  # noqa: ANN001
+    return [n for n in FEATURES if n in ft.names and np.isfinite(ft.column(n)).mean() > 0.5]
+
+
+def _subject_matrix(tracks, arena, individual: int, s: DiscoverSettings, names: list[str] | None,  # noqa: ANN001
+                    ft=None, window_abs: tuple[float, float] | None = None):  # noqa: ANN001
+    """``window_abs``: the subject's own analysis window in the video's timestamps (as the application
+    has it); ``s.window_s`` is relative to the first frame (the evaluation tools')."""
+    ft = ft if ft is not None else frame_features(tracks, individual, arena)
+    names = names or _usable_features(ft)
     from .features import _rolling
 
     n = max(1, int(round(s.smooth_s * GRID_HZ)))
@@ -117,6 +124,8 @@ def _subject_matrix(tracks, arena, individual: int, s: DiscoverSettings, names: 
         trial = tracks.attrs.get("trial_start_s")
         if trial is not None:
             keep &= ft.time_s >= float(trial)
+    if window_abs is not None:
+        keep &= (ft.time_s >= float(window_abs[0])) & (ft.time_s < float(window_abs[1]))
     ok = keep & np.isfinite(x).all(axis=1) & ft.known
     idx = np.flatnonzero(ok)
     seg = np.cumsum(np.r_[1, np.diff(idx) > step]) - 1 if len(idx) else np.zeros(0, int)
@@ -264,13 +273,23 @@ def _stable_patterns(best: np.ndarray, others: list[np.ndarray], k: int) -> list
 
 def discover_patterns(subjects: dict[str, tuple], settings: DiscoverSettings | None = None,
                       progress=None) -> DiscoverResult:  # noqa: ANN001
-    """``subjects``: name -> (tracks, arena) or (tracks, arena, individual). Fits ``n_runs`` models."""
+    """``subjects``: name -> (tracks, arena), (tracks, arena, individual) or (tracks, arena, individual,
+    window) with the window in the video's own timestamps. Fits ``n_runs`` models. The features used are
+    those every subject has (a subject lacking one would otherwise drop out unseen)."""
     s = settings or DiscoverSettings()
-    names: list[str] | None = None
+    fts = {}
+    for subj, spec in subjects.items():
+        tracks, arena, *rest = spec
+        fts[subj] = frame_features(tracks, rest[0] if rest else 0, arena)
+    usable = [set(_usable_features(ft)) for ft in fts.values()]
+    names: list[str] | None = [n for n in FEATURES if all(n in u for u in usable)] if usable else None
+    if not names:
+        raise ValueError("the recordings have no posture or movement feature in common")
     data = {}
     for subj, spec in subjects.items():
         tracks, arena, *rest = spec
-        names, x, t, seg = _subject_matrix(tracks, arena, rest[0] if rest else 0, s, names)
+        window = rest[1] if len(rest) > 1 else None
+        names, x, t, seg = _subject_matrix(tracks, arena, rest[0] if rest else 0, s, names, fts[subj], window)
         data[subj] = (x, t, seg)
     order = [k for k in subjects if len(data[k][0]) > 1]
     if len(order) < 2:

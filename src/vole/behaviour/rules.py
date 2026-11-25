@@ -16,7 +16,8 @@ counted as unknown by :func:`detect`.
   walls it is **rearing against the wall** (the head rises over the wall's top in the picture).
   No published validation of such a rule was found; Sturman et al. (2020) used a hand-written
   DeepLabCut rule for head dips (r = 0.92 with people's counts on 5 videos).
-* **Grooming**: slow, rounder than usual, and moving within its own body (``body_motion``).
+* **Grooming**: slow and rounder than usual (``body_motion``, movement within the body, can be
+  required too, but it did not help against people and is off by default).
   No published rule; thresholds set on data, see `docs/notes/` for which.
 """
 
@@ -116,7 +117,7 @@ class Grooming:
     min_s: float = 1.0
     gap_s: float = 0.5
     name: str = "grooming"
-    citation: str = "rule of this project; thresholds set on Sturman et al. 2020's open-field raters"
+    citation: str = "rule of this project; thresholds set on Sturman et al. 2020's plus-maze raters"
 
     def flags(self, ft: FeatureTable, body_length_cm: float | None = None) -> np.ndarray:
         with np.errstate(invalid="ignore"):

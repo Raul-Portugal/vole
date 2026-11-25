@@ -43,6 +43,12 @@ from .rules import Grooming, NoseBeyondFloor, StretchAttend, detect
 MIN_TRAINING_VIDEOS = 2
 
 
+def video_of(key: str) -> str:
+    """The recording a subject belongs to: ``"<video>::<animal>"`` for animals sharing an arena."""
+    path, sep, animal = key.rpartition("::")
+    return path if sep and animal.isdigit() else key
+
+
 @dataclass(frozen=True)
 class RuleInfo:
     rule_id: str
@@ -59,7 +65,12 @@ RULES: dict[str, RuleInfo] = {r.rule_id: r for r in (
              "the nose reaches beyond the edge of the maze's floor while the body stays on it",
              "on 5 plus-maze videos from another lab, seconds of head dips per video agreed with three people about "
              "as well as they agreed with each other; moment by moment less (kappa 0.61 against 0.76), and it "
-             "counts more bouts than people do", "agrees", ("plus_maze", "zero_maze"), NoseBeyondFloor),
+             "counts more bouts than people do", "agrees", ("plus_maze",), NoseBeyondFloor),
+    RuleInfo("head_dip_zero_maze", "head dip",
+             "the nose reaches beyond the edge of the maze's floor while the body stays on it",
+             "not checked on a zero maze: on 5 plus-maze videos from another lab, seconds of head dips per video "
+             "agreed with three people about as well as they agreed with each other; score a few of your own videos "
+             "to see how it does on a zero maze", "unknown", ("zero_maze",), NoseBeyondFloor),
     RuleInfo("wall_rearing", "rearing against the wall",
              "the nose reaches over the wall's top while the body is near the wall",
              "on 20 open-field videos from another lab, it agreed with three people less well than they agree with "
@@ -110,6 +121,7 @@ class Workspace:
     classifiers: dict[str, BehaviourClassifier] = field(default_factory=dict)  # behaviour -> classifier
     trained_on: dict[str, list[str]] = field(default_factory=dict)  # behaviour -> video keys
     results: dict[str, dict[str, dict]] = field(default_factory=dict)  # video key -> behaviour -> result
+    missing: dict[str, str] = field(default_factory=dict)  # behaviour -> why its classifier file was not read
     _features: dict[str, FeatureTable] = field(default_factory=dict, repr=False)
 
     # ------------------------------------------------------------------ what is detected
@@ -148,6 +160,7 @@ class Workspace:
         s = Source(self._check_name(clf.behaviour), self._free_key(clf.behaviour), "classifier", path=str(path))
         self.sources.append(s)
         self.classifiers[s.behaviour] = clf
+        self.missing.pop(s.behaviour, None)
         return s
 
     def add_behaviour_to_train(self, name: str, key: str = "") -> Source:
@@ -190,15 +203,25 @@ class Workspace:
 
     # ------------------------------------------------------------------ training
     def training_problem(self, behaviour: str) -> str | None:
-        """Why the behaviour cannot be trained yet, in words; None when it can."""
-        vids = self.scored_videos(behaviour)
+        """Why the behaviour cannot be trained yet, in words; None when it can. Counted in recordings:
+        two animals of one video are one video (they share its light and day)."""
+        keys = self.scored_videos(behaviour)
+        vids = {video_of(k) for k in keys}
         if len(vids) < MIN_TRAINING_VIDEOS:
-            return (f"score {behaviour} on at least {MIN_TRAINING_VIDEOS} videos first (one is kept aside to check "
-                    f"the classifier); scored so far: {len(vids)}")
-        seen = sum(len(self.scorings[k][behaviour].bouts) for k in vids)
-        if seen == 0:
+            return (f"score {behaviour} on at least {MIN_TRAINING_VIDEOS} videos first (part of them is kept aside "
+                    f"to check the classifier); scored so far: {len(vids)}")
+        with_it = {video_of(k) for k in keys if self.scorings[k][behaviour].bouts}
+        if not with_it:
             return f"none of the scored stretches contains {behaviour}; score some stretches where it happens"
+        if len(with_it) < 2:
+            return (f"{behaviour} happens in the scored stretches of one video only; score a stretch where it happens "
+                    "on a second video (the classifier is checked on videos it did not learn from)")
         return None
+
+    def trained_here(self, key: str, behaviour: str) -> bool:
+        """True when the behaviour's classifier learned from this recording (any of its animals): its
+        bouts there are fitted, not found."""
+        return video_of(key) in {video_of(k) for k in self.trained_on.get(behaviour, [])}
 
     def examples(self, behaviour: str, features_of) -> list[Example]:  # noqa: ANN001 - key -> FeatureTable
         out = []
@@ -206,7 +229,7 @@ class Workspace:
             ft = features_of(k)
             sc = self.scorings[k][behaviour]
             labelled = (ft.time_s >= sc.stretch[0]) & (ft.time_s < sc.stretch[1])
-            out.append(Example(ft, flags_from_bouts(ft.time_s, sc.bouts) & labelled, labelled, k))
+            out.append(Example(ft, flags_from_bouts(ft.time_s, sc.bouts) & labelled, labelled, k, video_of(k)))
         return out
 
     def train(self, behaviour: str, features_of, settings: TrainSettings | None = None) -> BehaviourClassifier:  # noqa: ANN001
@@ -217,6 +240,7 @@ class Workspace:
             raise ValueError(problem)
         clf = train(self.examples(behaviour, features_of), behaviour, settings)
         self.classifiers[behaviour] = clf
+        self.missing.pop(behaviour, None)
         self.trained_on[behaviour] = self.scored_videos(behaviour)
         for per in self.results.values():
             per.pop(behaviour, None)
@@ -259,7 +283,7 @@ class Workspace:
                 else:
                     clf = self.classifiers.get(s.behaviour)
                     if clf is None:
-                        out[s.behaviour] = {"error": "not trained yet"}
+                        out[s.behaviour] = {"error": self.missing.get(s.behaviour, "not trained yet")}
                         continue
                     bouts = clf.detect(ft)
                     settings = {"classifier": clf.fingerprint, **clf.smoothing.__dict__}
@@ -270,7 +294,8 @@ class Workspace:
             bouts = clip_bouts(bouts, *window_s)
             out[s.behaviour] = {"bouts": bouts, "settings": settings, "origin": origin,
                                 "measures": behaviour_measures(bouts, window_s[0], window_s[1], unknown_s),
-                                "known_share": float(known.sum() / max(inside.sum(), 1))}
+                                "known_share": float(known.sum() / max(inside.sum(), 1)),
+                                "trained_here": s.kind != "rule" and self.trained_here(key, s.behaviour)}
         self.results[key] = out
         return out
 
@@ -295,7 +320,7 @@ class Workspace:
                 "seconds_person": sum(b - a for a, b in sc.bouts), "seconds_software": sum(b - a for a, b in soft_bouts),
                 "bouts_person": len(sc.bouts), "bouts_software": len(soft_bouts),
                 "bouts": match_bouts(sc.bouts, soft_bouts),
-                "trained_here": key in self.trained_on.get(behaviour, [])}
+                "trained_here": self.trained_here(key, behaviour)}
 
     def comparison_words(self, key: str, behaviour: str) -> str:
         c = self.comparison(key, behaviour)
@@ -350,6 +375,19 @@ class Workspace:
                 path = Path(classifier_dir) / f"{safe}.vole-classifier.json"
                 self.classifiers[s.behaviour].save(path)
                 trained[s.behaviour] = str(path)
+            elif s.kind == "classifier" and s.behaviour in self.classifiers and classifier_dir is not None:
+                # a copy beside the results: the original may be moved or deleted (Downloads, a USB stick)
+                Path(classifier_dir).mkdir(parents=True, exist_ok=True)
+                safe = "".join(c if c.isalnum() else "_" for c in s.behaviour)
+                path = Path(classifier_dir) / f"{safe}.opened.vole-classifier.json"
+                clf = self.classifiers[s.behaviour]
+                try:
+                    same = path.exists() and BehaviourClassifier.load(path).fingerprint == clf.fingerprint
+                except (OSError, ValueError, KeyError):
+                    same = False
+                if not same:
+                    clf.save(path)
+                trained[s.behaviour] = str(path)
         return {"version": 1, "sources": [s.to_dict() for s in self.sources], "trained": trained,
                 "trained_on": self.trained_on,
                 "scorings": {k: {b: {"bouts": sc.bouts, "stretch": list(sc.stretch)} for b, sc in per.items()}
@@ -358,13 +396,23 @@ class Workspace:
     @classmethod
     def from_dict(cls, d: dict) -> Workspace:
         ws = cls()
+        copies = d.get("trained", {})
         for s in d.get("sources", []):
             ws.sources.append(Source(**s))
-            if s["kind"] == "classifier":
-                ws.classifiers[s["behaviour"]] = BehaviourClassifier.load(s["path"])
-        for b, path in d.get("trained", {}).items():
-            if Path(path).exists():
-                ws.classifiers[b] = BehaviourClassifier.load(path)
+            if s["kind"] == "rule":
+                continue
+            b = s["behaviour"]
+            # one unreadable classifier file must not lose the other behaviours and the hand scorings
+            for path in [p for p in (copies.get(b), s.get("path")) if p]:
+                try:
+                    ws.classifiers[b] = BehaviourClassifier.load(path)
+                    break
+                except (OSError, ValueError, KeyError):
+                    continue
+            if b not in ws.classifiers and (s["kind"] == "classifier" or b in copies):
+                where = copies.get(b) or s.get("path")
+                ws.missing[b] = (f"the classifier file {Path(where).name} could not be read or was moved; open it "
+                                 "again or train the behaviour again")
         ws.trained_on = {b: list(v) for b, v in d.get("trained_on", {}).items()}
         for k, per in d.get("scorings", {}).items():
             for b, sc in per.items():
@@ -377,7 +425,8 @@ class Workspace:
         rows = []
         for k, per in self.results.items():
             for b, res in per.items():
-                row = {"video": (names or {}).get(k, k), "behaviour": b, "source": self.source(b).kind}
+                row = {"video": (names or {}).get(k, k), "behaviour": b, "source": self.source(b).kind,
+                       "learned_from_this_video": "yes" if res.get("trained_here") else ""}
                 if "error" in res:
                     row["note"] = res["error"]
                 else:
@@ -386,6 +435,33 @@ class Workspace:
                     row["known_share"] = res["known_share"]
                 rows.append(row)
         return rows
+
+    def run_record(self) -> dict:
+        """How every behaviour was found: rules with their settings, classifiers with their fingerprint,
+        held-out card and the videos they learned from (no Qt, no videos: the session adds those)."""
+        from vole import __version__
+        from vole.pipeline import code_revision
+
+        from .features import FEATURE_VERSION
+
+        sources = []
+        for s in self.sources:
+            entry: dict[str, Any] = {"behaviour": s.behaviour, "kind": s.kind}
+            if s.kind == "rule":
+                info = RULES[s.rule_id]
+                entry.update(rule_id=s.rule_id, looks_for=info.words, checked=info.checked, standing=info.standing,
+                             settings=repr(info.make()))
+            else:
+                clf = self.classifiers.get(s.behaviour)
+                entry["file"] = s.path
+                if clf is None:
+                    entry["missing"] = self.missing.get(s.behaviour, "not trained")
+                else:
+                    entry.update(fingerprint=clf.fingerprint, smoothing=clf.smoothing.__dict__, tiers=clf.tiers,
+                                 held_out=clf.card.get("held_out", {}), learned_from=self.trained_on.get(s.behaviour, []))
+            sources.append(entry)
+        return {"software": "vole", "version": __version__, "code_revision": code_revision(),
+                "feature_version": FEATURE_VERSION, "grid_per_second": RATE_HZ, "behaviours": sources}
 
     def methods_sentences(self) -> list[str]:
         out = []
@@ -404,7 +480,8 @@ class Workspace:
                     f"features from the animal's outline and points over windows of 0.1-2 s; smoothing chosen on held-out "
                     f"videos: threshold {clf.smoothing.threshold}, bouts under {clf.smoothing.min_s} s dropped, gaps up to "
                     f"{clf.smoothing.gap_s} s joined). On videos held out of training ({held.get('folds', '?')}-fold by "
-                    f"video) it agreed with the hand scoring with Cohen's kappa {held.get('mean_kappa', math.nan):.2f} "
+                    f"video, the smoothing chosen without the held-out videos) it agreed with the hand scoring with Cohen's "
+                    f"kappa {held.get('mean_kappa', math.nan):.2f} "
                     f"(classifier {clf.fingerprint}).")
         return out
 

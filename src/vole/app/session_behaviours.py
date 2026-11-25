@@ -400,9 +400,11 @@ class BehavioursMixin:
         subjects = {}
         for key, _ in self.behaviour_subjects():
             tracks, arena, window, i = self._behaviour_inputs(key)
-            subjects[key] = (tracks, arena, i)
+            subjects[key] = (tracks, arena, i, window)
         settings = DiscoverSettings(n_patterns=int(n_patterns), n_runs=int(n_runs))
         self.discovery = discover_patterns(subjects, settings, progress)
+        # a new fit numbers its patterns afresh: names given to the old numbers would land on other patterns
+        self.pattern_names().clear()
         groups = self.discovery_groups()
         sizes: dict[str, int] = {}
         for g in groups.values():
@@ -530,6 +532,17 @@ class BehavioursMixin:
                     if v is not None and np.isfinite(v):
                         measures.setdefault(f"{b} (% of the test)", {})[key] = float(v)
                         kinds[f"{b} (% of the test)"] = "behaviour"
+            groups = self.discovery_groups()
+            for b in self.behaviours.behaviours():
+                learned: dict[str, int] = {}
+                for key in groups:
+                    if self.behaviours.trained_here(key, b):
+                        learned[groups[key]] = learned.get(groups[key], 0) + 1
+                if learned:
+                    parts = ", ".join(f"{n} in {g}" for g, n in sorted(learned.items()))
+                    notes[f"{b} (% of the test)"] = (
+                        f"the classifier learned from some of these animals' videos ({parts}): their values are "
+                        "fitted to your scoring, not found; a difference between groups may come from that")
         if "measures" in include:
             for v, r in self.done_results():  # type: ignore[attr-defined]
                 if r.analysis is None or len(r.analysis.results_by_animal) != 1:
@@ -668,4 +681,26 @@ class BehavioursMixin:
                     row = r.to_row()
                     w.writerow([c.group_a, c.group_b, *[row[k] for k in keys]])
             out.append(path)
+        out.append(self._write_behaviour_record(folder / "behaviours_run_record.json"))
         return out
+
+    def _write_behaviour_record(self, path: Path) -> Path:
+        """The run record of the behaviour files: the workspace's (rules, classifiers) and per subject the
+        video's own record (name, fingerprint) and the analysis window used."""
+        import json
+        from datetime import UTC, datetime
+
+        rec = self.behaviours.run_record()
+        rec["computed_at"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        subjects = []
+        for key, name in self.behaviour_subjects():
+            path_, _ = self._split_subject(key)
+            r = self.results.get(path_)  # type: ignore[attr-defined]
+            video = ((r.analysis.record or {}).get("video") if r is not None and r.analysis is not None else None) or {}
+            subjects.append({"subject": name, "video": video, "window_s": self.behaviour_window(key)})
+        rec["subjects"] = subjects
+        res = getattr(self, "discovery", None)
+        if res is not None:
+            rec["discovery"] = {"settings": res.settings, "features": list(res.features), "stability": res.stability}
+        path.write_text(json.dumps(rec, indent=2, default=str), encoding="utf-8")
+        return path

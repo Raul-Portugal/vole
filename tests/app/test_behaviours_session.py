@@ -80,6 +80,12 @@ def test_rules_training_results_and_honest_comparison(two_videos):
     rows = list(csv.DictReader(files[0].open(encoding="utf-8")))
     assert len(rows) == 4 and {r["behaviour"] for r in rows} == {"head dip", "sniffing"}
     assert files[1].name == "behaviour_bouts.csv"
+    import json
+
+    record = json.loads((s.out_dir / "behaviours_run_record.json").read_text(encoding="utf-8"))
+    kinds = {b["behaviour"]: b for b in record["behaviours"]}
+    assert kinds["sniffing"]["fingerprint"] and kinds["head dip"]["rule_id"] == "head_dip"
+    assert record["version"] and len(record["subjects"]) == 2 and record["subjects"][0]["window_s"]
 
 
 def test_a_correction_finds_the_behaviours_again(two_videos):

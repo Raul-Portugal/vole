@@ -40,3 +40,10 @@ this one would fail there with no way out (gap 21 in STATUS).
 - Agreement between fits: adjusted Rand index 0.58; 13 of 20 patterns recurred.
 The published claim that transition-based tests gain power with small groups (von Ziegler et al. 2024, read second
 hand) is not reproduced here; their own analysis of these data was not repeated.
+
+**Fixed in the B6 review (session 22, 2026-11-25).** In the application, discovery had used the whole
+recording (the hand placing the animal included) while behaviours used the analysis window; it now
+uses each subject's window, in the video's own timestamps (`DiscoverSettings.window_s` stays relative
+to the first frame for the evaluation tools). Pattern numbers are arbitrary per fit, so the names a
+person gave are cleared when discovery runs again. The features are those every subject has: a subject
+missing one (points imported without an outline) used to drop out of the comparison unseen.

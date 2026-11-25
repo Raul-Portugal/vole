@@ -158,7 +158,18 @@ def test_behaviours_per_animal_of_a_pair(qapp, social_video, tmp_path):
         layer = IntervalLayer("manual", "manual:t", np.array([w0 + 2.0, w0 + 8.0]), np.array([w0 + 4.0, w0 + 10.0]),
                               ["following", "following"], ["", ""])
         s.set_behaviour_score(k, layer, w1)
-    s.train_behaviour("following")
+    # two animals of one video are one video: not enough to train and check on videos kept aside
+    assert "at least 2 videos" in s.behaviours.training_problem("following")
+    with pytest.raises(ValueError):
+        s.train_behaviour("following")
+    # as if the two animals came from two videos (the per-animal pair features are what is checked here)
+    from vole.behaviour.classify import TrainSettings, train
+
+    exs = s.behaviours.examples("following", s.behaviour_features)
+    for i, ex in enumerate(exs):
+        ex.video = f"video {i}"
+    s.behaviours.classifiers["following"] = train(exs, "following", TrainSettings(max_iter=30, folds=2))
+    s.behaviours.trained_on["following"] = [subjects[0][0]]
     assert any(c.split("@")[0].endswith(":other") for c in s.behaviours.classifiers["following"].columns)
     s.behaviour_trained("following")
     rows = s.behaviour_rows()

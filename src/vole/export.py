@@ -273,7 +273,7 @@ def write_behaviour_csv(path: str | Path, rows: list[dict[str, Any]]) -> Path:
     """One row per video and behaviour: seconds, % of the window, bouts, mean and longest bout,
     latency, time without the animal, and how the behaviour was found (``vole.behaviour``)."""
     path = Path(path)
-    cols = ["video", "animal", "towards", "behaviour", "source", "seconds", "percent", "bouts", "mean_bout_s", "longest_bout_s",
+    cols = ["video", "animal", "towards", "behaviour", "source", "learned_from_this_video", "seconds", "percent", "bouts", "mean_bout_s", "longest_bout_s",
             "latency_s", "unknown_s", "known_share", "note"]
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
@@ -288,16 +288,18 @@ def write_behaviour_bouts_csv(path: str | Path, results: dict[str, dict[str, dic
                               checks: dict[str, dict[str, dict[str, bool]]] | None = None) -> Path:
     """One row per bout of every behaviour: video, behaviour, start, stop and length in seconds
     (from the first frame of the video), and the person's verdict where they looked at it
-    (``checks``: video -> behaviour -> start to 3 decimals -> agreed)."""
+    (``checks``: video -> behaviour -> start to 3 decimals -> agreed), and "yes" where the classifier
+    learned from that video (its bouts there are fitted, not found)."""
     path = Path(path)
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["video", "behaviour", "start_s", "stop_s", "length_s", "checked_by_you"])
+        w.writerow(["video", "behaviour", "start_s", "stop_s", "length_s", "checked_by_you", "learned_from_this_video"])
         for key, per in results.items():
             for behaviour, res in per.items():
                 seen = ((checks or {}).get(key) or {}).get(behaviour) or {}
+                learned = "yes" if res.get("trained_here") else ""
                 for a, b in res.get("bouts", []):
                     verdict = seen.get(f"{float(a):.3f}")
                     w.writerow([(names or {}).get(key, key), behaviour, round(a, 3), round(b, 3), round(b - a, 3),
-                                "" if verdict is None else ("agreed" if verdict else "not this behaviour")])
+                                "" if verdict is None else ("agreed" if verdict else "not this behaviour"), learned])
     return path

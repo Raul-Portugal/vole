@@ -201,6 +201,8 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
 
         try:
             session.behaviours = Workspace.from_dict(state["behaviours"])
+            for b, why in session.behaviours.missing.items():
+                problems.append(f"{b.capitalize()}: {why}.")
         except (OSError, ValueError, KeyError) as exc:
             problems.append(f"The behaviours could not be restored ({exc}); add them again on the Behaviours window.")
     checks = state.get("behaviour_checks") or {}

@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import itertools
 import json
+import math
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -121,6 +122,11 @@ class Example:
     flags: np.ndarray  # (G,) bool: the behaviour, per grid moment
     labelled: np.ndarray  # (G,) bool: moments the person scored (outside: not used)
     name: str = ""
+    video: str = ""  # the recording it comes from (two animals of one video share it); "" = its own
+
+    @property
+    def group(self) -> str:
+        return self.video or self.name
 
 
 def columns_for(ft: FeatureTable, use_setup: bool = True) -> list[str]:
@@ -238,9 +244,11 @@ def fingerprint_text(text: str) -> str:
 
 def held_out_probabilities(examples: list[Example], columns: list[str], settings: TrainSettings
                            ) -> list[np.ndarray]:
-    """Each example's probabilities from trees trained without its fold (k-fold by video)."""
-    k = max(2, min(settings.folds, len(examples)))
-    fold = np.arange(len(examples)) % k
+    """Each example's probabilities from trees trained without its fold (k-fold by video: animals of
+    one recording always share a fold). Videos with the behaviour are spread over the folds first, so
+    every training set sees it when at least two videos have it."""
+    fold = assign_folds(examples, settings.folds)
+    k = int(fold.max()) + 1
     probs: list[np.ndarray | None] = [None] * len(examples)
     for f in range(k):
         train = [ex for ex, g in zip(examples, fold, strict=True) if g != f]
@@ -253,6 +261,37 @@ def held_out_probabilities(examples: list[Example], columns: list[str], settings
     return probs  # type: ignore[return-value]
 
 
+def assign_folds(examples: list[Example], folds: int) -> np.ndarray:
+    groups = list(dict.fromkeys(ex.group or str(i) for i, ex in enumerate(examples)))
+    if len(groups) < 2:
+        raise ValueError("training needs the behaviour scored on at least two videos (one is held out to check)")
+    k = max(2, min(folds, len(groups)))
+    has = {g: False for g in groups}
+    for i, ex in enumerate(examples):
+        has[ex.group or str(i)] |= bool((ex.flags & ex.labelled).any())
+    order = [g for g in groups if has[g]] + [g for g in groups if not has[g]]
+    of_group = {g: j % k for j, g in enumerate(order)}
+    return np.array([of_group[ex.group or str(i)] for i, ex in enumerate(examples)])
+
+
+def nested_held_out(probs: list[np.ndarray], examples: list[Example], fold: np.ndarray
+                    ) -> tuple[list[Smoothing], float]:
+    """The smoothing for each fold chosen on the other folds only, and the mean kappa it gives on the
+    fold: choosing the smoothing on the very videos it is judged on would flatter the card."""
+    chosen: list[Smoothing] = [Smoothing()] * len(examples)
+    ks = []
+    for f in sorted(set(fold.tolist())):
+        others = [i for i in range(len(examples)) if fold[i] != f]
+        s, _ = choose_smoothing([probs[i] for i in others], [examples[i] for i in others])
+        for i in np.flatnonzero(fold == f):
+            chosen[i] = s
+            ex = examples[i]
+            k = moment_kappa(ex.flags, smooth_flags(ex.features.time_s, probs[i], ex.features.known, s), ex.labelled)
+            if np.isfinite(k):
+                ks.append(k)
+    return chosen, float(np.mean(ks)) if ks else math.nan
+
+
 def train(examples: list[Example], behaviour: str, settings: TrainSettings | None = None) -> BehaviourClassifier:
     """Train on every example, after choosing the smoothing and measuring agreement on held-out videos.
     Needs at least two videos."""
@@ -263,10 +302,12 @@ def train(examples: list[Example], behaviour: str, settings: TrainSettings | Non
     # a feature never known in the scored videos (an outline measure on imported points) teaches nothing
     columns = [c for c in columns if any(np.isfinite(_matrix(ex.features, [c])).any() for ex in examples)]
     probs = held_out_probabilities(examples, columns, settings)
-    smoothing, kappa = choose_smoothing(probs, examples)
+    smoothing, _ = choose_smoothing(probs, examples)  # the one the classifier keeps: chosen on all videos
+    fold = assign_folds(examples, settings.folds)
+    per_fold, kappa = nested_held_out(probs, examples, fold)  # the card's: smoothing chosen without the video
     per_video = []
-    for p, ex in zip(probs, examples, strict=True):
-        det = smooth_flags(ex.features.time_s, p, ex.features.known, smoothing)
+    for p, ex, s_f in zip(probs, examples, per_fold, strict=True):
+        det = smooth_flags(ex.features.time_s, p, ex.features.known, s_f)
         t = ex.features.time_s
         bouts_person = bouts_from_flags(t, ex.flags & ex.labelled, 0, 0, 1 / RATE_HZ)
         bouts_soft = bouts_from_flags(t, det & ex.labelled, 0, 0, 1 / RATE_HZ)
@@ -278,7 +319,7 @@ def train(examples: list[Example], behaviour: str, settings: TrainSettings | Non
     n_bouts = sum(len(bouts_from_flags(ex.features.time_s, ex.flags & ex.labelled, 0, 0, 1 / RATE_HZ)) for ex in examples)
     card = {"vole_version": __version__, "videos": [ex.name for ex in examples], "labelled_bouts": n_bouts,
             "labelled_seconds": float(sum((ex.flags & ex.labelled).sum() for ex in examples) / RATE_HZ),
-            "settings": asdict(settings), "held_out": {"mean_kappa": kappa, "folds": min(settings.folds, len(examples)),
+            "settings": asdict(settings), "held_out": {"mean_kappa": kappa, "folds": int(fold.max()) + 1, "smoothing_nested": True,
                                                        "per_video": per_video}}
     return BehaviourClassifier(behaviour, columns, model, smoothing, examples[0].features.version,
                                list(examples[0].features.tiers), card)

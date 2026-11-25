@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-24, twenty-first working session (a second review against the owner's notes, approved and built: `docs/REVIEW-2.md`). Read this first when resuming.
+Last updated: 2026-11-25, twenty-second working session (B6: independent review of the Behaviour milestone, pass with fixes, acted on). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -440,6 +440,39 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
+**Session 22 (2026-11-25): B6, the independent review of the Behaviour milestone** (fresh context, Opus, medium
+effort): **pass with fixes**, acted on. Sound: the time grid from timestamps, Hedges' g and its interval, the
+permutation tests (whole animals shuffled), Benjamini-Hochberg, the JSON trees, pair features for the right animal,
+CalMS21's official split, licences. Fixed:
+- a classifier file that was moved or deleted made the saved session drop **every** behaviour and hand scoring
+  (and the next save made it permanent): opened classifier files are now copied into `classifiers/`, and a missing
+  one leaves the rest intact and says so on opening;
+- two animals of one social video counted as two videos for training and for the held-out check (one animal held
+  out while its cage-mate trained): folds are now by recording, training needs two videos, and a video counts as
+  learned from if any of its animals was;
+- values on videos a classifier learned from went into exports and the group table unmarked: `behaviours.csv` and
+  `behaviour_bouts.csv` have `learned_from_this_video`, and the group table notes how many of each group they are;
+- the card's held-out kappa chose the smoothing on the videos it was judged on (on random data, 3 videos: 0.01-0.08
+  instead of 0): now nested. The Sturman evaluation already chose it without the test video; its numbers stand;
+- discovery in the application ignored the analysis window (hand placing the animal included): now each subject's
+  window; names given to patterns are cleared when discovery runs again (numbers are arbitrary per fit); features
+  are those every subject has;
+- training with the behaviour on one video only failed with words that did not say what to do: now asked for on two
+  videos before Train is offered;
+- words: head dip on the zero maze is now "not known" (checked on plus mazes only), the grooming rule's text and
+  citation, the Train button's tooltip;
+- behaviour exports now carry a run record (`behaviours_run_record.json`: version, code revision, feature version,
+  each rule's settings or classifier fingerprint and card, the videos it learned from, each subject's video
+  fingerprint and window, discovery's settings).
+Plan bars **not met**, said plainly: on the diazepam open field discovery did **not** find the dose effect (overall
+p = 0.055, no pattern after correction; centre time alone reached p = 0.039); keypoint-MoSeq was not run as a
+reference; speed was measured for features only (0.13 s for 10 minutes), not for a whole detection or training on
+a real study; the Behaviours window was not run scripted on Sturman's videos against the headless numbers; the plan's
+data model (track format 3 with behaviour layers and `p:<behaviour>` signals) was not built: behaviours live in the
+session and its exports. Still open from before: classifiers transfer poorly between apparatus; no pre-trained
+classifier ships (no CC BY labels); patterns cannot be hidden; nobody has used the window by hand.
+**Next: milestone 7 (release), with milestone 6's finishing work (item 0) beside it.**
+
 **Session 21 (2026-11-24): second review against the owner's notes, approved and built** (`docs/REVIEW-2.md`; its
 "Progress" section lists what was built and checked). In short: batch runs survive a sleeping computer and silent
 stages, name every stage, restart a video at most twice, leave when the window is gone, share the graphics card
@@ -513,7 +546,7 @@ PyTorch and a GPU are there, 88.9 s -> 14.0 s on a 5.5-minute video with identic
   with the person, refused as evidence on videos the classifier learned from. Export writes `behaviours.csv` and
   `behaviour_bouts.csv`; the methods text gains a sentence per behaviour; saved sessions keep everything (trained
   classifiers as files in `classifiers/`). Screens built by a subagent on the tested session layer, looked at in
-  both themes (`app_screens.py --maze bh`). One animal in an open arena only. Not tried by a person.
+  both themes (`app_screens.py --maze bh`). One animal in an open arena at first (pairs added in B4). Not tried by a person.
   The window now suggests the pose model, with the measured gain, when the videos have no pose points.
 - **B4 done: pairs.** With two animals, pair features are named for "the other" (distance, nose to nose / body /
   tail base, facing, closing speed, the other's speed, its nose to this animal's tail base); each animal of a social

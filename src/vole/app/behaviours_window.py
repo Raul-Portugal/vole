@@ -820,7 +820,7 @@ class BehavioursWindow(QWidget):
         train = QPushButton("Train again" if trained else "Train")
         if not trained:
             train.setObjectName("primary")
-        train.setToolTip(f"Learn {name} from your scoring on {n} videos; one video at a time is kept aside to check it")
+        train.setToolTip(f"Learn {name} from your scoring on {n} videos; the videos are split in up to five parts, each kept aside in turn to check it")
         train.setEnabled(not self.busy)
         train.clicked.connect(lambda _=False, b=name: self.train(b))
         row.addWidget(train)
