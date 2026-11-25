@@ -445,16 +445,20 @@ fourth lab** (BehaviorDEPOT's demos 6, 5 and 3; the reference is their DeepLabCu
 analysis, **not a person**; `docs/notes/behaviordepot-demos-object-tmaze-plus-maze.md`):
 - **Novel object:** the shipped general pose model's nose a median 0.22 cm from theirs on a set-up it never saw;
   exploration 40.6 s against 40.3 s, moment kappa 0.92 (the outline's nose alone: 34.0 s, kappa 0.82).
-- **T-maze:** first choice the same on 9 of 11 trials, one trial without a choice; the arms must be drawn out to
+- **T-maze:** first choice the same on 9 of 12 trials (after the fix below; the three others are half-entries near
+  the junction that DeepLabCut's single point counts and Vole's 85% rule does not); the arms must be drawn out to
   the far wall's foot (drawn tighter: 6 of 8). Doors the experimenter moves were found as the animal while the
   mouse was out of the maze (about 130 s).
 - **Plus maze, on BehaviorDEPOT's own zones:** zone the same on 98.8% of seconds, body centre 0.47 cm from
   their point, open-arm time 265 s against 264 s; closed-arm time 130 s against 157 s because Vole lost a
-  mouse resting at closed-arm ends for 43 s (cause not found; not the zone outlines). Their stored calibration
+  mouse resting at closed-arm ends for 43 s. **Fixed the same session:** the ground around the elevated maze
+  turning lighter was taken for a hand; faint change crossing the watched band no longer costs the animal's
+  position (the frame stays marked, so trial starts still wait). Found 88.7 -> 97.9%, closed-arm time 154 s against
+  157 s, open 277 s against 264 s; every other real and drawn check unchanged or slightly better
+  (`docs/notes/a-flickering-light-is-not-a-hand.md`). Their stored calibration
   (23 px/cm) was wrong for the video and made Vole find the mouse on 7% of frames until the scale came from
   the mouse.
-**Next from here:** why the resting mouse at a closed-arm end is lost on demo 3 (tracker work: run the full checks
-of CLAUDE.md after any change); doors and slots the experimenter moves (a T-maze run's window should start
+**Next from here:** doors and slots the experimenter moves (a T-maze run's window should start
 after the door); a T-maze arm template that reaches the far wall's foot, or a warning on the Arena step.
 
 **Session 22 (2026-11-25): B6, the independent review of the Behaviour milestone** (fresh context, Opus, medium

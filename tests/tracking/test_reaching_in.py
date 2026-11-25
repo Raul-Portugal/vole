@@ -50,7 +50,7 @@ def test_an_animal_leaning_out_is_not_a_hand_but_a_hand_holding_it_is():
 
     params, expected = ClassicalParams(), 400.0
     animal = Candidate.__new__(Candidate)
-    animal.core_area = 350.0
+    animal.core_area, animal.strength = 350.0, 80.0
     leaning = FrameScan(candidates=[animal], outside_area=300.0, outside_beside_animal=300.0)
     assert not _foreign(leaning, expected, params)  # 650 px in all: an animal rearing out
     holding = FrameScan(candidates=[animal], outside_area=1500.0, outside_beside_animal=1500.0)
@@ -75,3 +75,29 @@ def test_a_large_faint_patch_beside_the_animal_is_lighting_but_a_dark_one_is_a_h
     assert _foreign(FrameScan(candidates=[cand(1500.0, 70.0), mouse], outside_area=0.0), expected, params)
     # with no animal in view to compare with, anything that large still counts
     assert _foreign(FrameScan(candidates=[cand(1500.0, 15.0)], outside_area=0.0), expected, params)
+
+
+def test_faint_change_crossing_the_band_beside_an_animal_is_lighting_but_a_strong_one_is_a_hand():
+    """The room's light shifting on the ground around an elevated maze crosses the band, large and
+    faint; a hand reaching in is about as strong as the animal."""
+    from vole.tracking.classical.tracker import ClassicalParams, _foreign, _pick
+
+    area, bg = setup()
+    params = ClassicalParams()
+    frame = np.full((200, 200), 200, np.uint8)
+    frame[95:105, 75:95] = 80  # the animal on the floor, 120 grey levels darker
+    frame[0:58, 0:200] = 225  # the ground above the arena 25 levels lighter, across the band
+    scan = scan_frame(frame, bg, area=area)
+    assert scan.outside_area > 1000 and scan.outside_parts
+    assert _foreign(scan, 200.0, params)  # still something in view (a white sleeve looks the same)
+    assert not _foreign(scan, 200.0, params, ignore_faint_outside=True)
+    cand, _, _, seen = _pick(scan, 200.0, None, np.inf, params)
+    assert cand is not None and seen  # the animal is read, and the frame stays marked
+    frame[0:58, 0:200] = 200
+    frame[0:100, 140:156] = 80  # a hand as dark as the animal, reaching in
+    scan = scan_frame(frame, bg, area=area)
+    assert _foreign(scan, 200.0, params, ignore_faint_outside=True)
+    assert _pick(scan, 200.0, None, np.inf, params)[0] is None
+    frame[:] = 200
+    frame[0:58, 0:200] = 225  # the lighter ground with no animal in view to compare: still counts
+    assert _foreign(scan_frame(frame, bg, area=area), 200.0, params, ignore_faint_outside=True)

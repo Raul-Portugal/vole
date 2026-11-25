@@ -33,7 +33,7 @@ from .shape import BodyShape, analyse_shape
 
 MOUSE_AREA_SHARE = 0.27  # body area as a share of (nose-to-tail-base length) squared
 SEEN_MAX_AREA_RATIO = 12.0  # the Check step's length estimate ignores regions bigger than this (a hand)
-FAINT_SHARE = 1 / 3  # a region too big for an animal and fainter than this share of one is lighting
+FAINT_SHARE = 1 / 3  # change fainter than this share of the animal's (too big, or reaching in) is lighting
 GHOST_MIN_FRAMES = 2  # an absorbed animal must show up as a 'ghost' in at least this many sampled frames
 GHOST_ON_FLOOR_SHARE = 0.8  # ...and at least this share of the ghost must lie on the floor
 NEAR_ANIMAL_BODY_LENGTHS = 0.75  # beyond the floor edge, frames with the animal this close are not used
@@ -265,30 +265,40 @@ def _uncover_resting_either_coat(
 
 
 def _foreign(scan: FrameScan, expected_area: float, params: ClassicalParams,
-             own_area: float | None = None) -> bool:
+             own_area: float | None = None, ignore_faint_outside: bool = False) -> bool:
     """Is something in view that is too big for an animal, or reaching in from outside?
 
     ``own_area`` is the animal's typical size measured so far in this video; "too big" is judged
     against it when it is larger than the size expected from the settings (see ``track_video``).
+
+    ``ignore_faint_outside``: change crossing the watched band that is much fainter than an
+    animal-sized region in view is left out. It may be lighting (the room's light shifting on the
+    ground around an elevated maze) or a white sleeve against a white floor, which look alike, so it
+    only decides whether the animal's position can still be read; the frame stays marked as having
+    something in view (the trial start waits for it to go).
     """
     size = max(expected_area, own_area or 0.0)
-    reaching = scan.outside_area
-    if scan.outside_beside_animal and scan.candidates:
+    # A light flickering dimmer (a lamp reflected on a water maze) makes a large patch on the floor that
+    # is very faint beside the animal; a dark hand is about as strong as the animal (below).
+    animal = [c.strength for c in scan.candidates if params.min_area_ratio * expected_area <= c.core_area
+              <= params.max_area_ratio * size]
+    reaching, beside = scan.outside_area, scan.outside_beside_animal
+    if animal and ignore_faint_outside:
+        for area, strength, joined in scan.outside_parts:
+            if strength < FAINT_SHARE * max(animal):
+                reaching -= area
+                beside -= area if joined else 0.0
+    if beside > 0 and scan.candidates:
         # joined to the animal and, together with it, no bigger than an animal may be: the animal
         # rearing or leaning out (Sturman's closed arms, its head beyond the arm's end), not a hand
-        whole = scan.outside_beside_animal + max(c.core_area for c in scan.candidates)
+        whole = beside + max(c.core_area for c in scan.candidates)
         if whole <= params.max_area_ratio * size:
-            reaching -= scan.outside_beside_animal
+            reaching -= beside
     if reaching > params.max_outside_share * expected_area:
         return True
     too_big = [c for c in scan.candidates if c.core_area > params.max_area_ratio * size]
-    # A light flickering dimmer (a lamp reflected on a water maze) makes a large patch that is very
-    # faint beside the animal; a hand is about as dark as the animal. So a large region much fainter
-    # than an animal-sized one in the same frame is lighting, not something reaching in.
     if not too_big:
         return False
-    animal = [c.strength for c in scan.candidates if params.min_area_ratio * expected_area <= c.core_area
-              <= params.max_area_ratio * size]
     if animal:
         too_big = [c for c in too_big if c.strength >= FAINT_SHARE * max(animal)]
     return bool(too_big)
@@ -303,17 +313,23 @@ def _pick(
     Returns ``(candidate, number of plausible candidates, jumped, foreign object present)``.
     """
     lo, hi = params.min_area_ratio * expected_area, params.max_area_ratio * max(expected_area, own_area or 0.0)
+    seen = False  # something in view, but only faint change outside the arena: the animal is still read
     if _foreign(scan, expected_area, params, own_area):  # a hand, an arm, a foot
-        return None, 0, False, True  # nothing found in this frame can be trusted
+        if _foreign(scan, expected_area, params, own_area, ignore_faint_outside=True):
+            return None, 0, False, True  # nothing found in this frame can be trusted
+        # Only change much fainter than the animal crosses the band: the room's light on the ground
+        # around an elevated maze, or a white sleeve against a white floor. Keep the animal's position,
+        # but the frame stays marked (BehaviorDEPOT's plus maze, 2026-11-25: a mouse lost for 31 s).
+        seen = True
     plausible = [c for c in scan.candidates if lo <= c.core_area <= hi]
     if not plausible:
-        return None, 0, False, False
+        return None, 0, False, seen
     if predicted is None:
         best = max(plausible, key=lambda c: c.core_area * c.strength)
-        return best, len(plausible), False, False
+        return best, len(plausible), False, seen
     dist = [float(np.hypot(c.centroid[0] - predicted[0], c.centroid[1] - predicted[1])) for c in plausible]
     k = int(np.argmin(dist))
-    return plausible[k], len(plausible), dist[k] > max_jump, False
+    return plausible[k], len(plausible), dist[k] > max_jump, seen
 
 
 class _Takeover:

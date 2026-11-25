@@ -1,4 +1,4 @@
-Summary: on three of BehaviorDEPOT's demo videos (another lab, their DeepLabCut as the reference, no person) Vole's exploration of an object matches theirs (kappa 0.92), plus-maze zones match theirs on 99% of seconds, and the T-maze's choices on 9 of 11 trials, but a T-maze needs its arms drawn out to where the mouse appears at the far wall, doors the experimenter moves are found as the animal, and a resting mouse at a closed-arm end is still lost.
+Summary: on three of BehaviorDEPOT's demo videos (another lab, their DeepLabCut as the reference, no person) Vole's exploration of an object matches theirs (kappa 0.92), plus-maze zones match theirs on 99% of seconds, and the T-maze's choices on 9 of 12 trials, but a T-maze needs its arms drawn out to where the mouse appears at the far wall, and doors the experimenter moves are found as the animal.
 
 Session 22 (2026-11-25). Data: Gabriel et al. (2022) eLife, BehaviorDEPOT, GPL-3.0, evaluation only
 (`eval/data/behaviordepot/`; demo 3's tracking and `demo3_analyzed` fetched from their GitHub `demo`
@@ -39,10 +39,12 @@ angle).** Vole's arena was BehaviorDEPOT's own five zone outlines.
 * Their zone of a frame is reproduced on 99.1% of frames by the middle of DeepLabCut's ears and tail
   base (the nose alone 71%, the tail base 78%): that is the point their rule reads.
 * Vole's body centre is a median 0.47 cm from that point (95% within 1.2 cm); the zone is the same on
-  98.8% of the seconds both know. Open-arm time 265 s (body centre, no entry rule, as theirs) against
-  their 264 s; closed 130 s against 157 s, because Vole lost the mouse for 43 s (DeepLabCut 1 s), 33 s
-  of it in the closed arms, mostly resting at an arm's end in plain view. Widening the outlines by 8 px
-  changed nothing, so it is not the zone outlines; the cause is not found yet.
+  98.8% of the seconds both know. Before the fix below, Vole lost the mouse for 43 s (DeepLabCut 1 s), mostly
+  resting at a closed arm's end in plain view: the ground around the elevated maze turning lighter was taken
+  for something reaching in. **Fixed the same day** (`a-flickering-light-is-not-a-hand.md`): found 97.9%, 5 s not
+  accounted for; open-arm time 277 s against their 264 s, closed 154 s against 157 s, centre 60 s against 50 s
+  (body centre, no entry rule, as theirs). The fix also gave the T-maze's trial without a choice its choice
+  (now 9 of 12, the three others the half-entries above) and the novel object's mouse 99.97% found.
 * Entries: theirs 46 open / 36 closed count every crossing frame by frame; their DeepLabCut point through
   Vole's rule (gaps up to 0.5 s bridged) gives 25 / 22, Vole 17 / 18. Entries depend on the counting
   convention far more than on the tracking (`entry-rule-changes-entries-fourfold.md`).

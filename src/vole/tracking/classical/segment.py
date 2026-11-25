@@ -22,7 +22,7 @@ Deciding which candidate is the animal is the tracker's job, not this module's.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 import cv2
 import numpy as np
@@ -114,6 +114,9 @@ class FrameScan:
     # the part of outside_area joined to an animal-like region: an animal leaning or rearing out
     # beyond the tolerance zone, or a hand holding it (the tracker tells them apart by size)
     outside_beside_animal: float = 0.0
+    # each crossing patch: (pixels, typical size of its change in grey levels, joined to an animal-like
+    # region). The room's light shifting is large and faint; a dark hand is about as strong as the animal.
+    outside_parts: list[tuple[float, float, bool]] = field(default_factory=list)
 
 
 def difference(
@@ -166,6 +169,7 @@ def scan_frame(
     band_limit = limit if background.usual_change is None else np.maximum(limit, background.usual_change)
     band = (np.abs(d) > band_limit) & area.watched & ~area.tolerance  # here any unusual change counts
     outside_area = beside = 0.0
+    parts: list[tuple[float, float, bool]] = []
     if band.any():
         thick = band.astype(np.uint8)
         if area.thin_kernel is not None:
@@ -184,6 +188,11 @@ def scan_frame(
             joined = np.intersect1d(joined[joined > 0], touching)
             if len(joined):
                 beside = float(np.count_nonzero(crossing & np.isin(band_labels, joined)))
+            absd = np.abs(d)
+            for lab in touching:
+                m = crossing & (band_labels == lab)
+                if m.any():
+                    parts.append((float(np.count_nonzero(m)), float(np.median(absd[m])), bool(lab in joined)))
 
     changed = animal_like | band
     n, labels, stats, _ = cv2.connectedComponentsWithStats(changed.astype(np.uint8), connectivity=8)
@@ -227,7 +236,7 @@ def scan_frame(
             )
         )
     out.sort(key=lambda c: c.area, reverse=True)
-    return FrameScan(candidates=out, outside_area=outside_area, outside_beside_animal=beside)
+    return FrameScan(candidates=out, outside_area=outside_area, outside_beside_animal=beside, outside_parts=parts)
 
 
 def _pieces(x0: int, y0: int, loose: np.ndarray, cl: np.ndarray, cs: np.ndarray, cc: np.ndarray,

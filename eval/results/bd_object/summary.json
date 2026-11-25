@@ -9,55 +9,55 @@
   "basis": "90th percentile of DeepLabCut nose-to-tail-base = 9.0 cm (assumed)"
  },
  "found_share": {
-  "vole_tracker": 0.994,
-  "vole_model_nose": 0.994,
+  "vole_tracker": 0.9997,
+  "vole_model_nose": 0.9997,
   "dlc_nose_confident": 0.9895
  },
  "nose": {
   "model": {
-   "n_frames": 17623,
-   "median_cm": 0.217,
+   "n_frames": 17724,
+   "median_cm": 0.216,
    "p90_cm": 0.335,
    "share_over_1cm": 0.0187,
    "median_body_lengths": 0.024
   },
   "outline": {
-   "n_frames": 17623,
+   "n_frames": 17724,
    "median_cm": 0.364,
-   "p90_cm": 0.826,
-   "share_over_1cm": 0.0748,
+   "p90_cm": 0.828,
+   "share_over_1cm": 0.0753,
    "median_body_lengths": 0.04
   }
  },
  "tail_base": {
   "model": {
-   "n_frames": 17781,
-   "median_cm": 0.206,
+   "n_frames": 17882,
+   "median_cm": 0.205,
    "p90_cm": 0.341,
-   "share_over_1cm": 0.0022,
+   "share_over_1cm": 0.0023,
    "median_body_lengths": 0.023
   },
   "outline": {
-   "n_frames": 17781,
+   "n_frames": 17882,
    "median_cm": 0.369,
-   "p90_cm": 0.658,
-   "share_over_1cm": 0.013,
+   "p90_cm": 0.657,
+   "share_over_1cm": 0.0131,
    "median_body_lengths": 0.041
   }
  },
  "ears": {
   "left_ear": {
-   "n_frames": 17517,
+   "n_frames": 17618,
    "median_cm": 0.29,
-   "p90_cm": 0.612,
-   "share_over_1cm": 0.0377,
+   "p90_cm": 0.61,
+   "share_over_1cm": 0.0373,
    "median_body_lengths": 0.032
   },
   "right_ear": {
-   "n_frames": 17354,
+   "n_frames": 17455,
    "median_cm": 0.278,
-   "p90_cm": 0.589,
-   "share_over_1cm": 0.0324,
+   "p90_cm": 0.588,
+   "share_over_1cm": 0.032,
    "median_body_lengths": 0.031
   }
  },
@@ -65,8 +65,8 @@
   "model": {
    "n_frames": 4630,
    "median_cm": 0.238,
-   "p90_cm": 0.488,
-   "share_over_1cm": 0.0281,
+   "p90_cm": 0.491,
+   "share_over_1cm": 0.0285,
    "median_body_lengths": 0.026
   },
   "outline": {
@@ -80,16 +80,16 @@
  "exploration": {
   "at_scale": {
    "vole_model": {
-    "explore_time": 40.61,
-    "explore_bouts": 62.0,
+    "explore_time": 40.58,
+    "explore_bouts": 63.0,
     "explore_latency": 43.5,
-    "nose_unknown": 3.42
+    "nose_unknown": 0.19
    },
    "vole_outline": {
     "explore_time": 33.98,
     "explore_bouts": 50.0,
     "explore_latency": 43.54,
-    "nose_unknown": 3.42
+    "nose_unknown": 0.19
    },
    "deeplabcut": {
     "explore_time": 40.26,
@@ -97,15 +97,15 @@
     "explore_latency": 43.5,
     "nose_unknown": 6.02
    },
-   "kappa_model_vs_dlc": 0.922,
+   "kappa_model_vs_dlc": 0.921,
    "kappa_outline_vs_dlc": 0.815
   },
   "at_scale_min_bout_0.25s": {
    "vole_model": {
-    "explore_time": 38.56,
+    "explore_time": 38.5,
     "explore_bouts": 38.0,
     "explore_latency": 43.5,
-    "nose_unknown": 3.42
+    "nose_unknown": 0.19
    },
    "deeplabcut": {
     "explore_time": 36.42,
@@ -116,16 +116,16 @@
   },
   "scale_minus_15pct": {
    "vole_model": {
-    "explore_time": 38.56,
-    "explore_bouts": 62.0,
+    "explore_time": 38.53,
+    "explore_bouts": 63.0,
     "explore_latency": 43.54,
-    "nose_unknown": 3.42
+    "nose_unknown": 0.19
    },
    "vole_outline": {
     "explore_time": 33.31,
     "explore_bouts": 51.0,
     "explore_latency": 43.54,
-    "nose_unknown": 3.42
+    "nose_unknown": 0.19
    },
    "deeplabcut": {
     "explore_time": 37.47,
@@ -138,16 +138,16 @@
   },
   "scale_plus_15pct": {
    "vole_model": {
-    "explore_time": 41.38,
-    "explore_bouts": 61.0,
+    "explore_time": 41.34,
+    "explore_bouts": 62.0,
     "explore_latency": 43.5,
-    "nose_unknown": 3.42
+    "nose_unknown": 0.19
    },
    "vole_outline": {
     "explore_time": 35.74,
     "explore_bouts": 52.0,
     "explore_latency": 43.5,
-    "nose_unknown": 3.42
+    "nose_unknown": 0.19
    },
    "deeplabcut": {
     "explore_time": 41.22,
@@ -159,5 +159,5 @@
    "kappa_outline_vs_dlc": 0.827
   }
  },
- "seconds": 174.3
+ "seconds": 158.7
 }

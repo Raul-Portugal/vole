@@ -1,7 +1,7 @@
 {
  "EPM_MIR369_2025-11-20_14-03-12.mp4": {
-  "seconds_to_analyse": 55.1,
-  "times_real_time": 6.0,
+  "seconds_to_analyse": 81.7,
+  "times_real_time": 4.1,
   "trial_start_s": 4.83,
   "window_end_s": 304.83,
   "found_in_window": 1.0,
@@ -37,8 +37,8 @@
   "warnings": []
  },
  "EPM_MIR370_2025-11-20_14-10-56.mp4": {
-  "seconds_to_analyse": 52.7,
-  "times_real_time": 6.3,
+  "seconds_to_analyse": 86.6,
+  "times_real_time": 3.8,
   "trial_start_s": 4.53,
   "window_end_s": 304.53,
   "found_in_window": 0.996,
@@ -53,7 +53,7 @@
    "open_time_pct_of_arms": 11.63,
    "open_entries_pct": 33.33,
    "latency_open": 3.2,
-   "distance_total": 703.2,
+   "distance_total": 703.22,
    "mean_speed": 2.35
   },
   "body centre, no depth": {
@@ -70,12 +70,12 @@
    "open_entries": 3.0,
    "closed_entries": 7.0
   },
-  "raw_distance_cm": 959.6,
+  "raw_distance_cm": 959.7,
   "warnings": []
  },
  "EPM_MIR372_2025-11-20_14-18-24.mp4": {
-  "seconds_to_analyse": 54.9,
-  "times_real_time": 6.2,
+  "seconds_to_analyse": 87.2,
+  "times_real_time": 3.9,
   "trial_start_s": 5.6,
   "window_end_s": 305.6,
   "found_in_window": 1.0,
@@ -90,7 +90,7 @@
    "open_time_pct_of_arms": 1.08,
    "open_entries_pct": 14.29,
    "latency_open": 134.93,
-   "distance_total": 593.55,
+   "distance_total": 593.25,
    "mean_speed": 1.98
   },
   "body centre, no depth": {
@@ -107,7 +107,7 @@
    "open_entries": 1.0,
    "closed_entries": 5.0
   },
-  "raw_distance_cm": 860.5,
+  "raw_distance_cm": 860.6,
   "warnings": []
  }
 }

@@ -1,91 +1,55 @@
 {
  "trials_from": "DeepLabCut's runs in the maze",
  "n_runs": {
-  "vole": 19,
+  "vole": 10,
   "deeplabcut": 12
  },
  "video": "demo5_video.mp4",
  "dlc_row_shift": 2,
  "px_per_cm": 14.4,
- "vole_found_share": 0.5476,
+ "vole_found_share": 0.703,
  "dlc_in_maze_share": 0.3143,
  "runs": {
   "vole": [
    [
     0.0,
-    37.5
+    37.7
    ],
    [
-    41.7,
-    46.3
+    40.9,
+    46.2
    ],
    [
-    49.9,
-    67.9
-   ],
-   [
-    72.0,
-    75.9
-   ],
-   [
-    81.1,
-    88.6
-   ],
-   [
-    93.1,
-    110.7
-   ],
-   [
-    114.5,
-    120.8
-   ],
-   [
-    123.9,
-    152.4
-   ],
-   [
-    156.8,
-    178.2
-   ],
-   [
-    188.8,
+    49.3,
     200.9
    ],
    [
     204.5,
-    220.4
-   ],
-   [
-    229.4,
-    235.2
-   ],
-   [
-    238.4,
-    270.2
+    270.1
    ],
    [
     273.6,
-    294.0
+    294.3
    ],
    [
-    298.7,
+    297.8,
     326.3
    ],
    [
-    331.4,
-    335.8
-   ],
-   [
-    339.1,
-    363.5
+    330.5,
+    363.9
    ],
    [
     373.5,
-    402.1
+    410.8
    ],
    [
     414.3,
-    430.5
+    430.7
+   ],
+   [
+    438.3,
+    441.8
    ]
   ],
   "deeplabcut": [
@@ -145,7 +109,7 @@
    "stop_s": 39.9,
    "vole": {
     "choice": "R",
-    "latency_s": 8.67,
+    "latency_s": 4.93,
     "sequence": "R"
    },
    "deeplabcut": {
@@ -160,7 +124,7 @@
    "stop_s": 80.2,
    "vole": {
     "choice": "R",
-    "latency_s": 8.38,
+    "latency_s": 3.94,
     "sequence": "R"
    },
    "deeplabcut": {
@@ -221,7 +185,7 @@
    "vole": {
     "choice": "L",
     "latency_s": 5.54,
-    "sequence": "L"
+    "sequence": "LRL"
    },
    "deeplabcut": {
     "choice": "R",
@@ -250,7 +214,7 @@
    "stop_s": 298.0,
    "vole": {
     "choice": "R",
-    "latency_s": 5.09,
+    "latency_s": 5.23,
     "sequence": "RL"
    },
    "deeplabcut": {
@@ -265,8 +229,8 @@
    "stop_s": 330.7,
    "vole": {
     "choice": "R",
-    "latency_s": 6.5,
-    "sequence": "R"
+    "latency_s": 4.5,
+    "sequence": "RL"
    },
    "deeplabcut": {
     "choice": "R",
@@ -279,9 +243,9 @@
    "start_s": 347.9,
    "stop_s": 368.6,
    "vole": {
-    "choice": "",
-    "latency_s": null,
-    "sequence": ""
+    "choice": "R",
+    "latency_s": 6.56,
+    "sequence": "R"
    },
    "deeplabcut": {
     "choice": "L",
@@ -295,7 +259,7 @@
    "stop_s": 404.9,
    "vole": {
     "choice": "R",
-    "latency_s": 7.25,
+    "latency_s": 5.68,
     "sequence": "R"
    },
    "deeplabcut": {
@@ -321,6 +285,6 @@
    }
   }
  ],
- "choices_same": "9 of 11",
- "seconds": 79.0
+ "choices_same": "9 of 12",
+ "seconds": 90.5
 }
