@@ -471,6 +471,7 @@ a real study; the Behaviours window was not run scripted on Sturman's videos aga
 data model (track format 3 with behaviour layers and `p:<behaviour>` signals) was not built: behaviours live in the
 session and its exports. Still open from before: classifiers transfer poorly between apparatus; no pre-trained
 classifier ships (no CC BY labels); patterns cannot be hidden; nobody has used the window by hand.
+Harness recorded after the fixes (tracker untouched): the drawn tests miss the same bars as before (2 single, 8 assay). Packaged build rebuilt (193 MB zip) and its self-check passed on the first plus-maze video (118.7 s, pose model included). Tests: all behaviour and application tests pass (the full suite now takes over 10 minutes on this machine: the several-animal tests' set-ups take about 150 s each).
 **Next: milestone 7 (release), with milestone 6's finishing work (item 0) beside it.**
 
 **Session 21 (2026-11-24): second review against the owner's notes, approved and built** (`docs/REVIEW-2.md`; its
