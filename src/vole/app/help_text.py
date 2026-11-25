@@ -204,8 +204,8 @@ GUIDE = {
     "arena": "Drag the outline onto the floor of the maze and type its real size, then Continue.",
     "check": "Click Check and look at the close-ups: the outline should sit on the animal. If not, change "
              "the description on the left and check again. Then Continue.",
-    "run": "Leave \"Outline only\" chosen unless your test needs the nose, and click Start (below the "
-           "choices). Every video is analysed; wait for the tiles to finish, then Continue.",
+    "run": "Leave \"Outline only\" chosen unless your test needs the nose, and click Start (top "
+           "right of the Videos card). Every video is analysed; wait for the tiles to finish, then Continue.",
     "review": "For each video, card 1 on the right: is this when the test starts? If not, go to the right "
               "frame and click Start here. Card 2: look at the red and yellow marks on the timeline. Then "
               "Continue.",
@@ -223,7 +223,7 @@ EXAMPLE_GUIDE = {
              f"{ARM_LENGTH_CM:g} cm as the real arm length (right, scroll down; an assumption: the real size was "
              "not published, so distances are approximate). Continue.",
     "check": "The mouse is darker than the maze. Click Check, look at the close-ups, then Continue.",
-    "run": "Leave \"Outline only\" chosen and click Start (below the choices). The example takes about a "
+    "run": "Leave \"Outline only\" chosen and click Start (top right of the Videos card). The example takes about a "
            "minute. Then Continue.",
     "review": "Card 1 on the right: Vole found when the hand left the mouse on the maze. Play a few seconds "
               "around the start to see it is right (if not, go to the right frame and click Start here), then "

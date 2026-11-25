@@ -170,7 +170,6 @@ class RunPage(Page):
         other.addWidget(self.dlc_button)
         other.addStretch(1)
         ql.addLayout(other)
-        self.body_layout.addWidget(pose)
         self._cards: dict[str, dict] = {}  # pose model path -> its card
         self.label_window = None
         self.point_rows: dict[str, tuple] = {}
@@ -199,6 +198,8 @@ class RunPage(Page):
         self.hardware = label(hardware_words(), "muted")
         pl.addWidget(self.hardware)
         self.body_layout.addWidget(prog)
+        # the choice of points below Start, so Start is in view (a newcomer walkthrough found it hidden)
+        self.body_layout.addWidget(pose)
         self.body_layout.addStretch(1)
 
         self.status = label("", "muted")

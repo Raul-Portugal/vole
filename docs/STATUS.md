@@ -462,12 +462,12 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with Python and uv removed from PATH, uninstalls, and checks what is left. **Passed** (measured, `eval/results/install_check/`): setup program 234 MB, installed quietly in 6.5 s (502 MB on disk), shortcut and apps entry made; the installed copy analysed the example in 154 s with the pose model; uninstall removed folder, shortcut and entry and kept the settings. The setup window itself was not clicked through (only its quiet mode was run). No person new to Vole
   has tried it: a fresh reviewer (Sonnet, medium) walked the first-run screens as a biologist would; verdict
   "almost": guide too vague on Arena, Run (Start below the fold), Review and Results. The guide's wording was
-  changed for each; the layout points were not (Start button below the choices on Run; the warning on a Check
+  changed for each, and Run's Start now sits above the choice of points; not changed: the warning on a Check
   close-up when a hand is in view; Results' measures below the gallery).
 **Next:** a person who has never seen Vole runs the example from the setup program (the owner's colleague, or
 whoever the owner names: design section 16, item 6); macOS and Linux need a hosted repository (item 3); an FFmpeg
-build without the GPL encoders and code signing before any public release (item 4 and section 15); the layout
-points above.
+build without the GPL encoders and code signing before any public release (item 4 and section 15); the two
+layout points above; the packaged build rebuilt (the one checked predates the Run-step reorder).
 
 **Session 22, second part (2026-11-25): first real videos for novel object and T-maze, and a plus maze from a
 fourth lab** (BehaviorDEPOT's demos 6, 5 and 3; the reference is their DeepLabCut and BehaviorDEPOT's own
