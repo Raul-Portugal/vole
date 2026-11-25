@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-25, twenty-third working session (milestone 7 begun: Windows setup program; help, guide and example removed at the owner's request). Read this first when resuming.
+Last updated: 2026-11-25, twenty-fourth working session (a plan to match DeepLabCut, SLEAP and keypoint-MoSeq proposed, `docs/PARITY.md`; before that, session 23: milestone 7 begun, Windows setup program; help, guide and example removed at the owner's request). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -439,6 +439,18 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 24 (2026-11-25): a plan to match DeepLabCut, SLEAP and keypoint-MoSeq, proposed, not approved.**
+- The owner asked for Vole at the level of DeepLabCut and SLEAP in pose and of keypoint-MoSeq in phenotyping, and
+  whether a model equivalent to SuperAnimal-TopViewMouse is possible. Plan: `docs/PARITY.md` (pose P0-P7, phenotyping
+  D1-D5, bars set before building, decisions for the owner in its section 8). Evidence:
+  `docs/research/pose-and-discovery-parity-survey.md`.
+- Found: SuperAnimal's method can be rebuilt, its data cannot (2 of its 13 sources are openly licensed, both already
+  in Vole). The largest open source is the Bohacek lab's own DeepLabCut output on 700+ CC BY recordings (pseudo-labels).
+- **Measured:** trained without the DeepLabCut open-field lab, Vole's network averages 14.1 px on that lab's 1,065
+  labelled frames (nose 8.8, tail base 6.1, ears about 20) against SuperAnimal's published 4.88 px with the same lab
+  held out (`eval/results/parity/dlc_openfield_zero_shot_without_dlc.json`). The zero-shot gap is real and is data.
+- Nothing in the application changed. Waiting on the owner's decisions (plan section 8) before P0.
 
 **Session 23 (2026-11-25): milestone 7 (release) begun, on Windows.**
 - **Setup program** (`packaging/setup_vole.py`, built by `build_windows.py` into `dist/Vole-<version>-setup.exe`,

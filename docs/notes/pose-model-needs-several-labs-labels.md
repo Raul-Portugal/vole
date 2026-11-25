@@ -58,6 +58,10 @@ Summary: a pose model trained on one lab's labels does not transfer (no better t
 - Tools: `eval/tools/pose_on_labels.py` (any model against a DeepLabCut project's hand labels),
   `pose_transfer_bdepot.py`, `pose_transfer_movement.py`.
 - Not usable for a shipped model: SuperAnimal-TopViewMouse-5K (non-commercial), MARS (CC BY-NC).
+- **Against SuperAnimal, a lab left out (session 24):** trained on Labouesse and Chan only (4,000 steps), scored on
+  all 1,065 DLC open-field labels: mean 14.1 px (nose 8.8, tail base 6.1, ears about 20; mouse about 260 px long)
+  against SuperAnimal's published 4.88 px with that lab held out. The ears' error is mostly the labs' conventions.
+  `eval/results/parity/`; plan `docs/PARITY.md`.
 - **Labs disagree on where "the ears" are** (session 15, measured on their labels, as a share of the
   nose-to-tail-base length): ears behind the nose 0.08 (DeepLabCut open field), 0.25 (Labouesse), 0.33 (Chan,
   head caps), 0.19 (SLEAP on the `movement` plus maze); ear spacing 0.18, 0.33, 0.37, 0.20. The Chan lab's

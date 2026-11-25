@@ -1,0 +1,262 @@
+# Plan: pose and deep phenotyping at the level of DeepLabCut, SLEAP and keypoint-MoSeq
+
+Status: **proposed, 2026-11-25 (session 24); waiting for the owner's decisions in section 8.** Asked by the owner:
+"Vole on the same level or better than DLC/SLEAP in pose tracking and keypoint-MoSeq and similar in deep
+phenotyping ... would we be able to get a Vole pose model equivalent to SuperAnimal-TopViewMouse?"
+Evidence: `docs/research/pose-and-discovery-parity-survey.md` (this session), with the earlier
+`prior-art-pose.md`, `deep-phenotyping-survey.md` and `docs/notes/pose-model-needs-several-labs-labels.md`.
+It extends `docs/DESIGN.md` (milestones) and `docs/PHENOTYPING.md` (behaviour); it changes neither's rules.
+
+---
+
+## 1. The short answers
+
+**Can Vole have a model equivalent to SuperAnimal-TopViewMouse?** The *method*, yes; the *data*, not by copying it.
+SuperAnimal is an ordinary top-down network trained on 13 labelled datasets from about seven labs, with three
+published tricks (each dataset teaches only the points it labelled; fine-tuning keeps the points the user did not
+label; the model adapts to each video on its own confident guesses). All three can be rebuilt from the paper. Its
+data cannot: of its 13 sources only two are openly licensed, and Vole already trains on both. Its weights and
+pooled dataset are non-commercial, and training Vole on its predictions would carry that restriction into Vole.
+So an equivalent has to be built from other data. Section 4 shows where that data is. The largest source is the
+Bohacek lab's (ETH Zurich) own DeepLabCut model output, released CC BY on over 700 recordings across five tests.
+Measured this session (section 9): trained without the DeepLabCut open-field lab, Vole's model averages 14.1 px
+there against SuperAnimal's published 4.88 px with the same lab held out. That is about 1.5x on nose and tail
+base, and far worse on the ears, whose placement the labs disagree on. Today the gap is real, and it is a data
+gap.
+
+**Pose tracking against DeepLabCut and SLEAP.** The network is not the gap. On DeepLabCut's own open-field
+labels Vole's model is within 1.1-1.2x of DeepLabCut's published error, at 194 crops per second on a processor.
+The gaps are:
+1. Pose for animals that touch: Vole has identity, but no pose network made for crowded animals.
+2. Use of unlabelled video: Lightning Pose's consistency losses, ensembles and smoothing.
+3. A broader general model: 5 points from 3 labs, against 27 points from 7 labs.
+4. 3D and several cameras.
+5. Real-time use.
+6. Proof: no independent head-to-head benchmark of these tools exists. Building one is also how Vole earns the
+   word "better".
+
+**Deep phenotyping against keypoint-MoSeq.** Vole's discovery is a sticky HMM over 14 posture and movement
+features. keypoint-MoSeq models how the posture *moves* (autoregressive dynamics), separates tracking noise from
+movement, and selects among 20 fits. That model is fully described in its paper and can be rebuilt (its code may
+not be read). "Better" is reachable where keypoint-MoSeq is weak:
+- nobody has shown its syllables reproduce across labs;
+- classifiers do not transfer between apparatus (rearing kappa about 0 in Vole's own test);
+- group tests with 5-8 animals rarely reach significance.
+
+The plan attacks these with a shared pretrained representation of movement (the 2025 MABe challenge's winning
+recipe) and with tests that check every claim.
+
+## 2. Where Vole stands (measured unless marked)
+
+| | Vole now | DeepLabCut 3 / SLEAP / Lightning Pose | keypoint-MoSeq |
+|---|---|---|---|
+| Single-animal accuracy | 3.39 px on DLC open field, held-out mice (DLC published 3.09 px) | reference | n/a |
+| General model | 5 points (nose, ears, body centre, tail base), 3 labs; nose median 2.2-2.7% of body length on 4 unseen set-ups against other programs' points | SuperAnimal: 27 points, 7 labs; 4.88 px zero-shot on DLC open field (published) | n/a |
+| Speed | 194 crops/s CPU, 1,439/s RTX 4060 | DLC: hours per video on CPU (user reports) | GPU recommended |
+| Several animals | 2-4 tracked, names kept, contacts listed; points per crop | bottom-up, top-down, conditional top-down, identity heads | n/a |
+| Unlabelled video used | no | LP: consistency losses, ensembles, smoother; DLC: video adaptation | n/a |
+| Discovery | sticky Gaussian HMM, 14 features, 5 fits, permutation group tests | n/a | SLDS on aligned keypoints, noise model, 20 fits ranked by likelihood |
+| Supervised behaviour | boosted trees, nested held-out kappa, people's range for supported rearing and head dips | n/a | n/a |
+| In one installer, no terminal | yes | no | no |
+
+**Measured this session (2026-11-25), section 9:** a lab left out of training, the DLC open field: Vole 14.1 px
+mean, SuperAnimal 4.88 px (published).
+
+## 3. What "the same level or better" will mean: bars set before building
+
+Each bar compares like with like on data the model never saw. The reference is a person's labels where they
+exist; another program only where they do not, and then it is said.
+
+**Pose (P-bars)**
+1. *Zero-shot, general model*: on at least four set-ups neither Vole nor SuperAnimal trained on (candidates:
+   Labouesse; `movement` plus maze; BehaviorDEPOT; TriMouse, if left out of training; ADPT home cage; DAMM),
+   Vole's nose, ear and tail-base errors at most SuperAnimal's on each. SuperAnimal is run in an academic
+   evaluation environment, never shipped.
+2. *Few labels*: after fine-tuning on 10, 25, 50, 100 and 200 frames of a held-out set-up, Vole's error at most
+   that of DeepLabCut 3 (its best of RTMPose-m and HRNet-w32, from SuperAnimal), SLEAP and Lightning Pose with
+   the same frames and held-out recordings. Report the curves, not one point.
+3. *Several animals*: on TriMouse and UDMT, keypoint mAP at least DeepLabCut's best published TriMouse figure
+   (0.959 on its leaderboard) and no more identity errors than SLEAP's tracker on the same video.
+4. *Speed*: at least 30 frames/s per animal on the reference laptop's processor with the general model; it is
+   194 now. A larger model for accuracy is allowed only as a GPU option, with a fast student for the CPU.
+5. *Trust*: the frames Vole lists as doubtful contain most of its large errors. Lightning Pose's figure is
+   85-100 true errors in the 100 frames it flags most.
+
+**Phenotyping (D-bars)**
+1. *Against people*: on Sturman's three raters, discovered patterns at least as aligned with people as
+   keypoint-MoSeq run on the same points (normalised mutual information, adjusted Rand), keypoint-MoSeq run
+   by us for evaluation.
+2. *Stability*: agreement between fits at least keypoint-MoSeq's on the same data.
+3. *Boundaries*: syllable changes fall where the movement changes. keypoint-MoSeq's test uses jerk and turning
+   from the points, since we have no accelerometers.
+4. *Known effect, no false alarms*: on the diazepam open field, the drug effect found at least as strongly, and
+   random splits of saline mice flagged at the test's nominal rate. A second drug set (yohimbine, Zenodo
+   8188683) is the replication.
+5. *Transfer*: a classifier trained on one apparatus (Sturman open field) reaches kappa within 0.1 of people on
+   the other (plus maze) after at most 20 labelled bouts there. Today it is about 0 with no labels.
+
+## 4. Data: how a SuperAnimal-class model can be built under an open licence
+
+Each source needs the right to train a shipped model on it. Every source below is CC BY 4.0 unless marked.
+
+| Source | What it gives | Status |
+|---|---|---|
+| DLC open field, Labouesse 2022, Chan lab | hand labels, 3 labs | in use |
+| **Bohacek lab DeepLabCut outputs** (Zenodo 11235915, 8188683, 8186065, 11235068, 22705644; Sturman 3608658) | the lab's own model's points on **700+ recordings**: open field, plus maze, light/dark box, three-chamber and others; 13 points in Sturman's files | **pseudo-labels**: frames chosen where their model is sure and agrees with Vole's outline; the same lab and tests that SuperAnimal's Bohacek component came from |
+| TriMouse (Zenodo 5851157) | 161 hand-labelled frames, 3 mice, 12 points | Zenodo says CC BY 4.0; ask the authors to confirm |
+| ADPT home-cage social mice (Zenodo 14218678) | labelled frames, 574 MB; contents unknown | download and look |
+| Parenting (Zenodo 5851109) | 542 frames, adults and pups | licence conflict; ask |
+| SLEAP `mice_hc` | 1,474 frames of white mice in pairs | no licence; ask (white mice are Vole's gap) |
+| Bohacek lab's hand labels, Kiehn lab, Golden lab WhiteMice, Bolaños synthetic mouse | hand labels / rendered mice | not public or no licence; ask |
+| Vole's own labels on CC BY videos | a person labels where the model is least sure | the owner gives no scoring; an AI labeller with a person's spot check is the fallback the project has used before |
+| Unlabelled CC BY video (all the above, UDMT, DAMM, OpenBehavior) | millions of frames | for self-supervised pretraining and consistency losses: no labels needed |
+
+**Points.** A Vole skeleton of the points every lab means the same way, with SuperAnimal's names where they match
+(for interchange):
+- head: nose, the two ears, head centre, neck;
+- body: body centre, left and right sides, left and right hips;
+- tail: tail base, tail middle, tail tip.
+
+That is the Bohacek 13-point skeleton less two duplicates. A dataset teaches only the points whose meaning
+matches (SuperAnimal's masking, Vole's rule since session 15). Ears are checked per lab: labs disagree by up to a
+quarter of the body length.
+
+## 5. The pose work, in order
+
+- **P0 Benchmark first** (evaluation tools only, nothing shipped). Separate environments for DeepLabCut 3,
+  SLEAP and Lightning Pose (and keypoint-MoSeq for D1), run on the RTX 4060. Fixed splits by recording and by
+  lab, stored in `eval/results/parity/`. It scores Vole, SuperAnimal zero-shot and fine-tuned, DLC from
+  ImageNet, SLEAP and Lightning Pose with the same frames. Outputs: a table per set-up and the few-label curves.
+  This is the independent benchmark that does not exist; it also tells us which of P1-P6 matters.
+- **P1 The data corpus**:
+  - Download (owner's yes per set) and choose frames from the Bohacek outputs: frames where their model is sure,
+    the points agree with Vole's outline and nose, and the picture differs from frames already chosen.
+  - Add TriMouse and ADPT once their licences are clear.
+  - Hold out whole labs.
+  - Record every source's licence and credit in the model card.
+- **P2 Training the general model**:
+  - per-point masking across datasets;
+  - a larger CSPNeXt (the "m" width) trained on the GPU, distilled into today's small network for the
+    processor;
+  - full-circle rotation, scale, blur and lighting augmentation;
+  - 13 points.
+  - Bar: P-bar 1.
+- **P3 Self-supervised pretraining of the backbone** on the unlabelled CC BY video. Today Vole trains from scratch
+  because no ImageNet weights have a clear licence. A backbone taught on mouse video by Vole itself has a clean
+  licence and is the usual source of few-label gains. Bar: the few-label curve (P-bar 2) improves at 10-50 frames.
+- **P4 Using the user's unlabelled video** (Lightning Pose's ideas, MIT, may borrow with credit):
+  - a pose-PCA consistency loss and a temporal-difference loss when fine-tuning;
+  - SuperAnimal's memory replay (unlabelled points filled from the general model);
+  - "adapt to this video" (confident guesses as pseudo-labels), a button on the Run step;
+  - two to five small models with their spread as each point's uncertainty, and a Kalman smoother over them.
+  - The PCA loss and the spread feed the to-do list of doubtful frames (P-bar 5).
+- **P5 Pose for animals that touch**: crops per animal from the multi-animal tracker already exist. Add
+  conditional top-down: the network also receives the other animal's outline and points, so it does not jump to
+  the neighbour (BUCTD's idea, from the paper). Evaluate on TriMouse, UDMT, DAMM and CalMS21 (CalMS21 for
+  evaluation only: its points are MARS output). Identity stays Vole's (`vole.identity`). Bar: P-bar 3.
+- **P6 The learned whole-frame finder** (DESIGN 6.3, still open): a small detector trained from the same corpus,
+  so pose works where the fast tracker fails (the diazepam rig's 0% found). Bar: animal found on the rigs where
+  the fast tracker fails, without a person's settings.
+- **P7 Optional, owner's choice**:
+  - 3D from two or more cameras: calibration board and triangulation; Anipose is BSD-2 and may be borrowed from.
+  - Rats: Rat7M and PAIR-R24M are CC BY.
+  - A live mode for closed-loop experiments.
+
+## 6. The phenotyping work, in order
+
+- **D1 keypoint-MoSeq beside Vole on the same points**: Sturman (20 open-field videos, three raters), diazepam,
+  yohimbine, keypoint-MoSeq's own CC BY example points. Evaluation only, never shipped; the numbers decide D2's
+  bar.
+- **D2 Vole's switching model**, reimplemented from the paper:
+  - aligned keypoints, PCA, autoregressive dynamics per pattern, a noise model weighted by each point's confidence
+    (Vole's uncertainty from P4 plugs in here), sticky transitions;
+  - fitted by EM or sampling in NumPy or PyTorch (no JAX);
+  - 20 fits ranked by held-out likelihood;
+  - outputs: median trajectory per pattern, example clips (exist), similarity tree and merging.
+  - It replaces the Gaussian HMM only if it passes D-bars 1-4 better.
+  - The 13-point model of P2 matters here: keypoint-MoSeq used 7-21 points.
+- **D3 A pretrained movement representation**, trained on the open corpus's tracks (thousands of hours once P1
+  runs). Recipe: masked-keypoint pretraining on shared points at a fixed rate; BehaveMAE (Apache-2.0) may be
+  depended on after its licence is re-read. Its embeddings feed both the classifiers (aim: D-bar 5, transfer
+  across apparatus with few labels) and discovery. This is where Vole can be better than keypoint-MoSeq rather
+  than equal: cross-lab structure learned once, used by every lab.
+- **D4 Supervised depth**:
+  - labelling by bouts where the classifier is least sure (A-SOiD's idea);
+  - per-lab fine-tuning of a shared classifier;
+  - for grooming, a small network on the picture inside the outline. Grooming plateaued at kappa 0.58-0.60 with
+    outline and points; the tools that see it use paws or pixels.
+- **D5 Movement measures from 13 points**: gait (stride, step width, from the paws' proxies; hips and tail),
+  spine curvature, posture indices. JABS's gait work is the reference; re-read its licence first.
+
+## 7. Order, cost and what may go wrong
+
+| Step | Needs | Rough cost (laptop, RTX 4060) |
+|---|---|---|
+| P0 | other tools' environments; academic-use licences | 2-3 sessions |
+| P1 | downloads, tens of GB (109 GB free); frames kept, videos deleted after sampling | 1-2 sessions |
+| P2 + P3 | GPU hours: pretraining ~1-2 days of GPU time in the background | 2-3 sessions |
+| P4 | — | 2 sessions |
+| D1 | keypoint-MoSeq environment (JAX on Windows may need WSL) | 1-2 sessions |
+| D2 | — | 2-3 sessions |
+| P5, P6 | TriMouse/ADPT licences | 3-4 sessions |
+| D3, D4, D5 | P1-P2 tracks on the corpus | 4-6 sessions |
+
+Proposed order: **P0 → P1 → P2/P3 → P4 → D1 → D2 → P5 → P6 → D3 → D4 → D5**, P7 if wanted. Milestone 7 (release)
+can ship first with what exists; this work then arrives as updates. The other order (this before release) is the
+owner's choice.
+
+**Risks.**
+- Pseudo-labels from one lab's model teach that model's habits: ear placement, tail swaps. Mitigation: hold that
+  lab out in tests, check against people's labels from other labs, and keep only frames where two independent
+  sources agree.
+- Self-supervised pretraining may not beat training from scratch on 256 px grey crops. P0's curves will show it;
+  then P3 stops.
+- keypoint-MoSeq may need WSL on Windows for D1's comparison.
+- "Better than SuperAnimal" may not be reached with open data. The plan reports the measured gap either way,
+  and the few-label path (where Vole is already close to DeepLabCut) remains the default workflow.
+
+## 8. Decisions for the owner
+
+1. Approve the plan and its order, or say what to change; and whether it comes before or after milestone 7.
+2. Downloads: the Bohacek sets (several, up to tens of GB each), TriMouse, ADPT. Yes for all, or one by one?
+3. Evaluation environments for DeepLabCut (with SuperAnimal), SLEAP, Lightning Pose and keypoint-MoSeq:
+   - used only for benchmarking, never shipped;
+   - SuperAnimal and keypoint-MoSeq allow academic, non-commercial use.
+   - Confirm this use is covered by your university setting.
+4. Letters to authors (I draft, you send): TriMouse and Parenting (Mathis labs), SLEAP `mice_hc` (Talmo Pereira),
+   the Bohacek lab (hand labels), Bolaños et al. (synthetic mice). A yes from them widens the data.
+5. In scope or not: 3D with several cameras, rats, a live mode (P7).
+6. Later, not now: whether Vole should invite users to share labelled frames under CC BY (a shared label pool).
+   This is how a model outgrows SuperAnimal over time. It needs hosting and a consent screen.
+
+## 9. First measurement (session 24): how far Vole's general model is from SuperAnimal today
+
+**Question:** on a lab neither model trained on, how close is Vole's model?
+
+**Set-up.** SuperAnimal's paper held the DeepLabCut open-field set out of training and reports 95.2 mAP and a
+mean error of **4.88 px** there (HRNet-w32, zero-shot). The shipped Vole model trained on that set, so its 3.6 px
+there is not comparable. Vole's network was trained the shipped way (4,000 steps, RTX 4060) on the Labouesse and
+Chan labs only (`eval/tools/pose_general.py --labs lab,chan`). It was then scored on all 1,065 hand-labelled
+frames of the open-field set (`eval/tools/pose_on_labels.py`; crops centred on the labelled nose-tail midpoint,
+which slightly favours Vole; a point counts where the model was sure, 98% of points).
+
+**Result (measured)**, mean error in pixels (the mouse is about 260 px long):
+
+| Point | Vole, open-field lab left out | SuperAnimal, open-field lab left out (published) |
+|---|---|---|
+| all four points | **14.1** (median 9.2) | **4.88** |
+| nose | 8.8 (median 4.6; 2.9% of length) | not reported by point |
+| tail base | 6.1 (median 3.6) | |
+| ears | 19.7-22.1 (median 16-18) | |
+
+`eval/results/parity/dlc_openfield_zero_shot_without_dlc.json`; card
+`eval/results/pose/general_2lab_without_dlc_4000steps_card.json`.
+
+**Meaning:**
+- On the points every lab places the same way (nose, tail base), Vole is about 1.5x SuperAnimal's overall error.
+- On the ears it is 4x. Most of that is the labs' ear conventions (the two training labs put the ears 0.25-0.33
+  of the length behind the nose, this lab 0.08), not the network.
+- With two labs' labels Vole is far from SuperAnimal's thirteen datasets. The gap is data, as section 1 says, and
+  P1-P3 are aimed at it.
+- The same network trained *with* this lab's frames scores 3.6 px on its held-out mice. A user who labels some
+  frames is already in DeepLabCut's range; the zero-shot case is what this plan must close.

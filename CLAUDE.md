@@ -4,6 +4,8 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
+**Session 24 (2026-11-25):** the owner asked for Vole at the level of DeepLabCut/SLEAP (pose) and keypoint-MoSeq (phenotyping): plan `docs/PARITY.md` proposed, not approved (decisions in its section 8); evidence `docs/research/pose-and-discovery-parity-survey.md`. SuperAnimal's method can be rebuilt, not its data; measured zero-shot gap on the DLC open field 14.1 px against its 4.88 px (`eval/results/parity/`).
+
 **Session 23 (2026-11-25):** milestone 7 begun on Windows: per-user setup program (`packaging/setup_vole.py`, built by `build_windows.py`) and `Vole.exe --uninstall` (`app/uninstall.py`), checked by `eval/tools/install_check.py`. The owner tried and rejected in-app help, a first-run guide and an example video: do not add tutorials or help screens back. See STATUS.
 
 **Session 21 (2026-11-24):** a second review against the owner's notes, approved and built: `docs/REVIEW-2.md` (its "Progress" section). Batch runs safe against sleep and silent stages (`vole.stage`, `docs/notes/batch-runs-must-survive-sleep-and-silence.md`); head and tail linked by where the ends are (`docs/notes/head-and-tail-need-the-ends-to-stay-put.md`; measure with `eval/tools/head_tail_sturman.py`); lists open a second before a stretch (`app/stretches.py`); Review watches, Validate measures (`app/hand_tracking.py`); labelled video (`vole.labelled_video`); Behaviours window in three steps with `vole.behaviour.groups`; DeepLabCut run from the user's installation (`vole.pose.deeplabcut_run`, `app/deeplabcut_dialog.py`).
@@ -16,6 +18,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 ## Where things are
 - `docs/PHENOTYPING.md` — the plan for behaviour classification and discovery (approved; B0-B5 done).
+- `docs/PARITY.md` — the plan to match DeepLabCut, SLEAP and keypoint-MoSeq (proposed, session 24).
 - `docs/REVIEW-2.md` — the second review of the application (session 21) and what was built for it.
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
 - `docs/research/` — evidence: prior art, assay conventions (the spec for assay measures), licences and datasets, the two feasibility tests.
