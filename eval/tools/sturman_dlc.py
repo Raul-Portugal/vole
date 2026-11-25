@@ -67,6 +67,11 @@ def arena_for(test: str, dlc: dict) -> Arena:
     if test == "oft":
         corners = [median_point(dlc, k) for k in ("tl", "tr", "br", "bl")]
         return OpenFieldFit(corners=corners, side_cm=SIDE_CM).to_arena("Sturman open field")
+    return plus_fit(dlc).to_arena("Sturman plus maze (30 cm arms assumed)")
+
+
+def plus_fit(dlc: dict) -> PlusMazeFit:
+    """The plus-maze outline from DeepLabCut's maze points (their medians over the video)."""
     p = {k: median_point(dlc, k) for k in ("tl", "tr", "bl", "br", "lt", "lb", "rt", "rb", "ctl", "ctr", "cbl", "cbr")}
     centre = np.mean([p["ctl"], p["ctr"], p["cbl"], p["cbr"]], axis=0)
     left, right = (p["lt"] + p["lb"]) / 2, (p["rt"] + p["rb"]) / 2
@@ -78,9 +83,8 @@ def arena_for(test: str, dlc: dict) -> Arena:
                            np.linalg.norm(p["tl"] - p["tr"]), np.linalg.norm(p["bl"] - p["br"])]))
     lengths = {"left": float(np.dot(centre - left, u)) - width / 2, "right": float(np.dot(right - centre, u)) - width / 2,
                "up": float(np.dot(centre - up, v)) - width / 2, "down": float(np.dot(down - centre, v)) - width / 2}
-    fit = PlusMazeFit(centre=tuple(centre), arm_width_px=width, arm_lengths_px=lengths, rotation_deg=rot,
-                      open_axis="horizontal", arm_length_cm=ARM_CM)
-    return fit.to_arena("Sturman plus maze (30 cm arms assumed)")
+    return PlusMazeFit(centre=tuple(centre), arm_width_px=width, arm_lengths_px=lengths, rotation_deg=rot,
+                       open_axis="horizontal", arm_length_cm=ARM_CM)
 
 
 def definition_for(test: str):  # noqa: ANN201

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, QThreadPool, QTimer
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -17,7 +18,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import theme
+from . import prefs, theme
+from .help_text import STEP_TOPIC, guide_words
 from .page_arena import ArenaPage
 from .page_assay import AssayPage
 from .page_check import CheckPage
@@ -83,6 +85,14 @@ class MainWindow(QMainWindow):
             self.step_buttons.append(b)
             self.step_marks.append(mark)
         sl.addStretch(1)
+        self.help_button = QPushButton("Help   (F1)")
+        self.help_button.setToolTip("How each step works, how accurate Vole is, and where the results go")
+        self.help_button.clicked.connect(lambda: self.show_help())
+        sl.addWidget(self.help_button)
+        self.guide_check = QCheckBox("Show the guide")
+        self.guide_check.setToolTip("A band above each step saying what to do there")
+        sl.addWidget(self.guide_check)
+        sl.addSpacing(10)
         sl.addWidget(label("Appearance", "muted"))
         self.appearance = QComboBox()
         self.appearance.addItem("Follow the system", "system")
@@ -93,8 +103,29 @@ class MainWindow(QMainWindow):
         sl.addWidget(self.appearance)
         lay.addWidget(sidebar)
 
+        right = QVBoxLayout()
+        right.setContentsMargins(0, 0, 0, 0)
+        right.setSpacing(0)
+        # the guide: one or two sentences above the step saying what to do there (on at first start)
+        self.guide = QFrame()
+        self.guide.setObjectName("guide")
+        gl = QHBoxLayout(self.guide)
+        gl.setContentsMargins(32, 10, 20, 10)
+        self.guide_text = label("", "guideText")
+        gl.addWidget(self.guide_text, 1)
+        more = QPushButton("More help")
+        more.clicked.connect(lambda: self.show_help())
+        gl.addWidget(more)
+        right.addWidget(self.guide)
         self.stack = QStackedWidget()
-        lay.addWidget(self.stack, 1)
+        right.addWidget(self.stack, 1)
+        lay.addLayout(right, 1)
+        self.first_run = prefs.first_run()
+        prefs.write(opened_before=True)
+        self.guide_check.setChecked(prefs.guide_on())
+        self.guide_check.toggled.connect(self._guide_toggled)
+        self._help = None
+        QShortcut(QKeySequence(Qt.Key.Key_F1), self, activated=lambda: self.show_help())
         s = self.session
         self.pages: list[Page] = [VideosPage(s), AssayPage(s), ArenaPage(s), CheckPage(s), RunPage(s),
                                   ReviewPage(s), ValidatePage(s), ResultsPage(s)]
@@ -122,6 +153,7 @@ class MainWindow(QMainWindow):
         self.save_timer.timeout.connect(self.save_work)
         self.session.changed.connect(lambda what: self.save_timer.start() if what != "opened" else None)
         self.session.changed.connect(lambda _: self.update_steps())
+        self.session.changed.connect(lambda what: self.update_guide() if what == "videos" else None)
         self.session.changed.connect(
             lambda what: self.subtitle.setText(self.session.assay.title) if what == "assay" else None)
         self.go(0)
@@ -150,6 +182,7 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentWidget(self._shown)
         self._shown.refresh()
         self.update_steps()
+        self.update_guide()
         return True
 
     def advance(self, step: int) -> None:
@@ -183,6 +216,33 @@ class MainWindow(QMainWindow):
                     for j, b in enumerate(self.step_buttons):
                         b.setChecked(j == i)
                     break
+
+    # ------------------------------------------------------------------ help and the guide
+    def is_example(self) -> bool:
+        """The videos being analysed are the example video."""
+        from vole.example import NAME
+
+        good = self.session.good_videos
+        return bool(good) and all(v.path.name == NAME for v in good)
+
+    def update_guide(self) -> None:
+        self.guide.setVisible(self.guide_check.isChecked())
+        self.guide_text.setText(guide_words(self.current, example=self.is_example()))
+
+    def _guide_toggled(self, on: bool) -> None:
+        prefs.write(guide=bool(on))
+        self.update_guide()
+
+    def show_help(self, key: str | None = None) -> None:
+        """Open the help window on a topic (the current step's, by default)."""
+        from .help_window import HelpWindow
+
+        if self._help is None:
+            self._help = HelpWindow(self)
+        self._help.show_topic(key or STEP_TOPIC[self.current])
+        self._help.show()
+        self._help.raise_()
+        self._help.activateWindow()
 
     # ------------------------------------------------------------------ look
     def set_appearance(self, choice: str) -> None:

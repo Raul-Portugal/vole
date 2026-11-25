@@ -212,6 +212,8 @@ def style_sheet(t: Theme) -> str:
     #card {{ background: {t.surface}; border: 1px solid {t.border}; border-radius: 10px; }}
     #warning {{ background: {t.warning_bg}; color: {t.warning_text}; border-radius: 8px; padding: 10px 12px; }}
     #error {{ color: {t.error_text}; }}
+    #guide {{ background: {t.accent_soft}; border-bottom: 1px solid {t.border}; }}
+    #guideText {{ color: {t.text}; font-size: 10.5pt; }}
     #bigNumber {{ font-size: 15pt; font-weight: 600; }}
     QPushButton {{ background: {t.surface}; border: 1px solid {t.border}; border-radius: 7px;
                    padding: 6px 14px; min-height: 18px; }}

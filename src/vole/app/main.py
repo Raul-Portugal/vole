@@ -13,6 +13,10 @@ def main(argv: list[str] | None = None) -> int:
         from .selfcheck import self_check
 
         return self_check(args[1], args[2], args[3])
+    if args[:1] == ["--uninstall"]:  # Windows' "Uninstall" of a copy made by the setup program
+        from .uninstall import main as uninstall_main
+
+        return uninstall_main(args[1:])
     from PySide6.QtWidgets import QApplication
 
     from . import theme

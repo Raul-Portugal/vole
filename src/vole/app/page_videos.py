@@ -217,6 +217,21 @@ class VideosPage(Page):
         self.recent_buttons: list[QPushButton] = []
         self.body_layout.addWidget(drop)
 
+        # a first try without one's own videos: the example shipped with Vole (vole.example)
+        self.example_card, el = card(margins=24)
+        el.addWidget(label("New to Vole?", "sectionTitle"))
+        el.addWidget(label("Try it on an example: a 5.5-minute elevated plus maze recording shared by Sturman et al. "
+                           "(2020, CC BY 4.0). It is copied to your Documents folder (Vole example), so its results "
+                           "are yours. The guide above each step says what to do; Help (F1) says more.", "muted"))
+        er = QHBoxLayout()
+        self.example_button = QPushButton("Try the example video")
+        self.example_button.setObjectName("primary")
+        self.example_button.clicked.connect(self.add_example)
+        er.addWidget(self.example_button)
+        er.addStretch(1)
+        el.addLayout(er)
+        self.body_layout.addWidget(self.example_card)
+
         listing, ll = card()
         ll.addWidget(label("Your videos", "sectionTitle"))
         self.table = SubjectTable(0, len(COLUMNS))
@@ -325,6 +340,21 @@ class VideosPage(Page):
         return problems
 
     # ------------------------------------------------------------------ adding
+    def add_example(self, folder: Path | None = None) -> bool:
+        """Copy the example video to the user's documents (or ``folder``) and add it."""
+        from vole import example
+
+        try:
+            path = example.copy_example(folder)
+        except OSError as exc:
+            self.status.setText(f"The example could not be copied: {exc}")
+            return False
+        self.add_files([path])
+        entry = next((v for v in self.session.videos if v.path == path), None)
+        if entry is not None and not entry.animal:
+            self.session.set_subject(entry.key, animal=example.ANIMAL)
+        return True
+
     def choose_files(self) -> None:
         files, _ = QFileDialog.getOpenFileNames(self, "Choose videos", "", VIDEO_FILTER)
         self.add_files([Path(f) for f in files])
@@ -557,6 +587,9 @@ class VideosPage(Page):
         self.table.blockSignals(False)
         self.table.resizeRowsToContents()
         self.empty_hint.setVisible(not videos)
+        from vole.example import example_path
+
+        self.example_card.setVisible(not videos and example_path() is not None)
         self.subject_hint.setText(SOCIAL_SUBJECT_HINT if self.session.is_social else SUBJECT_HINT)
         animal_head = self.table.horizontalHeaderItem(ANIMAL)
         if animal_head is not None:

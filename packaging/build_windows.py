@@ -2,13 +2,15 @@
 
     uv run python packaging/build_windows.py
 
-Output: ``dist/Vole/Vole.exe`` (double-click to start; needs no Python) and ``dist/Vole-<version>-windows.zip``.
+Output: ``dist/Vole/Vole.exe`` (double-click to start; needs no Python), ``dist/Vole-<version>-windows.zip``
+and the setup program ``dist/Vole-<version>-setup.exe`` (installs for the current user; packaging/setup_vole.py).
 Prints the sizes. The folder bundles the stock PyAV FFmpeg build, which contains GPL encoders we
 never call: see docs/notes/licence-boundaries.md before distributing it.
 """
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 import sys
@@ -46,10 +48,34 @@ def main() -> None:
             cmd += ["--add-data", f"{f}{sep}vole_models"]
     else:
         print("note: no general pose model in src/vole/pose/models; the build will not carry one")
+    from vole import example
+
+    if example.example_path() is None and (ROOT / example.SOURCE).is_file():
+        example.make(ROOT / example.SOURCE)  # cut once from Sturman's EPM_6 (eval/data, downloaded)
+    if example.example_path() is not None:  # the example video and its credit
+        sep = ";" if sys.platform == "win32" else ":"
+        for f in (example.example_path(), example.bundled_dir() / example.CREDITS_NAME):
+            cmd += ["--add-data", f"{f}{sep}vole_example"]
+    else:
+        print("note: no example video (python -m vole.example make); the build will not carry one")
     cmd.append(str(ROOT / "packaging" / "vole_app.py"))
     subprocess.run(cmd, check=True, cwd=ROOT)
     app = dist / "Vole"
+    (app / "vole_version.json").write_text(json.dumps({"version": __version__, "revision": code_revision()}),
+                                           encoding="utf-8")
     archive = shutil.make_archive(str(dist / f"Vole-{__version__}-windows"), "zip", root_dir=dist, base_dir="Vole")
+    if sys.platform == "win32":  # the setup program: one file carrying the zip (packaging/setup_vole.py)
+        setup_work = ROOT / "build" / "setup"
+        setup_work.mkdir(parents=True, exist_ok=True)
+        payload = setup_work / "Vole.zip"
+        shutil.copyfile(archive, payload)
+        subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--onefile",
+                        "--name", f"Vole-{__version__}-setup", "--distpath", str(dist), "--workpath",
+                        str(setup_work), "--specpath", str(setup_work), "--add-data", f"{payload};.",
+                        str(ROOT / "packaging" / "setup_vole.py")], check=True, cwd=ROOT)
+        payload.unlink()
+        setup = dist / f"Vole-{__version__}-setup.exe"
+        print(f"setup program:      {setup.stat().st_size / (1024 * 1024):.0f} MB  ({setup})")
     mb = 1024 * 1024
     print(f"application folder: {folder_size(app) / mb:.0f} MB in {sum(1 for _ in app.rglob('*'))} files")
     print(f"zip to download:    {Path(archive).stat().st_size / mb:.0f} MB  ({archive})")
