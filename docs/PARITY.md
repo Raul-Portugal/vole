@@ -1,6 +1,6 @@
 # Plan: pose and deep phenotyping at the level of DeepLabCut, SLEAP and keypoint-MoSeq
 
-Status: **proposed, 2026-11-25 (session 24); waiting for the owner's decisions in section 8.** Asked by the owner:
+Status: **approved by the owner 2026-11-25 (session 24), with the decisions in section 8. Before release.** Asked by the owner:
 "Vole on the same level or better than DLC/SLEAP in pose tracking and keypoint-MoSeq and similar in deep
 phenotyping ... would we be able to get a Vole pose model equivalent to SuperAnimal-TopViewMouse?"
 Evidence: `docs/research/pose-and-discovery-parity-survey.md` (this session), with the earlier
@@ -216,6 +216,23 @@ owner's choice.
   and the few-label path (where Vole is already close to DeepLabCut) remains the default workflow.
 
 ## 8. Decisions for the owner
+
+**Answered 2026-11-25:** plan approved, before release (milestone 7); the GPU may be used for all of it; downloads
+and the test installs are approved; 3D, rats and a live mode are **out of scope** (P7 dropped); **no letters to
+authors** (assume a source is usable unless it definitely is not); Vole is for internal use and will never be
+commercialised, so non-commercial data and weights may be used where reasonable.
+
+**What that changes:**
+- **TopViewMouse-5K itself** (SuperAnimal's 13 datasets, 27 points) and the **MARS** and **CRIM13** labels join the
+  training data.
+- **SuperAnimal may be used as a teacher** for pseudo-labels on unlabelled video.
+- **TriMouse, Parenting, ADPT and SLEAP's `mice_hc`** are used as found.
+- A model trained on any of these carries "non-commercial use" in its card.
+- Code rules are unchanged: nothing GPL or non-commercial is copied into Vole's source.
+- No WSL on this machine (installing it needs administrator rights and a restart), so Lightning Pose (Linux
+  only) is left out of P0 unless WSL is added. keypoint-MoSeq runs on the processor on Windows.
+
+The questions as first asked:
 
 1. Approve the plan and its order, or say what to change; and whether it comes before or after milestone 7.
 2. Downloads: the Bohacek sets (several, up to tens of GB each), TriMouse, ADPT. Yes for all, or one by one?

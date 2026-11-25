@@ -95,6 +95,7 @@ class LabelledFrame:
     frame: int | None = None  # presentation-order frame number in that video
     image: str | None = None  # path of an image file, when it does not
     group: str = ""  # which recording it comes from (held-out frames are chosen by group)
+    animal: str = ""  # which animal of the picture, when a picture holds several (one entry each)
 
     def __post_init__(self) -> None:
         self.xy = np.asarray(self.xy, np.float32)
@@ -119,6 +120,7 @@ class LabelStore:
             "format": LABELS_FORMAT, "version": LABELS_VERSION, "skeleton": self.skeleton.to_json(),
             "frames": [
                 {"video": f.video, "frame": f.frame, "image": f.image, "group": f.group,
+                 **({"animal": f.animal} if f.animal else {}),
                  "xy": [[None if not np.isfinite(v) else round(float(v), 3) for v in p]
                         for p in f.xy]}
                 for f in self.frames
@@ -138,15 +140,19 @@ class LabelStore:
         frames = [
             LabelledFrame(np.array([[np.nan if v is None else v for v in p] for p in f["xy"]],
                                    np.float32),
-                          f.get("video"), f.get("frame"), f.get("image"), f.get("group", ""))
+                          f.get("video"), f.get("frame"), f.get("image"), f.get("group", ""),
+                          f.get("animal", ""))
             for f in doc["frames"]
         ]
         return cls(sk, frames)
 
 
 def from_dlc_labels(csv_paths: list[str | os.PathLike], project_dir: str | os.PathLike,
-                    skeleton: Skeleton | None = None) -> LabelStore:
-    """A label store from DeepLabCut ``CollectedData_*.csv`` files (one per labelled video)."""
+                    skeleton: Skeleton | None = None, all_animals: bool = False) -> LabelStore:
+    """A label store from DeepLabCut ``CollectedData_*.csv`` files (one per labelled video).
+
+    A multi-animal project gives its first animal only, unless ``all_animals``: then one entry per
+    animal with at least two labelled points (the same picture, the animal's name in ``animal``)."""
     from vole.pose.importers import read_dlc_labels
 
     project_dir = Path(project_dir)
@@ -160,7 +166,13 @@ def from_dlc_labels(csv_paths: list[str | os.PathLike], project_dir: str | os.Pa
             raise ValueError(f"{Path(p).name} labels other points ({s.points}) than {points}")
         for fr in s.frames:
             img = project_dir / fr.image
-            frames.append(LabelledFrame(fr.xy[0], image=str(img), group=Path(fr.image).parent.name))
+            group = Path(fr.image).parent.name
+            if not all_animals:
+                frames.append(LabelledFrame(fr.xy[0], image=str(img), group=group))
+                continue
+            for i, name in enumerate(s.individuals):
+                if np.isfinite(fr.xy[i]).all(1).sum() >= 2:
+                    frames.append(LabelledFrame(fr.xy[i], image=str(img), group=group, animal=name))
     assert points is not None
     if skeleton is None:
         from vole.pose.importers import guess_standard_points
@@ -230,7 +242,7 @@ def relabel(store: LabelStore, skeleton: Skeleton, mapping: dict[str, str] | Non
         for k, j in enumerate(idx):
             if j is not None:
                 xy[k] = f.xy[j]
-        frames.append(LabelledFrame(xy, f.video, f.frame, f.image, f.group))
+        frames.append(LabelledFrame(xy, f.video, f.frame, f.image, f.group, f.animal))
     return LabelStore(skeleton, frames)
 
 

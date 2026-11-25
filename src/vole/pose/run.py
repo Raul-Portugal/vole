@@ -57,7 +57,8 @@ class PoseModel:
         if gpu:
             from vole.pose.gpu import from_onnx
 
-            torch_model = from_onnx(onnx_path, len(skeleton.points), sess)
+            torch_model = from_onnx(onnx_path, len(skeleton.points), sess,
+                                    architecture=card.get("trained", {}).get("architecture"))
         return cls(onnx_path, card, skeleton, sess, torch_model)
 
     def predict_crops(self, crops: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

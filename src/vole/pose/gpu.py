@@ -75,7 +75,8 @@ class TorchPose:
             torch.backends.cudnn.allow_tf32, torch.backends.cuda.matmul.allow_tf32 = kept
 
 
-def from_onnx(onnx_path: str | Path, n_points: int, check: Any, device: str | None = None) -> TorchPose | None:
+def from_onnx(onnx_path: str | Path, n_points: int, check: Any, device: str | None = None,
+              architecture: dict | None = None) -> TorchPose | None:
     """The model of ``onnx_path`` rebuilt in PyTorch on the GPU, or None when that is not possible or does
     not reproduce ``check`` (an ``onnxruntime.InferenceSession`` of the same file) on test crops."""
     device = device or device_name()
@@ -91,7 +92,7 @@ def from_onnx(onnx_path: str | Path, n_points: int, check: Any, device: str | No
         graph = onnx.load(str(onnx_path)).graph
         weights = {i.name: numpy_helper.to_array(i) for i in graph.initializer}
         convs = [n for n in graph.node if n.op_type == "Conv"]
-        net = PoseNet(k=n_points).eval()
+        net = PoseNet(k=n_points, **(architecture or {})).eval()
         order: list = []
         hooks = [m.register_forward_hook(lambda m, i, o: order.append(m)) for m in net.modules()
                  if isinstance(m, torch.nn.Conv2d)]

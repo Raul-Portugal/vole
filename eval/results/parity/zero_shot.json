@@ -1,0 +1,150 @@
+{
+ "labouesse": {
+  "pictures": 1882,
+  "animals": 1882,
+  "points": [
+   "nose",
+   "left_ear",
+   "right_ear",
+   "mouse_center",
+   "tail_base",
+   "left_midside",
+   "right_midside",
+   "tail_end"
+  ],
+  "vole:shipped_3lab": {
+   "all": {
+    "n": 7111,
+    "mean_px": 2.854,
+    "median_px": 2.095,
+    "p90_px": 4.937,
+    "mean_pct_length": 4.77,
+    "median_pct_length": 3.037,
+    "pck05": 0.7632,
+    "pck10": 0.9606,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 2.812,
+    "left_ear": 2.957,
+    "right_ear": 3.15,
+    "tail_base": 2.492
+   },
+   "missed": 0
+  }
+ },
+ "parenting_adult": {
+  "pictures": 377,
+  "animals": 377,
+  "points": [
+   "nose",
+   "left_ear",
+   "right_ear",
+   "neck",
+   "mid_back",
+   "mouse_center",
+   "mid_backend",
+   "mid_backend2",
+   "tail_base",
+   "tail1",
+   "tail3",
+   "tail_end"
+  ],
+  "vole:shipped_3lab": {
+   "all": {
+    "n": 1407,
+    "mean_px": 14.728,
+    "median_px": 7.576,
+    "p90_px": 35.195,
+    "mean_pct_length": 10.087,
+    "median_pct_length": 4.941,
+    "pck05": 0.5082,
+    "pck10": 0.8173,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 12.385,
+    "left_ear": 13.641,
+    "right_ear": 14.487,
+    "tail_base": 18.073
+   },
+   "missed": 0
+  }
+ },
+ "dlc_openfield": {
+  "pictures": 1066,
+  "animals": 1066,
+  "points": [
+   "nose",
+   "left_ear",
+   "right_ear",
+   "tail_base"
+  ],
+  "vole:shipped_3lab": {
+   "all": {
+    "n": 4262,
+    "mean_px": 3.92,
+    "median_px": 2.438,
+    "p90_px": 7.051,
+    "mean_pct_length": 3.426,
+    "median_pct_length": 1.477,
+    "pck05": 0.9608,
+    "pck10": 0.9845,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 4.146,
+    "left_ear": 4.356,
+    "right_ear": 3.795,
+    "tail_base": 3.381
+   },
+   "missed": 0
+  },
+  "superanimal_paper_held_out": {
+   "mean_px": 4.88,
+   "mAP": 95.2
+  }
+ },
+ "trimouse": {
+  "pictures": 112,
+  "animals": 336,
+  "points": [
+   "nose",
+   "left_ear",
+   "right_ear",
+   "neck",
+   "mid_back",
+   "mouse_center",
+   "mid_backend",
+   "mid_backend2",
+   "tail_base",
+   "tail1",
+   "tail3",
+   "tail_end"
+  ],
+  "vole:shipped_3lab": {
+   "all": {
+    "n": 1333,
+    "mean_px": 11.09,
+    "median_px": 5.273,
+    "p90_px": 13.721,
+    "mean_pct_length": 10.371,
+    "median_pct_length": 4.857,
+    "pck05": 0.5184,
+    "pck10": 0.8575,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 10.999,
+    "left_ear": 13.101,
+    "right_ear": 12.298,
+    "tail_base": 7.919
+   },
+   "missed": 0
+  },
+  "superanimal_paper_held_out": {
+   "mean_px": 9.01,
+   "mAP": 76.1
+  }
+ }
+}

@@ -9,6 +9,11 @@ Defaults are the milestone 0 feasibility settings (docs/research/feasibility-pos
 targets of 2 cells, mean squared error, AdamW, cosine learning rate 2e-3, batch 16, rotation over the
 full circle (top view), zoom 0.8-1.25, brightness and contrast, mirroring with left/right swapped,
 crop centre moved by up to 0.2 animal lengths.
+
+For large label sets (the general model: many labs, several animals per picture) the settings also
+allow a wider and deeper network, each animal's own length instead of its recording's median, pictures
+kept compressed in memory, crops made on several threads and a learning-rate warm-up. A point a label
+set does not have counts for nothing in the loss (the idea SuperAnimal calls keypoint masking).
 """
 
 from __future__ import annotations
@@ -40,6 +45,13 @@ class TrainSettings:
     rotate: bool = True  # full-circle rotation: right for a camera above the arena
     held_out_share: float = 0.1
     held_out_groups: list[str] | None = None  # hold out exactly these recordings
+    widen: float = 0.5  # network width and depth (CSPNeXt "s" by default; "m" is 0.75 / 0.67)
+    deepen: float = 0.33
+    length_from: str = "group"  # "group": each recording's median length; "frame": each animal's own
+    compress: bool | None = None  # keep pictures compressed in memory (None: when more than 3,000 frames)
+    threads: int = 0  # threads that cut training crops (0: one, in the training loop)
+    warmup: int = 0  # steps of linearly rising learning rate before the cosine decay
+    init_from: str | None = None  # start from a trained model's weights (its ``.pt``); points matched by name
 
 
 @dataclass
@@ -52,32 +64,70 @@ class TrainResult:
 
 @dataclass
 class _Region:
-    img: np.ndarray  # (REGION, REGION) uint8, animal centred, scaled to the crop convention
+    img: np.ndarray | bytes  # (REGION, REGION) uint8, animal centred, scaled to the crop convention; or PNG bytes
     kp: np.ndarray  # (K, 2) in region pixels
     to_region: np.ndarray  # 2x3 image -> region
     length_px: float  # animal length in image pixels
     index: int  # index into the label store
 
 
-def _regions(store: LabelStore, idx: list[int], lengths: dict[str, float]) -> list[_Region]:
-    sk = store.skeleton
+def _length_index(sk) -> tuple[int, int] | None:  # noqa: ANN001
+    return (sk.points.index(sk.length[0]), sk.points.index(sk.length[1])) if sk.length else None
+
+
+def animal_centre(xy: np.ndarray, length_idx: tuple[int, int] | None) -> np.ndarray:
+    """Where the crop is centred in training: midway between the length points (nose and tail base)
+    when both are labelled, as the tracker's body centre is; else the mean of the labelled points."""
+    if length_idx is not None:
+        a, b = xy[length_idx[0]], xy[length_idx[1]]
+        if np.isfinite(a).all() and np.isfinite(b).all():
+            return (a + b) / 2
+    return np.nanmean(xy, axis=0)
+
+
+def frame_length(store: LabelStore, i: int, lengths: dict[str, float], length_from: str) -> float:
+    f = store.frames[i]
+    if length_from == "frame":
+        d = C.animal_length(f.xy, _length_index(store.skeleton))
+        if np.isfinite(d) and d > 0.3 * lengths[f.group]:  # a labelled extent of two close points is no length
+            return d
+    return lengths[f.group]
+
+
+def _regions(store: LabelStore, idx: list[int], lengths: dict[str, float], length_from: str = "group",
+             compress: bool = False) -> list[_Region]:
+    import cv2
+
+    li = _length_index(store.skeleton)
     out = []
+    pictures: dict[str, np.ndarray] = {}  # several animals of one picture: read it once
     for i in idx:
         f = store.frames[i]
-        img = read_picture(f)
-        centre = np.nanmean(f.xy, axis=0)
-        length = lengths[f.group]
+        key = f.image or f"{f.video}#{f.frame}"
+        if key not in pictures:
+            pictures.clear()
+            pictures[key] = read_picture(f)
+        img = pictures[key]
+        centre = animal_centre(f.xy, li)
+        length = frame_length(store, i, lengths, length_from)
         s = C.CROP / (C.BODY_LENGTHS * length)
         m = np.array([[s, 0, REGION / 2 - s * centre[0]], [0, s, REGION / 2 - s * centre[1]]],
                      np.float32)
         interp = 3 if s < 1 else 1  # INTER_AREA / INTER_LINEAR
-        import cv2
-
         reg = cv2.warpAffine(img, m, (REGION, REGION), flags=interp,
                              borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+        if compress:
+            reg = cv2.imencode(".png", reg, [cv2.IMWRITE_PNG_COMPRESSION, 1])[1].tobytes()
         out.append(_Region(reg, C.apply(m, f.xy), m, length, i))
-    del sk
     return out
+
+
+def _region_img(reg: _Region) -> np.ndarray:
+    if isinstance(reg.img, bytes):
+        import cv2
+
+        return cv2.imdecode(np.frombuffer(reg.img, np.uint8), cv2.IMREAD_GRAYSCALE)
+    return reg.img
 
 
 def group_lengths(store: LabelStore) -> dict[str, float]:
@@ -120,12 +170,12 @@ def split_held_out(store: LabelStore, share: float, seed: int) -> tuple[list[int
 def _sample(reg: _Region, rng: np.random.Generator, augment: bool, perm: list[int],
             rotate: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     length_r = C.CROP / C.BODY_LENGTHS  # animal length in region pixels
-    centre = np.nanmean(reg.kp, axis=0) + rng.uniform(-1, 1, 2) * C.CENTRE_JITTER * length_r
+    centre = np.array([REGION / 2, REGION / 2]) + rng.uniform(-1, 1, 2) * C.CENTRE_JITTER * length_r
     angle = rng.uniform(-180, 180) if (augment and rotate) else 0.0
     zoom = rng.uniform(0.8, 1.25) if augment else 1.0
     flip = bool(augment and rng.random() < 0.5)  # a mirrored mouse is a mouse, twins swapped
     m = C.crop_matrix(centre, length_r, angle, zoom, flip)
-    crop = C.cut(reg.img, m)
+    crop = C.cut(_region_img(reg), m)
     kp = C.apply(m, reg.kp)
     if flip:
         kp = kp[perm]
@@ -177,29 +227,60 @@ def train_model(
     if len(train_idx) + len(held_idx) < 20:
         raise ValueError(f"only {len(train_idx) + len(held_idx)} frames have at least two labelled points; "
                          "label at least 20 to train a first model")
-    regions = _regions(store, train_idx, lengths)
+    compress = st.compress if st.compress is not None else len(train_idx) > 3000
+    regions = _regions(store, train_idx, lengths, st.length_from, compress)
     dev = _device(st.device)
-    model = PoseNet(k=len(sk.points)).to(dev)
+    arch = {"widen": st.widen, "deepen": st.deepen}
+    init_note = None
+    if st.init_from:
+        saved = torch.load(st.init_from, map_location="cpu", weights_only=True)
+        arch = dict(saved["architecture"])
+    model = PoseNet(k=len(sk.points), **arch)
+    if st.init_from:
+        init_note = load_matching(model, saved, sk.points)
+    model = model.to(dev)
     opt = torch.optim.AdamW(model.parameters(), lr=st.learning_rate, weight_decay=1e-4)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=st.steps)
+    if st.warmup > 0:
+        sched = torch.optim.lr_scheduler.SequentialLR(opt, [
+            torch.optim.lr_scheduler.LinearLR(opt, 0.01, 1.0, st.warmup),
+            torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, st.steps - st.warmup))], [st.warmup])
+    else:
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=st.steps)
+
+    def make_one(j: int, seed: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        c, kp, _ = _sample(regions[j], np.random.default_rng(seed), True, perm, st.rotate)
+        h, w = C.gaussian_targets(kp)
+        return c, h, w
+
+    def make_batch(step: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        pick = rng.integers(0, len(regions), st.batch)
+        seeds = rng.integers(0, 2**31, st.batch)
+        if pool is not None:
+            got = list(pool.map(make_one, pick, seeds))
+        else:
+            got = [make_one(int(j), int(s)) for j, s in zip(pick, seeds, strict=True)]
+        return tuple(np.stack(a) for a in zip(*got, strict=True))  # type: ignore[return-value]
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    pool = ThreadPoolExecutor(st.threads) if st.threads > 0 else None
+    ahead = ThreadPoolExecutor(1) if pool is not None else None  # the next batch is cut while this one trains
     t0 = time.perf_counter()
     model.train()
     last_loss = math.nan
     steps_done = 0
+    pending = ahead.submit(make_batch, 0) if ahead else None
     for step in range(st.steps):
         if should_stop and should_stop():
             break
-        pick = rng.integers(0, len(regions), st.batch)
-        xs, hms, ws = [], [], []
-        for j in pick:
-            c, kp, _ = _sample(regions[j], rng, True, perm, st.rotate)
-            h, w = C.gaussian_targets(kp)
-            xs.append(c)
-            hms.append(h)
-            ws.append(w)
-        x = torch.from_numpy(np.stack(xs)[:, None]).float().to(dev)
-        y = torch.from_numpy(np.stack(hms)).to(dev)
-        w = torch.from_numpy(np.stack(ws)).to(dev)
+        if pending is not None:
+            xs, hms, ws = pending.result()
+            pending = ahead.submit(make_batch, step + 1) if step + 1 < st.steps else None
+        else:
+            xs, hms, ws = make_batch(step)
+        x = torch.from_numpy(xs[:, None]).float().to(dev)
+        y = torch.from_numpy(hms).to(dev)
+        w = torch.from_numpy(ws).to(dev)
         pred = model(x)
         loss = (((pred - y) ** 2).mean((2, 3)) * w).sum() / w.sum().clamp(min=1) * 1000
         opt.zero_grad()
@@ -211,11 +292,18 @@ def train_model(
         if progress and (step % 10 == 0 or step == st.steps - 1):
             progress(step + 1, st.steps, last_loss)
     train_s = time.perf_counter() - t0
-    model.eval().cpu()
+    if pool is not None:
+        pool.shutdown()
+        ahead.shutdown(cancel_futures=True)
+    regions.clear()  # free the pictures before the held-out ones are cut
+    model.eval()
 
-    held = evaluate_held_out(model, store, held_idx, lengths, st.seed)
+    held = evaluate_held_out(model, store, held_idx, lengths, st.seed, st.length_from)
+    model.cpu()
     onnx_path = out_dir / f"{name}.onnx"
     export_onnx(model, onnx_path)
+    torch.save({"state_dict": model.state_dict(), "points": list(sk.points), "architecture": arch},
+               out_dir / f"{name}.pt")  # for fine-tuning from this model (not needed to run it)
     card = {
         "format": MODEL_FORMAT, "version": 1, "skeleton": sk.to_json(),
         "crop": {"size": C.CROP, "body_lengths": C.BODY_LENGTHS, "stride": C.STRIDE},
@@ -229,7 +317,8 @@ def train_model(
             "steps": steps_done, "steps_planned": st.steps, "seconds": round(train_s, 1),
             "device": str(dev), "seed": st.seed, "learning_rate": st.learning_rate,
             "batch": st.batch, "rotate": st.rotate, "final_loss": last_loss,
-            "parameters": n_params(model),
+            "parameters": n_params(model), "architecture": arch, "length_from": st.length_from,
+            "warmup": st.warmup, "init_from": init_note,
         },
         "held_out_error": held,
     }
@@ -243,8 +332,29 @@ def train_model(
     return TrainResult(onnx_path, card_path, card, model)
 
 
+def load_matching(model, saved: dict, points: list[str]) -> dict:  # noqa: ANN001
+    """Give ``model`` a trained model's weights: everything but the last layer as it is, and the last layer's
+    row of each point whose name the trained model has (the others start fresh), as SuperAnimal's fine-tuning
+    matches keypoints. Returns what was carried over."""
+    import torch
+
+    state = dict(saved["state_dict"])
+    w, b = state.pop("out.weight"), state.pop("out.bias")
+    model.load_state_dict(state, strict=False)
+    src = list(saved["points"])
+    kept = []
+    with torch.no_grad():
+        for k, p in enumerate(points):
+            if p in src:
+                model.out.weight[k] = w[src.index(p)]
+                model.out.bias[k] = b[src.index(p)]
+                kept.append(p)
+    return {"points_carried": kept, "points_new": [p for p in points if p not in kept],
+            "architecture": saved["architecture"]}
+
+
 def evaluate_held_out(model, store: LabelStore, idx: list[int], lengths: dict[str, float],  # noqa: ANN001
-                      seed: int) -> dict:
+                      seed: int, length_from: str = "group") -> dict:
     """Error on frames the model never saw. The crop centre is moved as in training (an
     imperfect tracker), with a fixed seed."""
     import torch
@@ -252,16 +362,20 @@ def evaluate_held_out(model, store: LabelStore, idx: list[int], lengths: dict[st
     if not idx:
         return {"n_frames": 0, "note": "too few frames to hold any out"}
     sk = store.skeleton
-    regs = _regions(store, idx, lengths)
+    regs = _regions(store, idx, lengths, length_from, compress=len(idx) > 3000)
     rng = np.random.default_rng(seed + 12345)
     crops, ms = [], []
     for r in regs:
         c, _, m = _sample(r, rng, False, sk.flip_permutation(), False)
         crops.append(c)
         ms.append(m)
+    dev = next(model.parameters()).device
+    hms = []
     with torch.no_grad():
-        hm = model(torch.from_numpy(np.stack(crops)[:, None]).float()).numpy()
-    pc, _ = C.decode(hm)
+        for a in range(0, len(crops), 64):
+            x = torch.from_numpy(np.stack(crops[a:a + 64])[:, None]).float().to(dev)
+            hms.append(model(x).float().cpu().numpy())
+    pc, _ = C.decode(np.concatenate(hms))
     errs, rel = [], []
     for r, m, p in zip(regs, ms, pc, strict=True):
         img_pts = C.apply(C.invert(r.to_region), C.apply(C.invert(m), p))

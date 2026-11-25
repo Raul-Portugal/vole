@@ -96,6 +96,39 @@ def test_tiny_training_run_writes_a_model(tmp_path: Path) -> None:
     assert pts.shape == (4, 2) and sc.shape == (4,)
 
 
+def test_training_starts_from_a_trained_model_by_point_name(tmp_path: Path) -> None:
+    pytest.importorskip("torch")
+    pytest.importorskip("onnx")
+    import torch
+
+    from vole.pose.labels import Skeleton
+    from vole.pose.train import TrainSettings, train_model
+
+    rng = np.random.default_rng(2)
+    frames = []
+    for j in range(20):
+        img, kp = _mouse_picture(rng)
+        p = tmp_path / f"rec{j % 4}" / f"{j}.png"
+        p.parent.mkdir(exist_ok=True)
+        cv2.imwrite(str(p), img)
+        frames.append(LabelledFrame(kp, image=str(p)))
+    first = train_model(LabelStore(PRESETS["mouse_4"], frames), tmp_path / "a", "first",
+                        TrainSettings(steps=2, batch=2, device="cpu", widen=0.25, deepen=0.33))
+    pt = tmp_path / "a" / "first.pt"
+    assert pt.exists()
+    # a user's skeleton: nose and tail base as before, a new point, no ears
+    sk = Skeleton("mine", ["tail_base", "nose", "neck"], [], ("nose", "tail_base"))
+    mine = [LabelledFrame(f.xy[[3, 0, 0]], image=f.image) for f in frames]
+    second = train_model(LabelStore(sk, mine), tmp_path / "b", "second",
+                         TrainSettings(steps=0, batch=2, device="cpu", init_from=str(pt)))
+    init = second.card["trained"]["init_from"]
+    assert init["points_carried"] == ["tail_base", "nose"] and init["points_new"] == ["neck"]
+    assert init["architecture"]["widen"] == 0.25  # the trained model's size, whatever the settings say
+    a, b = first.model.state_dict(), second.model.state_dict()
+    assert torch.equal(a["out.weight"][3], b["out.weight"][0]) and torch.equal(a["out.weight"][0], b["out.weight"][1])
+    assert torch.equal(a["backbone.stem.0.conv.weight"], b["backbone.stem.0.conv.weight"])
+
+
 class _FakeSession:
     """Answers every crop with a peak at fixed crop coordinates."""
 
