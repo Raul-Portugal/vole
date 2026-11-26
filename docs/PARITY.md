@@ -371,5 +371,25 @@ Meaning:
 - Neither tool's syllables line up with named behaviours as well as Vole's present window patterns: syllables
   are sub-second movements, the raters label behaviours lasting seconds. Syllables are a description of movement,
   not a replacement for the patterns; both can be offered.
-- D-bars 3 (boundaries) and 4 (diazepam, no false alarms) are still to measure before syllables enter the
-  application.
+- D-bar 4 (diazepam, no false alarms) is still to measure before syllables enter the application.
+
+**Measured: D-bar 3, boundaries** (`eval/tools/parity/syllable_boundaries.py`,
+`eval/results/parity/syllable_boundaries.json`). With points only, a movement-change score per frame (change of
+the body-aligned pose's velocity plus change of turning speed, each z-scored) is averaged around syllable changes;
+reported is its peak within 0.12 s minus its level 0.5-1 s away (z units), and the same for changes shuffled in
+time (lengths kept), which gives about 0.
+
+| | Median syllable | Peak at changes | Shuffled | Changes within 0.12 s of a movement peak (shuffled) |
+|---|---|---|---|---|
+| keypoint-MoSeq, kappa 2.3e3 | 0.52 s | **0.26** | 0.01 | **0.42** (0.30) |
+| keypoint-MoSeq, kappa 2.3e4 / 2.3e6 | 0.84 / 2.76 s | 0.31 / 0.62 | 0.05 / 0.03 | 0.44 / 0.49 (0.31 / 0.30) |
+| Vole syllables, 50 states | 0.44 s | 0.15 | 0.00 | 0.37 (0.30) |
+| Vole syllables, less smoothing (pose noise x10), 2 fits | 0.44 s | 0.15 | 0.01 | 0.37 (0.30) |
+| Vole syllables, 20 states, 2 fits | 0.40 s | 0.24 | 0.02 | 0.37 (0.30) |
+
+Meaning: both tools' changes fall where the movement changes, far above chance; keypoint-MoSeq's more sharply.
+Not the smoothing: with 50 states, EM keeps near-duplicate syllables that hand over at arbitrary moments
+(keypoint-MoSeq's prior prunes them). With 20 states the peak nearly matches (0.24 against 0.26), and agreement with
+the raters holds (AMI 0.047). D-bar 3 is not met yet. Next: merge syllables whose dynamics are alike after fitting
+(a principled choice instead of picking 20 on the test data), and check the result on the diazepam set, not
+Sturman.
