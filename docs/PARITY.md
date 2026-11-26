@@ -414,9 +414,12 @@ points within 10 px):
 | Training time | about 3 min | about 3 min | 13-19 min | 12-18 min | 2.5-3 h |
 
 Meaning:
-- P-bar 2 (few labels) is met on this lab: from model B, Vole with 10 frames is as good as SuperAnimal
-  fine-tuned with 25 and better than DeepLabCut from ImageNet with 50; it trains five times faster on the same
-  card. From 100 frames on, the start no longer matters much and all but SLEAP are within 0.3 px.
+- P-bar 2 (few labels) is met on this lab against DeepLabCut (SuperAnimal fine-tuned is its best start here)
+  and SLEAP at every size, with one exception: at 200 frames Vole from model B is 0.09 px behind SuperAnimal
+  fine-tuned on the median (Vole from scratch is ahead, and model B's mean error is lower). Lightning Pose is not
+  run yet. From model B, Vole with 10 frames is as good as SuperAnimal fine-tuned with 25 and better than
+  DeepLabCut from ImageNet with 50, and it trains about five times faster on the same card. From 100 frames on
+  the start matters little: all but SLEAP are within 0.3 px. One lab, one split: a second held-out lab is due.
 - The nose is where the start helps most: 3.1 px with 10 frames from model B against 4.2 from scratch.
 - The tail end is lost by all (40-100 px): Vole's crop is two body lengths wide (the wide-crop model is being
   trained); SuperAnimal's and DeepLabCut's boxes or full frames include it but they place it badly with few labels.
