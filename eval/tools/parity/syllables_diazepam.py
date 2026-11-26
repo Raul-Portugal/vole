@@ -2,7 +2,7 @@
 (docs/PARITY.md)
 
     uv run python eval/tools/parity/syllables_diazepam.py export          # pose points to DeepLabCut-style CSVs
-    uv run python eval/tools/parity/syllables_diazepam.py vole [--fits 5]  # Vole's syllables
+    uv run python eval/tools/parity/syllables_diazepam.py vole [--fits 5] [--states 20 --name _k20]  # Vole's syllables
     uv run python eval/tools/parity/syllables_diazepam.py kpms [--seeds 3] # keypoint-MoSeq (eval/envs/kpms, CPU)
     uv run python eval/tools/parity/syllables_diazepam.py score DIR [DIR ...]
 
@@ -79,7 +79,7 @@ def export() -> None:
         print(stem, len(p), "frames", flush=True)
 
 
-def vole(fits: int) -> None:
+def vole(fits: int, states: int = 50, name: str = "") -> None:
     from vole.behaviour.syllables import SyllableInput, SyllableSettings, find_syllables
 
     inputs = {}
@@ -87,21 +87,22 @@ def vole(fits: int) -> None:
         t, p, c = _points(stem)
         inputs[stem] = SyllableInput(p, c, t, POINTS, ["nose", "head_midpoint"], ["tail_base"])
     fps = 1.0 / float(np.median(np.diff(next(iter(inputs.values())).time_s)))
-    s = SyllableSettings(rate_hz=round(fps, 3), n_fits=fits)
+    s = SyllableSettings(rate_hz=round(fps, 3), n_fits=fits, n_states=states)
+    out_dir = VOLE_OUT.with_name(VOLE_OUT.name + name)
     t0 = time.perf_counter()
     res = find_syllables(inputs, s, progress=lambda i, n: print(f"fit {i}/{n}", flush=True))
-    VOLE_OUT.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
     for stem, inp in inputs.items():
         g = res.times[stem]
         idx = np.clip(np.searchsorted(g, inp.time_s - 0.5 / s.rate_hz), 0, len(g) - 1)
         lab = res.labels[stem][idx]
-        np.savetxt(VOLE_OUT / f"{stem}.csv", np.c_[np.arange(len(lab)), lab], fmt="%d", delimiter=",",
+        np.savetxt(out_dir / f"{stem}.csv", np.c_[np.arange(len(lab)), lab], fmt="%d", delimiter=",",
                    header="frame,syllable", comments="")
-    summary = {"tool": "vole.behaviour.syllables", "rate_hz": s.rate_hz, "kappa": res.stickiness,
+    summary = {"tool": "vole.behaviour.syllables", "n_states": states, "rate_hz": s.rate_hz, "kappa": res.stickiness,
                "latent_dim": res.dims, "median_duration_s": res.median_duration_s,
                "n_syllables_above_0.5pct": res.n_syllables, "fitting_time_s": round(time.perf_counter() - t0, 1),
                "agreement_between_fits_ari": res.agreement_between_fits_ari}
-    (VOLE_OUT / "summary.json").write_text(json.dumps(summary, indent=1, default=float), encoding="utf-8")
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1, default=float), encoding="utf-8")
     print(json.dumps(summary, default=float))
 
 
@@ -194,6 +195,8 @@ def main() -> int:
     ap.add_argument("what", choices=("export", "vole", "kpms", "score"))
     ap.add_argument("dirs", nargs="*")
     ap.add_argument("--fits", type=int, default=5)
+    ap.add_argument("--states", type=int, default=50, help="Vole's upper bound on syllables")
+    ap.add_argument("--name", default="", help="suffix of Vole's output folder (e.g. _k20)")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--kappa", type=float, default=2.32e3)
     ap.add_argument("--ar-kappa", type=float, default=2.32e6)
@@ -201,7 +204,7 @@ def main() -> int:
     if a.what == "export":
         export()
     elif a.what == "vole":
-        vole(a.fits)
+        vole(a.fits, a.states, a.name)
     elif a.what == "kpms":
         kpms(a.seeds, a.kappa, a.ar_kappa)
     else:
