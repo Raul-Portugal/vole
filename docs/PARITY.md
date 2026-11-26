@@ -386,10 +386,14 @@ time (lengths kept), which gives about 0.
 | Vole syllables, 50 states | 0.44 s | 0.15 | 0.00 | 0.37 (0.30) |
 | Vole syllables, less smoothing (pose noise x10), 2 fits | 0.44 s | 0.15 | 0.01 | 0.37 (0.30) |
 | Vole syllables, 20 states, 2 fits | 0.40 s | 0.24 | 0.02 | 0.37 (0.30) |
+| Vole syllables, 50 states, merged by BIC after fitting, 2 fits | 0.40 s | 0.14 | 0.02 | 0.36 (0.30) |
 
 Meaning: both tools' changes fall where the movement changes, far above chance; keypoint-MoSeq's more sharply.
-Not the smoothing: with 50 states, EM keeps near-duplicate syllables that hand over at arbitrary moments
-(keypoint-MoSeq's prior prunes them). With 20 states the peak nearly matches (0.24 against 0.26), and agreement with
-the raters holds (AMI 0.047). D-bar 3 is not met yet. Next: merge syllables whose dynamics are alike after fitting
-(a principled choice instead of picking 20 on the test data), and check the result on the diazepam set, not
-Sturman.
+- Not the smoothing (pose noise x10: no change).
+- Not duplicates in the likelihood's sense: merging by BIC merged almost nothing; with 300,000 moments any two
+  syllables differ by more than BIC charges.
+- Granularity: keypoint-MoSeq puts its use in 13-16 syllables above 0.5% of moments, Vole in 31. With 20 states
+  Vole has 16 and its peak nearly matches (0.24 against 0.26), agreement with the raters held (AMI 0.047).
+
+D-bar 3 is not met yet. Next: a prior that concentrates use in fewer syllables, as keypoint-MoSeq's hierarchical
+Dirichlet process does (rather than picking 20 states on the test data), checked on the diazepam set, not Sturman.
