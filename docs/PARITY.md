@@ -440,3 +440,27 @@ Mean error in pixels, B → wide crop (SuperAnimal with its own detector):
 Meaning: the tail end comes back once it is inside the crop, but the head loses detail. Next, the same three
 lengths at 384 pixels (128 pixels per body length, as now; about 2.3 times the work per animal, still well above
 the speed bar). The crop size is now per model (`crop.size` on the card).
+
+**Measured: D-bar 4, diazepam** (`eval/tools/parity/syllables_diazepam.py`, `eval/results/parity/syllables_diazepam.json`).
+The Bohacek lab's diazepam open field, 32 mice (8 each after saline, 1, 2 and 3 mg/kg), first 10 minutes; the
+same 11 body points for both tools, from Vole's general model B (no person's points exist for these videos).
+Groups compared animal by animal as Vole's discovery does (share of time per syllable and transitions,
+permutation tests, 2,000 permutations so the smallest p is 0.0005); false alarms counted on 40 random 4-against-4
+splits of the saline mice (at p < 0.05 about 2 of 40 are expected by chance).
+
+| | Median syllable | Syllables above 0.5% | Saline vs 3 mg: overall p | Syllables different (q < 0.05) | All four doses: p | False alarms (of 40) |
+|---|---|---|---|---|---|---|
+| keypoint-MoSeq, kappa 2.3e3, fit 1 / 2 / 3 (2.6 h) | 0.30 s | 36 | 0.018 / **0.0005** / **0.0005** | 6 / 5 / 2 | 0.32 / 0.069 / 0.059 | 1 / 0 / 1 |
+| Vole syllables, 50 states (1.1 h, fits agree ARI 0.49-0.57) | 0.37 s | 46 | 0.005 | 6 | 0.11 | 0 |
+| Vole syllables, 20 states (0.5 h, ARI 0.53-0.63) | 0.40 s | 19 | 0.0085 | 4 | 0.055 | 0 |
+| Vole's present window patterns (recorded earlier) | — | 20 | 0.055 | — | 0.20 | 0 |
+
+Meaning:
+- Both tools find the drug effect and neither raises false alarms above chance. Syllables find it more clearly
+  than Vole's present window patterns (p 0.005 against 0.055).
+- keypoint-MoSeq's effect is stronger in two of its three fits and weaker in the third; Vole's is between, and
+  the same across its five fits (one model is reported, the best). D-bar 4 is met for "no false alarms" and
+  for "effect found", not yet for "at least as strongly" as keypoint-MoSeq's better fits.
+- 20 states loses little here (p 0.0085, all four doses closer) and nearly met D-bar 3 on Sturman; with a
+  default chosen on neither test, 20 states is the candidate for the application. The yohimbine set is the
+  planned replication.

@@ -1,0 +1,128 @@
+{
+ "minutes": 10.0,
+ "points": [
+  "nose",
+  "head_midpoint",
+  "neck",
+  "left_ear",
+  "right_ear",
+  "mouse_center",
+  "left_midside",
+  "right_midside",
+  "left_hip",
+  "right_hip",
+  "tail_base"
+ ],
+ "results": {
+  "syllables_diazepam": {
+   "tool": "vole.behaviour.syllables",
+   "median_duration_s": 0.36666666666666664,
+   "best_model": null,
+   "fits": {
+    "best": {
+     "syllables": 46,
+     "saline_vs_3mg": {
+      "overall_p": 0.005,
+      "syllables_q_below_0.05": 6,
+      "largest_abs_hedges_g": 4.739
+     },
+     "all_four_doses": {
+      "overall_p": 0.1064,
+      "syllables_q_below_0.05": 6
+     },
+     "shuffled_saline_only": {
+      "trials": 40,
+      "overall_p_below_0.05": 0
+     }
+    }
+   }
+  },
+  "syllables_diazepam_k20": {
+   "tool": "vole.behaviour.syllables",
+   "median_duration_s": 0.4,
+   "best_model": null,
+   "fits": {
+    "best": {
+     "syllables": 19,
+     "saline_vs_3mg": {
+      "overall_p": 0.0085,
+      "syllables_q_below_0.05": 4,
+      "largest_abs_hedges_g": 4.01
+     },
+     "all_four_doses": {
+      "overall_p": 0.055,
+      "syllables_q_below_0.05": 2
+     },
+     "shuffled_saline_only": {
+      "trials": 40,
+      "overall_p_below_0.05": 0
+     }
+    }
+   }
+  },
+  "kpms_diazepam": {
+   "tool": "keypoint-moseq",
+   "median_duration_s": 0.3,
+   "best_model": "seed0",
+   "fits": {
+    "seed0": {
+     "syllables": 89,
+     "saline_vs_3mg": {
+      "overall_p": 0.018,
+      "syllables_q_below_0.05": 6,
+      "largest_abs_hedges_g": 3.627
+     },
+     "all_four_doses": {
+      "overall_p": 0.3248,
+      "syllables_q_below_0.05": 5
+     },
+     "shuffled_saline_only": {
+      "trials": 40,
+      "overall_p_below_0.05": 1
+     }
+    },
+    "seed1": {
+     "syllables": 96,
+     "saline_vs_3mg": {
+      "overall_p": 0.0005,
+      "syllables_q_below_0.05": 5,
+      "largest_abs_hedges_g": 3.902
+     },
+     "all_four_doses": {
+      "overall_p": 0.0685,
+      "syllables_q_below_0.05": 4
+     },
+     "shuffled_saline_only": {
+      "trials": 40,
+      "overall_p_below_0.05": 0
+     }
+    },
+    "seed2": {
+     "syllables": 94,
+     "saline_vs_3mg": {
+      "overall_p": 0.0005,
+      "syllables_q_below_0.05": 2,
+      "largest_abs_hedges_g": 4.834
+     },
+     "all_four_doses": {
+      "overall_p": 0.059,
+      "syllables_q_below_0.05": 3
+     },
+     "shuffled_saline_only": {
+      "trials": 40,
+      "overall_p_below_0.05": 1
+     }
+    }
+   }
+  }
+ },
+ "vole_window_patterns_recorded": {
+  "saline_vs_3mg_overall_p": 0.055,
+  "all_four_doses_overall_p": 0.1989,
+  "shuffled_saline_only": {
+   "trials": 40,
+   "overall_p_below_0.05": 0,
+   "min_possible_p": 0.014285714285714285
+  }
+ }
+}
