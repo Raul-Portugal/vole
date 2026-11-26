@@ -1,9 +1,9 @@
 """Crops around the animal and heatmap decoding (NumPy and OpenCV only; shared by training and
 running a model).
 
-The network always sees a 256 x 256 grey crop whose side is ``BODY_LENGTHS`` times the animal's
-length, so the animal is about 128 crop pixels long whatever the camera. Heatmap cell ``i`` is crop
-coordinate ``4 i + 2``.
+The network sees a square grey crop (``CROP`` = 256 pixels unless a model's card says otherwise) whose side is
+``BODY_LENGTHS`` times the animal's length (likewise), so the animal is about 128 crop pixels long whatever the
+camera. Heatmap cell ``i`` is crop coordinate ``4 i + 2``.
 """
 
 from __future__ import annotations
@@ -21,15 +21,16 @@ CENTRE_JITTER = 0.2  # training moves the crop centre by up to this many animal 
 
 
 def crop_matrix(centre: np.ndarray, animal_length_px: float, angle_deg: float = 0.0,
-                zoom: float = 1.0, flip: bool = False, body_lengths: float = BODY_LENGTHS) -> np.ndarray:
+                zoom: float = 1.0, flip: bool = False, body_lengths: float = BODY_LENGTHS,
+                size: int = CROP) -> np.ndarray:
     """2 x 3 matrix from image pixels to crop pixels (crop side ``body_lengths`` animal lengths; a model's card
     says which it was trained with)."""
-    s = CROP / (body_lengths * float(animal_length_px)) * zoom
+    s = size / (body_lengths * float(animal_length_px)) * zoom
     a = math.radians(angle_deg)
     r = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]) * s
     if flip:
         r = r @ np.array([[-1.0, 0.0], [0.0, 1.0]])
-    t = np.array([CROP / 2, CROP / 2]) - r @ np.asarray(centre, np.float64)
+    t = np.array([size / 2, size / 2]) - r @ np.asarray(centre, np.float64)
     return np.hstack([r, t[:, None]]).astype(np.float32)
 
 
@@ -41,20 +42,20 @@ def invert(m: np.ndarray) -> np.ndarray:
     return cv2.invertAffineTransform(m)
 
 
-def cut(img: np.ndarray, m: np.ndarray) -> np.ndarray:
+def cut(img: np.ndarray, m: np.ndarray, size: int = CROP) -> np.ndarray:
     interp = cv2.INTER_AREA if abs(np.linalg.det(m[:, :2])) < 1 else cv2.INTER_LINEAR
-    return cv2.warpAffine(img, m, (CROP, CROP), flags=interp, borderMode=cv2.BORDER_CONSTANT,
+    return cv2.warpAffine(img, m, (size, size), flags=interp, borderMode=cv2.BORDER_CONSTANT,
                           borderValue=0)
 
 
-def gaussian_targets(kp: np.ndarray, sigma: float = 2.0) -> tuple[np.ndarray, np.ndarray]:
-    """Heatmap targets ``(K, HM, HM)`` and weights ``(K,)`` (0 for unlabelled points)."""
-    ys, xs = np.mgrid[0:HM, 0:HM].astype(np.float32)
-    hm = np.zeros((kp.shape[0], HM, HM), np.float32)
+def gaussian_targets(kp: np.ndarray, sigma: float = 2.0, cells: int = HM) -> tuple[np.ndarray, np.ndarray]:
+    """Heatmap targets ``(K, cells, cells)`` and weights ``(K,)`` (0 for unlabelled points)."""
+    ys, xs = np.mgrid[0:cells, 0:cells].astype(np.float32)
+    hm = np.zeros((kp.shape[0], cells, cells), np.float32)
     w = np.zeros((kp.shape[0],), np.float32)
     for k in range(kp.shape[0]):
         x, y = kp[k, 0] / STRIDE - 0.5, kp[k, 1] / STRIDE - 0.5
-        if not np.isfinite(x) or x < -2 or y < -2 or x > HM + 1 or y > HM + 1:
+        if not np.isfinite(x) or x < -2 or y < -2 or x > cells + 1 or y > cells + 1:
             continue
         hm[k] = np.exp(-((xs - x) ** 2 + (ys - y) ** 2) / (2 * sigma**2))
         w[k] = 1.0

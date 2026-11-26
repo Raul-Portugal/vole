@@ -31,7 +31,7 @@ import numpy as np
 from vole.pose import crops as C
 from vole.pose.labels import LabelStore, read_picture
 
-REGION = 2 * C.CROP  # pre-cut region side in crop pixels; room for rotation, zoom and jitter
+REGION_SHARE = 2  # pre-cut region side in crop sides; room for rotation, zoom and jitter
 MODEL_FORMAT = "vole-pose-model"
 
 
@@ -53,6 +53,7 @@ class TrainSettings:
     warmup: int = 0  # steps of linearly rising learning rate before the cosine decay
     init_from: str | None = None  # start from a trained model's weights (its ``.pt``); points matched by name
     body_lengths: float = C.BODY_LENGTHS  # crop side in animal lengths (wider keeps the tail end in the crop)
+    crop_size: int = C.CROP  # crop side in pixels (wider crops need more to keep the head's detail)
     min_frames: int = 20  # fewer usable frames refuse to train (benchmarks of a few labels lower it)
 
 
@@ -97,8 +98,10 @@ def frame_length(store: LabelStore, i: int, lengths: dict[str, float], length_fr
 
 
 def _regions(store: LabelStore, idx: list[int], lengths: dict[str, float], length_from: str = "group",
-             compress: bool = False, body_lengths: float = C.BODY_LENGTHS) -> list[_Region]:
+             compress: bool = False, body_lengths: float = C.BODY_LENGTHS, size: int = C.CROP) -> list[_Region]:
     import cv2
+
+    region = REGION_SHARE * size
 
     li = _length_index(store.skeleton)
     out = []
@@ -112,11 +115,11 @@ def _regions(store: LabelStore, idx: list[int], lengths: dict[str, float], lengt
         img = pictures[key]
         centre = animal_centre(f.xy, li)
         length = frame_length(store, i, lengths, length_from)
-        s = C.CROP / (body_lengths * length)
-        m = np.array([[s, 0, REGION / 2 - s * centre[0]], [0, s, REGION / 2 - s * centre[1]]],
+        s = size / (body_lengths * length)
+        m = np.array([[s, 0, region / 2 - s * centre[0]], [0, s, region / 2 - s * centre[1]]],
                      np.float32)
         interp = 3 if s < 1 else 1  # INTER_AREA / INTER_LINEAR
-        reg = cv2.warpAffine(img, m, (REGION, REGION), flags=interp,
+        reg = cv2.warpAffine(img, m, (region, region), flags=interp,
                              borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         if compress:
             reg = cv2.imencode(".png", reg, [cv2.IMWRITE_PNG_COMPRESSION, 1])[1].tobytes()
@@ -170,14 +173,16 @@ def split_held_out(store: LabelStore, share: float, seed: int) -> tuple[list[int
 
 
 def _sample(reg: _Region, rng: np.random.Generator, augment: bool, perm: list[int],
-            rotate: bool, body_lengths: float = C.BODY_LENGTHS) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    length_r = C.CROP / body_lengths  # animal length in region pixels
-    centre = np.array([REGION / 2, REGION / 2]) + rng.uniform(-1, 1, 2) * C.CENTRE_JITTER * length_r
+            rotate: bool, body_lengths: float = C.BODY_LENGTHS, size: int = C.CROP
+            ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    length_r = size / body_lengths  # animal length in region pixels
+    region = REGION_SHARE * size
+    centre = np.array([region / 2, region / 2]) + rng.uniform(-1, 1, 2) * C.CENTRE_JITTER * length_r
     angle = rng.uniform(-180, 180) if (augment and rotate) else 0.0
     zoom = rng.uniform(0.8, 1.25) if augment else 1.0
     flip = bool(augment and rng.random() < 0.5)  # a mirrored mouse is a mouse, twins swapped
-    m = C.crop_matrix(centre, length_r, angle, zoom, flip, body_lengths)
-    crop = C.cut(_region_img(reg), m)
+    m = C.crop_matrix(centre, length_r, angle, zoom, flip, body_lengths, size)
+    crop = C.cut(_region_img(reg), m, size)
     kp = C.apply(m, reg.kp)
     if flip:
         kp = kp[perm]
@@ -230,7 +235,7 @@ def train_model(
         raise ValueError(f"only {len(train_idx) + len(held_idx)} frames have at least two labelled points; "
                          f"label at least {st.min_frames} to train a first model")
     compress = st.compress if st.compress is not None else len(train_idx) > 3000
-    regions = _regions(store, train_idx, lengths, st.length_from, compress, st.body_lengths)
+    regions = _regions(store, train_idx, lengths, st.length_from, compress, st.body_lengths, st.crop_size)
     dev = _device(st.device)
     arch = {"widen": st.widen, "deepen": st.deepen}
     init_note = None
@@ -250,8 +255,9 @@ def train_model(
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=st.steps)
 
     def make_one(j: int, seed: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        c, kp, _ = _sample(regions[j], np.random.default_rng(seed), True, perm, st.rotate, st.body_lengths)
-        h, w = C.gaussian_targets(kp)
+        c, kp, _ = _sample(regions[j], np.random.default_rng(seed), True, perm, st.rotate, st.body_lengths,
+                           st.crop_size)
+        h, w = C.gaussian_targets(kp, cells=st.crop_size // C.STRIDE)
         return c, h, w
 
     def make_batch(step: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -300,15 +306,16 @@ def train_model(
     regions.clear()  # free the pictures before the held-out ones are cut
     model.eval()
 
-    held = evaluate_held_out(model, store, held_idx, lengths, st.seed, st.length_from, st.body_lengths)
+    held = evaluate_held_out(model, store, held_idx, lengths, st.seed, st.length_from, st.body_lengths,
+                             st.crop_size)
     model.cpu()
     onnx_path = out_dir / f"{name}.onnx"
-    export_onnx(model, onnx_path)
+    export_onnx(model, onnx_path, st.crop_size)
     torch.save({"state_dict": model.state_dict(), "points": list(sk.points), "architecture": arch},
                out_dir / f"{name}.pt")  # for fine-tuning from this model (not needed to run it)
     card = {
         "format": MODEL_FORMAT, "version": 1, "skeleton": sk.to_json(),
-        "crop": {"size": C.CROP, "body_lengths": st.body_lengths, "stride": C.STRIDE},
+        "crop": {"size": st.crop_size, "body_lengths": st.body_lengths, "stride": C.STRIDE},
         "trained": {
             "frames": len(train_idx), "held_out_frames": len(held_idx),
             "recordings": sorted({store.frames[i].group for i in train_idx}),
@@ -356,7 +363,8 @@ def load_matching(model, saved: dict, points: list[str]) -> dict:  # noqa: ANN00
 
 
 def evaluate_held_out(model, store: LabelStore, idx: list[int], lengths: dict[str, float],  # noqa: ANN001
-                      seed: int, length_from: str = "group", body_lengths: float = C.BODY_LENGTHS) -> dict:
+                      seed: int, length_from: str = "group", body_lengths: float = C.BODY_LENGTHS,
+                      size: int = C.CROP) -> dict:
     """Error on frames the model never saw. The crop centre is moved as in training (an
     imperfect tracker), with a fixed seed."""
     import torch
@@ -364,11 +372,12 @@ def evaluate_held_out(model, store: LabelStore, idx: list[int], lengths: dict[st
     if not idx:
         return {"n_frames": 0, "note": "too few frames to hold any out"}
     sk = store.skeleton
-    regs = _regions(store, idx, lengths, length_from, compress=len(idx) > 3000, body_lengths=body_lengths)
+    regs = _regions(store, idx, lengths, length_from, compress=len(idx) > 3000, body_lengths=body_lengths,
+                    size=size)
     rng = np.random.default_rng(seed + 12345)
     crops, ms = [], []
     for r in regs:
-        c, _, m = _sample(r, rng, False, sk.flip_permutation(), False, body_lengths)
+        c, _, m = _sample(r, rng, False, sk.flip_permutation(), False, body_lengths, size)
         crops.append(c)
         ms.append(m)
     dev = next(model.parameters()).device
@@ -400,10 +409,10 @@ def evaluate_held_out(model, store: LabelStore, idx: list[int], lengths: dict[st
     return out
 
 
-def export_onnx(model, path: Path) -> None:  # noqa: ANN001
+def export_onnx(model, path: Path, size: int = C.CROP) -> None:  # noqa: ANN001
     import torch
 
-    dummy = torch.zeros(1, 1, C.CROP, C.CROP)
+    dummy = torch.zeros(1, 1, size, size)
     kwargs = dict(input_names=["crop"], output_names=["heatmaps"],
                   dynamic_axes={"crop": {0: "n"}, "heatmaps": {0: "n"}}, opset_version=17)
     import warnings

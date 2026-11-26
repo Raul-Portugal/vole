@@ -89,6 +89,8 @@ def from_onnx(onnx_path: str | Path, n_points: int, check: Any, device: str | No
 
         from vole.pose.network import PoseNet
 
+        shape = check.get_inputs()[0].shape  # (n, 1, S, S): the crop side the model was exported with
+        size = shape[-1] if isinstance(shape[-1], int) else 256
         graph = onnx.load(str(onnx_path)).graph
         weights = {i.name: numpy_helper.to_array(i) for i in graph.initializer}
         convs = [n for n in graph.node if n.op_type == "Conv"]
@@ -97,7 +99,7 @@ def from_onnx(onnx_path: str | Path, n_points: int, check: Any, device: str | No
         hooks = [m.register_forward_hook(lambda m, i, o: order.append(m)) for m in net.modules()
                  if isinstance(m, torch.nn.Conv2d)]
         with torch.no_grad():
-            net(torch.zeros(1, 1, 256, 256))
+            net(torch.zeros(1, 1, size, size))
         for h in hooks:
             h.remove()
         if len(order) != len(convs):
@@ -115,7 +117,7 @@ def from_onnx(onnx_path: str | Path, n_points: int, check: Any, device: str | No
             conv.bias = torch.nn.Parameter(torch.from_numpy(np.asarray(b, np.float32).copy()))
         net = net.to(device)
         model = TorchPose(net, device)
-        x = (np.random.default_rng(0).random((4, 1, 256, 256)) * 255).astype(np.float32)
+        x = (np.random.default_rng(0).random((4, 1, size, size)) * 255).astype(np.float32)
         ref = check.run(None, {"crop": x})[0]
         got = model.heatmaps(x)
         if got.shape != ref.shape or float(np.abs(got - ref).max()) > TOLERANCE * max(float(np.abs(ref).max()), 1e-6):

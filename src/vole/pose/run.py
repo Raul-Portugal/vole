@@ -62,7 +62,7 @@ class PoseModel:
         return cls(onnx_path, card, skeleton, sess, torch_model)
 
     def predict_crops(self, crops: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """``(N, 256, 256)`` uint8 crops to crop coordinates ``(N, K, 2)`` and scores ``(N, K)``."""
+        """``(N, S, S)`` uint8 crops (``S`` = ``crop_size``) to crop coordinates ``(N, K, 2)`` and scores ``(N, K)``."""
         x = crops[:, None].astype(np.float32)
         hm = None
         if self.gpu is not None:
@@ -79,14 +79,22 @@ class PoseModel:
         """Crop side in animal lengths the model was trained with (2 before session 24's wider crops)."""
         return float(self.card.get("crop", {}).get("body_lengths", C.BODY_LENGTHS))
 
+    @property
+    def crop_size(self) -> int:
+        """Crop side in pixels the model was trained with (256 before session 24's wider crops)."""
+        return int(self.card.get("crop", {}).get("size", C.CROP))
+
     def crop_matrix(self, centre: np.ndarray, animal_length_px: float) -> np.ndarray:
-        return C.crop_matrix(centre, animal_length_px, body_lengths=self.body_lengths)
+        return C.crop_matrix(centre, animal_length_px, body_lengths=self.body_lengths, size=self.crop_size)
+
+    def cut(self, img: np.ndarray, m: np.ndarray) -> np.ndarray:
+        return C.cut(img, m, self.crop_size)
 
     def predict_image(self, img: np.ndarray, centre: np.ndarray, animal_length_px: float
                       ) -> tuple[np.ndarray, np.ndarray]:
         """Points ``(K, 2)`` in image pixels and their scores ``(K,)`` for one grey picture."""
         m = self.crop_matrix(centre, animal_length_px)
-        p, s = self.predict_crops(C.cut(img, m)[None])
+        p, s = self.predict_crops(self.cut(img, m)[None])
         return C.apply(C.invert(m), p[0]), s[0]
 
 
@@ -230,7 +238,7 @@ def run_pose(
             for ti in by_frame[fno]:
                 i = ti % n_i
                 m = model.crop_matrix(centre[t, i], lengths[i])
-                pending.append((t, i, C.cut(img, m), m))
+                pending.append((t, i, model.cut(img, m), m))
             if len(pending) >= batch:
                 flush()
             done += 1

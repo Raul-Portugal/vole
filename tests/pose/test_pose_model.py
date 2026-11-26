@@ -125,6 +125,17 @@ def test_a_wider_crop_is_on_the_card_and_used_when_running(tmp_path: Path) -> No
     m = PoseModel.load(r.onnx_path, threads=1, gpu=False)
     a = m.crop_matrix(np.array([100.0, 100.0]), 50.0)
     assert abs(abs(np.linalg.det(a[:, :2])) ** 0.5 - 256 / 150) < 1e-4
+    # a larger crop keeps the detail: 384 pixels over three lengths is 128 per length, as 256 over two
+    r = train_model(st, tmp_path / "m", "wide384",
+                    TrainSettings(steps=1, batch=2, device="cpu", body_lengths=3.0, crop_size=384))
+    assert r.card["crop"]["size"] == 384
+    m = PoseModel.load(r.onnx_path, threads=1, gpu=False)
+    assert m.crop_size == 384
+    a = m.crop_matrix(np.array([100.0, 100.0]), 50.0)
+    assert abs(abs(np.linalg.det(a[:, :2])) ** 0.5 - 384 / 150) < 1e-4
+    img, _ = _mouse_picture(rng)
+    pts, sc = m.predict_image(img, np.array([100.0, 100.0]), 50.0)
+    assert pts.shape == (4, 2) and np.isfinite(pts).all()
 
 
 def test_training_starts_from_a_trained_model_by_point_name(tmp_path: Path) -> None:
