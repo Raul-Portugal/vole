@@ -397,3 +397,28 @@ Meaning: both tools' changes fall where the movement changes, far above chance; 
 
 D-bar 3 is not met yet. Next: a prior that concentrates use in fewer syllables, as keypoint-MoSeq's hierarchical
 Dirichlet process does (rather than picking 20 states on the test data), checked on the diazepam set, not Sturman.
+
+**Measured: few labels, a new lab** (P1's benchmark; `eval/tools/parity/bench_few_labels.py`,
+`eval/results/parity/few_labels_labouesse.json`). Labouesse's open-field recordings: every fifth recording is the
+test (2,467 labelled points from recordings no method saw); N labelled frames from the others train each method.
+Each tool run with its documented defaults on the same frames. Median error over all points in pixels (share of
+points within 10 px):
+
+| Frames | Vole from model B | Vole from scratch | SuperAnimal fine-tuned | DeepLabCut, ImageNet start | SLEAP |
+|---|---|---|---|---|---|
+| 10 | **3.16** (0.79) | 3.30 (0.77) | 3.47 (0.76) | 4.84 (0.62) | 14.1 (0.34; 7 missed) |
+| 25 | **3.22** (0.80) | 3.36 (0.79) | 3.37 (0.78) | 4.05 (0.68) | 16.3 (0.28) |
+| 50 | **2.97** (0.81) | 2.99 (0.80) | 3.18 (0.80) | 3.40 (0.75) | 4.55 (0.64) |
+| 100 | 2.85 (**0.83**) | **2.82** (0.82) | 3.04 (0.82) | 3.12 (0.77) | 7.80 (0.47) |
+| 200 | 2.91 (0.83) | **2.70** (0.83) | 2.82 (0.83) | 3.01 (0.80) | 4.54 (0.66) |
+| Training time | about 3 min | about 3 min | 13-19 min | 12-18 min | 2.5-3 h |
+
+Meaning:
+- P-bar 2 (few labels) is met on this lab: from model B, Vole with 10 frames is as good as SuperAnimal
+  fine-tuned with 25 and better than DeepLabCut from ImageNet with 50; it trains five times faster on the same
+  card. From 100 frames on, the start no longer matters much and all but SLEAP are within 0.3 px.
+- The nose is where the start helps most: 3.1 px with 10 frames from model B against 4.2 from scratch.
+- The tail end is lost by all (40-100 px): Vole's crop is two body lengths wide (the wide-crop model is being
+  trained); SuperAnimal's and DeepLabCut's boxes or full frames include it but they place it badly with few labels.
+- SLEAP with its default single-animal settings on full frames, on Windows, did poorly and slowly here; this is
+  our installation of it, not its best, and is reported as such.
