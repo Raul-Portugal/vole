@@ -3,6 +3,7 @@ known drug effect, and only real effects?
 
     uv run python eval/tools/diazepam.py track [--jobs 4]     # Vole's fast tracker on the 32 videos (~45 min)
     uv run python eval/tools/diazepam.py discover [--pose]    # patterns, stability, dose effect, shuffled groups
+    uv run --extra train python eval/tools/diazepam.py pose --model M.onnx [--minutes 10]  # pose points (GPU)
 
 32 top-view recordings (30 min, 1280 x 1024, black mice on bedding), 8 each after saline or 1, 2, 3 mg/kg
 diazepam (METADATA_ROCHE.csv). One floor outline for all videos, read by eye from one frame (the rig is fixed);
@@ -75,6 +76,34 @@ def track(jobs: int) -> None:
             print(line, flush=True)
 
 
+def pose(model_path: str, minutes: float) -> None:
+    """A pose model's points over the first ``minutes`` of each video, from the fast tracker's tracks, into
+    ``eval/out/diazepam_pose/`` (what ``discover --pose`` and the syllable checks read)."""
+    from dataclasses import replace
+
+    from vole.pose.run import PoseModel, run_pose
+    from vole.tracks import FrameState, load_tracks, save_tracks
+
+    model = PoseModel.load(model_path)
+    dest = OUT.with_name("diazepam_pose")
+    dest.mkdir(parents=True, exist_ok=True)
+    print(f"model {model_path} on {model.device}", flush=True)
+    for m in metadata():
+        out = dest / f"{Path(m['video']).stem}.vole-tracks.nc"
+        if out.exists():
+            continue
+        started = time.monotonic()
+        tr = load_tracks(OUT / f"{Path(m['video']).stem}.vole-tracks.nc")
+        state = tr.state.copy()
+        state[tr.time_s > minutes * 60.0] = FrameState.NOT_ANALYSED
+        res = run_pose(model, _video_path(m["video"]), replace(tr, state=state))
+        res.state[:] = tr.state  # the tracker's states; points only inside the window
+        res.attrs["pose_model"] = str(model_path)
+        res.attrs["pose_minutes"] = minutes
+        save_tracks(res, out)
+        print(f"{m['video']} {time.monotonic() - started:.0f} s", flush=True)
+
+
 def discover(pose: bool, minutes: float) -> None:
     from vole.behaviour.discover import (
         DiscoverSettings,
@@ -137,12 +166,18 @@ def discover(pose: bool, minutes: float) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=("track", "discover"))
+    ap.add_argument("command", choices=("track", "discover", "pose"))
+    ap.add_argument("--model", default=None, help="pose model (.onnx with its card) for the pose command")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--pose", action="store_true")
     ap.add_argument("--minutes", type=float, default=10.0)
     args = ap.parse_args()
-    track(args.jobs) if args.command == "track" else discover(args.pose, args.minutes)
+    if args.command == "track":
+        track(args.jobs)
+    elif args.command == "pose":
+        pose(args.model, args.minutes)
+    else:
+        discover(args.pose, args.minutes)
     return 0
 
 
