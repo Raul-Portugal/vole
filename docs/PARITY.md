@@ -458,8 +458,8 @@ splits of the saline mice (at p < 0.05 about 2 of 40 are expected by chance).
 Meaning:
 - Both tools find the drug effect and neither raises false alarms above chance. Syllables find it more clearly
   than Vole's present window patterns (p 0.005 against 0.055).
-- keypoint-MoSeq's effect is stronger in two of its three fits and weaker in the third; Vole's is between, and
-  the same across its five fits (one model is reported, the best). D-bar 4 is met for "no false alarms" and
+- keypoint-MoSeq's effect is stronger in two of its three fits and weaker in the third; Vole's is between (Vole
+  reports one model, the best of its fits, so only that one was scored). D-bar 4 is met for "no false alarms" and
   for "effect found", not yet for "at least as strongly" as keypoint-MoSeq's better fits.
 - 20 states loses little here (p 0.0085, all four doses closer) and nearly met D-bar 3 on Sturman; with a
   default chosen on neither test, 20 states is the candidate for the application. The yohimbine set is the
