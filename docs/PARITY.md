@@ -425,3 +425,18 @@ Meaning:
   trained); SuperAnimal's and DeepLabCut's boxes or full frames include it but they place it badly with few labels.
 - SLEAP with its default single-animal settings on full frames, on Windows, did poorly and slowly here; this is
   our installation of it, not its best, and is reported as such.
+
+**Measured: a wider crop for the tail end** (model B's data and steps, crop three body lengths wide instead of
+two; same 256 pixels, so the mouse is drawn at two thirds the size; `zero_shot.json`, `b3_tvm_pseudo_mars_s`).
+Mean error in pixels, B → wide crop (SuperAnimal with its own detector):
+
+| Set | nose | ears | tail base | tail end |
+|---|---|---|---|---|
+| Labouesse | 3.3 → 3.5 | 4.0 → 4.1 | 3.0 → 3.1 | 44 → **15** (11) |
+| Parenting adult | 7.3 → 7.6 | 10.0 → 11.0 | 9.8 → 10.1 | 71 → 64 (97) |
+| DLC open field | 4.7 → 5.2 | 14.1 → 16.3 | 4.1 → 5.0 | — |
+| TriMouse | 6.9 → 10.8 | 3.9 → 6.3 | 3.8 → 5.3 | 72 → 27 (4.6) |
+
+Meaning: the tail end comes back once it is inside the crop, but the head loses detail. Next, the same three
+lengths at 384 pixels (128 pixels per body length, as now; about 2.3 times the work per animal, still well above
+the speed bar). The crop size is now per model (`crop.size` on the card).

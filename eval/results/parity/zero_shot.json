@@ -127,6 +127,30 @@
     "tail_end": 44.462
    },
    "missed": 0
+  },
+  "vole:b3_tvm_pseudo_mars_s": {
+   "all": {
+    "n": 14223,
+    "mean_px": 7.071,
+    "median_px": 4.094,
+    "p90_px": 13.08,
+    "mean_pct_length": 10.356,
+    "median_pct_length": 5.981,
+    "pck05": 0.4285,
+    "pck10": 0.6897,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 3.467,
+    "left_ear": 3.996,
+    "right_ear": 4.236,
+    "mouse_center": 8.717,
+    "tail_base": 3.055,
+    "left_midside": 9.871,
+    "right_midside": 8.114,
+    "tail_end": 15.126
+   },
+   "missed": 0
   }
  },
  "parenting_adult": {
@@ -272,6 +296,33 @@
     "tail_end": 70.99
    },
    "missed": 0
+  },
+  "vole:b3_tvm_pseudo_mars_s": {
+   "all": {
+    "n": 3900,
+    "mean_px": 27.365,
+    "median_px": 19.479,
+    "p90_px": 56.576,
+    "mean_pct_length": 18.217,
+    "median_pct_length": 12.807,
+    "pck05": 0.2167,
+    "pck10": 0.4121,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 7.618,
+    "left_ear": 10.728,
+    "right_ear": 11.269,
+    "neck": 20.607,
+    "mid_back": 22.623,
+    "mouse_center": 21.914,
+    "mid_backend": 30.268,
+    "tail_base": 10.098,
+    "tail1": 39.055,
+    "tail2": 67.092,
+    "tail_end": 64.23
+   },
+   "missed": 0
   }
  },
  "dlc_openfield": {
@@ -384,6 +435,26 @@
     "left_ear": 13.896,
     "right_ear": 14.262,
     "tail_base": 4.11
+   },
+   "missed": 0
+  },
+  "vole:b3_tvm_pseudo_mars_s": {
+   "all": {
+    "n": 4262,
+    "mean_px": 10.68,
+    "median_px": 8.418,
+    "p90_px": 23.856,
+    "mean_pct_length": 7.148,
+    "median_pct_length": 5.319,
+    "pck05": 0.4876,
+    "pck10": 0.8747,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 5.198,
+    "left_ear": 15.916,
+    "right_ear": 16.586,
+    "tail_base": 5.021
    },
    "missed": 0
   }
@@ -533,6 +604,33 @@
     "tail1": 21.421,
     "tail2": 37.694,
     "tail_end": 71.852
+   },
+   "missed": 0
+  },
+  "vole:b3_tvm_pseudo_mars_s": {
+   "all": {
+    "n": 3659,
+    "mean_px": 19.926,
+    "median_px": 17.267,
+    "p90_px": 36.214,
+    "mean_pct_length": 18.273,
+    "median_pct_length": 16.807,
+    "pck05": 0.2687,
+    "pck10": 0.3755,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 10.759,
+    "left_ear": 6.33,
+    "right_ear": 6.344,
+    "neck": 21.221,
+    "mid_back": 22.273,
+    "mouse_center": 20.581,
+    "mid_backend": 27.089,
+    "tail_base": 5.257,
+    "tail1": 30.403,
+    "tail2": 42.133,
+    "tail_end": 27.036
    },
    "missed": 0
   }
