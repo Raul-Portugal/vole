@@ -350,19 +350,26 @@ Meaning: more mice from more labs helps most where the test lab looks least like
 now level with SuperAnimal on ears and tail base though SuperAnimal was trained on it); elsewhere it is level.
 The pseudo-labels did not hurt. B is the starting point for the few-label benchmark.
 
-**Measured: syllables on Sturman's open field (D1, first pass)** (the Bohacek lab's 11 body points, 20 videos,
-moments 10 per second inside the raters' span, 119,495 moments; `eval/results/parity/kpms_sturman.json`,
+**Measured: syllables on Sturman's open field (D1; D-bars 1-2)** (the Bohacek lab's 11 body points, 20 videos,
+moments 10 per second inside the raters' span, 119,495 moments; `eval/results/parity/kpms_sturman*.json`,
 `vole_syllables_sturman.json`). Agreement with the raters' majority (supported rearing, unsupported rearing,
-grooming, none):
+grooming, none); keypoint-MoSeq 0.8.7 run by us at three stickiness settings (AR-HMM stage kappa 2.3e6 except the
+first, 3 fits each, 100 full-model iterations, 2.3-3.2 h each on the processor):
 
-| | Median syllable | Syllables used | NMI | AMI (chance-adjusted) | Fits agree (ARI) | Time |
-|---|---|---|---|---|---|---|
-| keypoint-MoSeq 0.8.7, kappa 2.3e6, 3 fits | 2.76 s | 41-62 | 0.026-0.032 | 0.024-0.029 | 0.43 | 3.2 h CPU |
-| Vole syllables, 5 fits | 0.44 s | 31 | 0.061 | 0.049 | 0.42 | 1.0 h CPU |
-| Vole's present discovery (windows, 20 patterns) | — | 20 | 0.137 | — | 0.51 | — |
+| | Median syllable | Syllables used | NMI | AMI (chance-adjusted) | Fits agree (ARI) |
+|---|---|---|---|---|---|
+| keypoint-MoSeq, full-model kappa 2.3e6 | 2.76 s | 41-62 | 0.026-0.032 | 0.024-0.029 | 0.43 |
+| keypoint-MoSeq, kappa 2.3e4 | 0.84 s | 47-68 | 0.023-0.039 | 0.020-0.033 | 0.37 |
+| keypoint-MoSeq, kappa 2.3e3 | 0.52 s | 44-67 | 0.030-0.035 | 0.025-0.032 | 0.20 |
+| **Vole syllables**, 5 fits (1.0 h) | 0.44 s | 31 | **0.061** | **0.049** | **0.42** |
+| Vole's present discovery (windows, 20 patterns) | — | 20 | 0.137 | — | 0.51 |
 
-Meaning, provisional: keypoint-MoSeq's full model came out far stickier than its kappa scan aimed for (the scan
-is on the AR-HMM stage; its documentation lowers kappa for the full model). It is being refitted with the AR-HMM
-at 2.3e6 and the full model at 2.3e4 before D-bars 1-2 are judged. Movement syllables, from either tool, line up
-with named behaviours less well than Vole's present window patterns: syllables describe sub-second movements,
-the raters label behaviours lasting seconds.
+Meaning:
+- D-bar 1 (against people) and D-bar 2 (stability) are met: Vole's syllables line up with the raters about
+  1.5-2 times as well as keypoint-MoSeq's at any stickiness, and agree between fits as well as or better.
+  keypoint-MoSeq's fits agree less the shorter its syllables are.
+- Neither tool's syllables line up with named behaviours as well as Vole's present window patterns: syllables
+  are sub-second movements, the raters label behaviours lasting seconds. Syllables are a description of movement,
+  not a replacement for the patterns; both can be offered.
+- D-bars 3 (boundaries) and 4 (diazepam, no false alarms) are still to measure before syllables enter the
+  application.

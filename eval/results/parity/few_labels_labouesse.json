@@ -40,7 +40,215 @@
     "right_midside": 3.772,
     "tail_end": 60.149
    },
-   "seconds": 198.5
+   "seconds": 0.4
+  },
+  "N25_s0": {
+   "all": {
+    "n": 2467,
+    "mean_px": 11.906,
+    "median_px": 3.219,
+    "p90_px": 15.13,
+    "mean_pct_length": 19.375,
+    "median_pct_length": 4.68,
+    "pck05": 0.5306,
+    "pck10": 0.8002,
+    "given": 1.0
+   },
+   "missed": 0,
+   "points": {
+    "nose": 3.229,
+    "left_ear": 3.659,
+    "right_ear": 3.291,
+    "mouse_center": 5.081,
+    "tail_base": 3.115,
+    "left_midside": 3.757,
+    "right_midside": 3.722,
+    "tail_end": 69.029
+   },
+   "seconds": 184.6
+  }
+ },
+ "vole_scratch": {
+  "N10_s0": {
+   "all": {
+    "n": 2467,
+    "mean_px": 11.584,
+    "median_px": 3.295,
+    "p90_px": 23.231,
+    "mean_pct_length": 18.614,
+    "median_pct_length": 4.821,
+    "pck05": 0.5136,
+    "pck10": 0.7698,
+    "given": 1.0
+   },
+   "missed": 0,
+   "points": {
+    "nose": 4.198,
+    "left_ear": 4.088,
+    "right_ear": 4.079,
+    "mouse_center": 5.349,
+    "tail_base": 4.152,
+    "left_midside": 4.692,
+    "right_midside": 4.526,
+    "tail_end": 61.281
+   },
+   "seconds": 0.3
+  },
+  "N25_s0": {
+   "all": {
+    "n": 2467,
+    "mean_px": 12.059,
+    "median_px": 3.356,
+    "p90_px": 23.208,
+    "mean_pct_length": 20.856,
+    "median_pct_length": 4.826,
+    "pck05": 0.5156,
+    "pck10": 0.7852,
+    "given": 1.0
+   },
+   "missed": 0,
+   "points": {
+    "nose": 3.978,
+    "left_ear": 4.136,
+    "right_ear": 3.734,
+    "mouse_center": 4.839,
+    "tail_base": 3.865,
+    "left_midside": 3.938,
+    "right_midside": 3.861,
+    "tail_end": 67.776
+   },
+   "seconds": 177.5
+  }
+ },
+ "sa_finetune": {
+  "N10_s0": {
+   "all": {
+    "n": 2467,
+    "mean_px": 10.107,
+    "median_px": 3.473,
+    "p90_px": 15.074,
+    "mean_pct_length": 16.323,
+    "median_pct_length": 4.989,
+    "pck05": 0.5006,
+    "pck10": 0.7645,
+    "given": 1.0
+   },
+   "missed": 0,
+   "points": {
+    "nose": 3.144,
+    "left_ear": 3.554,
+    "right_ear": 3.892,
+    "mouse_center": 6.016,
+    "tail_base": 2.572,
+    "left_midside": 5.05,
+    "right_midside": 4.267,
+    "tail_end": 52.083
+   },
+   "seconds": 0.3
+  },
+  "N25_s0": {
+   "all": {
+    "n": 2467,
+    "mean_px": 12.068,
+    "median_px": 3.366,
+    "p90_px": 17.274,
+    "mean_pct_length": 18.919,
+    "median_pct_length": 4.887,
+    "pck05": 0.5124,
+    "pck10": 0.7815,
+    "given": 1.0
+   },
+   "missed": 0,
+   "points": {
+    "nose": 3.05,
+    "left_ear": 3.015,
+    "right_ear": 3.496,
+    "mouse_center": 5.749,
+    "tail_base": 2.809,
+    "left_midside": 4.783,
+    "right_midside": 4.041,
+    "tail_end": 69.246
+   },
+   "seconds": 1089.1
+  }
+ },
+ "dlc_imagenet": {
+  "N10_s0": {
+   "all": {
+    "n": 2467,
+    "mean_px": 18.161,
+    "median_px": 4.836,
+    "p90_px": 60.668,
+    "mean_pct_length": 28.339,
+    "median_pct_length": 7.124,
+    "pck05": 0.3644,
+    "pck10": 0.6234,
+    "given": 1.0
+   },
+   "missed": 0,
+   "points": {
+    "nose": 6.267,
+    "left_ear": 7.883,
+    "right_ear": 6.813,
+    "mouse_center": 8.335,
+    "tail_base": 5.603,
+    "left_midside": 8.478,
+    "right_midside": 7.865,
+    "tail_end": 93.565
+   },
+   "seconds": 0.3
+  },
+  "N25_s0": {
+   "all": {
+    "n": 2467,
+    "mean_px": 17.132,
+    "median_px": 4.047,
+    "p90_px": 53.742,
+    "mean_pct_length": 25.048,
+    "median_pct_length": 5.958,
+    "pck05": 0.4208,
+    "pck10": 0.6842,
+    "given": 1.0
+   },
+   "missed": 0,
+   "points": {
+    "nose": 4.954,
+    "left_ear": 4.799,
+    "right_ear": 4.488,
+    "mouse_center": 6.819,
+    "tail_base": 4.695,
+    "left_midside": 7.329,
+    "right_midside": 9.125,
+    "tail_end": 94.416
+   },
+   "seconds": 1039.0
+  }
+ },
+ "sleap": {
+  "N10_s0": {
+   "all": {
+    "n": 2026,
+    "mean_px": 82.02,
+    "median_px": 14.089,
+    "p90_px": 121.447,
+    "mean_pct_length": 152.521,
+    "median_pct_length": 21.679,
+    "pck05": 0.1663,
+    "pck10": 0.3381,
+    "given": 0.84
+   },
+   "missed": 7,
+   "points": {
+    "nose": 32.043,
+    "left_ear": 99.507,
+    "right_ear": 64.199,
+    "mouse_center": 99.438,
+    "tail_base": 65.841,
+    "left_midside": 117.045,
+    "right_midside": 85.509,
+    "tail_end": 97.477
+   },
+   "seconds": 0.3
   }
  }
 }
