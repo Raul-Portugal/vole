@@ -451,6 +451,14 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 - Measured: on two labs neither saw, Vole's network trained on the open corpus matches or beats SuperAnimal on
   nose, ears and tail base (3.1-3.3 px against 4.2 on Labouesse); the tail end is lost by Vole's two-body-length crop.
   On Sturman, syllables (Vole's or keypoint-MoSeq's) line up with the raters less than Vole's present patterns.
+- Measured (session 24, second part): Vole's syllables meet D-bars 1-2 (against people 1.5-2 times keypoint-MoSeq's,
+  fits agree as well); D-bar 3 (boundaries) not met, the cause is granularity (31 syllables in use against 13-16).
+  Few labels on Labouesse (10-200 frames): Vole from the general model is ahead of SuperAnimal fine-tuned,
+  DeepLabCut and SLEAP at every size but one (200 frames, 0.09 px behind), training in about 3 min.
+- Tools added: `eval/tools/parity/syllable_boundaries.py` (D-bar 3), `syllables_diazepam.py` (D-bar 4:
+  export, vole, kpms, score), `eval/tools/diazepam.py pose` (pose points on the 32 diazepam videos),
+  `train_general.py --body-lengths` (crop width, stored on the model card as `crop.body_lengths`).
+- Running: D-bar 4 on the diazepam videos; a wide-crop (3 body lengths) general model for the tail end.
 - Earlier the same day, before approval:
 - The owner asked for Vole at the level of DeepLabCut and SLEAP in pose and of keypoint-MoSeq in phenotyping, and
   whether a model equivalent to SuperAnimal-TopViewMouse is possible. Plan: `docs/PARITY.md` (pose P0-P7, phenotyping
