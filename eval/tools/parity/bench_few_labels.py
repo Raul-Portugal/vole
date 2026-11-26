@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO / "src"))
 sys.path.insert(0, str(HERE))
 
-from score import score  # noqa: E402
+from score import _norm, score  # noqa: E402
 
 TS = REPO / "eval" / "out" / "parity" / "testsets"
 FEW = REPO / "eval" / "out" / "parity" / "few"
@@ -143,6 +143,11 @@ def main() -> int:
             key = f"N{n}_s{seed}"
             proj = base / "projects" / key
             write_project(ts, chosen + test_images, proj)
+            # DeepLabCut reads the project's copies of the pictures: the same boxes under those paths
+            proj_boxes = proj / "test_boxes.json"
+            proj_boxes.write_text(json.dumps({str((proj / "labeled-data" / im["group"] / Path(im["image"]).name)
+                                                  .resolve()): bx[im["image"]] for im in test_images}),
+                                  encoding="utf-8")
             for m in a.methods.split(","):
                 pred = base / f"{m}_{key}.json"
                 log = base / f"{m}_{key}.log"
@@ -159,7 +164,7 @@ def main() -> int:
                         run([ENVS / "dlc" / "Scripts" / "python.exe", HERE / "sa_finetune.py", "--project", proj,
                              "--train-groups", ",".join(sorted({im["group"] for im in chosen})),
                              "--test-groups", ",".join(test_g), "--epochs", epochs, "--out", pred,
-                             "--work", base / "work" / f"{m}_{key}", "--boxes", boxes,
+                             "--work", base / "work" / f"{m}_{key}", "--boxes", proj_boxes,
                              "--init", "superanimal" if m == "sa_finetune" else "imagenet"], log)
                     elif m == "sleap":
                         run([ENVS / "sleap" / "Scripts" / "python.exe", HERE / "sleap_train_predict.py", "--project",
@@ -168,7 +173,11 @@ def main() -> int:
                              "--out", pred, "--epochs", 100, "--scale", 0.5, "--lr", 1e-3], log)
                     else:
                         raise SystemExit(f"unknown method {m}")
-                r = score(test_ts, json.loads(pred.read_text(encoding="utf-8")))
+                pr = json.loads(pred.read_text(encoding="utf-8"))
+                back = {_norm(str((proj / "labeled-data" / im["group"] / Path(im["image"]).name).resolve())):
+                        im["image"] for im in test_images}  # DeepLabCut and SLEAP name the project's copies
+                pr["images"] = {back.get(_norm(k), k): v for k, v in pr["images"].items()}
+                r = score(test_ts, pr)
                 table.setdefault(m, {})[key] = {"all": r["all"], "missed": r["missed_animals"],
                                                 "points": {k: v.get("mean_px") for k, v in r["points"].items()},
                                                 "seconds": round(time.perf_counter() - t0, 1)}

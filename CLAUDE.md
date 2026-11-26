@@ -4,7 +4,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 **Start here:** `docs/STATUS.md` says what exists, how well it works (with numbers), the known gaps, and the next steps in order. Keep it current: update it whenever a milestone step finishes.
 
-**Session 24 (2026-11-25):** the owner asked for Vole at the level of DeepLabCut/SLEAP (pose) and keypoint-MoSeq (phenotyping): plan `docs/PARITY.md` proposed, not approved (decisions in its section 8); evidence `docs/research/pose-and-discovery-parity-survey.md`. SuperAnimal's method can be rebuilt, not its data; measured zero-shot gap on the DLC open field 14.1 px against its 4.88 px (`eval/results/parity/`).
+**Session 24 (2026-11-25):** the owner asked for Vole at the level of DeepLabCut/SLEAP (pose) and keypoint-MoSeq (phenotyping): plan `docs/PARITY.md` approved before release (GPU, downloads, test installs allowed; 3-D, rats, live out; progress in its section 10); evidence `docs/research/pose-and-discovery-parity-survey.md`. SuperAnimal's method can be rebuilt, not its data; measured zero-shot gap on the DLC open field 14.1 px against its 4.88 px (`eval/results/parity/`). Built: `eval/tools/parity/` (benchmarks; other tools in `eval/envs/dlc|sleap|kpms`, not in git; run GPU jobs one at a time), `vole.behaviour.syllables` (keypoint-MoSeq's model in NumPy, not in the app). Model B (`train_general.py --pseudo --mars`) level with or better than SuperAnimal on nose, ears, tail base on unseen labs.
 
 **Session 23 (2026-11-25):** milestone 7 begun on Windows: per-user setup program (`packaging/setup_vole.py`, built by `build_windows.py`) and `Vole.exe --uninstall` (`app/uninstall.py`), checked by `eval/tools/install_check.py`. The owner tried and rejected in-app help, a first-run guide and an example video: do not add tutorials or help screens back. See STATUS.
 
@@ -18,7 +18,7 @@ Open, free rodent behavior analysis platform (working name Vole, package `vole`)
 
 ## Where things are
 - `docs/PHENOTYPING.md` — the plan for behaviour classification and discovery (approved; B0-B5 done).
-- `docs/PARITY.md` — the plan to match DeepLabCut, SLEAP and keypoint-MoSeq (proposed, session 24).
+- `docs/PARITY.md` — the plan to match DeepLabCut, SLEAP and keypoint-MoSeq (approved, session 24; progress in section 10).
 - `docs/REVIEW-2.md` — the second review of the application (session 21) and what was built for it.
 - `docs/BRIEF.md` — the owner's brief, verbatim. `docs/DESIGN.md` — the contract (milestones in section 13, bars in section 12, requests to the owner in section 16). `docs/STATUS.md` — progress.
 - `docs/research/` — evidence: prior art, assay conventions (the spec for assay measures), licences and datasets, the two feasibility tests.

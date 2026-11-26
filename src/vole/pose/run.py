@@ -74,10 +74,18 @@ class PoseModel:
             hm = self.session.run(None, {"crop": x})[0]
         return C.decode(hm)
 
+    @property
+    def body_lengths(self) -> float:
+        """Crop side in animal lengths the model was trained with (2 before session 24's wider crops)."""
+        return float(self.card.get("crop", {}).get("body_lengths", C.BODY_LENGTHS))
+
+    def crop_matrix(self, centre: np.ndarray, animal_length_px: float) -> np.ndarray:
+        return C.crop_matrix(centre, animal_length_px, body_lengths=self.body_lengths)
+
     def predict_image(self, img: np.ndarray, centre: np.ndarray, animal_length_px: float
                       ) -> tuple[np.ndarray, np.ndarray]:
         """Points ``(K, 2)`` in image pixels and their scores ``(K,)`` for one grey picture."""
-        m = C.crop_matrix(centre, animal_length_px)
+        m = self.crop_matrix(centre, animal_length_px)
         p, s = self.predict_crops(C.cut(img, m)[None])
         return C.apply(C.invert(m), p[0]), s[0]
 
@@ -221,7 +229,7 @@ def run_pose(
             t = frame_to_t[fno]
             for ti in by_frame[fno]:
                 i = ti % n_i
-                m = C.crop_matrix(centre[t, i], lengths[i])
+                m = model.crop_matrix(centre[t, i], lengths[i])
                 pending.append((t, i, C.cut(img, m), m))
             if len(pending) >= batch:
                 flush()

@@ -21,9 +21,10 @@ CENTRE_JITTER = 0.2  # training moves the crop centre by up to this many animal 
 
 
 def crop_matrix(centre: np.ndarray, animal_length_px: float, angle_deg: float = 0.0,
-                zoom: float = 1.0, flip: bool = False) -> np.ndarray:
-    """2 x 3 matrix from image pixels to crop pixels."""
-    s = CROP / (BODY_LENGTHS * float(animal_length_px)) * zoom
+                zoom: float = 1.0, flip: bool = False, body_lengths: float = BODY_LENGTHS) -> np.ndarray:
+    """2 x 3 matrix from image pixels to crop pixels (crop side ``body_lengths`` animal lengths; a model's card
+    says which it was trained with)."""
+    s = CROP / (body_lengths * float(animal_length_px)) * zoom
     a = math.radians(angle_deg)
     r = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]) * s
     if flip:

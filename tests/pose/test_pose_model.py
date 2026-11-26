@@ -94,6 +94,37 @@ def test_tiny_training_run_writes_a_model(tmp_path: Path) -> None:
     m = PoseModel.load(r.onnx_path, threads=1)
     pts, sc = m.predict_image(cv2.imread(str(frames[0].image), 0), np.array([100.0, 100.0]), 50)
     assert pts.shape == (4, 2) and sc.shape == (4,)
+    assert m.body_lengths == 2.0
+
+
+def test_a_wider_crop_is_on_the_card_and_used_when_running(tmp_path: Path) -> None:
+    pytest.importorskip("torch")
+    pytest.importorskip("onnx")
+    from vole.pose.run import PoseModel
+    from vole.pose.train import TrainSettings, _regions, _sample, group_lengths, train_model
+
+    rng = np.random.default_rng(3)
+    frames = []
+    for j in range(20):
+        img, kp = _mouse_picture(rng)
+        p = tmp_path / "rec" / f"{j}.png"
+        p.parent.mkdir(exist_ok=True)
+        cv2.imwrite(str(p), img)
+        frames.append(LabelledFrame(kp, image=str(p)))
+    st = LabelStore(PRESETS["mouse_4"], frames)
+    # the animal is two thirds as long in a three-length crop as in a two-length one
+    lengths = group_lengths(st)
+    spans = []
+    for bl in (2.0, 3.0):
+        reg = _regions(st, [0], lengths, body_lengths=bl)[0]
+        _, kp, _ = _sample(reg, np.random.default_rng(0), False, [0, 2, 1, 3], False, bl)
+        spans.append(np.linalg.norm(kp[0] - kp[3]))
+    assert abs(spans[1] / spans[0] - 2 / 3) < 0.02
+    r = train_model(st, tmp_path / "m", "wide", TrainSettings(steps=1, batch=2, device="cpu", body_lengths=3.0))
+    assert r.card["crop"]["body_lengths"] == 3.0
+    m = PoseModel.load(r.onnx_path, threads=1, gpu=False)
+    a = m.crop_matrix(np.array([100.0, 100.0]), 50.0)
+    assert abs(abs(np.linalg.det(a[:, :2])) ** 0.5 - 256 / 150) < 1e-4
 
 
 def test_training_starts_from_a_trained_model_by_point_name(tmp_path: Path) -> None:

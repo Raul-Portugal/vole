@@ -440,7 +440,18 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
-**Session 24 (2026-11-25): a plan to match DeepLabCut, SLEAP and keypoint-MoSeq, proposed, not approved.**
+**Session 24 (2026-11-25): a plan to match DeepLabCut, SLEAP and keypoint-MoSeq, approved (before release); work begun.**
+- Approved with: GPU allowed, downloads and test installs of the other tools allowed, 3-D, rats and live mode out
+  of scope, no letters to authors, non-commercial data and weights allowed for this internal tool
+  (`docs/notes/licence-boundaries.md`). Progress, measured: `docs/PARITY.md` section 10.
+- Built: the benchmark (`eval/tools/parity/`: test sets in one 27-point naming, SuperAnimal, DeepLabCut, SLEAP and
+  keypoint-MoSeq in their own environments under `eval/envs/`, not in git), training on many sources with
+  pseudo-labels (`train_general.py`, `pseudo.py`), starting a model from another by point name
+  (`TrainSettings.init_from`), movement syllables (`vole.behaviour.syllables`, not in the application).
+- Measured: on two labs neither saw, Vole's network trained on the open corpus matches or beats SuperAnimal on
+  nose, ears and tail base (3.1-3.3 px against 4.2 on Labouesse); the tail end is lost by Vole's two-body-length crop.
+  On Sturman, syllables (Vole's or keypoint-MoSeq's) line up with the raters less than Vole's present patterns.
+- Earlier the same day, before approval:
 - The owner asked for Vole at the level of DeepLabCut and SLEAP in pose and of keypoint-MoSeq in phenotyping, and
   whether a model equivalent to SuperAnimal-TopViewMouse is possible. Plan: `docs/PARITY.md` (pose P0-P7, phenotyping
   D1-D5, bars set before building, decisions for the owner in its section 8). Evidence:

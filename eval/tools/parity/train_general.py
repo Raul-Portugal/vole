@@ -42,6 +42,7 @@ def main() -> int:
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--body-lengths", type=float, default=2.0, help="crop side in animal lengths (3 keeps the tail end)")
     a = ap.parse_args()
     frames = [] if a.no_tvm else tvm_frames(exclude=tuple(x for x in a.exclude.split(",") if x))
     for src in (x for x in a.add.split(",") if x):
@@ -57,7 +58,7 @@ def main() -> int:
     widen, deepen = SIZES[a.size]
     st = TrainSettings(steps=a.steps, batch=a.batch, learning_rate=a.lr, seed=a.seed, held_out_groups=[],
                        widen=widen, deepen=deepen, length_from="frame", threads=a.threads,
-                       warmup=min(1000, a.steps // 20))
+                       warmup=min(1000, a.steps // 20), body_lengths=a.body_lengths)
     out = REPO / "eval" / "out" / "parity" / "models"
     r = train_model(store, out, a.name, st, progress=lambda s, n, loss: print(f"step {s}/{n} loss {loss:.3f}",
                                                                              flush=True) if s % 500 == 1 else None)
