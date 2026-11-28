@@ -464,3 +464,23 @@ Meaning:
 - 20 states loses little here (p 0.0085, all four doses closer) and nearly met D-bar 3 on Sturman; with a
   default chosen on neither test, 20 states is the candidate for the application. The yohimbine set is the
   planned replication.
+
+**Measured: three lengths at 384 pixels** (`b3x384_tvm_pseudo_mars_s`; 128 pixels per body length as model B).
+Mean error in pixels, B → 3 lengths at 256 → 3 lengths at 384:
+
+| Set | nose | ears (left) | tail base | tail end |
+|---|---|---|---|---|
+| Labouesse | 3.3 / 3.5 / 3.6 | 3.9 / 4.0 / 3.9 | 3.0 / 3.1 / 3.3 | 44 / 15 / 15 |
+| Parenting adult | 7.3 / 7.6 / **6.3** | 10.0 / 10.7 / **9.5** | 9.8 / 10.1 / **9.3** | 71 / 64 / 69 |
+| DLC open field | 4.7 / 5.2 / **4.5** | 13.9 / 15.9 / 15.2 | 4.1 / 5.0 / 4.8 | — |
+| TriMouse | **6.9** / 10.8 / 8.5 | **4.1** / 6.3 / 5.7 | **3.8** / 5.3 / 3.8 | 72 / 27 / 27 |
+
+Meaning and decision:
+- At 384 pixels most of the head's detail comes back (better than B on Parenting and on the DLC open field's
+  nose, worse on TriMouse) and the tail end stays recovered.
+- It costs about 2.3 times the work per animal and, on the 8 GB laptop card at 64 crops per batch, training
+  took 29 hours instead of 3 (the card's memory overflowed into shared memory).
+- No measure in Vole uses the tail end (keypoint-MoSeq's documentation also advises leaving it out of
+  syllables). **The shipped model keeps two lengths at 256 pixels**; the tail end stays a reported gap against
+  SuperAnimal. A wide-crop model remains possible per model (`crop.size`, `crop.body_lengths` on the card) for
+  anyone who needs the tail end.
