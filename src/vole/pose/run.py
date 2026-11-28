@@ -290,6 +290,9 @@ def run_pose(
         "nose_from_model_share": nose_share,
         "held_out_same_recordings": bool(model.card.get("trained", {}).get("held_out_same_recordings")),
         "held_out_error": model.card.get("held_out_error", {}).get("all"),
+        # a general model trained on every lab has nothing kept aside: the error a model trained the same way
+        # measured on labs it never saw
+        "measured_error": model.card.get("measured_error"),
         "animal_length_px": lengths, "min_score": min_score,
         "trained_frames": model.card.get("trained", {}).get("frames"),
         "device": model.device,  # where it ran; the graphics card's network was checked against ONNX Runtime's

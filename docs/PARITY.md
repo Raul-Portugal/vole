@@ -507,3 +507,18 @@ Meaning and decision:
 - Distilling m into the small network could keep at most part of a gain under 1 px, so it is not built now.
   **Model C (the shipped general model) is the small network on all the data**; m stays possible per model
   (`--size m`) for computers with a graphics card.
+
+**Done: model C installed as the application's general model** (2026-11-28; `c_all_s`, 22,509 mice from 19
+sources, 40,000 steps, 2.8 h on the laptop card; `eval/tools/parity/ship_general.py`).
+- Cut to the 11 points labelled in at least 7 sources (Sturman's 11 body points); the other 16 of the 27 come
+  from 1-8 sources (ear tips, eyes, shoulders: one source each) and the tail end is cut off by the crop. The
+  last layer is cut, nothing retrained: the kept heatmaps are identical (measured, difference 0).
+- Card: non-commercial use only, every source credited, and, because nothing is held out, the error of model B
+  (same recipe without these labs) on the two labs it never saw, on the kept points: nose 3.3 / 7.3 px (6.3 /
+  5.3% of the animal's length), all kept points 5.9 / 13.7 px (spine points differ by lab convention).
+- On BehaviorDEPOT's novel-object video (a lab neither model trained on; the reference is the authors'
+  DeepLabCut, not a person), old 3-lab model → C: nose median 0.22 → 0.23 cm, p90 0.34 → 0.41; ears p90 0.61 →
+  0.53 and 0.59 → 0.52 cm; tail base level; exploration 40.6 → 41.5 s against DeepLabCut's 41.2 s, kappa 0.921 →
+  0.925 (`eval/out/bd_object_c/`, recorded run `eval/results/bd_object/` is the old model).
+- P-bar 1 stands as measured on model B (zero-shot tables above); C cannot be measured zero-shot on these
+  labs because it was trained on them.

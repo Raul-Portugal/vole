@@ -19,6 +19,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from vole.pose.general import unseen_lab_words
+
 from .session import Session
 from .widgets import card, label
 
@@ -49,6 +51,8 @@ def model_words(card_: dict | None) -> str:
         words += f", error on labelled frames kept aside from training: {float(err['mean_px']):.1f} px"
         if err.get("mean_pct_length") is not None:
             words += f" ({float(err['mean_pct_length']):.1f}% of the animal's length)"
+    elif unseen_lab_words(card_.get("measured_error")):
+        words += ", " + unseen_lab_words(card_.get("measured_error"))
     else:
         words += ", its error was not measured (too few frames were kept aside to test it)"
     return words + "."

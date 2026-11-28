@@ -458,7 +458,21 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 - Tools added: `eval/tools/parity/syllable_boundaries.py` (D-bar 3), `syllables_diazepam.py` (D-bar 4:
   export, vole, kpms, score), `eval/tools/diazepam.py pose` (pose points on the 32 diazepam videos),
   `train_general.py --body-lengths` (crop width, stored on the model card as `crop.body_lengths`).
-- Running: D-bar 4 on the diazepam videos; a wide-crop (3 body lengths) general model for the tail end.
+- Measured (session 24, third part, 2026-11-28): D-bar 4 (diazepam) met for "effect found" and "no false alarms";
+  a wider crop brings back the tail end but no measure needs it, so the shipped model keeps two body lengths at
+  256 px; the larger "m" network gains under 1 px for 2.4 times the work, so it is not distilled.
+- **The application's general pose model is replaced** by model C: Vole's small network trained on 22,509 mice
+  from 19 sources (all of TopViewMouse-5K, Labouesse, Parenting, the Chan lab, MARS, the Bohacek lab's
+  pseudo-labels), cut to the 11 points labelled in at least 7 sources (nose, head midpoint, neck, ears, centre,
+  midsides, hips, tail base; was 5 points). Its card says non-commercial use only and credits every source.
+  Nothing is held out, so the card, the pose-model description and the results' nose note give the error a
+  model trained the same way (B) measured on two labs it never saw: nose 3.3 and 7.3 px (6.3 and 5.3% of the
+  animal's length). Checked on BehaviorDEPOT's novel-object video (a lab neither model saw; against the authors'
+  DeepLabCut, no person): exploration kappa 0.925 (old model 0.921), ears closer, nose median 0.23 cm (0.22).
+  Self-check passes on the owner's plus-maze video. Installed by `eval/tools/parity/ship_general.py`; the old
+  model is kept in `eval/out/parity/models/shipped_3lab_backup/` (not in git). The packaged build is not rebuilt yet.
+- Note: the fast tests now take about 12 minutes, not 25 s; nearly all of it is learned identity training in
+  the several-animal tests (about 150 s each on the graphics card).
 - Earlier the same day, before approval:
 - The owner asked for Vole at the level of DeepLabCut and SLEAP in pose and of keypoint-MoSeq in phenotyping, and
   whether a model equivalent to SuperAnimal-TopViewMouse is possible. Plan: `docs/PARITY.md` (pose P0-P7, phenotyping

@@ -269,6 +269,12 @@ def nose_source_warning(tracks: Tracks) -> str:
             words += (f" (error {float(err['mean_px']):.1f} px on labelled frames kept aside from training"
                       + (", taken from the same recordings as the training frames, so likely too kind"
                          if pm.get("held_out_same_recordings") else "") + ")")
+        elif isinstance(pm, dict) and pm.get("measured_error"):
+            from vole.pose.general import unseen_lab_words
+
+            unseen = unseen_lab_words(pm.get("measured_error"))
+            if unseen:
+                words += f", {unseen}"
         share = pm.get("nose_from_model_share")
         if share is not None and share < 0.95:
             words += (f"; the model was sure of the nose in only {100 * share:.0f}% of the frames where the animal "

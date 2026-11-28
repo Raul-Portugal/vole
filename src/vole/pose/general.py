@@ -1,10 +1,11 @@
 """The general top-view mouse model that ships with Vole, if it was built.
 
-It is trained by ``eval/tools/pose_general.py`` on openly licensed hand-labelled frames of three laboratories
-(the DeepLabCut open-field labels, Mathis et al. 2018, Zenodo 4008504; Labouesse et al. 2022, Zenodo 6448595;
-the Chan lab's open-field labels, Zenodo 4556331, nose and tail base only; all CC BY 4.0) and installed here as ``general_mouse_topview.onnx`` with its card (``.json``), which credits
-the data and records its measured error. The ``.onnx`` file is not kept in git (it is rebuilt from the public
-data by that script); the packaged application carries it.
+Since session 24 it is trained by ``eval/tools/parity/train_general.py`` on many laboratories' labelled frames
+(TopViewMouse-5K, academic and non-commercial; MARS, CC BY-NC 4.0; the rest CC BY 4.0) and installed by
+``eval/tools/parity/ship_general.py`` as ``general_mouse_topview.onnx`` with its card (``.json``), which credits
+the data, says it is for non-commercial use only and records the error measured on labs a model trained the
+same way never saw. The ``.onnx`` file is not kept in git (it is rebuilt from the downloaded data by those
+scripts); the packaged application carries it.
 """
 
 from __future__ import annotations
@@ -13,9 +14,28 @@ import sys
 from pathlib import Path
 
 NAME = "general_mouse_topview"
-CREDIT = ("Trained on hand-labelled frames shared under CC BY 4.0 by Mathis et al. (2018, DeepLabCut open-field "
-          "labels, Zenodo 4008504), Labouesse, Gershbaum, Greenwald & Kellendonk (2022, Zenodo 6448595) and the "
-          "Chan lab, Northwestern University (DeepLabCut open-field model and labels, Zenodo 4556331).")
+CREDIT = ("Trained on labelled frames shared by: Ye et al. (2024, SuperAnimal TopViewMouse-5K, Zenodo 10618947; "
+          "academic, non-commercial licence; 13 sources, credited in that dataset); Segalin et al. (2021, MARS pose "
+          "annotations, CaltechDATA, CC BY-NC 4.0); and under CC BY 4.0: Mathis et al. (2018, DeepLabCut open-field "
+          "labels, Zenodo 4008504), Labouesse, Gershbaum, Greenwald & Kellendonk (2022, Zenodo 6448595), the Chan "
+          "lab, Northwestern University (Zenodo 4556331), Lauer et al. (2022, multi-animal DeepLabCut parenting "
+          "labels, Zenodo 5851109), and points from the Bohacek lab's own DeepLabCut model on their published "
+          "recordings (Zenodo 11235068 and 8186065), chosen where that model was sure. Because of the "
+          "non-commercial sources, this model is for non-commercial use only.")
+
+
+def unseen_lab_words(measured: dict | None) -> str:
+    """The nose's error on labs never seen by a model trained the same way (a card's ``measured_error``), in
+    words, or "" when the card has none."""
+    labs = [v.get("nose") or {} for v in ((measured or {}).get("labs") or {}).values()]
+    labs = [v for v in labs if v.get("mean_px") is not None]
+    if not labs:
+        return ""
+    px = " and ".join(f"{float(v['mean_px']):.1f}" for v in labs)
+    pct = " and ".join(f"{float(v['mean_pct_length']):.1f}" for v in labs if v.get("mean_pct_length") is not None)
+    words = (f"nose error {px} px on {len(labs)} labs that a model trained the same way never saw"
+             if len(labs) > 1 else f"nose error {px} px on a lab that a model trained the same way never saw")
+    return words + (f" ({pct}% of the animal's length)" if pct else "")
 
 
 def models_dir() -> Path:

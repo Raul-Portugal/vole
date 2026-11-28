@@ -177,5 +177,10 @@ def test_nose_source_warning_for_a_pose_model() -> None:
                               "held_out_same_recordings": True}
     w = nose_source_warning(tr)
     assert "m.onnx" in w and "3.4 px" in w and "too kind" in w and "80%" in w and "person" in w
+    # a general model trained on every lab: the error measured on labs a model trained the same way never saw
+    tr.attrs["pose_model"] = {"file": "g.onnx", "held_out_error": None, "measured_error": {
+        "labs": {"a": {"nose": {"mean_px": 3.3, "mean_pct_length": 6.3}}}}}
+    w = nose_source_warning(tr)
+    assert "g.onnx, nose error 3.3 px on a lab that a model trained the same way never saw (6.3%" in w
     tr.attrs["tracker"] = "import:DeepLabCut"
     assert nose_source_warning(tr) == ""

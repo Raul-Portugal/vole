@@ -279,15 +279,31 @@ def test_general_model_when_built() -> None:
     p = general_model_path()
     if p is None:
         pytest.skip("the general model was not built here (eval/tools/pose_general.py --install)")
+    from vole.pose.general import unseen_lab_words
     from vole.pose.run import PoseModel
 
     m = PoseModel.load(p)
-    assert "CC BY 4.0" in m.card["data_credit"] and m.skeleton.points == PRESETS["mouse_5"].points
-    by = m.card["held_out_by_source"]
-    # the 4.6 px bar (1.5x DeepLabCut's published 3.09 px) belongs to the DeepLabCut open-field set; pixels of
-    # other labs' pictures are not comparable, so they are held to a share of the animal's length
-    assert by["dlc"]["all"]["mean_px"] < 4.6
-    assert all(v["all"]["mean_pct_length"] < 8 for v in by.values())
+    # session 24's general model: trained on many labs, some non-commercial, so its card must say so
+    assert "CC BY 4.0" in m.card["data_credit"] and "non-commercial use only" in m.card["data_credit"]
+    assert "non-commercial" in m.card["data_licence"]
+    assert {"nose", "left_ear", "right_ear", "tail_base"} <= set(m.skeleton.points)
+    assert m.skeleton.standard["body_centre"] in m.skeleton.points
+    assert m.crop_size == 256 and m.body_lengths == 2.0
+    # nothing was kept aside, so the error is the one measured on labs a model trained the same way never saw;
+    # pixels of different labs' pictures are not comparable, so the bar is a share of the animal's length
+    labs = m.card["measured_error"]["labs"]
+    assert len(labs) >= 2 and all(v["nose"]["mean_pct_length"] < 8 for v in labs.values())
+    assert "never saw" in unseen_lab_words(m.card["measured_error"])
+
+
+def test_unseen_lab_words() -> None:
+    from vole.pose.general import unseen_lab_words
+
+    assert unseen_lab_words(None) == "" and unseen_lab_words({"labs": {}}) == ""
+    m = {"labs": {"a": {"nose": {"mean_px": 3.27, "mean_pct_length": 6.2}},
+                  "b": {"nose": {"mean_px": 7.3, "mean_pct_length": 5.3}}}}
+    assert unseen_lab_words(m) == ("nose error 3.3 and 7.3 px on 2 labs that a model trained the same way never "
+                                   "saw (6.2 and 5.3% of the animal's length)")
 
 
 def test_pose_model_has_its_share_of_the_progress_bar(monkeypatch: pytest.MonkeyPatch) -> None:
