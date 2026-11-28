@@ -484,3 +484,26 @@ Meaning and decision:
   syllables). **The shipped model keeps two lengths at 256 pixels**; the tail end stays a reported gap against
   SuperAnimal. A wide-crop model remains possible per model (`crop.size`, `crop.body_lengths` on the card) for
   anyone who needs the tail end.
+
+**Measured: the larger "m" network** (`bm_tvm_pseudo_mars_m`, CSPNeXt-m, model B's data and 40,000 steps, two
+lengths at 256 pixels; 4.0 h on the laptop card). Mean error in pixels, B → m (SuperAnimal, same boxes / own
+detector):
+
+| Set | nose | ears | tail base |
+|---|---|---|---|
+| Labouesse | 3.3 → 3.4 (4.2 / 5.6) | 4.0 → 4.0 (4.6 / 5.9) | 3.0 → 3.1 (3.8 / 5.5) |
+| Parenting adult | 7.3 → 7.1 (9.9 / 9.5) | 10.0 → 9.5 (10.4 / 9.4) | 9.8 → **8.7** (10.2 / 12.8) |
+| DLC open field | 4.7 → 4.6 (4.8 / 3.3) | 14.1 → 13.0 (4.8 / 3.4) | 4.1 → 4.1 (5.1 / 3.6) |
+| TriMouse | 6.9 → 6.7 (3.2 / 4.7) | 3.9 → 3.8 (3.6 / 4.6) | 3.8 → 3.5 (3.8 / 4.1) |
+
+On the processor (ONNX Runtime, 8 crops per call, this laptop): small network 292 crops per second, m 120
+(measured).
+
+Meaning and decision:
+- m is a little better on three of the four labs (at most 1.1 px, on Parenting's tail base and the DLC open
+  field's ears) and level on Labouesse, for 2.4 times the work per animal.
+- The two places where SuperAnimal is clearly ahead are not a matter of network size: TriMouse's nose (6.7
+  against 3.2; SuperAnimal was trained on TriMouse) and the DLC open field's ears (that lab's ear convention).
+- Distilling m into the small network could keep at most part of a gain under 1 px, so it is not built now.
+  **Model C (the shipped general model) is the small network on all the data**; m stays possible per model
+  (`--size m`) for computers with a graphics card.
