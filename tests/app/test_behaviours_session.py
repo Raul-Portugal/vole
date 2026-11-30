@@ -277,3 +277,41 @@ def test_syllables_need_pose_points_then_read_like_patterns(two_videos, monkeypa
     s.out_dir.mkdir(parents=True, exist_ok=True)
     files = {p.name for p in s.write_behaviour_files(s.out_dir)}
     assert {"syllables.csv", "syllable_use.csv", "syllable_bouts.csv"} <= files
+
+
+def test_posture_and_gait_are_compared_and_exported(qapp, synth_maze, tmp_path):
+    """Pose points with neck and body centre: posture and gait per animal in the group comparison and in
+    posture_gait.csv, over each video's analysis window (docs/PARITY.md section 12, D5)."""
+    from tests.behaviour.test_posture import walking_mouse
+    from vole.video import build_index
+
+    synth, fit, animal_cm = synth_maze
+    s = Session()
+    s.animal_length_cm = animal_cm
+    s.out_dir = tmp_path / "results"
+    keys = []
+    for i in range(6):
+        copy = tmp_path / f"mouse{i}.mp4"
+        shutil.copy(synth.video_path, copy)
+        s.add_video(copy)
+        keys.append(str(copy))
+        s.set_index(str(copy), build_index(copy))
+        s.set_subject(str(copy), group="slow" if i < 3 else "fast")
+    s.set_fit(type(fit)(**fit.__dict__))
+    s.duration_min = 2.0
+    assert not s.has_posture_points()
+    for i, k in enumerate(keys):
+        s.set_tracks(k, walking_mouse(stride_hz=4.0 + 0.1 * i if i < 3 else 6.0 + 0.1 * i, seed=i))
+    assert s.has_posture_points()
+    rows = s.posture_rows()
+    assert len(rows) == 6 and {r["group"] for r in rows} == {"slow", "fast"}
+    assert rows[0]["gait.stride_hz"] == pytest.approx(4.0, abs=0.3)
+    c = s.compare_two_groups("slow", "fast", include=("posture",), permutations=200)
+    stride = next(r for r in c.rows if r.name == "Stride frequency (Hz)")
+    assert stride.kind == "posture" and stride.hedges_g > 2 and "paws" in stride.note
+    files = s.write_behaviour_files_in(tmp_path / "out")
+    path = next(f for f in files if f.name == "posture_gait.csv")
+    lines = list(csv.reader(path.open(encoding="utf-8")))
+    assert lines[0][0].startswith("# posture and gait") and lines[1][:3] == ["recording", "group", "spine_bend_deg_median"]
+    assert len(lines) == 2 + 6
+    assert any("Stride frequency was estimated without paws" in m for m in s.behaviour_methods())

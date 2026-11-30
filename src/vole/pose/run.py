@@ -61,9 +61,17 @@ class PoseModel:
                                     architecture=card.get("trained", {}).get("architecture"))
         return cls(onnx_path, card, skeleton, sess, torch_model)
 
+    @property
+    def conditioned(self) -> bool:
+        """True when the model also takes where this animal and the others are (P5's ellipses)."""
+        return bool(self.card.get("input", {}).get("condition"))
+
     def predict_crops(self, crops: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """``(N, S, S)`` uint8 crops (``S`` = ``crop_size``) to crop coordinates ``(N, K, 2)`` and scores ``(N, K)``."""
-        x = crops[:, None].astype(np.float32)
+        """``(N, S, S)`` uint8 crops (``S`` = ``crop_size``), or ``(N, 3, S, S)`` with the condition channels for a
+        conditioned model, to crop coordinates ``(N, K, 2)`` and scores ``(N, K)``."""
+        if crops.ndim == 3 and self.conditioned:  # no tracker bodies given: empty condition channels
+            crops = np.concatenate([crops[:, None], np.zeros((len(crops), 2, *crops.shape[1:]), crops.dtype)], 1)
+        x = (crops[:, None] if crops.ndim == 3 else crops).astype(np.float32)
         hm = None
         if self.gpu is not None:
             try:
@@ -90,12 +98,23 @@ class PoseModel:
     def cut(self, img: np.ndarray, m: np.ndarray) -> np.ndarray:
         return C.cut(img, m, self.crop_size)
 
-    def predict_image(self, img: np.ndarray, centre: np.ndarray, animal_length_px: float
+    def predict_image(self, img: np.ndarray, centre: np.ndarray, animal_length_px: float,
+                      own: np.ndarray | None = None, others: list[np.ndarray] | None = None
                       ) -> tuple[np.ndarray, np.ndarray]:
-        """Points ``(K, 2)`` in image pixels and their scores ``(K,)`` for one grey picture."""
+        """Points ``(K, 2)`` in image pixels and their scores ``(K,)`` for one grey picture; a conditioned model
+        also takes this animal's and the others' ellipses (``crops.ellipse_from_track``)."""
         m = self.crop_matrix(centre, animal_length_px)
-        p, s = self.predict_crops(self.cut(img, m)[None])
+        crop = self.crop_input(img, m, own, others or [])
+        p, s = self.predict_crops(crop[None])
         return C.apply(C.invert(m), p[0]), s[0]
+
+    def crop_input(self, img: np.ndarray, m: np.ndarray, own: np.ndarray | None, others: list[np.ndarray]
+                   ) -> np.ndarray:
+        """What the network takes for one animal: the crop, and for a conditioned model the two ellipses."""
+        crop = self.cut(img, m)
+        if not self.conditioned:
+            return crop
+        return np.concatenate([crop[None], C.condition_channels(m, own, others, self.crop_size)], 0)
 
 
 def animal_length_from_tracks(tracks: Tracks, individual: int = 0) -> float:
@@ -207,6 +226,15 @@ def run_pose(
     out.confidence[:, :, :k0] = tracks.confidence
 
     centre = tracks.position[:, :, tracks.keypoint_index(BODY_CENTRE)]
+
+    def body(t: int, i: int) -> np.ndarray | None:  # the tracker's ellipse of animal i, for a conditioned model
+        if not (tracks.found(i)[t] and np.isfinite(centre[t, i]).all()):
+            return None
+        ln = float(tracks.length[t, i]) if np.isfinite(tracks.length[t, i]) else lengths[i]
+        wd = float(tracks.width[t, i]) if np.isfinite(tracks.width[t, i]) else 0.49 * lengths[i]
+        hd = float(tracks.orientation[t, i]) if np.isfinite(tracks.orientation[t, i]) else 0.0
+        return C.ellipse_from_track(centre[t, i], hd, ln, wd)
+
     todo = [(t, i) for t in range(n_t) for i in range(n_i)
             if tracks.found(i)[t] and np.isfinite(centre[t, i]).all()]
     pts = np.full((n_t, n_i, len(sk.points), 2), np.nan, np.float32)
@@ -238,7 +266,11 @@ def run_pose(
             for ti in by_frame[fno]:
                 i = ti % n_i
                 m = model.crop_matrix(centre[t, i], lengths[i])
-                pending.append((t, i, model.cut(img, m), m))
+                if model.conditioned:
+                    others = [e for j in range(n_i) if j != i and (e := body(t, j)) is not None]
+                    pending.append((t, i, model.crop_input(img, m, body(t, i), others), m))
+                else:
+                    pending.append((t, i, model.cut(img, m), m))
             if len(pending) >= batch:
                 flush()
             done += 1

@@ -44,6 +44,9 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--body-lengths", type=float, default=2.0, help="crop side in animal lengths (3 keeps the tail end)")
     ap.add_argument("--crop-size", type=int, default=256, help="crop side in pixels (384 with 3 lengths keeps 128 per length)")
+    ap.add_argument("--condition", action="store_true",
+                    help="the network also sees this animal's and the others' bodies as ellipses (P5)")
+    ap.add_argument("--init-from", default=None, help="start from this trained model's .pt")
     a = ap.parse_args()
     frames = [] if a.no_tvm else tvm_frames(exclude=tuple(x for x in a.exclude.split(",") if x))
     for src in (x for x in a.add.split(",") if x):
@@ -60,7 +63,7 @@ def main() -> int:
     st = TrainSettings(steps=a.steps, batch=a.batch, learning_rate=a.lr, seed=a.seed, held_out_groups=[],
                        widen=widen, deepen=deepen, length_from="frame", threads=a.threads,
                        warmup=min(1000, a.steps // 20), body_lengths=a.body_lengths,
-                       crop_size=a.crop_size)
+                       crop_size=a.crop_size, condition=a.condition, init_from=a.init_from)
     out = REPO / "eval" / "out" / "parity" / "models"
     r = train_model(store, out, a.name, st, progress=lambda s, n, loss: print(f"step {s}/{n} loss {loss:.3f}",
                                                                              flush=True) if s % 500 == 1 else None)

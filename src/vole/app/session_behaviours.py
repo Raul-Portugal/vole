@@ -362,6 +362,15 @@ class BehavioursMixin:
 
     def behaviour_methods(self) -> list[str]:
         out = self.behaviours.methods_sentences()
+        if self.posture_rows():
+            out.append(
+                "Posture was measured from the pose points over each analysis window: the bend of the spine (angle "
+                "between body centre to neck and tail base to body centre), the nose-neck-centre-tail base line "
+                "relative to the animal's median (stretched above 1.1, bunched below 0.85) and the width between the "
+                "mid-sides. Stride frequency was estimated without paws, as the peak between 2 and 8 Hz of the power "
+                "spectrum of the nose's sideways sway and the fore-aft difference of the hips during straight walking "
+                "(faster than 1.5 body lengths per second, turning under 2 rad/s, 1.28-s windows), divided by the same "
+                "spectrum at rest; stride length is walking speed over stride frequency.")
         res = getattr(self, "discovery", None)
         if res is not None and res.settings.get("method") == "syllables":
             s, st = res.settings, res.stability
@@ -376,6 +385,18 @@ class BehavioursMixin:
                 f"times from different starts and the most likely fit kept (agreement of the others with it: "
                 f"adjusted Rand index {st.get('agreement_between_runs_ari_mean')}; {st['n_stable']} syllables "
                 f"recurred in most fits). Groups were compared animal by animal with permutation tests and "
+                f"Benjamini-Hochberg correction.")
+        elif res is not None and res.settings.get("pairs"):
+            s, st = res.settings, res.stability
+            out.append(
+                f"Motifs of the pair were found without labels (exploratory; the idea of SBeA and DeepOF): each video's "
+                f"two animals were one subject, described by features of the two together ({', '.join(res.features)}; "
+                f"for each animal's own or directed feature the lower and the higher of the two, so the animals' names "
+                f"do not matter), averaged over {s['smooth_s']} s at {s['rate_hz']:g} per second, z-scored and reduced "
+                f"to {st['components']} principal components, and modelled by a hidden Markov model with "
+                f"{s['n_patterns']} Gaussian states, fitted {s['n_runs']} times from different starts (agreement "
+                f"between fits: adjusted Rand index {st.get('agreement_between_runs_ari_mean')}; {st['n_stable']} motifs "
+                f"recurred in most fits). Groups were compared pair by pair with permutation tests and "
                 f"Benjamini-Hochberg correction.")
         elif res is not None:
             s, st = res.settings, res.stability
@@ -407,10 +428,37 @@ class BehavioursMixin:
         return out
 
     def discovery_method(self) -> str:
-        """How the patterns on show were found: "syllables" (movement syllables from pose points) or
-        "patterns" (windows of posture and movement)."""
+        """How the patterns on show were found: "syllables" (movement syllables from pose points), "pairs" (motifs
+        of a pair of animals) or "patterns" (windows of posture and movement)."""
         res = getattr(self, "discovery", None)
-        return "syllables" if res is not None and res.settings.get("method") == "syllables" else "patterns"
+        if res is not None and res.settings.get("method") == "syllables":
+            return "syllables"
+        return "pairs" if res is not None and res.settings.get("pairs") else "patterns"
+
+    def pairs_unavailable(self) -> str:
+        """Why motifs of the pair cannot be found here, in words; empty when they can (every finished video has
+        exactly two animals)."""
+        done = self.done_results()  # type: ignore[attr-defined]
+        if not done:
+            return "Analyse the videos first."
+        two = [r for _, r in done if r.shown_tracks is not None and r.shown_tracks.n_individuals == 2]
+        if len(two) < len(done):
+            return "Motifs of the pair need two animals in every video (a social test with two animals)."
+        if len(two) < 2:
+            return "Motifs of the pair need at least two videos."
+        return ""
+
+    def _pair_groups(self) -> dict[str, str]:
+        """Video -> group for motifs of the pair: the video's group, or the group both its animals share."""
+        out = {}
+        for v, _r in self.done_results():  # type: ignore[attr-defined]
+            g = v.group or ""
+            if not g:
+                gs = {x for x in self.animal_groups(str(v.path)) if x}  # type: ignore[attr-defined]
+                g = gs.pop() if len(gs) == 1 else ""
+            if g:
+                out[str(v.path)] = g
+        return out
 
     def syllables_unavailable(self) -> str:
         """Why movement syllables cannot be found on this study's videos, in words; empty when they can."""
@@ -434,8 +482,17 @@ class BehavioursMixin:
         subjects = {}
         for key, _ in self.behaviour_subjects():
             tracks, arena, window, i = self._behaviour_inputs(key)
-            subjects[key] = (tracks, arena, i, window)
-        if method == "syllables":
+            if method == "pairs":  # one subject per video: the pair
+                subjects[self._split_subject(key)[0]] = (tracks, arena, None, window)
+            else:
+                subjects[key] = (tracks, arena, i, window)
+        if method == "pairs":
+            why = self.pairs_unavailable()
+            if why:
+                raise ValueError(why)
+            settings = DiscoverSettings(n_patterns=int(n_patterns), n_runs=int(n_runs), pairs=True)
+            self.discovery = discover_patterns(subjects, settings, progress)
+        elif method == "syllables":
             from vole.behaviour.syllable_patterns import find_syllable_patterns
 
             self.discovery = find_syllable_patterns(subjects, int(n_patterns), int(n_runs), progress)
@@ -444,7 +501,7 @@ class BehavioursMixin:
             self.discovery = discover_patterns(subjects, settings, progress)
         # a new fit numbers its patterns afresh: names given to the old numbers would land on other patterns
         self.pattern_names().clear()
-        groups = self.discovery_groups()
+        groups = self._pair_groups() if method == "pairs" else self.discovery_groups()
         sizes: dict[str, int] = {}
         for g in groups.values():
             sizes[g] = sizes.get(g, 0) + 1
@@ -462,6 +519,13 @@ class BehavioursMixin:
                     "Exploratory: patterns are numbered, not named, and are best read with their example moments.")
         st = res.stability
         ari = st.get("agreement_between_runs_ari_mean")
+        if self.discovery_method() == "pairs":
+            return (f"{res.n_patterns} motifs of the pair over {len(res.subjects)} videos ({st['moments']} moments): "
+                    f"what the two animals do together (distance, nose to nose, body or tail base, facing, closing "
+                    f"speed, each animal's speed), taken for both and sorted so their names do not matter. Fitted "
+                    f"{st['runs']} times from different starts: the fits agreed with adjusted Rand index "
+                    f"{ari if ari is not None else '-'}, and {st['n_stable']} of the {res.n_patterns} motifs came back "
+                    "in most fits. Read only the stable ones, with their example moments.")
         if self.discovery_method() == "syllables":
             return (f"{res.n_patterns} movement syllables over {len(res.subjects)} recordings ({st['moments']} moments; "
                     f"a typical syllable lasts {res.settings.get('median_syllable_s', 0):.2f} s), found from the pose "
@@ -490,7 +554,7 @@ class BehavioursMixin:
                     "per group.")
         groups = ", ".join(f"{g} ({n})" for g, n in c["groups"].items())
         hits = [p for p in c["patterns"] if p["q"] < 0.05]
-        noun = "syllable" if self.discovery_method() == "syllables" else "pattern"
+        noun = {"syllables": "syllable", "pairs": "motif"}.get(self.discovery_method(), "pattern")
         text = (f"Groups {groups}. Overall, the transitions between {noun}s differ between the groups with "
                 f"p = {c['overall']['p']:.3g} (animals shuffled between groups {c['permutations']} times). ")
         text += (f"{noun.capitalize()}s whose share of time differs after correcting for {len(c['patterns'])} "
@@ -503,7 +567,7 @@ class BehavioursMixin:
     # ------------------------------------------------------------------ patterns on the video (Watch)
     def pattern_label(self, pattern: int) -> str:
         """A pattern's name for the screens: the person's name for it, or "Pattern n" (1-based)."""
-        word = "Syllable" if self.discovery_method() == "syllables" else "Pattern"
+        word = {"syllables": "Syllable", "pairs": "Motif"}.get(self.discovery_method(), "Pattern")
         return self.pattern_names().get(int(pattern), f"{word} {int(pattern)}")
 
     def pattern_lanes(self, key: str) -> list[dict]:
@@ -511,6 +575,8 @@ class BehavioursMixin:
         label, stable or not, bouts [(start, stop)], share of this subject's time. Empty before discovery or
         for a subject it did not use."""
         res = getattr(self, "discovery", None)
+        if res is not None and key not in res.subjects and self._split_subject(key)[0] in res.subjects:
+            key = self._split_subject(key)[0]  # motifs of the pair: both animals show the pair's lanes
         if res is None or key not in res.subjects:
             return []
         stable = res.stability.get("stable", [True] * res.n_patterns)
@@ -556,11 +622,48 @@ class BehavioursMixin:
             sizes[g] = sizes.get(g, 0) + 1
         return sorted(g for g, n in sizes.items() if n >= MIN_PER_GROUP)
 
-    def group_measures(self, include: tuple[str, ...] = ("patterns", "behaviours", "measures")
+    # ------------------------------------------------------------------ posture and gait (D5)
+    def posture_of(self, key: str) -> dict | None:
+        """Posture and gait of one subject over its analysis window (``vole.behaviour.posture``), or None without the
+        pose model's points. Kept until the subject's tracks or window change."""
+        from vole.behaviour.posture import posture_measures
+
+        inputs = self._behaviour_inputs(key)
+        if inputs is None or inputs[0] is None:
+            return None
+        tracks, _arena, window, i = inputs
+        cache = self.__dict__.setdefault("_posture_cache", {})
+        tag = (id(tracks), tuple(window), i)
+        if key not in cache or cache[key][0] != tag:
+            m = posture_measures(tracks, i, window_s=window)
+            cache[key] = (tag, m if m.get("available") else None)
+        return cache[key][1]
+
+    def has_posture_points(self) -> bool:
+        """True when some finished video has the pose points posture needs (nose, neck, body centre, tail base)."""
+        need = {"neck", "tail_base", "nose", "mouse_center"}
+        return any(r.shown_tracks is not None and need <= {k.removeprefix("pose_") for k in r.shown_tracks.keypoints}
+                   for _, r in self.done_results())  # type: ignore[attr-defined]
+
+    def posture_rows(self) -> list[dict]:
+        """A row per subject with pose points: recording, group, and every exported posture and gait value."""
+        from vole.behaviour.posture import exported_values
+
+        groups = self.discovery_groups()
+        rows = []
+        for key, name in self.behaviour_subjects():
+            m = self.posture_of(key)
+            if m is None:
+                continue
+            rows.append({"recording": name, "group": groups.get(key, ""), **exported_values(m),
+                         "gait_note": m["gait"].get("why", "")})
+        return rows
+
+    def group_measures(self, include: tuple[str, ...] = ("patterns", "behaviours", "measures", "posture")
                        ) -> tuple[dict[str, dict[str, float]], dict[str, str], dict[str, str]]:
         """Every per-subject number that can be compared between groups: each discovered pattern's share of time,
-        each named behaviour's % of the window, and (one animal per video) the test's own measures. Returns
-        (measure -> {subject: value}, measure -> kind, measure -> note)."""
+        each named behaviour's % of the window, (one animal per video) the test's own measures, and posture and gait
+        from the pose points. Returns (measure -> {subject: value}, measure -> kind, measure -> note)."""
         measures: dict[str, dict[str, float]] = {}
         kinds: dict[str, str] = {}
         notes: dict[str, str] = {}
@@ -604,6 +707,22 @@ class BehavioursMixin:
                     name = f"{m.label} ({m.unit})" if m.unit else m.label
                     measures.setdefault(name, {})[v.key] = float(val)
                     kinds[name] = "measure"
+        if "posture" in include:
+            from vole.behaviour.posture import EXPORTED, exported_values
+
+            for key in self.discovery_groups():
+                m = self.posture_of(key)
+                if m is None:
+                    continue
+                vals = exported_values(m)
+                for k, label_, unit, _meaning in EXPORTED:
+                    if k == "gait.straight_walking_s" or vals[k] is None:
+                        continue
+                    name = f"{label_} ({unit})"
+                    measures.setdefault(name, {})[key] = vals[k]
+                    kinds[name] = "posture"
+                    if k.startswith("gait."):
+                        notes[name] = "from the side-to-side sway during straight walking; not checked against paws"
         subjects = set(self.discovery_groups())
         out = {}
         for name, per in measures.items():
@@ -613,7 +732,7 @@ class BehavioursMixin:
         return out, kinds, notes
 
     def compare_two_groups(self, group_a: str, group_b: str,
-                           include: tuple[str, ...] = ("patterns", "behaviours", "measures"),
+                           include: tuple[str, ...] = ("patterns", "behaviours", "measures", "posture"),
                            permutations: int = 2000):  # noqa: ANN201 - vole.behaviour.groups.GroupDifferences
         """Rank every comparable measure by how far apart the two groups are (``vole.behaviour.groups``); kept for
         the export. Raises ValueError in words when it cannot be done."""
@@ -671,7 +790,7 @@ class BehavioursMixin:
     def write_behaviour_files_in(self, folder: str | Path) -> list[Path]:
         """:meth:`write_behaviour_files` into ``folder``, made only when there is something to write."""
         if not ((self.behaviours.sources and self.behaviours.results) or getattr(self, "discovery", None) is not None
-                or getattr(self, "group_comparison", None) is not None):
+                or getattr(self, "group_comparison", None) is not None or self.posture_rows()):
             return []
         Path(folder).mkdir(parents=True, exist_ok=True)
         return self.write_behaviour_files(folder)
@@ -682,6 +801,8 @@ class BehavioursMixin:
 
         folder = Path(folder)
         names = dict(self.behaviour_subjects())
+        for v, _r in self.done_results():  # type: ignore[attr-defined]
+            names.setdefault(str(v.path), v.name)  # motifs of the pair are per video
         out = []
         if self.behaviours.sources and self.behaviours.results:
             out += [write_behaviour_csv(folder / "behaviours.csv", self.behaviour_rows()),
@@ -691,7 +812,7 @@ class BehavioursMixin:
         if res is not None:
             import csv
 
-            word = "syllable" if self.discovery_method() == "syllables" else "pattern"
+            word = {"syllables": "syllable", "pairs": "motif"}.get(self.discovery_method(), "pattern")
             files = [folder / f"{word}s.csv", folder / f"{word}_use.csv", folder / f"{word}_bouts.csv"]
             with files[0].open("w", newline="", encoding="utf-8") as f:
                 w = csv.writer(f)
@@ -701,7 +822,7 @@ class BehavioursMixin:
                 for row in self.discovery_table():
                     w.writerow([row["pattern"], given.get(row["pattern"], ""), row["share"], row["median_bout_s"],
                                 row["stable"], row["looks_like"], *[row["means"][f] for f in res.features]])
-            groups = self.discovery_groups()
+            groups = self._pair_groups() if self.discovery_method() == "pairs" else self.discovery_groups()
             with files[1].open("w", newline="", encoding="utf-8") as f:
                 w = csv.writer(f)
                 w.writerow(["recording", "group", *[f"{word}_{j + 1}" for j in range(res.n_patterns)]])
@@ -714,6 +835,24 @@ class BehavioursMixin:
                     for a, b, p in res.bouts(k):
                         w.writerow([names.get(k, k), p + 1, round(a, 3), round(b, 3)])
             out += files
+        posture = self.posture_rows()
+        if posture:
+            import csv
+
+            from vole.behaviour.posture import EXPORTED
+
+            path = folder / "posture_gait.csv"
+            with path.open("w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                w.writerow(["# posture and gait from the pose points over each video's analysis window; gait from the "
+                            "side-to-side sway of nose and hips during straight walking (no paws seen, not checked "
+                            "against paws). " + "; ".join(f"{lab} ({unit}): {mean}" for _k, lab, unit, mean in EXPORTED)])
+                keys = [k for k, *_ in EXPORTED]
+                w.writerow(["recording", "group", *[k.replace("gait.", "") for k in keys], "gait_note"])
+                for r in posture:
+                    w.writerow([r["recording"], r["group"],
+                                *["" if r[k] is None else round(r[k], 4) for k in keys], r["gait_note"]])
+            out.append(path)
         c = getattr(self, "group_comparison", None)
         if c is not None:
             import csv

@@ -37,6 +37,13 @@ from .features import frame_features
 FEATURES = ("speed", "turning", "length", "width", "elongation", "eccentricity", "length_change", "area_change",
             "nose_to_centre", "tail_to_centre", "nose_speed_own", "body_motion", "head_angle", "ear_spread")
 GRID_HZ = 30.0
+# Social motifs (docs/PARITY.md section 12; the idea of SBeA, Han et al. 2024, and DeepOF, Miranda et al. 2023, from
+# their papers): a pair of animals is one subject, described by what the two do together, each feature taken for both
+# animals and sorted (the nearer / farther, the slower / faster) so the animals' names do not matter.
+PAIR_FEATURES = ("pair_distance", "nose_to_nose", "relative_heading", "closing_speed",
+                 "nose_to_body_near", "nose_to_body_far", "nose_to_tail_near", "nose_to_tail_far",
+                 "facing_near", "facing_far", "speed_low", "speed_high", "length_low", "length_high",
+                 "body_motion_low", "body_motion_high", "head_angle_low", "head_angle_high")
 
 
 @dataclass(frozen=True)
@@ -52,6 +59,8 @@ class DiscoverSettings:
     tolerance: float = 1e-4  # stop when the log-likelihood per moment improves less than this
     window_s: tuple[float, float] | None = None  # analysis window (None: whole recording)
     seed: int = 0
+    pairs: bool = False  # True: each subject is a pair of animals (social motifs, PAIR_FEATURES)
+    features: tuple[str, ...] | None = None  # override the feature list (evaluation)
 
 
 @dataclass
@@ -96,8 +105,48 @@ class DiscoverResult:
 
 
 # ----------------------------------------------------------------------------------------- data
-def _usable_features(ft) -> list[str]:  # noqa: ANN001
-    return [n for n in FEATURES if n in ft.names and np.isfinite(ft.column(n)).mean() > 0.5]
+def _usable_features(ft, wanted: tuple[str, ...] = FEATURES) -> list[str]:  # noqa: ANN001
+    return [n for n in wanted if n in ft.names and np.isfinite(ft.column(n)).mean() > 0.5]
+
+
+def pair_features(tracks, arena=None, rate_hz: float = GRID_HZ):  # noqa: ANN001, ANN201 - FeatureTable
+    """The features of a pair of animals (the first two of ``tracks``) as one subject: shared ones (distance, nose
+    to nose, relative heading, closing speed) and, for each animal's own or directed feature, the lower and the
+    higher of the two (``PAIR_FEATURES``). Body lengths are each animal's own; NaN where either is not found."""
+    from .features import FeatureTable
+
+    if tracks.n_individuals < 2:
+        raise ValueError("social motifs need two animals in the video")
+    a, b = frame_features(tracks, 0, arena, rate_hz), frame_features(tracks, 1, arena, rate_hz)
+
+    def col(ft, name: str) -> np.ndarray:  # noqa: ANN001
+        for n in (name, f"{name}:other", f"{name}:{tracks.individuals[1 - tracks.individuals.index(ft.individual)]}"):
+            if n in ft.names:
+                return ft.column(n).astype(float)
+        return np.full(len(ft.time_s), np.nan)
+
+    cols: dict[str, np.ndarray] = {
+        "pair_distance": 0.5 * (col(a, "pair_distance") + col(b, "pair_distance")),
+        "nose_to_nose": 0.5 * (col(a, "nose_to_nose") + col(b, "nose_to_nose")),
+        "relative_heading": col(a, "relative_heading"),
+        "closing_speed": 0.5 * (col(a, "closing_speed") + col(b, "closing_speed")),
+    }
+    for name, low, high in (("nose_to_body", "near", "far"), ("nose_to_tail", "near", "far"), ("facing", "near", "far"),
+                            ("speed", "low", "high"), ("length", "low", "high"), ("body_motion", "low", "high"),
+                            ("head_angle", "low", "high")):
+        x, y = col(a, name), col(b, name)
+        if name == "head_angle":
+            x, y = np.abs(x), np.abs(y)
+        with np.errstate(invalid="ignore"):
+            cols[f"{name}_{low}"] = np.fmin(x, y) if np.isfinite(x).any() and np.isfinite(y).any() else x * np.nan
+            cols[f"{name}_{high}"] = np.fmax(x, y) if np.isfinite(x).any() and np.isfinite(y).any() else x * np.nan
+    known = a.known & b.known
+    names = [n for n in PAIR_FEATURES if n in cols]
+    values = np.stack([cols[n] for n in names], 1).astype(np.float32)
+    values[~known] = np.nan
+    frame = np.where(known, a.frame, -1)
+    return FeatureTable(a.time_s, frame, names, values, f"{tracks.individuals[0]} + {tracks.individuals[1]}",
+                        a.body_length_px, ["pair"], units={n: "" for n in names}, px_per_cm=a.px_per_cm)
 
 
 def _subject_matrix(tracks, arena, individual: int, s: DiscoverSettings, names: list[str] | None,  # noqa: ANN001
@@ -277,12 +326,13 @@ def discover_patterns(subjects: dict[str, tuple], settings: DiscoverSettings | N
     window) with the window in the video's own timestamps. Fits ``n_runs`` models. The features used are
     those every subject has (a subject lacking one would otherwise drop out unseen)."""
     s = settings or DiscoverSettings()
+    wanted = s.features or (PAIR_FEATURES if s.pairs else FEATURES)
     fts = {}
     for subj, spec in subjects.items():
         tracks, arena, *rest = spec
-        fts[subj] = frame_features(tracks, rest[0] if rest else 0, arena)
-    usable = [set(_usable_features(ft)) for ft in fts.values()]
-    names: list[str] | None = [n for n in FEATURES if all(n in u for u in usable)] if usable else None
+        fts[subj] = pair_features(tracks, arena) if s.pairs else frame_features(tracks, rest[0] if rest else 0, arena)
+    usable = [set(_usable_features(ft, wanted)) for ft in fts.values()]
+    names: list[str] | None = [n for n in wanted if all(n in u for u in usable)] if usable else None
     if not names:
         raise ValueError("the recordings have no posture or movement feature in common")
     data = {}

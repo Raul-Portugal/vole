@@ -55,6 +55,8 @@ class TrainSettings:
     body_lengths: float = C.BODY_LENGTHS  # crop side in animal lengths (wider keeps the tail end in the crop)
     crop_size: int = C.CROP  # crop side in pixels (wider crops need more to keep the head's detail)
     min_frames: int = 20  # fewer usable frames refuse to train (benchmarks of a few labels lower it)
+    # the network also sees where this animal and the others are (ellipses; docs/PARITY.md section 12, P5)
+    condition: bool = False
 
 
 @dataclass
@@ -72,6 +74,7 @@ class _Region:
     to_region: np.ndarray  # 2x3 image -> region
     length_px: float  # animal length in image pixels
     index: int  # index into the label store
+    others: list = field(default_factory=list)  # other labelled animals of the same picture, region pixels
 
 
 def _length_index(sk) -> tuple[int, int] | None:  # noqa: ANN001
@@ -106,6 +109,9 @@ def _regions(store: LabelStore, idx: list[int], lengths: dict[str, float], lengt
     li = _length_index(store.skeleton)
     out = []
     pictures: dict[str, np.ndarray] = {}  # several animals of one picture: read it once
+    by_picture: dict[str, list[int]] = {}  # every labelled animal of each picture, for the others' ellipses
+    for j, f in enumerate(store.frames):
+        by_picture.setdefault(f.image or f"{f.video}#{f.frame}", []).append(j)
     for i in idx:
         f = store.frames[i]
         key = f.image or f"{f.video}#{f.frame}"
@@ -123,7 +129,8 @@ def _regions(store: LabelStore, idx: list[int], lengths: dict[str, float], lengt
                              borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         if compress:
             reg = cv2.imencode(".png", reg, [cv2.IMWRITE_PNG_COMPRESSION, 1])[1].tobytes()
-        out.append(_Region(reg, C.apply(m, f.xy), m, length, i))
+        others = [C.apply(m, store.frames[j].xy) for j in by_picture[key] if j != i]
+        out.append(_Region(reg, C.apply(m, f.xy), m, length, i, others))
     return out
 
 
@@ -173,8 +180,10 @@ def split_held_out(store: LabelStore, share: float, seed: int) -> tuple[list[int
 
 
 def _sample(reg: _Region, rng: np.random.Generator, augment: bool, perm: list[int],
-            rotate: bool, body_lengths: float = C.BODY_LENGTHS, size: int = C.CROP
-            ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+            rotate: bool, body_lengths: float = C.BODY_LENGTHS, size: int = C.CROP,
+            condition: tuple[int, int] | None | bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """One training (or held-out) crop. ``condition``: False for the picture alone, else the length points'
+    indices (or None) and the crop gains this animal's and the others' ellipses, drawn with the tracker's noise."""
     length_r = size / body_lengths  # animal length in region pixels
     region = REGION_SHARE * size
     centre = np.array([region / 2, region / 2]) + rng.uniform(-1, 1, 2) * C.CENTRE_JITTER * length_r
@@ -189,6 +198,15 @@ def _sample(reg: _Region, rng: np.random.Generator, augment: bool, perm: list[in
     if augment:
         crop = np.clip(crop.astype(np.float32) * rng.uniform(0.7, 1.3) + rng.uniform(-30, 30),
                        0, 255).astype(np.uint8)
+    if condition is not False:
+        li = condition if isinstance(condition, tuple) else None
+        own = C.ellipse_from_points(reg.kp, li, length_r, rng)
+        others = [e for e in (C.ellipse_from_points(o, li, length_r, rng) for o in reg.others) if e is not None]
+        if augment and rng.random() < 0.05:  # the tracker gave no body for this animal
+            own = None
+        if augment and rng.random() < 0.10:  # nor for the others
+            others = []
+        crop = np.concatenate([crop[None], C.condition_channels(m, own, others, size)], 0)
     return crop, kp.astype(np.float32), m
 
 
@@ -242,6 +260,10 @@ def train_model(
     if st.init_from:
         saved = torch.load(st.init_from, map_location="cpu", weights_only=True)
         arch = dict(saved["architecture"])
+    arch.pop("in_ch", None)
+    if st.condition:
+        arch["in_ch"] = 1 + len(C.CONDITION_CHANNELS)
+    cond: tuple[int, int] | None | bool = (_length_index(sk) if st.condition else False)
     model = PoseNet(k=len(sk.points), **arch)
     if st.init_from:
         init_note = load_matching(model, saved, sk.points)
@@ -256,7 +278,7 @@ def train_model(
 
     def make_one(j: int, seed: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         c, kp, _ = _sample(regions[j], np.random.default_rng(seed), True, perm, st.rotate, st.body_lengths,
-                           st.crop_size)
+                           st.crop_size, cond)
         h, w = C.gaussian_targets(kp, cells=st.crop_size // C.STRIDE)
         return c, h, w
 
@@ -286,7 +308,7 @@ def train_model(
             pending = ahead.submit(make_batch, step + 1) if step + 1 < st.steps else None
         else:
             xs, hms, ws = make_batch(step)
-        x = torch.from_numpy(xs[:, None]).float().to(dev)
+        x = torch.from_numpy(xs[:, None] if xs.ndim == 3 else xs).float().to(dev)
         y = torch.from_numpy(hms).to(dev)
         w = torch.from_numpy(ws).to(dev)
         pred = model(x)
@@ -307,10 +329,10 @@ def train_model(
     model.eval()
 
     held = evaluate_held_out(model, store, held_idx, lengths, st.seed, st.length_from, st.body_lengths,
-                             st.crop_size)
+                             st.crop_size, cond)
     model.cpu()
     onnx_path = out_dir / f"{name}.onnx"
-    export_onnx(model, onnx_path, st.crop_size)
+    export_onnx(model, onnx_path, st.crop_size, arch.get("in_ch", 1))
     torch.save({"state_dict": model.state_dict(), "points": list(sk.points), "architecture": arch},
                out_dir / f"{name}.pt")  # for fine-tuning from this model (not needed to run it)
     card = {
@@ -331,6 +353,8 @@ def train_model(
         },
         "held_out_error": held,
     }
+    if st.condition:
+        card["input"] = {"channels": ["picture", *C.CONDITION_CHANNELS], "condition": "ellipses"}
     try:
         from vole import __version__ as vv
     except ImportError:  # pragma: no cover
@@ -349,6 +373,15 @@ def load_matching(model, saved: dict, points: list[str]) -> dict:  # noqa: ANN00
 
     state = dict(saved["state_dict"])
     w, b = state.pop("out.weight"), state.pop("out.bias")
+    stem = "backbone.stem.0.conv.weight"
+    if stem in state and tuple(state[stem].shape) != tuple(model.state_dict()[stem].shape):
+        # a picture-only model starting a conditioned one: the picture channel's weights kept, the condition
+        # channels' start at zero, so the new model begins exactly where the old one was
+        old = state.pop(stem)
+        new = torch.zeros_like(model.state_dict()[stem])
+        n = min(old.shape[1], new.shape[1])
+        new[:, :n] = old[:, :n]
+        state[stem] = new
     model.load_state_dict(state, strict=False)
     src = list(saved["points"])
     kept = []
@@ -364,7 +397,7 @@ def load_matching(model, saved: dict, points: list[str]) -> dict:  # noqa: ANN00
 
 def evaluate_held_out(model, store: LabelStore, idx: list[int], lengths: dict[str, float],  # noqa: ANN001
                       seed: int, length_from: str = "group", body_lengths: float = C.BODY_LENGTHS,
-                      size: int = C.CROP) -> dict:
+                      size: int = C.CROP, condition: tuple[int, int] | None | bool = False) -> dict:
     """Error on frames the model never saw. The crop centre is moved as in training (an
     imperfect tracker), with a fixed seed."""
     import torch
@@ -377,14 +410,15 @@ def evaluate_held_out(model, store: LabelStore, idx: list[int], lengths: dict[st
     rng = np.random.default_rng(seed + 12345)
     crops, ms = [], []
     for r in regs:
-        c, _, m = _sample(r, rng, False, sk.flip_permutation(), False, body_lengths, size)
+        c, _, m = _sample(r, rng, False, sk.flip_permutation(), False, body_lengths, size, condition)
         crops.append(c)
         ms.append(m)
     dev = next(model.parameters()).device
     hms = []
     with torch.no_grad():
         for a in range(0, len(crops), 64):
-            x = torch.from_numpy(np.stack(crops[a:a + 64])[:, None]).float().to(dev)
+            xs = np.stack(crops[a:a + 64])
+            x = torch.from_numpy(xs[:, None] if xs.ndim == 3 else xs).float().to(dev)
             hms.append(model(x).float().cpu().numpy())
     pc, _ = C.decode(np.concatenate(hms))
     errs, rel = [], []
@@ -409,10 +443,10 @@ def evaluate_held_out(model, store: LabelStore, idx: list[int], lengths: dict[st
     return out
 
 
-def export_onnx(model, path: Path, size: int = C.CROP) -> None:  # noqa: ANN001
+def export_onnx(model, path: Path, size: int = C.CROP, channels: int = 1) -> None:  # noqa: ANN001
     import torch
 
-    dummy = torch.zeros(1, 1, size, size)
+    dummy = torch.zeros(1, channels, size, size)
     kwargs = dict(input_names=["crop"], output_names=["heatmaps"],
                   dynamic_axes={"crop": {0: "n"}, "heatmaps": {0: "n"}}, opset_version=17)
     import warnings

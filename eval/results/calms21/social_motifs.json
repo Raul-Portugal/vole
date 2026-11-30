@@ -1,0 +1,148 @@
+{
+ "split": "test",
+ "videos": 19,
+ "patterns": 20,
+ "runs": 3,
+ "ways": {
+  "resident": {
+   "moments": 86147,
+   "nmi": 0.1046,
+   "ami": 0.1045,
+   "behaviours": {
+    "attack": {
+     "share": 0.0442,
+     "best_pattern_f1": 0.489,
+     "patterns_mostly_this": 1,
+     "union_f1": 0.489
+    },
+    "investigation": {
+     "share": 0.2338,
+     "best_pattern_f1": 0.21,
+     "patterns_mostly_this": 3,
+     "union_f1": 0.443
+    },
+    "mount": {
+     "share": 0.1226,
+     "best_pattern_f1": 0.292,
+     "patterns_mostly_this": 2,
+     "union_f1": 0.439
+    }
+   },
+   "stability_ari": 0.442,
+   "patterns_used": 20,
+   "features": [
+    "speed",
+    "turning",
+    "length",
+    "width",
+    "elongation",
+    "length_change",
+    "nose_to_centre",
+    "tail_to_centre",
+    "nose_speed_own",
+    "head_angle",
+    "ear_spread"
+   ],
+   "false_alarms_of_40": 0,
+   "minutes": 8.5
+  },
+  "resident+pair": {
+   "moments": 84965,
+   "nmi": 0.2918,
+   "ami": 0.2917,
+   "behaviours": {
+    "attack": {
+     "share": 0.0431,
+     "best_pattern_f1": 0.471,
+     "patterns_mostly_this": 1,
+     "union_f1": 0.471
+    },
+    "investigation": {
+     "share": 0.2332,
+     "best_pattern_f1": 0.346,
+     "patterns_mostly_this": 3,
+     "union_f1": 0.651
+    },
+    "mount": {
+     "share": 0.1182,
+     "best_pattern_f1": 0.627,
+     "patterns_mostly_this": 2,
+     "union_f1": 0.801
+    }
+   },
+   "stability_ari": 0.524,
+   "patterns_used": 20,
+   "features": [
+    "speed",
+    "turning",
+    "length",
+    "width",
+    "elongation",
+    "length_change",
+    "nose_to_centre",
+    "tail_to_centre",
+    "nose_speed_own",
+    "head_angle",
+    "ear_spread",
+    "pair_distance:other",
+    "nose_to_nose:other",
+    "nose_to_body:other",
+    "nose_to_tail:other",
+    "facing:other",
+    "relative_heading:other",
+    "closing_speed:other",
+    "other_speed:other",
+    "other_nose_to_tail:other"
+   ],
+   "false_alarms_of_40": 2,
+   "minutes": 7.6
+  },
+  "pair": {
+   "moments": 85673,
+   "nmi": 0.2994,
+   "ami": 0.2993,
+   "behaviours": {
+    "attack": {
+     "share": 0.0456,
+     "best_pattern_f1": 0.448,
+     "patterns_mostly_this": 2,
+     "union_f1": 0.527
+    },
+    "investigation": {
+     "share": 0.2335,
+     "best_pattern_f1": 0.32,
+     "patterns_mostly_this": 4,
+     "union_f1": 0.685
+    },
+    "mount": {
+     "share": 0.1177,
+     "best_pattern_f1": 0.594,
+     "patterns_mostly_this": 2,
+     "union_f1": 0.874
+    }
+   },
+   "stability_ari": 0.768,
+   "patterns_used": 20,
+   "features": [
+    "pair_distance",
+    "nose_to_nose",
+    "relative_heading",
+    "closing_speed",
+    "nose_to_body_near",
+    "nose_to_body_far",
+    "nose_to_tail_near",
+    "nose_to_tail_far",
+    "facing_near",
+    "facing_far",
+    "speed_low",
+    "speed_high",
+    "length_low",
+    "length_high",
+    "head_angle_low",
+    "head_angle_high"
+   ],
+   "false_alarms_of_40": 1,
+   "minutes": 6.7
+  }
+ }
+}

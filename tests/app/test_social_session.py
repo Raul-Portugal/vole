@@ -176,3 +176,46 @@ def test_behaviours_per_animal_of_a_pair(qapp, social_video, tmp_path):
     assert {(r["animal"], r["towards"]) for r in rows} == {("Rex", "Tom"), ("Tom", "Rex")}
     if s.contacts_to_check(key):
         assert all("names not checked" in r.get("note", "") for r in rows)
+
+
+def test_motifs_of_the_pair(qapp, social_video, tmp_path):
+    """Motifs of the pair (docs/PARITY.md section 12): one subject per video, lanes shown for both animals, the
+    groups compared video by video, exported as motif files with the videos' names."""
+    import csv
+    import shutil
+
+    from vole.app.arena_fit import OpenFieldFit
+    from vole.video import build_index
+
+    res, tracks = social_video
+    s = Session()
+    s.set_assay_choice("social_interaction")
+    s.out_dir = tmp_path / "results"
+    c = np.array([[120, 40], [520, 40], [520, 440], [120, 440]], float) - 0.5
+    keys = []
+    for i in range(4):
+        copy = tmp_path / f"pair{i}.mp4"
+        shutil.copy(res.video_path, copy)
+        v = s.add_video(copy)
+        s.set_index(v.key, build_index(v.path))
+        keys.append(v.key)
+    s.set_fit(OpenFieldFit(corners=c, side_cm=40.0))
+    s.duration_min = 0.0
+    for i, k in enumerate(keys):
+        s.set_subject(k, animal="Rex, Tom", group="a" if i < 2 else "b")
+        s.set_tracks(k, tracks)
+    assert s.pairs_unavailable() == ""
+    s.run_discovery(n_patterns=4, n_runs=2, method="pairs")
+    assert s.discovery_method() == "pairs" and set(s.discovery.subjects) == set(keys)
+    assert s.pattern_label(1) == "Motif 1"
+    lanes0, lanes1 = s.pattern_lanes(f"{keys[0]}::0"), s.pattern_lanes(f"{keys[0]}::1")
+    assert lanes0 and lanes0 == lanes1  # both animals show the pair's motifs
+    assert "motifs of the pair" in s.discovery_words()
+    assert s.discovery_comparison is not None and set(s.discovery_comparison["groups"]) == {"a", "b"}
+    files = s.write_behaviour_files_in(tmp_path / "out")
+    use = next(f for f in files if f.name == "motif_use.csv")
+    rows = list(csv.reader(use.open(encoding="utf-8")))
+    assert rows[0][:3] == ["recording", "group", "motif_1"] and rows[1][0] == "pair0.mp4" and rows[1][1] == "a"
+    assert any("Motifs of the pair were found" in m for m in s.behaviour_methods())
+    lone = Session()
+    assert lone.pairs_unavailable()  # nothing analysed

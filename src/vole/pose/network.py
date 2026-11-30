@@ -112,9 +112,11 @@ class CSPNeXt(nn.Module):
 class PoseNet(nn.Module):
     """CSPNeXt backbone + light top-down FPN decoder -> K heatmaps at stride 4 (64x64)."""
 
-    def __init__(self, k=4, widen=0.5, deepen=0.33, dec=64):
+    def __init__(self, k=4, widen=0.5, deepen=0.33, dec=64, in_ch=1):
         super().__init__()
-        self.backbone = CSPNeXt(widen, deepen, in_ch=1)
+        # in_ch 3: the picture, then this animal's and the other animals' ellipses (conditioning, P5)
+        self.in_ch = in_ch
+        self.backbone = CSPNeXt(widen, deepen, in_ch=in_ch)
         chs = self.backbone.channels
         self.lat = nn.ModuleList([ConvBNAct(c, dec, 1) for c in chs])
         self.smooth = nn.ModuleList([DWSep(dec, dec, 5) for _ in chs[:-1]])
@@ -126,7 +128,10 @@ class PoseNet(nn.Module):
         self.register_buffer("std", torch.tensor(57.6))
 
     def forward(self, x_uint8_as_float):
-        x = (x_uint8_as_float - self.mean) / self.std
+        if self.in_ch == 1:
+            x = (x_uint8_as_float - self.mean) / self.std
+        else:  # condition channels 0/255 scaled to 0/1
+            x = torch.cat([(x_uint8_as_float[:, :1] - self.mean) / self.std, x_uint8_as_float[:, 1:] / 255.0], 1)
         feats = self.backbone(x)
         p = self.lat[3](feats[3])
         for i in (2, 1, 0):

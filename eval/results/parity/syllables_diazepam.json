@@ -114,6 +114,29 @@
      }
     }
    }
+  },
+  "syllables_diazepam_k10": {
+   "tool": "vole.behaviour.syllables",
+   "median_duration_s": 0.36666666666666664,
+   "best_model": null,
+   "fits": {
+    "best": {
+     "syllables": 10,
+     "saline_vs_3mg": {
+      "overall_p": 0.007,
+      "syllables_q_below_0.05": 4,
+      "largest_abs_hedges_g": 2.159
+     },
+     "all_four_doses": {
+      "overall_p": 0.0805,
+      "syllables_q_below_0.05": 1
+     },
+     "shuffled_saline_only": {
+      "trials": 40,
+      "overall_p_below_0.05": 1
+     }
+    }
+   }
   }
  },
  "vole_window_patterns_recorded": {

@@ -103,3 +103,78 @@ def animal_length(xy: np.ndarray, length_idx: tuple[int, int] | None) -> float:
         return math.nan
     p = xy[ok]
     return float(np.max(np.linalg.norm(p[:, None] - p[None], axis=-1)))
+
+
+# --- conditioning: where this animal and the others are (docs/PARITY.md section 12, P5) -----------------------
+# A conditioned model receives two more channels beside the picture: this animal's body as a filled ellipse and
+# the other animals' bodies likewise (BUCTD's idea of conditioning a top-down network, Zhou et al. 2023, from the
+# paper). In the application the ellipses come from the fast tracker (body centre, heading, length, width); in
+# training from the labels with noise of the tracker's size. Measured on a real video (BehaviorDEPOT demo 6,
+# 2026-11-30): the tracker's length is 0.97 (0.92-1.05) of the nose-to-tail-base distance, its width 0.49
+# (0.40-0.70) of it, its body centre 0.06 (90%: 0.14) of the length from the midpoint of nose and tail base.
+CONDITION_CHANNELS = ("this animal", "other animals")
+
+
+def ellipse_from_track(centre: np.ndarray, heading: float, length: float, width: float) -> np.ndarray:
+    """``(cx, cy, semi-major, semi-minor, angle)`` in image pixels from a tracker's body measures."""
+    return np.array([centre[0], centre[1], 0.5 * length, 0.5 * width, heading], np.float64)
+
+
+def ellipse_from_points(xy: np.ndarray, length_idx: tuple[int, int] | None, length: float,
+                        rng: np.random.Generator | None = None) -> np.ndarray | None:
+    """An ellipse like the tracker's from an animal's labelled points; with ``rng``, moved and resized by the
+    tracker's typical error. None when fewer than two points are labelled."""
+    ok = np.isfinite(xy).all(1)
+    if ok.sum() < 2:
+        return None
+    if length_idx is not None and ok[length_idx[0]] and ok[length_idx[1]]:
+        a, b = xy[length_idx[0]], xy[length_idx[1]]
+        c, d = (a + b) / 2, a - b
+        span = float(np.linalg.norm(d))
+        heading = math.atan2(d[1], d[0]) if span > 0 else 0.0
+        span = span if span > 0.3 * length else length
+    else:
+        p = xy[ok]
+        c = p.mean(0)
+        u, s, vt = np.linalg.svd(p - c, full_matrices=False)
+        heading = math.atan2(vt[0, 1], vt[0, 0])
+        span = length
+    if rng is None:
+        return np.array([c[0], c[1], 0.5 * 0.97 * span, 0.5 * 0.49 * span, heading], np.float64)
+    big = rng.random() < 0.15  # now and then a tracker's split of touching animals is worse
+    jitter = (0.16 if big else 0.07) * span
+    c = c + np.clip(rng.normal(0, jitter, 2), -2.5 * jitter, 2.5 * jitter)
+    heading += math.radians(rng.normal(0, 25 if big else 10))
+    return np.array([c[0], c[1], 0.5 * span * rng.uniform(0.85, 1.12), 0.5 * span * rng.uniform(0.36, 0.68),
+                     heading], np.float64)
+
+
+def draw_ellipse(m: np.ndarray, ell: np.ndarray | None, size: int = CROP, into: np.ndarray | None = None
+                 ) -> np.ndarray:
+    """Fill ``ell`` (image pixels) into a ``size`` x ``size`` uint8 channel through the image-to-crop matrix ``m``."""
+    out = np.zeros((size, size), np.uint8) if into is None else into
+    if ell is None or not np.isfinite(ell).all():
+        return out
+    cx, cy, a, b, th = (float(v) for v in ell)
+    u = np.array([math.cos(th), math.sin(th)])
+    v = np.array([-u[1], u[0]])
+    c = np.array([cx, cy])
+    pc = apply(m, c[None])[0]
+    pa = apply(m, (c + a * u)[None])[0] - pc
+    pb = apply(m, (c + b * v)[None])[0] - pc
+    big_a, big_b = float(np.linalg.norm(pa)), float(np.linalg.norm(pb))
+    if not (big_a > 0.5 and big_b > 0.5) or abs(pc[0]) > 4 * size or abs(pc[1]) > 4 * size:
+        return out
+    ang = math.degrees(math.atan2(pa[1], pa[0]))
+    cv2.ellipse(out, ((float(pc[0]), float(pc[1])), (2 * big_a, 2 * big_b), ang), 255, -1, cv2.LINE_AA)
+    return out
+
+
+def condition_channels(m: np.ndarray, own: np.ndarray | None, others: list[np.ndarray], size: int = CROP
+                       ) -> np.ndarray:
+    """``(2, size, size)`` uint8: this animal's ellipse, then the others' (image pixels through ``m``)."""
+    ch = np.zeros((2, size, size), np.uint8)
+    draw_ellipse(m, own, size, ch[0])
+    for e in others:
+        draw_ellipse(m, e, size, ch[1])
+    return ch

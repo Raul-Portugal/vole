@@ -12,8 +12,9 @@ Plan: `docs/PHENOTYPING.md` section 4.2. Rules that hold for every feature:
   floor's edge are separate, clearly named features.
 * **Missing stays missing**: where the animal was not found, every feature is NaN.
 
-Three tiers, by what the track holds: ``outline`` (the fast tracker), ``pose`` (more points than
-body centre, nose and tail base) and ``pair`` (two or more animals). With exactly two animals, pair
+Tiers, by what the track holds: ``outline`` (the fast tracker), ``pose`` (more points than
+body centre, nose and tail base), ``pair`` (two or more animals) and ``picture`` (movement inside the animal's
+own cut-out by region, ``vole.behaviour.picture``, when those signals were computed). With exactly two animals, pair
 features are named ``<feature>:other``, so a classifier trained on one pair works on any other; with
 three or four they carry the other animal's name. :data:`DEFINITIONS` gives each
 base feature's unit and meaning; :func:`windowed` adds the mean, spread, minimum and maximum of
@@ -63,6 +64,12 @@ DEFINITIONS: dict[str, tuple[str, str]] = {
     "other_speed": ("body lengths/s", "speed of the other animal's body centre (in this animal's body lengths)"),
     "other_nose_to_tail": ("body lengths", "distance from the other's nose to this animal's tail base"),
 }
+# the picture tier (vole.behaviour.picture): movement inside the animal's own cut-out, by region
+for _a in ("front", "middle", "rear"):
+    for _b in ("left", "right"):
+        DEFINITIONS[f"motion_{_a}_{_b}"] = (
+            "x usual", f"grey-level change over 0.1 s in the {_a} third, {_b} half of the animal's own cut-out, "
+                       "in units of its median change in this video")
 
 
 @dataclass
@@ -212,6 +219,11 @@ def frame_features(tracks: Tracks, individual: int = 0, arena=None, rate_hz: flo
     tiers = ["outline"]
     if "body_motion" in tracks.signals:
         cols["body_motion"] = on_grid(tracks.signals["body_motion"][:, i])
+    picture = [k for k in tracks.signals if k.startswith("motion_") and k in DEFINITIONS]
+    if picture:
+        tiers.append("picture")
+        for k in picture:
+            cols[k] = on_grid(tracks.signals[k][:, i])
     nose = tail = None
     if "nose" in tracks.keypoints:
         nose = on_grid(tracks.point("nose", i)) / body

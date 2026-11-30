@@ -177,7 +177,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--parts", default="lovo,curve,transfer")
     ap.add_argument("--out", default="eval/results/behaviour_sturman")
-    ap.add_argument("--source", choices=("b1", "pose"), default="b1",
+    ap.add_argument("--source", choices=("b1", "pose", "pic"), default="b1",
                     help="fast-tracker tracks (b1) or the same with the general pose model's points (pose)")
     args = ap.parse_args()
     parts = args.parts.split(",")

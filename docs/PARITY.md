@@ -687,3 +687,99 @@ syllable described by the same plain features averaged over its moments. Refused
 every video. Through the window on six diazepam mice (3 saline, 3 at 3 mg/kg; Vole's pose points): 19 syllables,
 median 0.40 s, 9 recurring in most fits, 469 s. Found on the way: the Behaviours player drew the tracking for the
 frame requested, not the picture on show (fixed). Lesson: `docs/notes/movement-syllables-in-the-behaviours-window.md`.
+
+## 12. Session 26 plan (2026-11-30): touching animals, deeper phenotyping, social motifs, fewer syllables
+
+The owner chose, from the options at the start of session 26: P5, D3, D4, D5, social motifs for pairs, and
+asked whether merging over-fragmented syllables (keypoint-MoSeq's HDP prior; VAME's and B-SOiD's trees) makes
+sense. Release waits. Bars set before building, as in section 3; each piece ships only if it meets its bar.
+
+**On the merging idea, before building.** Part of the premise is out of date: "31 syllables" was the 50-state fit;
+the application uses at most 20 states, which puts its use in 16-19 syllables (keypoint-MoSeq: 13-16), and its
+boundary peak (0.24) is close to keypoint-MoSeq's (0.26). Merging by BIC after fitting merged almost nothing
+(section 10). What is still worth testing:
+- *a sparsity prior* (the weak-limit sticky HDP-HMM, as keypoint-MoSeq): the number of syllables in use then
+  follows the study rather than a fixed 20 chosen on two test sets. Bar M1: on diazepam, yohimbine and Sturman at
+  least as good as the fixed 20 on D-bars 1, 3 and 4; and on a small study (4 videos) fewer syllables in use with
+  fits agreeing at least as well.
+- *a similarity tree of syllables cut into actions* (VAME, B-SOiD, keypoint-MoSeq's dendrogram). Bar M2: at the
+  cut chosen on Sturman's training folds, agreement with the raters (NMI) rises towards the window patterns'
+  (0.137) while the drug effects stay (diazepam, yohimbine overall p unchanged in kind).
+If neither meets its bar, nothing ships and the note says why.
+
+**P5, pose for animals that touch.** The pose network also gets where this animal and the others are (two
+extra input channels: this animal's body ellipse and the others', from the tracker in the application and from the
+labels with noise in training; BUCTD's idea of conditioning, Zhou et al. 2023, from the paper). Measured on mice
+that touch (the nearest other mouse's centre within one body length) in MARS's pictures not used in training,
+SLEAP's `mice_hc` test pictures and TriMouse (left out of model B). Bar P5a: points that jump (closer to the
+neighbour's same point than to the own, and more than a quarter of the length off) at most half of model B's on
+touching mice, with no worse error (within 3%) on mice alone. Bar P5b (P-bar 3): TriMouse keypoint mAP reported
+against DeepLabCut's 0.959 (crops from the labels, so not the same task; said so). Real video: on UDMT's three
+mice and DAMM's pairs, the share of frames where an animal's nose lies inside another animal's outline falls.
+
+**D5, posture and gait from the 11 points.** Posture per frame: elongation (nose to tail base over the animal's
+usual length), spine bend (angle at the body centre between neck and tail base), head turn (head against body
+axis), body width (between the sides or hips), hunch index. Gait without paws (no open top-view paw labels exist):
+stride frequency and length from the rhythmic side-to-side movement of the hips and tail base during straight
+walking. Bars: posture measures agree between Vole's points and the lab's own DeepLabCut points on Sturman (ICC
+at least 0.8 per video); stride frequency in the published range for mice (about 3-8 Hz), rising with speed, and
+agreeing between the two sources of points. No claim of gait accuracy against paws: none can be measured here.
+
+**D4, a picture-based grooming detector.** Movement inside the outline split by body region (head, middle, rear)
+in the animal's own frame, and the pose network's own picture features, as a new feature tier for the classifiers.
+Bar: open-field grooming kappa leave-one-video-out against the raters' majority from 0.58-0.60 to the people's
+range (0.68 between raters); plus-maze grooming kept at 0.84 or better; the classifier stays a property of one
+set-up (checked as before).
+
+**D3, a pretrained movement representation.** Masked-keypoint pretraining on the Bohacek lab's DeepLabCut points
+(hundreds of recordings, open field, plus maze, light/dark box; Sturman's recordings left out), embeddings as a
+feature tier. Bar (D-bar 5): rearing and grooming trained on Sturman's open field reach kappa within 0.1 of people
+on the plus maze after at most 20 labelled bouts there (today about 0 with none); leave-one-video-out on one
+apparatus no worse than now.
+
+**Social motifs for pairs** (SBeA, DeepOF, from their papers). Discovery over a pair as one subject: each
+animal's posture relative to the other, distance, facing, closing speed, both animals' movement, symmetrised so
+the names do not matter. Bar: on CalMS21's held-out videos, motifs line up with the expert's investigation,
+mount and attack better than single-animal patterns (NMI), fits agree, and random splits raise no more false
+alarms than chance. A group effect on real pairs is measured only if an open set with groups is found.
+
+## 13. Progress (session 26, 2026-11-30)
+
+**Merging syllables (M1, M2): not built; the 20-state default stays.** Trees cut into actions, by transitions or by
+posture (`syllable_tree.py`): agreement with Sturman's raters falls at every cut (NMI 0.057 with all syllables,
+0.002-0.05 merged), the diazepam effect weakens (p 0.0125 to 0.02-1.0) and false alarms rise to 3-5 of 40 when merged
+by transitions. Fewer states fitted (10, what a sparsity prior would do): boundary peak 0.29 (keypoint-MoSeq 0.26,
+20 states 0.24), fits agree better (ARI 0.68-0.79), diazepam effect kept (p 0.007, 1 false alarm of 40), but
+agreement with the raters halves (AMI 0.024 against 0.047). A trade, not a gain:
+`docs/notes/fewer-syllables-trade-behaviours-for-boundaries.md`.
+
+**D5, posture and gait** (`vole.behaviour.posture`; `eval/tools/parity/posture_gait.py`,
+`eval/results/parity/posture_gait.json`). Posture from the lab's DeepLabCut points against Vole's model C points
+on Sturman's 20 open-field videos, per video, ICC (absolute agreement): spine bend 0.85, stretch at rest 0.93,
+width 0.90, time stretched 0.83, time bunched 0.79, bend while walking 0.67 (bar 0.8: four of six met).
+Gait: walking spectra against resting ones show a stride peak near 4.3 Hz with its harmonic, in all three sets.
+Stride frequency rises with walking speed (yohimbine, the lab's points: 3.5 / 4.2 / 4.8 Hz at 1.5-2.25 / 2.25-3 /
+3-4 body lengths per second; Sturman pooled: 4.0 and 4.4 Hz from either source of points). Per animal it needs
+about 10 s of straight walking (8 windows of 1.28 s); Sturman's mice rarely give that in 10 minutes, and per-animal
+agreement between the two sources of points is weak there (ICC 0.12-0.58 by criteria). Exploratory, drug sets:
+diazepam (Vole's points) stride frequency 4.84 / 4.62 / 4.46 / 4.23 Hz at 0 / 1 / 2 / 3 mg/kg (p 0.008-0.018 at 2-3
+mg/kg) and stride length 0.71 to 0.80 body lengths at an unchanged walking speed; yohimbine (the lab's points) wider
+body and less time stretched or bunched (p 0.0002-0.003), stride frequency not different. In the application: the
+Behaviours window's group comparison ("Posture and gait") and `posture_gait.csv`, over each video's analysis
+window; the words say gait is from the sway, without paws.
+
+**Social motifs** (`vole.behaviour.discover.pair_features`, `DiscoverSettings(pairs=True)`;
+`eval/tools/social_motifs_calms21.py`, `eval/results/calms21/social_motifs.json`). CalMS21's 19 held-out videos, the
+dataset's pose, 20 patterns, 3 fits, against the expert's labels:
+
+| | NMI | fits agree (ARI) | attack F1 (best / joined) | investigation | mount | false alarms of 40 |
+|---|---|---|---|---|---|---|
+| the resident alone (present discovery) | 0.105 | 0.44 | 0.49 / 0.49 | 0.21 / 0.44 | 0.29 / 0.44 | 0 |
+| the resident with its features towards the other | 0.292 | 0.52 | 0.47 / 0.47 | 0.35 / 0.65 | 0.63 / 0.80 | 2 |
+| **the pair as one subject, symmetrised** | **0.299** | **0.77** | 0.45 / 0.53 | 0.32 / 0.69 | 0.59 / **0.87** | 1 |
+
+Bar met: motifs of the pair line up with the expert about three times as well as one animal's patterns, fits agree
+far better, false alarms at chance. ("Joined": the motifs mostly in that behaviour taken together, an upper bound.)
+In the application: "Motifs of the pair" in the Behaviours window for two-animal videos (one subject per video,
+lanes shown for both animals, groups compared video by video, `motif*.csv`). Not measured: a group effect on real
+pairs (no open set with groups found).
