@@ -1,0 +1,75 @@
+{
+ "split": {
+  "test_recordings": [
+   "FiPho-MARIE-200723-164002_Algernon-201125-114802_Cam1",
+   "MylesOpto-NewPgm-Nov2020-LP-201109-165158_Subject1-201109-200230_Cam1",
+   "MylesOpto-NewPgm-Nov2020-LP-201211-121206_0239G-210108-144136_Cam1",
+   "Npas-ChR2-OF-bi2-3942",
+   "Npas-ChR2-OF2-5-2971 (2)",
+   "OF_OPTO_ML_PowerT_20Hz_10s-201203-140024_Subject1-201203-170402_Cam1",
+   "Operant_JMV-200804-102004_Algernon-210221-102901_Cam1",
+   "eopn3-of1-4010-t3",
+   "eopn3-of2-3756real-t2",
+   "eopn3CL-Test 17_4485",
+   "eopn3CL-Test 5_3540"
+  ],
+  "pool_recordings": 42,
+  "pool_animals": 1478
+ },
+ "b_tvm_pseudo_mars_s_p0.5_s0.05": {
+  "general": "b_tvm_pseudo_mars_s",
+  "peak": 0.5,
+  "spread": 0.05,
+  "steps": 3000,
+  "pool_animals_kept": 1424,
+  "points_kept": 30293,
+  "guess_s": 18.0,
+  "train_s": 193.5,
+  "before": {
+   "all": {
+    "n": 2467,
+    "mean_px": 10.742,
+    "median_px": 4.768,
+    "p90_px": 18.695,
+    "mean_pct_length": 17.237,
+    "median_pct_length": 6.942,
+    "pck05": 0.3851,
+    "pck10": 0.6198,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 2.884,
+    "left_ear": 3.915,
+    "right_ear": 4.108,
+    "mouse_center": 8.374,
+    "tail_base": 2.727,
+    "left_midside": 9.789,
+    "right_midside": 7.832,
+    "tail_end": 46.068
+   }
+  },
+  "after": {
+   "all": {
+    "n": 2467,
+    "mean_px": 10.429,
+    "median_px": 4.534,
+    "p90_px": 19.028,
+    "mean_pct_length": 17.541,
+    "median_pct_length": 6.508,
+    "pck05": 0.4082,
+    "pck10": 0.6267,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 2.714,
+    "left_ear": 3.88,
+    "right_ear": 3.716,
+    "mouse_center": 8.131,
+    "tail_base": 2.851,
+    "left_midside": 9.636,
+    "right_midside": 7.78,
+    "tail_end": 44.495
+   }
+  }
+ }
+}

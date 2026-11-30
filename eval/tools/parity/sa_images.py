@@ -121,7 +121,8 @@ def run_superanimal(
             for i in range(len(kp)):
                 s = float(scores[i]) if scores is not None and i < len(scores) else float("nan")
                 pts = [[_num(x), _num(y), _num(c)] for x, y, c in kp[i][:, :3]]
-                if all(q[0] is None or q[0] < 0 for q in pts) and math.isnan(s):
+                # DeepLabCut pads to max_individuals with -1 points and score -1 (or NaN): no animal found
+                if all(q[0] is None or q[0] < 0 for q in pts) and (math.isnan(s) or s < 0):
                     continue
                 animals.append({"score": None if math.isnan(s) else s, "points": pts})
         animals.sort(key=lambda a: -(a["score"] if a["score"] is not None else -1.0))

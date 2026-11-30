@@ -551,7 +551,23 @@ Zero-shot on `mice_hc` (mean error in pixels; the mice are about 165 px long):
 | Vole A (TopViewMouse-5K only) | 19.8 | 18.3 | 17.5 | 109 |
 | Vole B | 7.1 | 13.0 | 10.4 | 91 |
 | Vole B, "m" network | 7.0 | 12.8 | 9.8 | 89 |
-| SuperAnimal | (to run: the graphics card was busy) | | | |
+| SuperAnimal, its own detector | finds 26 of 592 mice; those it finds 180-225 px off | | | |
+| SuperAnimal, on Vole's boxes | 105 | 79-88 | 84 | 194 |
+
+SuperAnimal does not recognise these pictures: its detector finds no mouse in almost all of them, and given the
+right box its points scatter over the body in no order (looked at on pictures; the same tools give its expected
+figures on the four other labs; making the pictures three-channel or half the size changes nothing). Vole B, which
+never saw this lab either, is within 7-13 px on the head and tail-base points.
+
+**A fix in the benchmark's bookkeeping:** DeepLabCut pads each picture's answer with empty animals (points at -1,
+score -1); `sa_images.py` now drops them, so mice SuperAnimal's own detector misses are counted as missed. Errors
+were unchanged (the scorer never matched the padding), but the earlier tables showed "missed 0": SuperAnimal's own
+detector in fact misses 78 of 1,792 mice on Labouesse and 189 of 377 on Parenting (none on the DLC open field and
+TriMouse, which it was trained on). Its errors on those two labs are over the mice it found.
+
+P-bar 1 now stands on three unseen labs: on Labouesse and `mice_hc` Vole B is at most SuperAnimal on every head and
+tail point; on Parenting on the nose and tail base but not the ears (10.0 px against 8.9-9.9). A fourth open lab
+was not found.
 
 **Few labels, a second lab: Parenting** (`bench_few_labels.py --set parenting_adult`,
 `eval/results/parity/few_labels_parenting_adult.json`; 5 of 25 recordings held out, 87 test pictures, 916 labelled
@@ -599,6 +615,24 @@ Meaning:
   `mice_hc` 6.84 → 6.47%) but not the share of large errors on Parenting (14.4 → 16.0%): not worth eight times the
   work.
 
-**Built, not yet run on the graphics card:** `eval/tools/parity/adapt.py` ("adapt to this video": the general model
-labels a lab's unlabelled pictures, keeps the guesses it is sure of, and trains further on them; scored on the lab's
-held-out recordings).
+**Adapting to a lab without labels** (`eval/tools/parity/adapt.py`, `eval/results/parity/adapt_<set>.json`):
+model B labels a lab's pictures itself (the pool recordings of the few-label split, their labels unused except to
+place each crop), keeps a point where its peak is at least 0.5 and the plain and the turned-and-mirrored guesses
+agree within 0.05 of the length, and trains 3,000 steps further on those (about 3 minutes on the graphics card);
+scored on the held-out recordings. Mean error of nose, ears and tail base in pixels:
+
+| Lab | mice kept | before | adapted | from model B with 10 labelled frames | with 25 |
+|---|---|---|---|---|---|
+| Labouesse | 1,424 of 1,478 | 3.41 | 3.29 | 3.31 | 3.32 |
+| Parenting | 257 of 290 | 8.33 | 7.18 | 7.06 | 7.12 |
+| `mice_hc` | 441 of 508 | 9.46 (nose 6.3) | 8.83 (nose 5.4) | (not run) | |
+
+Meaning:
+- Without a single label, adapting brings the head and tail points to what ten hand-labelled frames give, on both
+  labs where the comparison exists. On Parenting the tail base improves most (8.05 to 6.67 px) and the ears
+  (10.8 / 9.2 to 8.1 / 8.8).
+- It cannot learn a lab's own idea of the body points (mid-back, sides, tail): the all-point median does not move
+  (Parenting 19.6 to 19.3 px) where ten labelled frames bring it to 8.5. For the head-and-tail tests (nose-based
+  exploration, heading, rearing) adapting is enough; for a lab's own skeleton, labelling is still needed.
+- One setting tried (peak 0.5, agreement 0.05); `mice_hc`'s pool and test share videos (its splits are random
+  frames), which is the "this video" case.

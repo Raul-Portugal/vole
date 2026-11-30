@@ -440,6 +440,27 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
+**Session 25 (2026-11-30): parity loose ends and P4 begun** (`docs/PARITY.md` section 11, all measured):
+- **Speed (P-bar 4) met:** model C on the processor alone, 166 frames per second per animal on the owner's
+  plus-maze video (bar 30). The packaged build and setup program are rebuilt with model C; install, self-check
+  and uninstall passed.
+- **A third unseen lab:** SLEAP's `mice_hc` (white mice in a home cage). Vole B: nose 7 px, ears 13, tail base 10
+  (mice about 165 px). SuperAnimal fails there: its detector finds 26 of 592 mice, and on Vole's boxes its points
+  scatter (80-105 px). P-bar 1 holds on three labs (ears on Parenting excepted); no fourth open lab exists.
+- **Benchmark fix:** SuperAnimal's own detector misses were counted as "missed 0" (DeepLabCut's padding); the
+  errors were right, the counts were not. It misses 78 of 1,792 mice on Labouesse and 189 of 377 on Parenting.
+- **Few labels on a second lab (Parenting):** Vole from model B ahead of SuperAnimal fine-tuned and DeepLabCut at
+  10, 25 and 50 frames; SuperAnimal fine-tuned 0.2-0.3 px ahead at 100 and 200.
+- **Doubt (P-bar 5), on still pictures:** the model's own peak height ranks large errors with area under ROC
+  0.84-0.86 on three labs; flagging 10% of mice catches about half of the large errors. Two guesses are nearly
+  as good as eight. Signals over time not testable (no labelled set has its videos).
+- **Adapting without labels:** the general model labels a lab's own pictures, keeps what it is sure of, trains
+  3 minutes further: head and tail points reach what 10 hand-labelled frames give (Labouesse 3.41 to 3.29 px,
+  Parenting 8.33 to 7.18; 10 labels 3.31 and 7.06). It does not learn a lab's own body points.
+- **Next:** in the application, a list of doubtful frames from the peak height (cheap) for Review, and
+  "adapt to this video" as an option where a graphics card exists; then syllables (a sparser prior, 20-state
+  default checked on diazepam, yohimbine) into the Behaviours window; then release or P5-P6.
+
 **Session 24 (2026-11-25): a plan to match DeepLabCut, SLEAP and keypoint-MoSeq, approved (before release); work begun.**
 - Approved with: GPU allowed, downloads and test installs of the other tools allowed, 3-D, rats and live mode out
   of scope, no letters to authors, non-commercial data and weights allowed for this internal tool

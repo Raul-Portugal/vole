@@ -1,0 +1,75 @@
+{
+ "split": {
+  "test_recordings": [
+   "1802201_Day6_D",
+   "1803021_Day4 D",
+   "B0325181_Day2",
+   "B1802281_Day3",
+   "F3_Day4_D"
+  ],
+  "pool_recordings": 20,
+  "pool_animals": 290
+ },
+ "b_tvm_pseudo_mars_s_p0.5_s0.05": {
+  "general": "b_tvm_pseudo_mars_s",
+  "peak": 0.5,
+  "spread": 0.05,
+  "steps": 3000,
+  "pool_animals_kept": 257,
+  "points_kept": 5876,
+  "guess_s": 3.4,
+  "train_s": 199.3,
+  "before": {
+   "all": {
+    "n": 916,
+    "mean_px": 25.951,
+    "median_px": 19.625,
+    "p90_px": 59.458,
+    "mean_pct_length": 18.176,
+    "median_pct_length": 13.358,
+    "pck05": 0.2205,
+    "pck10": 0.3952,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 5.306,
+    "left_ear": 10.79,
+    "right_ear": 9.158,
+    "neck": 20.116,
+    "mid_back": 20.623,
+    "mouse_center": 23.419,
+    "mid_backend": 28.395,
+    "tail_base": 8.05,
+    "tail1": 35.34,
+    "tail2": 67.644,
+    "tail_end": 56.705
+   }
+  },
+  "after": {
+   "all": {
+    "n": 916,
+    "mean_px": 25.992,
+    "median_px": 19.283,
+    "p90_px": 58.973,
+    "mean_pct_length": 18.193,
+    "median_pct_length": 13.398,
+    "pck05": 0.2293,
+    "pck10": 0.4083,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 5.092,
+    "left_ear": 8.104,
+    "right_ear": 8.848,
+    "neck": 19.016,
+    "mid_back": 20.47,
+    "mouse_center": 23.203,
+    "mid_backend": 27.361,
+    "tail_base": 6.673,
+    "tail1": 35.326,
+    "tail2": 68.088,
+    "tail_end": 64.354
+   }
+  }
+ }
+}

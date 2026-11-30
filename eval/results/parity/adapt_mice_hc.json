@@ -1,0 +1,72 @@
+{
+ "split": {
+  "test_recordings": [
+   "test_v0",
+   "test_v13",
+   "test_v18",
+   "test_v22",
+   "test_v27",
+   "test_v31",
+   "test_v5",
+   "val_v0",
+   "val_v13",
+   "val_v18",
+   "val_v22",
+   "val_v27",
+   "val_v31",
+   "val_v5"
+  ],
+  "pool_recordings": 56,
+  "pool_animals": 508
+ },
+ "b_tvm_pseudo_mars_s_p0.5_s0.05": {
+  "general": "b_tvm_pseudo_mars_s",
+  "peak": 0.5,
+  "spread": 0.05,
+  "steps": 3000,
+  "pool_animals_kept": 441,
+  "points_kept": 8405,
+  "guess_s": 4.3,
+  "train_s": 197.9,
+  "before": {
+   "all": {
+    "n": 395,
+    "mean_px": 24.214,
+    "median_px": 8.934,
+    "p90_px": 74.514,
+    "mean_pct_length": 14.907,
+    "median_pct_length": 5.525,
+    "pck05": 0.4354,
+    "pck10": 0.7418,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 6.307,
+    "left_ear": 12.398,
+    "right_ear": 11.975,
+    "tail_base": 7.16,
+    "tail_end": 84.476
+   }
+  },
+  "after": {
+   "all": {
+    "n": 395,
+    "mean_px": 22.371,
+    "median_px": 8.711,
+    "p90_px": 71.489,
+    "mean_pct_length": 13.587,
+    "median_pct_length": 5.172,
+    "pck05": 0.4709,
+    "pck10": 0.7519,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 5.426,
+    "left_ear": 11.694,
+    "right_ear": 11.095,
+    "tail_base": 7.118,
+    "tail_end": 77.615
+   }
+  }
+ }
+}
