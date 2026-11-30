@@ -63,3 +63,15 @@ def test_a_measure_without_spread_gets_no_p_and_does_not_lower_the_others():
     assert np.isnan(flat.p) and np.isnan(flat.q) and not flat.above_chance
     q_before = {r.name: r.q for r in before.rows}
     assert all(abs(r.q - q_before[r.name]) < 1e-9 for r in after.rows if r.name != "flat")
+
+
+def test_rounding_is_not_spread():
+    """Values equal but for rounding (as when a resample draws one animal three times) give no effect size, not an
+    enormous one; a real difference is unaffected."""
+    x = 0.21
+    a = np.array([x, np.nextafter(x, 1.0), x])
+    assert np.isnan(hedges_g(a, a + 0.01))
+    measures = {"m": {"a1": 0.20, "a2": 0.21, "a3": 0.21, "b1": 0.22, "b2": 0.22, "b3": 0.23}}
+    groups = {k: k[0] for k in measures["m"]}
+    r = group_differences(measures, groups, "a", "b", permutations=50, resamples=500).rows[0]
+    assert np.isfinite(r.hedges_g) and abs(r.g_low) < 100 and abs(r.g_high) < 100

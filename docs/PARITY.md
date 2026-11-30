@@ -783,3 +783,30 @@ far better, false alarms at chance. ("Joined": the motifs mostly in that behavio
 In the application: "Motifs of the pair" in the Behaviours window for two-animal videos (one subject per video,
 lanes shown for both animals, groups compared video by video, `motif*.csv`). Not measured: a group effect on real
 pairs (no open set with groups found).
+
+**P5, pose for animals that touch: not shipped (bar P5a missed).** The network got this animal's and the others'
+ellipses as two extra input channels (`PoseNet(in_ch=3)`, `TrainSettings.condition`, `run_pose` feeds the tracker's
+ellipses). Same start for all three (model B, its data, 12,000 more steps): points that jump to a touching neighbour
+on labelled pictures, B / plain control / conditioned: MARS pictures not trained on 1.63 / 1.46 / 0.91%; SLEAP
+`mice_hc` 1.21 / 1.21 / 1.06%; TriMouse 1.90 / 2.17 / 1.63%; mice alone unchanged. Half of B's was the bar. Real
+videos (the tracker's ellipses and outlines), nose inside another mouse's outline when touching, control /
+conditioned: UDMT 11.3 / 12.9%, CalMS21 4.8 / 4.7, home cage 1.2 / 1.7, operant 0.1 / 0.1: no gain. Found on the way:
+the shipped model C puts the nose on a touching neighbour more often than B (UDMT 14.5%, home cage 2.5%, operant
+1.6%). P5b (TriMouse mAP) not computed: no model to ship. `docs/notes/telling-the-pose-model-where-the-neighbour-is.md`.
+
+**D4, picture-based grooming: not wired in (bar missed).** Motion inside the animal's own cut-out in six body
+regions (`vole.behaviour.picture`, a "picture" feature tier): open-field grooming kappa 0.602 to 0.617 (people
+0.683), plus-maze grooming 0.845 to 0.844, other behaviours within 0.02.
+`docs/notes/grooming-from-motion-inside-the-body-adds-little.md`.
+
+**D3, a pretrained movement description: not in the application (D-bar 5 missed for rearing).** Masked modelling of
+the 11 points on 505 of the Bohacek lab's recordings (about 100 hours; Sturman's left out; `vole.behaviour.embedding`,
+`motion_pretrain.py`), 32 numbers per moment. Sturman's open field to plus maze with k labelled plus-maze bouts,
+kappa against the raters' majority (`transfer_sturman.py`, apparatus and outline features left out): rearing with
+hand-made features 0.10 / 0.10 / 0.13 / 0.13 at k = 0 / 5 / 10 / 20, with the learned description 0.11 / 0.17 /
+0.22 / 0.26 (people 0.687; bar 0.59); grooming carries over without it (0.81 at 5 bouts, people 0.87; with it 0.77 /
+0.80 / 0.79). Leave-one-video-out on one apparatus not completed (2.5 hours). `docs/notes/a-pretrained-movement-description-does-not-carry-rearing.md`.
+
+**Session 26 in sum:** shipped in the application: posture and gait, motifs of the pair. Checked and not built:
+merging syllables. Built, measured, bar missed, kept out of the application: P5 (conditioned pose), D4 (picture
+motion), D3 (pretrained movement description); their code stays for later work.

@@ -1,0 +1,282 @@
+{
+ "udmt": {
+  "b_tvm_pseudo_mars_s": {
+   "touching_animal_moments": 17861,
+   "on_neighbour_pct": {
+    "nose": 11.42,
+    "left_ear": 9.41,
+    "right_ear": 8.27,
+    "tail_base": 4.83
+   },
+   "judged": {
+    "nose": 17861,
+    "left_ear": 17825,
+    "right_ear": 17810,
+    "tail_base": 17861
+   },
+   "seconds": 138.3,
+   "conditioned": false
+  },
+  "p5_ctrl_s": {
+   "touching_animal_moments": 17861,
+   "on_neighbour_pct": {
+    "nose": 11.32,
+    "left_ear": 9.42,
+    "right_ear": 8.1,
+    "tail_base": 4.97
+   },
+   "judged": {
+    "nose": 17861,
+    "left_ear": 17832,
+    "right_ear": 17811,
+    "tail_base": 17861
+   },
+   "seconds": 131.8,
+   "conditioned": false
+  },
+  "p5_cond_s": {
+   "touching_animal_moments": 17861,
+   "on_neighbour_pct": {
+    "nose": 12.89,
+    "left_ear": 7.83,
+    "right_ear": 6.61,
+    "tail_base": 5.08
+   },
+   "judged": {
+    "nose": 17861,
+    "left_ear": 17848,
+    "right_ear": 17833,
+    "tail_base": 17861
+   },
+   "seconds": 182.8,
+   "conditioned": true
+  },
+  "c_all_s": {
+   "touching_animal_moments": 17861,
+   "on_neighbour_pct": {
+    "nose": 14.48,
+    "left_ear": 8.39,
+    "right_ear": 6.99,
+    "tail_base": 5.08
+   },
+   "judged": {
+    "nose": 17861,
+    "left_ear": 17856,
+    "right_ear": 17823,
+    "tail_base": 17861
+   },
+   "seconds": 535.9,
+   "conditioned": false
+  }
+ },
+ "calms21": {
+  "b_tvm_pseudo_mars_s": {
+   "touching_animal_moments": 602,
+   "on_neighbour_pct": {
+    "nose": 4.98,
+    "left_ear": 2.37,
+    "right_ear": 6.4,
+    "tail_base": 0.5
+   },
+   "judged": {
+    "nose": 602,
+    "left_ear": 506,
+    "right_ear": 547,
+    "tail_base": 602
+   },
+   "seconds": 6.8,
+   "conditioned": false
+  },
+  "p5_ctrl_s": {
+   "touching_animal_moments": 602,
+   "on_neighbour_pct": {
+    "nose": 4.82,
+    "left_ear": 2.28,
+    "right_ear": 6.85,
+    "tail_base": 0.66
+   },
+   "judged": {
+    "nose": 602,
+    "left_ear": 483,
+    "right_ear": 511,
+    "tail_base": 602
+   },
+   "seconds": 6.3,
+   "conditioned": false
+  },
+  "p5_cond_s": {
+   "touching_animal_moments": 602,
+   "on_neighbour_pct": {
+    "nose": 4.65,
+    "left_ear": 2.11,
+    "right_ear": 4.84,
+    "tail_base": 0.5
+   },
+   "judged": {
+    "nose": 602,
+    "left_ear": 522,
+    "right_ear": 537,
+    "tail_base": 602
+   },
+   "seconds": 8.2,
+   "conditioned": true
+  },
+  "c_all_s": {
+   "touching_animal_moments": 602,
+   "on_neighbour_pct": {
+    "nose": 6.31,
+    "left_ear": 2.08,
+    "right_ear": 7.13,
+    "tail_base": 0.33
+   },
+   "judged": {
+    "nose": 602,
+    "left_ear": 528,
+    "right_ear": 533,
+    "tail_base": 602
+   },
+   "seconds": 24.7,
+   "conditioned": false
+  }
+ },
+ "homecage": {
+  "b_tvm_pseudo_mars_s": {
+   "touching_animal_moments": 772,
+   "on_neighbour_pct": {
+    "nose": 0.91,
+    "left_ear": 4.45,
+    "right_ear": 2.33,
+    "tail_base": 0.91
+   },
+   "judged": {
+    "nose": 772,
+    "left_ear": 697,
+    "right_ear": 686,
+    "tail_base": 772
+   },
+   "seconds": 6.6,
+   "conditioned": false
+  },
+  "p5_ctrl_s": {
+   "touching_animal_moments": 772,
+   "on_neighbour_pct": {
+    "nose": 1.17,
+    "left_ear": 4.79,
+    "right_ear": 3.04,
+    "tail_base": 1.55
+   },
+   "judged": {
+    "nose": 772,
+    "left_ear": 710,
+    "right_ear": 691,
+    "tail_base": 772
+   },
+   "seconds": 5.9,
+   "conditioned": false
+  },
+  "p5_cond_s": {
+   "touching_animal_moments": 772,
+   "on_neighbour_pct": {
+    "nose": 1.68,
+    "left_ear": 6.38,
+    "right_ear": 3.05,
+    "tail_base": 1.04
+   },
+   "judged": {
+    "nose": 772,
+    "left_ear": 721,
+    "right_ear": 688,
+    "tail_base": 772
+   },
+   "seconds": 7.0,
+   "conditioned": true
+  },
+  "c_all_s": {
+   "touching_animal_moments": 772,
+   "on_neighbour_pct": {
+    "nose": 2.46,
+    "left_ear": 5.79,
+    "right_ear": 1.16,
+    "tail_base": 1.3
+   },
+   "judged": {
+    "nose": 772,
+    "left_ear": 674,
+    "right_ear": 687,
+    "tail_base": 772
+   },
+   "seconds": 19.6,
+   "conditioned": false
+  }
+ },
+ "operant": {
+  "b_tvm_pseudo_mars_s": {
+   "touching_animal_moments": 890,
+   "on_neighbour_pct": {
+    "nose": 0.22,
+    "left_ear": 1.22,
+    "right_ear": 2.72,
+    "tail_base": 0.67
+   },
+   "judged": {
+    "nose": 890,
+    "left_ear": 819,
+    "right_ear": 809,
+    "tail_base": 890
+   },
+   "seconds": 5.1,
+   "conditioned": false
+  },
+  "p5_ctrl_s": {
+   "touching_animal_moments": 890,
+   "on_neighbour_pct": {
+    "nose": 0.11,
+    "left_ear": 0.73,
+    "right_ear": 2.1,
+    "tail_base": 0.22
+   },
+   "judged": {
+    "nose": 890,
+    "left_ear": 821,
+    "right_ear": 811,
+    "tail_base": 890
+   },
+   "seconds": 5.1,
+   "conditioned": false
+  },
+  "p5_cond_s": {
+   "touching_animal_moments": 890,
+   "on_neighbour_pct": {
+    "nose": 0.11,
+    "left_ear": 0.98,
+    "right_ear": 2.26,
+    "tail_base": 1.35
+   },
+   "judged": {
+    "nose": 890,
+    "left_ear": 816,
+    "right_ear": 797,
+    "tail_base": 890
+   },
+   "seconds": 6.3,
+   "conditioned": true
+  },
+  "c_all_s": {
+   "touching_animal_moments": 890,
+   "on_neighbour_pct": {
+    "nose": 1.57,
+    "left_ear": 1.84,
+    "right_ear": 3.42,
+    "tail_base": 0.79
+   },
+   "judged": {
+    "nose": 890,
+    "left_ear": 817,
+    "right_ear": 849,
+    "tail_base": 890
+   },
+   "seconds": 19.6,
+   "conditioned": false
+  }
+ }
+}

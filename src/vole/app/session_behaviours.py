@@ -614,11 +614,23 @@ class BehavioursMixin:
         return ", ".join(bits) if bits else "close to the animal's usual posture and movement"
 
     # ------------------------------------------------------------------ what separates the groups
+    def comparison_groups(self) -> dict[str, str]:
+        """Subject -> group for the Groups step: each video while motifs of the pair are on show (the pair is the
+        subject), else each animal (``discovery_groups``)."""
+        return self._pair_groups() if self.discovery_method() == "pairs" else self.discovery_groups()
+
+    def comparison_names(self) -> dict[str, str]:
+        """Subject -> name for the Groups step (videos by their name while motifs of the pair are on show)."""
+        names = dict(self.behaviour_subjects())
+        if self.discovery_method() == "pairs":
+            names.update({str(v.path): v.name for v, _r in self.done_results()})  # type: ignore[attr-defined]
+        return names
+
     def comparable_groups(self) -> list[str]:
         """The groups (from the Videos step) with at least three subjects, in name order (with two animals a group's
         spread, and so an effect size and its interval, means nothing)."""
         sizes: dict[str, int] = {}
-        for g in self.discovery_groups().values():
+        for g in self.comparison_groups().values():
             sizes[g] = sizes.get(g, 0) + 1
         return sorted(g for g, n in sizes.items() if n >= MIN_PER_GROUP)
 
@@ -723,7 +735,15 @@ class BehavioursMixin:
                     kinds[name] = "posture"
                     if k.startswith("gait."):
                         notes[name] = "from the side-to-side sway during straight walking; not checked against paws"
-        subjects = set(self.discovery_groups())
+        if self.discovery_method() == "pairs":  # the pair is the subject: each animal's own values averaged per video
+            for name, per in list(measures.items()):
+                by_video: dict[str, list[float]] = {}
+                for k, x in per.items():
+                    by_video.setdefault(self._split_subject(k)[0], []).append(x)
+                measures[name] = {k: float(np.mean(xs)) for k, xs in by_video.items()}
+                if kinds.get(name) != "pattern":
+                    notes[name] = "; ".join(x for x in (notes.get(name, ""), "mean of the pair's two animals") if x)
+        subjects = set(self.comparison_groups())
         out = {}
         for name, per in measures.items():
             per = {k: x for k, x in per.items() if k in subjects}
@@ -741,7 +761,7 @@ class BehavioursMixin:
         measures, kinds, notes = self.group_measures(include)
         if not measures:
             raise ValueError("nothing to compare yet: find behaviours or patterns first, or analyse the videos")
-        groups = self.discovery_groups()
+        groups = self.comparison_groups()
         # a measure is used for the animals that have it; animals missing any measure are left out of all, so
         # keep measures most animals have
         wanted = [k for k, g in groups.items() if g in (group_a, group_b)]
@@ -764,8 +784,8 @@ class BehavioursMixin:
         c = getattr(self, "group_comparison", None)
         if c is None:
             return []
-        names = dict(self.behaviour_subjects())
-        groups = self.discovery_groups()
+        names = self.comparison_names()
+        groups = self.comparison_groups()
         measures, _, _ = self.group_measures()
         per = measures.get(row.name, {})
         return [(names.get(k, k), groups[k], v) for k, v in sorted(per.items()) if groups.get(k) in (c.group_a, c.group_b)]

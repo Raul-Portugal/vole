@@ -62,6 +62,9 @@ def _r(x: float) -> float | None:
     return None if x is None or not np.isfinite(x) else round(float(x), 4)
 
 
+NO_SPREAD = 1e-9  # a pooled SD below this share of the values' size is rounding, not spread (equal values)
+
+
 def hedges_g(a: np.ndarray, b: np.ndarray) -> float:
     """(mean b - mean a) / pooled SD, with the small-sample correction. NaN when it cannot be computed."""
     a, b = np.asarray(a, float), np.asarray(b, float)
@@ -69,7 +72,7 @@ def hedges_g(a: np.ndarray, b: np.ndarray) -> float:
     if na < 2 or nb < 2:
         return float("nan")
     pooled = math.sqrt(((na - 1) * a.var(ddof=1) + (nb - 1) * b.var(ddof=1)) / (na + nb - 2))
-    if pooled <= 0:
+    if pooled <= NO_SPREAD * max(float(np.abs(np.concatenate([a, b])).max()), 1e-300):
         return float("nan")
     return float((b.mean() - a.mean()) / pooled * (1 - 3 / (4 * (na + nb) - 9)))
 
@@ -83,7 +86,7 @@ def _g_matrix(values: np.ndarray, is_b: np.ndarray) -> np.ndarray:
     pooled = np.sqrt(((na - 1) * va + (nb - 1) * vb) / max(na + nb - 2, 1))
     with np.errstate(divide="ignore", invalid="ignore"):
         g = (b.mean(axis=0) - a.mean(axis=0)) / pooled
-    g[~np.isfinite(g)] = np.nan
+    g[~np.isfinite(g) | (pooled <= NO_SPREAD * np.abs(values).max(axis=0))] = np.nan
     return g * (1 - 3 / (4 * (na + nb) - 9))
 
 

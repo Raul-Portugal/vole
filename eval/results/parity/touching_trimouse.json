@@ -1,0 +1,140 @@
+[
+ {
+  "set": "trimouse",
+  "pred": "eval/out/parity/touching/b_trimouse.json",
+  "conditioned": false,
+  "bins": {
+   "touching": {
+    "points": 368,
+    "mean_error_pct_length": 4.68,
+    "median_error_pct_length": 3.21,
+    "large_pct": 1.9,
+    "jump_pct": 1.9,
+    "by_point_mean_pct": {
+     "nose": 5.87,
+     "left_ear": 5.19,
+     "right_ear": 4.24,
+     "tail_base": 3.43
+    }
+   },
+   "near": {
+    "points": 508,
+    "mean_error_pct_length": 3.76,
+    "median_error_pct_length": 3.13,
+    "large_pct": 0.2,
+    "jump_pct": 0.0,
+    "by_point_mean_pct": {
+     "nose": 5.48,
+     "left_ear": 3.56,
+     "right_ear": 2.92,
+     "tail_base": 3.09
+    }
+   },
+   "alone": {
+    "points": 391,
+    "mean_error_pct_length": 4.36,
+    "median_error_pct_length": 3.24,
+    "large_pct": 0.0,
+    "jump_pct": 0.0,
+    "by_point_mean_pct": {
+     "nose": 8.24,
+     "left_ear": 2.64,
+     "right_ear": 2.99,
+     "tail_base": 3.54
+    }
+   }
+  }
+ },
+ {
+  "set": "trimouse",
+  "pred": "eval/out/parity/touching/p5_ctrl_s_trimouse.json",
+  "conditioned": false,
+  "bins": {
+   "touching": {
+    "points": 368,
+    "mean_error_pct_length": 4.89,
+    "median_error_pct_length": 3.37,
+    "large_pct": 2.17,
+    "jump_pct": 2.17,
+    "by_point_mean_pct": {
+     "nose": 6.53,
+     "left_ear": 5.26,
+     "right_ear": 4.44,
+     "tail_base": 3.34
+    }
+   },
+   "near": {
+    "points": 508,
+    "mean_error_pct_length": 3.83,
+    "median_error_pct_length": 3.2,
+    "large_pct": 0.2,
+    "jump_pct": 0.0,
+    "by_point_mean_pct": {
+     "nose": 5.63,
+     "left_ear": 3.72,
+     "right_ear": 3.01,
+     "tail_base": 2.96
+    }
+   },
+   "alone": {
+    "points": 391,
+    "mean_error_pct_length": 4.42,
+    "median_error_pct_length": 3.38,
+    "large_pct": 0.0,
+    "jump_pct": 0.0,
+    "by_point_mean_pct": {
+     "nose": 8.35,
+     "left_ear": 2.84,
+     "right_ear": 3.02,
+     "tail_base": 3.45
+    }
+   }
+  }
+ },
+ {
+  "set": "trimouse",
+  "pred": "eval/out/parity/touching/p5_cond_s_trimouse.json",
+  "conditioned": true,
+  "bins": {
+   "touching": {
+    "points": 368,
+    "mean_error_pct_length": 4.45,
+    "median_error_pct_length": 3.38,
+    "large_pct": 1.63,
+    "jump_pct": 1.63,
+    "by_point_mean_pct": {
+     "nose": 6.47,
+     "left_ear": 4.04,
+     "right_ear": 3.91,
+     "tail_base": 3.37
+    }
+   },
+   "near": {
+    "points": 508,
+    "mean_error_pct_length": 3.82,
+    "median_error_pct_length": 3.21,
+    "large_pct": 0.2,
+    "jump_pct": 0.0,
+    "by_point_mean_pct": {
+     "nose": 5.61,
+     "left_ear": 3.66,
+     "right_ear": 3.03,
+     "tail_base": 2.96
+    }
+   },
+   "alone": {
+    "points": 391,
+    "mean_error_pct_length": 4.45,
+    "median_error_pct_length": 3.33,
+    "large_pct": 0.0,
+    "jump_pct": 0.0,
+    "by_point_mean_pct": {
+     "nose": 8.25,
+     "left_ear": 2.83,
+     "right_ear": 3.18,
+     "tail_base": 3.52
+    }
+   }
+  }
+ }
+]

@@ -193,7 +193,7 @@ def test_motifs_of_the_pair(qapp, social_video, tmp_path):
     s.out_dir = tmp_path / "results"
     c = np.array([[120, 40], [520, 40], [520, 440], [120, 440]], float) - 0.5
     keys = []
-    for i in range(4):
+    for i in range(6):
         copy = tmp_path / f"pair{i}.mp4"
         shutil.copy(res.video_path, copy)
         v = s.add_video(copy)
@@ -202,8 +202,13 @@ def test_motifs_of_the_pair(qapp, social_video, tmp_path):
     s.set_fit(OpenFieldFit(corners=c, side_cm=40.0))
     s.duration_min = 0.0
     for i, k in enumerate(keys):
-        s.set_subject(k, animal="Rex, Tom", group="a" if i < 2 else "b")
-        s.set_tracks(k, tracks)
+        s.set_subject(k, animal="Rex, Tom", group="a" if i < 3 else "b")
+    import copy as _copy
+
+    for i, k in enumerate(keys):  # each copy a little different, so the pairs differ
+        t = _copy.deepcopy(tracks)
+        t.position[:] += np.random.default_rng(i).normal(0, 3.0, t.position.shape)
+        s.set_tracks(k, t)
     assert s.pairs_unavailable() == ""
     s.run_discovery(n_patterns=4, n_runs=2, method="pairs")
     assert s.discovery_method() == "pairs" and set(s.discovery.subjects) == set(keys)
@@ -217,5 +222,11 @@ def test_motifs_of_the_pair(qapp, social_video, tmp_path):
     rows = list(csv.reader(use.open(encoding="utf-8")))
     assert rows[0][:3] == ["recording", "group", "motif_1"] and rows[1][0] == "pair0.mp4" and rows[1][1] == "a"
     assert any("Motifs of the pair were found" in m for m in s.behaviour_methods())
+    # the Groups step compares the pairs video by video
+    assert s.comparable_groups() == ["a", "b"]
+    c = s.compare_two_groups("a", "b", permutations=50)
+    motif = next(r for r in c.rows if r.name.startswith("Motif"))
+    dots = s.subject_group_values(motif)
+    assert len(dots) == 6 and dots[0][0] == "pair0.mp4"
     lone = Session()
     assert lone.pairs_unavailable()  # nothing analysed

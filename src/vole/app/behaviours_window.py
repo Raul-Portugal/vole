@@ -1420,7 +1420,7 @@ class BehavioursWindow(QWidget):
         if enough:
             self.groups_needed.setVisible(False)
         else:
-            have = sorted(set(s.discovery_groups().values()))
+            have = sorted(set(s.comparison_groups().values()))
             self.groups_needed.setText(
                 "Two groups of at least three animals each are needed. Give each video a group (for example saline "
                 "or drug) in the Group column of the Videos step, then come back."

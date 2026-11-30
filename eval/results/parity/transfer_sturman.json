@@ -1,0 +1,250 @@
+{
+ "model": "eval/out/parity/models/motion_d3.onnx",
+ "card": {
+  "dim": 32,
+  "trained": {
+   "recordings": 505,
+   "held_out_recordings": 56,
+   "experiments": {
+    "LDB": 32,
+    "MBTY": 19,
+    "TFS": 350,
+    "DREADD": 16,
+    "CRS": 32,
+    "Tun_Yoh": 80,
+    "Yohimbine_Roche": 32
+   },
+   "excluded_experiments": [
+    "CSI_SA",
+    "FST"
+   ],
+   "steps": 30000,
+   "batch": 256,
+   "lr": 0.001,
+   "seconds": 1206.7,
+   "log": [
+    {
+     "step": 0,
+     "loss": 2.1896,
+     "held_out_loss": 2.13
+    },
+    {
+     "step": 1000,
+     "loss": 0.3562,
+     "held_out_loss": 0.3048
+    },
+    {
+     "step": 2000,
+     "loss": 0.456,
+     "held_out_loss": 0.2714
+    },
+    {
+     "step": 3000,
+     "loss": 1.0864,
+     "held_out_loss": 0.2603
+    },
+    {
+     "step": 4000,
+     "loss": 0.416,
+     "held_out_loss": 0.2462
+    },
+    {
+     "step": 5000,
+     "loss": 0.5505,
+     "held_out_loss": 0.2377
+    },
+    {
+     "step": 6000,
+     "loss": 0.2698,
+     "held_out_loss": 0.2396
+    },
+    {
+     "step": 7000,
+     "loss": 0.7053,
+     "held_out_loss": 0.2393
+    },
+    {
+     "step": 8000,
+     "loss": 0.3487,
+     "held_out_loss": 0.2321
+    },
+    {
+     "step": 9000,
+     "loss": 0.464,
+     "held_out_loss": 0.2272
+    },
+    {
+     "step": 10000,
+     "loss": 0.2865,
+     "held_out_loss": 0.234
+    },
+    {
+     "step": 11000,
+     "loss": 0.5134,
+     "held_out_loss": 0.2253
+    },
+    {
+     "step": 12000,
+     "loss": 0.746,
+     "held_out_loss": 0.2281
+    },
+    {
+     "step": 13000,
+     "loss": 0.3099,
+     "held_out_loss": 0.2253
+    },
+    {
+     "step": 14000,
+     "loss": 0.5732,
+     "held_out_loss": 0.2488
+    },
+    {
+     "step": 15000,
+     "loss": 0.2548,
+     "held_out_loss": 0.2153
+    },
+    {
+     "step": 16000,
+     "loss": 0.249,
+     "held_out_loss": 0.2208
+    },
+    {
+     "step": 17000,
+     "loss": 1.8347,
+     "held_out_loss": 0.2221
+    },
+    {
+     "step": 18000,
+     "loss": 0.2393,
+     "held_out_loss": 0.2179
+    },
+    {
+     "step": 19000,
+     "loss": 0.3565,
+     "held_out_loss": 0.2157
+    },
+    {
+     "step": 20000,
+     "loss": 0.9755,
+     "held_out_loss": 0.2175
+    },
+    {
+     "step": 21000,
+     "loss": 0.344,
+     "held_out_loss": 0.2137
+    },
+    {
+     "step": 22000,
+     "loss": 0.4526,
+     "held_out_loss": 0.2148
+    },
+    {
+     "step": 23000,
+     "loss": 0.8986,
+     "held_out_loss": 0.209
+    },
+    {
+     "step": 24000,
+     "loss": 0.4077,
+     "held_out_loss": 0.2081
+    },
+    {
+     "step": 25000,
+     "loss": 0.1327,
+     "held_out_loss": 0.209
+    },
+    {
+     "step": 26000,
+     "loss": 0.526,
+     "held_out_loss": 0.2071
+    },
+    {
+     "step": 27000,
+     "loss": 0.1854,
+     "held_out_loss": 0.2067
+    },
+    {
+     "step": 28000,
+     "loss": 5.0048,
+     "held_out_loss": 0.2081
+    },
+    {
+     "step": 29000,
+     "loss": 0.3529,
+     "held_out_loss": 0.2073
+    },
+    {
+     "step": 29999,
+     "loss": 0.2607,
+     "held_out_loss": 0.2072
+    }
+   ]
+  }
+ },
+ "hand": {
+  "transfer_oft_to_epm": {
+   "Rearing": {
+    "kappa_vs_majority_by_bouts": {
+     "0": 0.103,
+     "5": 0.102,
+     "10": 0.134,
+     "20": 0.13
+    },
+    "people_kappa_pairwise": 0.687
+   },
+   "Grooming": {
+    "kappa_vs_majority_by_bouts": {
+     "0": 0.693,
+     "5": 0.809,
+     "10": 0.805,
+     "20": 0.776
+    },
+    "people_kappa_pairwise": 0.87
+   }
+  }
+ },
+ "hand+learned": {
+  "transfer_oft_to_epm": {
+   "Rearing": {
+    "kappa_vs_majority_by_bouts": {
+     "0": 0.107,
+     "5": 0.172,
+     "10": 0.222,
+     "20": 0.261
+    },
+    "people_kappa_pairwise": 0.687
+   },
+   "Grooming": {
+    "kappa_vs_majority_by_bouts": {
+     "0": 0.553,
+     "5": 0.773,
+     "10": 0.802,
+     "20": 0.792
+    },
+    "people_kappa_pairwise": 0.87
+   }
+  }
+ },
+ "learned": {
+  "transfer_oft_to_epm": {
+   "Rearing": {
+    "kappa_vs_majority_by_bouts": {
+     "0": 0.099,
+     "5": 0.106,
+     "10": 0.121,
+     "20": 0.137
+    },
+    "people_kappa_pairwise": 0.687
+   },
+   "Grooming": {
+    "kappa_vs_majority_by_bouts": {
+     "0": 0.27,
+     "5": 0.603,
+     "10": 0.707,
+     "20": 0.73
+    },
+    "people_kappa_pairwise": 0.87
+   }
+  }
+ }
+}

@@ -8,7 +8,8 @@ the lab's own DeepLabCut points (the skeleton the movement model learned on; Stu
 its training). Features, each set trained the same way (``vole.behaviour.classify``):
 
 * ``hand``: Vole's hand-made features from those points (pose tier, windowed), without the apparatus features
-  (wall distance, nose beyond the floor), which cannot carry over;
+  (wall distance, nose beyond the floor), which cannot carry over, and the outline's (area,
+  elongation), which points do not give;
 * ``hand+learned``: the same plus the learned description at each moment;
 * ``learned``: the learned description and the body's speed only.
 
@@ -57,6 +58,7 @@ NAMES = {"nose": "nose", "headcentre": "head_midpoint", "neck": "neck", "earl": 
          "bodycentre": "mouse_center", "bcl": "left_midside", "bcr": "right_midside", "hipl": "left_hip",
          "hipr": "right_hip", "tailbase": "tail_base"}
 SETUP = ("wall_distance", "nose_beyond_floor")
+NO_OUTLINE = ("area", "area_change", "eccentricity")  # tracks from points have no outline
 
 
 def dlc_tracks(test: str, vid: str) -> tuple[Tracks, object]:
@@ -98,7 +100,7 @@ def load(test: str, model: MotionModel) -> tuple[dict, dict[str, dict[str, Featu
     for vid in sorted(labels, key=lambda v: int(v.split("_")[1])):
         tr, arena = dlc_tracks(test, vid)
         ft = windowed(frame_features(tr, 0, arena))
-        hand = [n for n in ft.names if n.split("@")[0].split(":")[0] not in SETUP]
+        hand = [n for n in ft.names if n.split("@")[0].split(":")[0] not in SETUP + NO_OUTLINE]
         emb = learned_features(model, tr, 0, ft.time_s)
         out["hand"][vid] = with_learned(ft, None, hand)
         out["hand+learned"][vid] = with_learned(ft, emb, hand)

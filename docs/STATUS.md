@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-25, twenty-fourth working session (a plan to match DeepLabCut, SLEAP and keypoint-MoSeq proposed, `docs/PARITY.md`; before that, session 23: milestone 7 begun, Windows setup program; help, guide and example removed at the owner's request). Read this first when resuming.
+Last updated: 2026-11-30, twenty-sixth working session (P5, D3-D5, motifs of the pair, merging syllables checked: posture and gait and motifs of the pair shipped; P5, D3, D4 measured and kept out). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -439,6 +439,38 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 26 (2026-11-30): P5, D3-D5, motifs of the pair, merging syllables** (`docs/PARITY.md` sections 12-13; the
+owner chose these; all measured):
+- **Merging syllables into actions: checked, not built.** Trees cut after fitting lose agreement with Sturman's raters
+  at every cut and weaken the diazepam effect; fitting 10 states sharpens boundaries (0.29, keypoint-MoSeq 0.26) but
+  halves agreement with people (AMI 0.024 against 0.047). The 20-state default stays
+  (`docs/notes/fewer-syllables-trade-behaviours-for-boundaries.md`).
+- **Posture and gait (D5), in the application:** spine bend, stretch, width, time stretched or bunched, and stride
+  frequency and length from the sway of the nose and hips during straight walking (no paws). Posture agrees between
+  the lab's DeepLabCut points and Vole's (ICC 0.79-0.93, bend while walking 0.67). Stride about 4.3 Hz, rising with
+  speed; diazepam slows stride (4.84 to 4.23 Hz) and lengthens it at unchanged speed. Per-animal stride needs about
+  10 s of straight walking. In the Behaviours window's group comparison and `posture_gait.csv`.
+- **Motifs of the pair, in the application:** a pair as one subject, features of the two together sorted so names do
+  not matter. On CalMS21 against an expert: NMI 0.30 (one animal's patterns 0.10), fits agree ARI 0.77, mount 0.87
+  F1 joined, 1 false alarm in 40. "Motifs of the pair" in the Behaviours window for two-animal videos.
+- **Pose for touching animals (P5): not shipped.** The network also given the tracker's ellipses of this animal and
+  the others: jumps to a touching neighbour fell 44% on MARS but 12-14% on two unseen labs (bar: half), and real
+  videos showed no gain (`docs/notes/telling-the-pose-model-where-the-neighbour-is.md`). Found on the way: the
+  shipped model C puts the nose inside a touching neighbour's outline more often than model B (UDMT 14.5% against
+  11.4%; DAMM clips 1.6-6.3% against 0.2-5.0%).
+- **Grooming from the picture (D4): not wired in.** Motion inside the animal's cut-out by body region: open-field
+  grooming kappa 0.602 to 0.617 (people 0.683), plus maze unchanged
+  (`docs/notes/grooming-from-motion-inside-the-body-adds-little.md`).
+- **A movement description learned without labels (D3): not in the application.** Pretrained on 505 recordings of
+  another lab; moving a rearing classifier from the open field to the plus maze with 20 labelled bouts: kappa 0.13
+  to 0.26 (people 0.69); grooming carries over without it (0.81 after 5 bouts, people 0.87)
+  (`docs/notes/a-pretrained-movement-description-does-not-carry-rearing.md`).
+- **Fixed, found on screens:** the Groups step could not compare motifs of the pair (it counted animals, the motifs
+  are per video; now video by video, each animal's own measures averaged over the pair); an effect size's interval
+  could read in the trillions when a resample drew equal values that differed by rounding (now no spread).
+  Screens: `eval/tools/behaviour_screens_s26.py` (drawn videos).
+- **Next:** release (milestone 7), or P6 (a learned finder). Open question for the owner: model B for social tests.
 
 **Session 25 (2026-11-30): parity loose ends and P4 begun** (`docs/PARITY.md` section 11, all measured):
 - **Speed (P-bar 4) met:** model C on the processor alone, 166 frames per second per animal on the owner's

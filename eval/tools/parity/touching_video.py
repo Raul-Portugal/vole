@@ -96,7 +96,12 @@ def main() -> int:
         for mp in a.models:
             t0 = time.monotonic()
             model = PoseModel.load(REPO / mp)
-            posed = run_pose(model, REPO / video, tracks)
+            try:
+                posed = run_pose(model, REPO / video, tracks)
+            except ValueError as e:  # e.g. white mice on white bedding: the tracker rarely finds them
+                print(clip, Path(mp).stem, "skipped:", e, flush=True)
+                out.setdefault(clip, {})[Path(mp).stem] = {"skipped": str(e)}
+                continue
             r = score(tracks, posed)
             r["seconds"] = round(time.monotonic() - t0, 1)
             r["conditioned"] = model.conditioned
