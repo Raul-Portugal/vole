@@ -457,8 +457,9 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 - **Adapting without labels:** the general model labels a lab's own pictures, keeps what it is sure of, trains
   3 minutes further: head and tail points reach what 10 hand-labelled frames give (Labouesse 3.41 to 3.29 px,
   Parenting 8.33 to 7.18; 10 labels 3.31 and 7.06). It does not learn a lab's own body points.
-- **Next:** in the application, a list of doubtful frames from the peak height (cheap) for Review, and
-  "adapt to this video" as an option where a graphics card exists; then syllables (a sparser prior, 20-state
+- **In the application:** Review lists, for a pose run, the 20 moments the model was least sure of the nose or the
+  tail base (low peak, point left out, or the two run together), least sure first (`vole.pose.doubt`).
+- **Next:** "adapt to this video" as an option on the Run step where a graphics card exists; then syllables (a sparser prior, 20-state
   default checked on diazepam, yohimbine) into the Behaviours window; then release or P5-P6.
 
 **Session 24 (2026-11-25): a plan to match DeepLabCut, SLEAP and keypoint-MoSeq, approved (before release); work begun.**

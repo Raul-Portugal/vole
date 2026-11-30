@@ -1309,6 +1309,13 @@ def pose_pass(out: Path) -> int:
     win.advance(4)
     wait_until(lambda: review.view.image() is not None, 30, "the review frame")
     grab("6_review")
+    if review._pose_moments:  # the moment the points were least sure of, card 2 in view
+        area = review.side_scroll
+        area.ensureWidgetVisible(review.pose_counter)
+        review.jump_pose(1)
+        wait_until(lambda: review.current == review._pose_moments[0].worst_frame, 30, "the pose moment")
+        grab("6_review_pose_moment")
+        area.verticalScrollBar().setValue(0)
     win.advance(5)
     wait_until(lambda: validate.current_frame() is not None, 30, "the first check picture")
     while validate.mode == "check":

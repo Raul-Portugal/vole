@@ -636,3 +636,16 @@ Meaning:
   exploration, heading, rearing) adapting is enough; for a lab's own skeleton, labelling is still needed.
 - One setting tried (peak 0.5, agreement 0.05); `mice_hc`'s pool and test share videos (its splits are random
   frames), which is the "this video" case.
+
+**In the application: doubtful pose moments on Review** (`vole.pose.doubt`, Review's card 2). For a pose run
+(Vole's model or imported points), Review lists the moments the model was least sure of the nose or the tail
+base: a heatmap peak below 0.5, a point left out as too unsure, or the two points closer than 0.4 of the animal's
+usual length (the model could not tell head from tail). Unsure frames within half a second are one moment; the
+20 worst are listed, least sure first, and Next goes to each one's least sure frame with the moment marked on the
+strip. The ears are left out: on the owner's plus-maze video their peak is below 0.5 on 35% of frames (nose 15%,
+tail base 13%), so a list including them would hold everything. Threshold chosen on `mice_hc` with model C (the
+one lab it never saw): a head or tail point below 0.5 marks 7.6% of mice, 61% of them with a large error, 47% of
+all large errors. Only a sample is listed because peaks are not comparable between videos. On the owner's plus-maze
+video: 75 moments (21 with the points run together); by eye, the worst include clear errors (nose drawn on the
+tail base) and a black mouse sitting in the dark closed arm with low peaks but right points. Not measured against
+a person on video (no labelled set has its videos).

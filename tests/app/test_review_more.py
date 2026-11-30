@@ -339,3 +339,29 @@ def test_marked_moments_are_counted_in_the_window(session):  # noqa: F811
     words = page.marked_words.text()
     assert ("Nothing marked" in words) if len(marked) == 0 else words.startswith(f"{len(marked)} moment")
     page.shutdown()
+
+
+def test_pose_moments_least_sure_first(session):  # noqa: F811
+    s, k = session
+    page = open_review(s)
+    assert not page.pose_words.isVisibleTo(page)  # the fast tracker's own nose is not a pose run
+    r = s.results[k]
+    tr = r.shown_tracks
+    w0, w1 = r.analysis.result.window_s
+    rows = np.flatnonzero(tr.found(0) & (tr.time_s >= w0) & (tr.time_s <= w1))
+    tr.attrs["pose_model"] = {"file": "test.onnx"}
+    tr.confidence[:, 0, :] = 0.9
+    a, b = int(rows[5]), int(rows[len(rows) // 2])
+    tr.confidence[a, 0, tr.keypoint_index("nose")] = 0.4
+    tr.confidence[b, 0, tr.keypoint_index("tail_base")] = 0.1
+    page._refresh_tracks()
+    assert page.pose_words.isVisibleTo(page) and page.pose_words.text().startswith("Pose points: 2 moments")
+    page.jump_pose(1)
+    process_until(lambda: page.current == int(tr.frame[b]))
+    assert page.pose_counter.text() == "1 of 2"
+    page.jump_pose(1)
+    process_until(lambda: page.current == int(tr.frame[a]))
+    assert "Pose moment 2 of 2" in page.status.text()
+    page.jump_pose(1)
+    assert "last moment" in page.status.text() and page.pose_counter.text() == "2 of 2"
+    page.shutdown()

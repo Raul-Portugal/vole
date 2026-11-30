@@ -243,6 +243,15 @@ class ReviewPage(Page):
         self.next_problem.setToolTip("Go to the next stretch where the animal was not found or worth a look")
         self.prev_problem.clicked.connect(lambda: self.jump_problem(-1))
         self.next_problem.clicked.connect(lambda: self.jump_problem(1))
+        # a pose run: the moments the model was least sure of the nose or the tail base (vole.pose.doubt)
+        self.prev_pose = QPushButton("‹ Previous")
+        self.next_pose = QPushButton("Next ›")
+        self.prev_pose.setToolTip("Go to the previous moment the pose model was least sure of")
+        self.next_pose.setToolTip("Go to the next moment the pose model was least sure of")
+        self.prev_pose.clicked.connect(lambda: self.jump_pose(-1))
+        self.next_pose.clicked.connect(lambda: self.jump_pose(1))
+        self._pose_moments: list = []
+        self._pose_sel: int | None = None
         row.addLayout(left, 1)
 
         side_inner = QWidget()
@@ -325,6 +334,17 @@ class ReviewPage(Page):
         nav.addWidget(self.marked_counter, 1, Qt.AlignmentFlag.AlignCenter)
         nav.addWidget(self.next_problem)
         ll.addLayout(nav)
+        self.pose_words = label("", "muted")
+        ll.addWidget(self.pose_words)
+        pnav = QHBoxLayout()
+        pnav.addWidget(self.prev_pose)
+        self.pose_counter = label("", "muted", wrap=False)
+        pnav.addWidget(self.pose_counter, 1, Qt.AlignmentFlag.AlignCenter)
+        pnav.addWidget(self.next_pose)
+        self._pose_nav = [self.pose_words, self.prev_pose, self.pose_counter, self.next_pose]
+        for w in self._pose_nav:
+            w.setVisible(False)
+        ll.addLayout(pnav)
         side.addWidget(look)
         side.addWidget(self._fix_card())
         side.addWidget(self._differences_card())
@@ -555,6 +575,7 @@ class ReviewPage(Page):
         self._show_zones()
         self._update_fix_controls()
         self._show_marked()
+        self._show_pose_doubt()
         self._show_point_key(tracks)
         self.view.update()
 
@@ -822,6 +843,60 @@ class ReviewPage(Page):
             self.marked_counter.setText(f"{seen} of {n}" if seen else f"– of {n}")
         self.prev_problem.setEnabled(n > 0)
         self.next_problem.setEnabled(n > 0)
+
+    def _show_pose_doubt(self) -> None:
+        """A pose run: list the moments the model was least sure of the nose or the tail base, least sure first
+        (a sample: the peaks say which moments are likeliest to be wrong, not how many are)."""
+        from vole.pose.doubt import doubtful_moments, has_pose_doubt
+
+        r = self._result()
+        tracks = r.shown_tracks if r is not None else None
+        on = tracks is not None and has_pose_doubt(tracks)
+        for w in self._pose_nav:
+            w.setVisible(on)
+        self._pose_moments, self._pose_sel = [], None
+        if not on:
+            return
+        window = r.analysis.result.window_s if r.analysis is not None else None
+        self._pose_moments, total = doubtful_moments(tracks, n=20, window_s=window)
+        n = len(self._pose_moments)
+        if n == 0:
+            self.pose_words.setText("Pose points: the model was sure of the nose and the tail base throughout "
+                                    "the analysis window.")
+        else:
+            some = f"the {n} it was least sure of, least sure first" if total > n else "least sure first"
+            self.pose_words.setText(f"Pose points: {total} moment{'s' if total != 1 else ''} where the model was "
+                                    f"unsure of the nose or the tail base; {some}. Check that both are on the "
+                                    "animal; most are fine.")
+        self.pose_counter.setText(f"– of {n}" if n else "")
+        self.prev_pose.setEnabled(n > 0)
+        self.next_pose.setEnabled(n > 0)
+
+    def jump_pose(self, direction: int) -> None:
+        """Go to the next (or previous) doubtful pose moment, in the order of the list (least sure first): to
+        its least sure frame, with the moment marked on the strip."""
+        n = len(self._pose_moments)
+        if n == 0 or self._index() is None:
+            return
+        self.pause()
+        k = 0 if self._pose_sel is None and direction > 0 else (n - 1 if self._pose_sel is None else
+                                                               self._pose_sel + direction)
+        if not 0 <= k < n:
+            self.status.setText("That was the last moment on the list." if direction > 0
+                                else "That was the first moment on the list.")
+            return
+        self._pose_sel = k
+        m = self._pose_moments[k]
+        self.seek_frame(m.worst_frame)
+        if self.stretch_start is None and self.stretch_end is None:  # not while the user marks one to fix
+            self.timeline.set_stretch(m.start_s, m.stop_s)
+        self.pose_counter.setText(f"{k + 1} of {n}")
+        who = ""
+        r = self._result()
+        if r is not None and self.session.is_social and r.shown_tracks is not None:
+            who = f"{r.shown_tracks.individuals[m.individual]}: "
+        self.status.setText(f"Pose moment {k + 1} of {n}, {who}{m.words}, at {format_duration(m.worst_s)} "
+                            f"(unsure from {format_duration(m.start_s)} to {format_duration(m.stop_s)}).")
 
     def _show_differences(self) -> None:
         tl = self._zone_tl
