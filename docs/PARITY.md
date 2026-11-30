@@ -792,7 +792,8 @@ on labelled pictures, B / plain control / conditioned: MARS pictures not trained
 videos (the tracker's ellipses and outlines), nose inside another mouse's outline when touching, control /
 conditioned: UDMT 11.3 / 12.9%, CalMS21 4.8 / 4.7, home cage 1.2 / 1.7, operant 0.1 / 0.1: no gain. Found on the way:
 the shipped model C puts the nose on a touching neighbour more often than B (UDMT 14.5%, home cage 2.5%, operant
-1.6%). P5b (TriMouse mAP) not computed: no model to ship. `docs/notes/telling-the-pose-model-where-the-neighbour-is.md`.
+1.6%). Checked whether B should serve social tests: no (labelled pictures level or in C's favour; by eye, B
+better on about 2% of UDMT's touching moments); C stays. P5b (TriMouse mAP) not computed: no model to ship. `docs/notes/telling-the-pose-model-where-the-neighbour-is.md`.
 
 **D4, picture-based grooming: not wired in (bar missed).** Motion inside the animal's own cut-out in six body
 regions (`vole.behaviour.picture`, a "picture" feature tier): open-field grooming kappa 0.602 to 0.617 (people

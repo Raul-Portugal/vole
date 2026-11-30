@@ -1,0 +1,94 @@
+[
+ {
+  "set": "mars_unseen",
+  "pred": "eval/out/parity/touching/b_mars_unseen.json",
+  "conditioned": false,
+  "bins": {
+   "touching": {
+    "points": 4736,
+    "mean_error_pct_length": 5.25,
+    "median_error_pct_length": 2.83,
+    "large_pct": 3.08,
+    "jump_pct": 1.63,
+    "by_point_mean_pct": {
+     "nose": 4.69,
+     "left_ear": 5.39,
+     "right_ear": 5.07,
+     "tail_base": 5.84
+    }
+   },
+   "near": {
+    "points": 3072,
+    "mean_error_pct_length": 3.13,
+    "median_error_pct_length": 2.28,
+    "large_pct": 0.52,
+    "jump_pct": 0.03,
+    "by_point_mean_pct": {
+     "nose": 2.74,
+     "left_ear": 3.31,
+     "right_ear": 3.2,
+     "tail_base": 3.26
+    }
+   },
+   "alone": {
+    "points": 4192,
+    "mean_error_pct_length": 2.98,
+    "median_error_pct_length": 2.32,
+    "large_pct": 0.31,
+    "jump_pct": 0.0,
+    "by_point_mean_pct": {
+     "nose": 2.71,
+     "left_ear": 3.2,
+     "right_ear": 3.22,
+     "tail_base": 2.79
+    }
+   }
+  }
+ },
+ {
+  "set": "mars_unseen",
+  "pred": "eval/out/parity/touching/c_mars_unseen.json",
+  "conditioned": false,
+  "bins": {
+   "touching": {
+    "points": 4736,
+    "mean_error_pct_length": 5.33,
+    "median_error_pct_length": 2.9,
+    "large_pct": 3.29,
+    "jump_pct": 1.5,
+    "by_point_mean_pct": {
+     "nose": 4.98,
+     "left_ear": 5.3,
+     "right_ear": 5.01,
+     "tail_base": 6.01
+    }
+   },
+   "near": {
+    "points": 3072,
+    "mean_error_pct_length": 3.17,
+    "median_error_pct_length": 2.31,
+    "large_pct": 0.52,
+    "jump_pct": 0.0,
+    "by_point_mean_pct": {
+     "nose": 2.8,
+     "left_ear": 3.34,
+     "right_ear": 3.2,
+     "tail_base": 3.33
+    }
+   },
+   "alone": {
+    "points": 4192,
+    "mean_error_pct_length": 2.99,
+    "median_error_pct_length": 2.34,
+    "large_pct": 0.33,
+    "jump_pct": 0.0,
+    "by_point_mean_pct": {
+     "nose": 2.76,
+     "left_ear": 3.21,
+     "right_ear": 3.28,
+     "tail_base": 2.72
+    }
+   }
+  }
+ }
+]

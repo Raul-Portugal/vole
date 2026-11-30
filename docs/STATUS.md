@@ -470,7 +470,10 @@ owner chose these; all measured):
   are per video; now video by video, each animal's own measures averaged over the pair); an effect size's interval
   could read in the trillions when a resample drew equal values that differed by rounding (now no spread).
   Screens: `eval/tools/behaviour_screens_s26.py` (drawn videos).
-- **Next:** release (milestone 7), or P6 (a learned finder). Open question for the owner: model B for social tests.
+- **Model B for social tests: checked, not switched.** On labelled pictures of touching mice neither model saw, C is
+  level with B (MARS) or better (SLEAP home cage); on UDMT, B's nose is better by eye on about 2% of touching moments.
+  C stays the one model (`docs/notes/telling-the-pose-model-where-the-neighbour-is.md`).
+- **Next:** release (milestone 7), or P6 (a learned finder).
 
 **Session 25 (2026-11-30): parity loose ends and P4 begun** (`docs/PARITY.md` section 11, all measured):
 - **Speed (P-bar 4) met:** model C on the processor alone, 166 frames per second per animal on the owner's

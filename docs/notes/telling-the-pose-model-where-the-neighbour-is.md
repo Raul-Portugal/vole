@@ -30,8 +30,14 @@ mouse's outline when touching:** UDMT 11.3% (control) against 12.9% (conditioned
 likely reason: when mice press together the tracker's own outlines and ellipses are least right, which is exactly
 when the conditioning should help; the noise used in training does not reproduce a merged or swapped blob. The
 shipped model C (all data) is worse than B here: nose on the neighbour UDMT 14.5% (B 11.4%), CalMS21 6.3 (5.0), home
-cage 2.5 (0.9), operant 1.6 (0.2); its ears are level or better. Pose measures between touching animals (sniffing,
-nose to body) therefore carry this error; open question whether B should serve social tests. White
+cage 2.5 (0.9), operant 1.6 (0.2); its ears are level or better. Checked whether B should serve social tests
+(owner's request): no. On labelled pictures neither saw, touching mice, C is level with B on MARS (jumps 1.50 /
+1.63%, nose error 5.0 / 4.7% of the length) and better on SLEAP `mice_hc` (jumps 0.90 / 1.21%, nose 4.0 / 4.8%)
+(`eval/results/parity/touching_bc_*.json`). On UDMT the two noses disagree about the outline on 957 of 17,861
+touching moments, but in 592 they are within 0.15 lengths of each other on the line between two outlines; of the
+365 clear disagreements, 24 judged by eye (`eval/tools/parity/touching_disagree.py`, not a trained rater): B better
+in about 10, C in 5-7, both on the neighbour in about 7. A gain of B on about 2% of touching moments in one video,
+against C's equal or better labelled results: not worth a second shipped model. C stays for every test. White
 mice on white bedding (DAMM `top_white_iphone_3`) could not be checked: the tracker finds them too rarely.
 
 **Not tried, and what would be needed:** ellipses from the pose model's own previous frame (the tracker is not
