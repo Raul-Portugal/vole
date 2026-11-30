@@ -95,6 +95,49 @@ def from_dlc_project(name: str, project: Path, groups: list[str] | None = None,
     return {"name": name, "points": points or [], "images": images}
 
 
+SLEAP_NAMES = {"snout": "nose", "earL": "left_ear", "earR": "right_ear", "tb": "tail_base", "tt": "tail_end"}
+
+
+def from_sleap_pkg(name: str, files: list[Path], out_images: Path) -> dict:
+    """A test set from SLEAP ``.pkg.slp`` files (labels with the pictures inside). People's labelled instances
+    only (``instance_type`` 0; predictions are skipped); the pictures are written to ``out_images`` as PNG.
+    Each file's video becomes a group ``<file>_v<video>``; files from a random split share recordings."""
+    import h5py
+
+    out_images.mkdir(parents=True, exist_ok=True)
+    images, points = [], None
+    for path in files:
+        tag = Path(path).name.split(".")[0]
+        with h5py.File(path, "r") as f:
+            md = json.loads(f["metadata"].attrs["json"])
+            sk = md["skeletons"][0]
+            nodes = [md["nodes"][n["id"] if isinstance(n, dict) else n]["name"] for n in sk["nodes"]]
+            names = [SLEAP_NAMES.get(n, n) for n in nodes]
+            if points is None:
+                points = names
+            elif names != points:
+                raise ValueError(f"{path}: skeleton {names} differs from {points}")
+            inst, pts = f["instances"][:], f["points"][:]
+            for fr in f["frames"][:]:
+                v, idx = int(fr["video"]), int(fr["frame_idx"])
+                numbers = list(f[f"video{v}/frame_numbers"][:])
+                img_path = out_images / f"{tag}_v{v}_f{idx}.png"
+                if not img_path.exists():
+                    img_path.write_bytes(bytes(f[f"video{v}/video"][numbers.index(idx)]))
+                animals = []
+                for row in inst[int(fr["instance_id_start"]):int(fr["instance_id_end"])]:
+                    if int(row["instance_type"]) != 0:
+                        continue
+                    pp = pts[int(row["point_id_start"]):int(row["point_id_end"])]
+                    a = [[round(float(q["x"]), 3), round(float(q["y"]), 3)]
+                         if q["visible"] and np.isfinite(q["x"]) and np.isfinite(q["y"]) else None for q in pp]
+                    if sum(q is not None for q in a) >= 2:
+                        animals.append(a)
+                if animals:
+                    images.append({"image": str(img_path.resolve()), "group": f"{tag}_v{v}", "animals": animals})
+    return {"name": name, "points": points or [], "images": images}
+
+
 def write(ts: dict) -> Path:
     OUT.mkdir(parents=True, exist_ok=True)
     p = OUT / f"{ts['name']}.json"

@@ -98,7 +98,17 @@ TEST_SOURCES = {
     "dlc_openfield": lambda n: renamed_testset(n, "dlc_openfield"),
     "trimouse": lambda n: renamed_testset(n, "trimouse"),
     "chan": lambda n: renamed_testset(n, "chan"),
+    # SLEAP's mice_hc (Pereira et al. 2022): white mice in pairs, home cage; no licence stated; neither model saw it
+    "mice_hc": lambda n: _sleap_hc(n, ("val", "test")),
+    "mice_hc_train": lambda n: _sleap_hc(n, ("train",)),
 }
+
+
+def _sleap_hc(name: str, splits: tuple[str, ...]) -> dict:
+    from testsets import from_sleap_pkg
+
+    d = DATA / "sleap_mice_hc"
+    return from_sleap_pkg(name, [d / f"{s}.pkg.slp" for s in splits], REPO / "eval/out/parity/mice_hc_images")
 
 
 TVM = DATA / "topviewmouse5k" / "TopviewMouse5K"

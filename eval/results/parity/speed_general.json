@@ -1,0 +1,11 @@
+{
+ "model": "general_mouse_topview",
+ "points": 11,
+ "crops_per_s_batch16": 189,
+ "video_frames": 9943,
+ "video_s": 59.8,
+ "video_frames_per_s": 166,
+ "device": "cpu",
+ "video": "EPM_MIR369_2025-11-20_14-03-12",
+ "frames_with_animal": 9778
+}

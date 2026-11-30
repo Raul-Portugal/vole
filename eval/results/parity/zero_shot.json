@@ -830,5 +830,79 @@
    },
    "missed": 0
   }
+ },
+ "mice_hc": {
+  "pictures": 296,
+  "animals": 592,
+  "points": [
+   "nose",
+   "left_ear",
+   "right_ear",
+   "tail_base",
+   "tail_end"
+  ],
+  "vole:tvm_wo_of_tri_s": {
+   "all": {
+    "n": 2790,
+    "mean_px": 35.899,
+    "median_px": 11.15,
+    "p90_px": 109.257,
+    "mean_pct_length": 21.909,
+    "median_pct_length": 6.7,
+    "pck05": 0.3867,
+    "pck10": 0.6229,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 19.818,
+    "left_ear": 18.3,
+    "right_ear": 18.235,
+    "tail_base": 17.454,
+    "tail_end": 109.44
+   },
+   "missed": 0
+  },
+  "vole:b_tvm_pseudo_mars_s": {
+   "all": {
+    "n": 2790,
+    "mean_px": 26.381,
+    "median_px": 9.241,
+    "p90_px": 77.968,
+    "mean_pct_length": 15.897,
+    "median_pct_length": 5.552,
+    "pck05": 0.4362,
+    "pck10": 0.733,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 7.064,
+    "left_ear": 13.14,
+    "right_ear": 12.878,
+    "tail_base": 10.408,
+    "tail_end": 91.018
+   },
+   "missed": 0
+  },
+  "vole:bm_tvm_pseudo_mars_m": {
+   "all": {
+    "n": 2790,
+    "mean_px": 25.862,
+    "median_px": 8.837,
+    "p90_px": 78.882,
+    "mean_pct_length": 15.444,
+    "median_pct_length": 5.253,
+    "pck05": 0.4699,
+    "pck10": 0.7387,
+    "given": 1.0
+   },
+   "points": {
+    "nose": 7.029,
+    "left_ear": 12.983,
+    "right_ear": 12.713,
+    "tail_base": 9.82,
+    "tail_end": 89.331
+   },
+   "missed": 0
+  }
  }
 }
