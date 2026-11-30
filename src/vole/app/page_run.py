@@ -41,7 +41,7 @@ CHOICE_WORDS = {
               "The body centre, the nose and the outline, from the animal's shape. Fast; enough for tests scored by "
               "where the body is (mazes, open field, boxes, swim and tail suspension)."),
     GENERAL: ("Vole's general mouse model",
-              "A pose model that comes with Vole, trained on hand-labelled mice from three laboratories: adds the ears "
+              "A pose model that comes with Vole, trained on mice from many laboratories (19 sources): adds the ears "
               "and the tail base and places the nose more exactly. For tests scored with the nose and for head dips "
               "and rearing. Takes about as long again as the tracking; check it on your videos."),
     OWN: ("A pose model of your own",
@@ -155,6 +155,32 @@ class RunPage(Page):
         self.pose_problem = label("", "error")
         self.pose_problem.setVisible(False)
         ql.addWidget(self.pose_problem)
+        # "adapt to these videos": the model taught on its own surest guesses on the analysed videos
+        adapt_row = QHBoxLayout()
+        self.adapt_button = QPushButton("Adapt the model to these videos")
+        self.adapt_button.setToolTip("Train the pose model a few minutes further on its own surest guesses on "
+                                     "your analysed videos (no labelling); then analyse them again with it")
+        self.adapt_button.clicked.connect(self.adapt)
+        self.adapt_cancel = QPushButton("Stop adapting")
+        self.adapt_cancel.clicked.connect(self.cancel_adapting)
+        adapt_row.addWidget(self.adapt_button)
+        adapt_row.addWidget(self.adapt_cancel)
+        adapt_row.addStretch(1)
+        ql.addLayout(adapt_row)
+        self.adapt_words = label("", "muted")
+        ql.addWidget(self.adapt_words)
+        from vole.pose.adapt import adapt_job
+
+        from .label_frames import TrainRunner
+
+        self.adapter = TrainRunner(self, target=adapt_job)
+        self.adapter.progress.connect(self._adapt_progress)
+        self.adapter.done.connect(self._adapt_done)
+        self.adapter.failed.connect(self._adapt_failed)
+        self._adapt_started = 0.0
+        self._adapt_first: tuple[int, float] | None = None  # first training step seen, and when
+        self._adapt_said = ""  # the last adapting's outcome, shown until the model or the results change
+        self._gpu_device: str | None = None  # found out off the window's thread (_show_hardware)
         ql.addWidget(label("Points from DeepLabCut or SLEAP instead: per video below (Points from a file), for "
                            "every video from a folder of results, or let Vole run your DeepLabCut.", "muted"))
         other = QHBoxLayout()
@@ -253,14 +279,15 @@ class RunPage(Page):
         if gpu is None and not getattr(self, "_gpu_asked", False):
             self._gpu_asked = True
 
-            def work() -> str:
-                from vole.pose.gpu import gpu_words
+            def work() -> tuple[str, str]:
+                from vole.pose.gpu import device_name, gpu_words
 
-                return gpu_words()
+                return gpu_words(), device_name()
 
-            def done(words: str) -> None:
-                self._gpu_words = words
-                self.hardware.setText(hardware_words(words))
+            def done(found: tuple[str, str]) -> None:
+                self._gpu_words, self._gpu_device = found
+                self.hardware.setText(hardware_words(found[0]))
+                self._show_adapt()
 
             run_in_thread(work, done, lambda *_: None)
 
@@ -333,7 +360,8 @@ class RunPage(Page):
         self.choose.setEnabled(not busy)
         for w in (self.add_model_button, self.remove_model_button, self.label_button,
                   *self.choice_buttons.values()):
-            w.setEnabled(not busy)
+            w.setEnabled(not busy and not self.adapter.busy)
+        self.start_button.setEnabled(self.start_button.isEnabled() and not self.adapter.busy)
         for button, _source, _words, track in self.point_rows.values():
             button.setEnabled(not busy)
             track.setEnabled(not busy)
@@ -367,6 +395,7 @@ class RunPage(Page):
             self.status.setText("Press Start to analyse the videos.")
             self.start_button.setText("Start")
         self.next_button.setEnabled(self.session.run_finished() and not busy)
+        self._show_adapt()
 
     def _session_changed(self, what: str) -> None:
         if what == "tracking":
@@ -461,6 +490,7 @@ class RunPage(Page):
 
     def set_model(self, path: str | Path | None) -> bool:
         """Use a pose model on every video (None: none); a file that is not one is refused in words."""
+        self._adapt_said = ""
         try:
             card_ = self.session.set_pose_model(path)
         except ValueError as exc:
@@ -474,6 +504,98 @@ class RunPage(Page):
         self._update_rows()
         self._update()
         return True
+
+    # ------------------------------------------------------------------ adapting the model to the videos
+    def _show_adapt(self) -> None:
+        """The adapt button and its line: shown with a pose model; usable once videos are analysed with it,
+        on a computer with the training add-on and a graphics card."""
+        from vole.pose.adapt import cannot_adapt
+
+        on = bool(self.session.pose_model)
+        adapting = self.adapter.busy
+        self.adapt_button.setVisible(on and not adapting)
+        self.adapt_cancel.setVisible(adapting)
+        self.adapt_words.setVisible(on or adapting or bool(self._adapt_said))
+        if adapting:
+            return  # the progress line is the adapter's
+        if not on:
+            self.adapt_button.setEnabled(False)
+            self.adapt_words.setText(self._adapt_said)
+            return
+        imported = any(v.points_file for v in self.session.good_videos)
+        done = [r for _v, r in self.session.done_results() if r.paths.get("tracks")]
+        busy = self.runner.busy or self._loading > 0
+        if self._gpu_device is None:
+            words, ok = "Finding out whether this computer can adapt the model…", False
+        elif cannot_adapt(self.session.pose_model, self._gpu_device):
+            words, ok = cannot_adapt(self.session.pose_model, self._gpu_device), False
+        elif imported:
+            words, ok = ("Videos with points from a file cannot teach the model; adapting learns from Vole's "
+                         "own pose runs."), False
+        elif not done:
+            words, ok = ("Once the videos are analysed with this model, it can be adapted to them: it trains a few "
+                         "minutes on its own surest guesses on them, no labelling."), False
+        else:
+            which = "this video" if len(done) == 1 else f"these {len(done)} videos"
+            words, ok = (f"Adapting trains the model about 4 minutes on its own surest guesses on {which}, no "
+                         "labelling; it then becomes the "
+                         "model in use, to analyse the videos again with. Measured on two laboratories: the nose, "
+                         "ears and tail base became as good as with ten hand-labelled frames."), not busy
+        self.adapt_button.setEnabled(ok)
+        self.adapt_words.setText(self._adapt_said or words)
+
+    def adapt(self) -> bool:
+        """Start adapting the pose model in use to the analysed videos (a separate process)."""
+        import time
+
+        try:
+            request = self.session.adaptation_request(time.strftime("adapted_%Y%m%d_%H%M%S"), self._gpu_device)
+        except ValueError as exc:
+            self._adapt_said = str(exc)[0].upper() + str(exc)[1:] + "."
+            self._show_adapt()
+            return False
+        self._adapt_said = ""
+        self._adapt_started = time.monotonic()
+        self._adapt_first = None
+        self.adapter.start(request)
+        self._update()
+        self.adapt_words.setText("Guessing the points on frames of the videos…")
+        return True
+
+    def cancel_adapting(self) -> None:
+        self.adapter.cancel()
+        self.adapt_cancel.setEnabled(False)
+        self.adapt_words.setText("Stopping…")
+
+    def _adapt_progress(self, step: int, total: int, _loss: float) -> None:
+        import time
+
+        if step <= 0 or not self.adapt_cancel.isEnabled():
+            return
+        words = f"Adapting the model: step {step} of {total}."
+        now = time.monotonic()
+        if self._adapt_first is None:  # the clock starts with the training (guessing the points came first)
+            self._adapt_first = (step, now)
+        s0, t0 = self._adapt_first
+        if step - s0 >= 100 and now - t0 > 5:
+            left = (now - t0) / (step - s0) * (total - step)
+            words += f" About {left / 60:.0f} minutes left." if left >= 90 else f" About {left:.0f} seconds left."
+        self.adapt_words.setText(words)
+
+    def _adapt_done(self, onnx_path: str, card_: dict) -> None:
+        self.adapt_cancel.setEnabled(True)
+        trained = card_.get("trained") or {}
+        stopped = int(trained.get("steps") or 0) < int(trained.get("steps_planned") or 0)
+        if self.set_model(onnx_path):  # clears the results: every video is analysed again with it
+            self._adapt_said = ("Adapted" + (" (stopped early)" if stopped else "") + " and saved in the results "
+                                f"folder ({Path(onnx_path).name}); it is now the model in use. Press Start to "
+                                "analyse the videos with it.")
+        self._update()
+
+    def _adapt_failed(self, message: str) -> None:
+        self.adapt_cancel.setEnabled(True)
+        self._adapt_said = message
+        self._update()
 
     def open_points_dialog(self, key: str) -> PointsFileDialog:
         dialog = PointsFileDialog(self.session, key, self)
@@ -545,6 +667,7 @@ class RunPage(Page):
         """Stop the labelling window's picture readers and any training (the application is closing)."""
         if self.label_window is not None:
             self.label_window.shutdown()
+        self.adapter.shutdown()
 
     # ------------------------------------------------------------------ running
     def choose_folder(self) -> None:
@@ -557,8 +680,9 @@ class RunPage(Page):
     def start(self) -> None:
         arena = self.session.arena()
         out = self.session.out_dir or self.session.default_out_dir()
-        if arena is None or out is None or self.runner.busy:
+        if arena is None or out is None or self.runner.busy or self.adapter.busy:
             return
+        self._adapt_said = ""
         try:
             Path(out).mkdir(parents=True, exist_ok=True)
         except OSError as e:

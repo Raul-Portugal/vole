@@ -102,7 +102,10 @@ def main() -> int:
         if a.check_only:
             return 0
         dst = install(onnx_path, new_card)
-    print("installed", dst)
+    # its weights beside it, cut the same way: "adapt to these videos" trains further from them (only where
+    # the training add-on is installed; the packaged build does not carry them)
+    torch.save({"state_dict": cut.state_dict(), "points": list(KEEP), "architecture": arch}, dst.with_suffix(".pt"))
+    print("installed", dst, "and", dst.with_suffix(".pt").name)
     return 0
 
 

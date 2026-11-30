@@ -649,3 +649,14 @@ all large errors. Only a sample is listed because peaks are not comparable betwe
 video: 75 moments (21 with the points run together); by eye, the worst include clear errors (nose drawn on the
 tail base) and a black mouse sitting in the dark closed arm with low peaks but right points. Not measured against
 a person on video (no labelled set has its videos).
+
+**In the application: "Adapt the model to these videos"** (Run step; `vole.pose.adapt`; P4's button). Once the
+videos are analysed with a pose model that has its training weights beside it (the general model now ships its
+`.pt`, cut to the same 11 points; not in the packaged build, which has no PyTorch), on a computer with the
+training add-on and a graphics card: 400 frames spread over the videos are guessed twice, sure points kept as
+labels, 3,000 more steps; the adapted model is saved in the results folder and becomes the model in use, with a
+card saying what it is. On the owner's plus-maze video, through the application: 307 of 400 frames kept, 172 s.
+Checked on one more real video with the shipped model (BehaviorDEPOT demo 6, against the authors' DeepLabCut, not
+a person; `eval/results/bd_object/summary_adapted.json`): large errors about halved (ears over 1 cm 3.8 to 2.1%,
+nose near the object over 1 cm 2.8 to 1.6%), small ones slightly larger (nose median 0.217 to 0.227 cm),
+exploration kappa 0.922 to 0.923. Lesson: `docs/notes/adapting-a-pose-model-without-labels.md`.

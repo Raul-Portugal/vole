@@ -1033,6 +1033,24 @@ class Session(BehavioursMixin, QObject):
         return {"labels": str(self.labels_path()), "out_dir": str(self.models_dir()), "name": name,
                 "steps": int(steps)}
 
+    def adaptation_request(self, name: str = "adapted_model", device: str | None = None) -> dict:
+        """What an adapting worker needs (``vole.pose.adapt.adapt_job``): the pose model in use and the
+        analysed videos with their track files. Raises ``ValueError`` in words when it cannot be done."""
+        from vole.pose.adapt import cannot_adapt
+
+        if not self.pose_model:
+            raise ValueError("choose a pose model and analyse the videos with it first")
+        why = cannot_adapt(self.pose_model, device)
+        if why:
+            raise ValueError(why[0].lower() + why[1:].rstrip("."))
+        videos = [(str(v.path), r.paths["tracks"]) for v, r in self.done_results()
+                  if r.paths.get("tracks") and Path(r.paths["tracks"]).is_file()]
+        if not videos:
+            raise ValueError("analyse the videos with the pose model first: adapting learns from its guesses on them")
+        if self.models_dir() is None:
+            raise ValueError("choose where to save the results first")
+        return {"model": self.pose_model, "videos": videos, "out_dir": str(self.models_dir()), "name": name}
+
     def job_points(self, key: str) -> dict | None:
         """The ``points`` of this video's analysis job (``vole.app.jobs.Job``)."""
         entry = self.video(key)

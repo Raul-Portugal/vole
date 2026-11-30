@@ -41,6 +41,13 @@ def model_words(card_: dict | None) -> str:
     points = (card_.get("skeleton") or {}).get("points") or []
     trained = card_.get("trained") or {}
     words = f"{len(points)} point{'s' if len(points) != 1 else ''}"
+    adapted = card_.get("adapted")
+    if adapted:
+        n = len(adapted.get("videos") or [])
+        return (words + f", the general model adapted to {'this video' if n == 1 else f'these {n} videos'} on "
+                f"{int(adapted.get('frames_kept', 0))} frames it was sure of, without labels. Measured on two "
+                "laboratories: the nose, ears and tail base became as good as with ten hand-labelled frames; "
+                "the other body points do not improve.")
     if trained.get("frames"):
         words += f", trained on {int(trained['frames'])} frames"
     steps, planned = trained.get("steps"), trained.get("steps_planned")

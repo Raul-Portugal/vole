@@ -459,7 +459,11 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   Parenting 8.33 to 7.18; 10 labels 3.31 and 7.06). It does not learn a lab's own body points.
 - **In the application:** Review lists, for a pose run, the 20 moments the model was least sure of the nose or the
   tail base (low peak, point left out, or the two run together), least sure first (`vole.pose.doubt`).
-- **Next:** "adapt to this video" as an option on the Run step where a graphics card exists; then syllables (a sparser prior, 20-state
+- **In the application:** "Adapt the model to these videos" on the Run step (training add-on and a graphics card;
+  not in the packaged build): about 3 minutes, the adapted model becomes the one in use. On BehaviorDEPOT's
+  novel-object video against the authors' DeepLabCut: large errors about halved, exploration unchanged (kappa
+  0.922 to 0.923). The general model's `.pt` now sits beside its `.onnx` (written by `ship_general.py`).
+- **Next:** syllables (a sparser prior, 20-state
   default checked on diazepam, yohimbine) into the Behaviours window; then release or P5-P6.
 
 **Session 24 (2026-11-25): a plan to match DeepLabCut, SLEAP and keypoint-MoSeq, approved (before release); work begun.**

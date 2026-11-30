@@ -1,6 +1,9 @@
 """Novel object on BehaviorDEPOT's demo 6: Vole's nose and exploration against the authors' DeepLabCut.
 
-    uv run python eval/tools/bd_object.py [--out eval/out/bd_object] [--reuse]
+    uv run python eval/tools/bd_object.py [--out eval/out/bd_object] [--reuse] [--model M.onnx --tracker-from DIR]
+
+``--model`` scores another pose model (an adapted one, say); ``--tracker-from`` takes the fast tracker's file from
+an earlier run's folder, so only the pose model runs again.
 
 Data (eval/data/behaviordepot, not in git): Gabriel et al. (2022) eLife 11:e74314, BehaviorDEPOT,
 GPL-3.0, evaluation only. Demo 6: one mouse in an open box with one object in the middle, 1920 x
@@ -109,6 +112,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(REPO / "eval" / "out" / "bd_object"))
     ap.add_argument("--reuse", action="store_true")
+    ap.add_argument("--model", default=str(MODEL))
+    ap.add_argument("--tracker-from", default="")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -125,11 +130,16 @@ def main() -> int:
     started = time.monotonic()
     if a.reuse and posed_file.exists():
         tracker, posed = load_tracks(tracker_file), load_tracks(posed_file)
+    elif a.tracker_from:
+        tracker = load_tracks(Path(a.tracker_from) / tracker_file.name)
+        save_tracks(tracker, tracker_file)
+        posed = run_pose_model(VIDEO, tracker, Path(a.model))
+        save_tracks(posed, posed_file)
     else:
         tracker = track(VIDEO, arena, "dark", ANIMAL_CM)
         save_tracks(tracker, tracker_file)
         t1 = time.monotonic()
-        posed = run_pose_model(VIDEO, tracker, MODEL)
+        posed = run_pose_model(VIDEO, tracker, Path(a.model))
         save_tracks(posed, posed_file)
         print(f"tracked in {t1 - started:.0f} s, pose model {time.monotonic() - t1:.0f} s", flush=True)
     shift = best_shift(posed.point("nose"), posed.frame, table)
@@ -137,7 +147,7 @@ def main() -> int:
 
     w0, w1 = float(posed.time_s[0]), float(posed.time_s[-1])
     res: dict = {
-        "video": VIDEO.name, "frames": int(posed.n_frames), "dlc_row_shift": shift,
+        "video": VIDEO.name, "pose_model": Path(a.model).name, "frames": int(posed.n_frames), "dlc_row_shift": shift,
         "scale": {"px_per_cm": round(px_per_cm, 3), "body_px_p90": round(body_px, 1),
                   "implied_floor_side_cm": round(floor_side_px / px_per_cm, 1),
                   "basis": f"90th percentile of DeepLabCut nose-to-tail-base = {ANIMAL_CM} cm (assumed)"},
