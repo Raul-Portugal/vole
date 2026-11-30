@@ -522,3 +522,83 @@ sources, 40,000 steps, 2.8 h on the laptop card; `eval/tools/parity/ship_general
   0.925 (`eval/out/bd_object_c/`, recorded run `eval/results/bd_object/` is the old model).
 - P-bar 1 stands as measured on model B (zero-shot tables above); C cannot be measured zero-shot on these
   labs because it was trained on them.
+
+## 11. Progress (session 25, 2026-11-30)
+
+**P-bar 4 (speed) met with model C** (`eval/tools/parity/speed_pose.py`, `eval/results/parity/speed_general.json`;
+measured on this laptop with nothing else running, processor only, ONNX Runtime default threads): 189 crops per
+second in batches of 16; on the owner's 5.5-minute plus-maze video, 9,943 frames in 59.8 s, **166 frames per second
+per animal** including decoding and cropping (bar: 30).
+
+**The packaged build carries model C.** Rebuilt (setup program 202 MB); its self-check on the owner's plus-maze
+video gives all 11 points (found on 88-97% of frames by point; ears lowest); installed, self-checked from another
+folder and uninstalled by `eval/tools/install_check.py`: passed (`eval/results/install_check/2026-11-30.json`).
+
+**A third lab neither model saw: SLEAP's `mice_hc`** (Pereira et al. 2022; the SLEAP team's own storage; no licence
+stated, used for evaluation under the owner's rule; downloaded with the owner's yes, 872 MB). Pairs of white mice on
+light bedding in a home cage, seen from above, hand-labelled snout, ears, tail base and tail tip.
+`corpus.py` / `testsets.py` read SLEAP's `.pkg.slp` (people's instances only; pictures from inside the file):
+`mice_hc` (its val and test splits, 296 pictures, 592 mice) and `mice_hc_train` (1,178 pictures). Left and right
+ears are on the same side as in the other labs (99% of mice; checked by the sign of the ears across the body axis),
+points checked on a picture by eye. The splits are random frames, so pool and test share recordings.
+A wide search for further open, hand-labelled, top-view mouse sets from new labs found none usable without
+writing to authors (MPD-OFT, 14,586 pictures with the right points, is only on request by email).
+
+Zero-shot on `mice_hc` (mean error in pixels; the mice are about 165 px long):
+
+| Model | nose | ears | tail base | tail end |
+|---|---|---|---|---|
+| Vole A (TopViewMouse-5K only) | 19.8 | 18.3 | 17.5 | 109 |
+| Vole B | 7.1 | 13.0 | 10.4 | 91 |
+| Vole B, "m" network | 7.0 | 12.8 | 9.8 | 89 |
+| SuperAnimal | (to run: the graphics card was busy) | | | |
+
+**Few labels, a second lab: Parenting** (`bench_few_labels.py --set parenting_adult`,
+`eval/results/parity/few_labels_parenting_adult.json`; 5 of 25 recordings held out, 87 test pictures, 916 labelled
+points; mice about 145 px long; same methods and defaults as Labouesse; SLEAP not run). Median error over all points
+in pixels (share within 10 px), and the mean of nose, ears and tail base:
+
+| Frames | Vole from model B | Vole from scratch | SuperAnimal fine-tuned | DeepLabCut, ImageNet start |
+|---|---|---|---|---|
+| 10 | **8.49** (0.74); 7.1 | 10.68 (0.62); 13.1 | 9.21 (0.71); 7.8 | 19.37 (0.41); 31.9 |
+| 25 | **8.29** (0.73); 7.1 | 9.63 (0.68); 8.5 | 8.60 (0.73); 7.3 | 12.37 (0.57); 18.3 |
+| 50 | **8.19** (0.75); **6.7** | 9.18 (0.69); 8.4 | 8.43 (0.73); 6.9 | 9.70 (0.65); 10.1 |
+| 100 | 8.37 (**0.76**); 6.5 | 8.67 (0.73); 7.7 | **8.07** (0.75); **6.2** | 10.13 (0.67); 9.1 |
+| 200 | 7.92 (**0.78**); 6.4 | 8.13 (0.75); 7.4 | 7.74 (0.76); **6.3** | **7.64** (0.73); 7.6 |
+| Training time | about 3 min | about 3 min | 9-11 min | 7-11 min |
+
+Meaning:
+- On this lab (errors two to three times Labouesse's for every method) Vole from model B is ahead of every other start at 10, 25 and 50
+  frames, on the median and on the head and tail points. At 100 and 200 frames SuperAnimal fine-tuned is ahead by
+  0.2-0.3 px on the median and on the head and tail points; Vole keeps the larger share within 10 px. P-bar 2 is
+  met here up to 50 frames and missed narrowly above, as on Labouesse at 200.
+- Model B's start matters more here than on Labouesse: from scratch, Vole needs 100 frames to match what model B
+  gives with 10.
+- The tail end is again lost by all (46-134 px).
+
+**P-bar 5 (trust), first look on still pictures** (`eval/tools/parity/doubt.py`, `eval/results/parity/doubt.json`;
+model B on the three labs it never saw). A large error is a head or tail-base point more than 0.15 of the animal's
+length from the label: 9% of mice on Labouesse, 14-15% on Parenting and `mice_hc`. Signals: the model's own peak
+height, the spread of guesses when the crop is turned and mirrored (8, 4 or 2 guesses), and how unusual the pose is
+(PCA on the set's own guesses).
+
+| Lab | best single signal, area under ROC | all three combined | large errors caught when 10% of mice are flagged | of the 100 most doubtful, large errors |
+|---|---|---|---|---|
+| Labouesse (1,792 mice) | spread 0.865, peak 0.844 | 0.868 | 53% (peak) | 63 (peak) |
+| Parenting (375) | spread 0.873 | 0.885 | 46% (combined) | 42 |
+| `mice_hc` (592) | spread 0.866, peak 0.864 | 0.868 | 44% | 54 |
+
+Meaning:
+- The model's own peak height, which costs nothing, already ranks the errors almost as well as anything else on
+  still pictures. Two guesses (plain, and turned half a circle and mirrored) are nearly as good as eight; an unusual
+  pose adds little.
+- When 10% are flagged, about half of the large errors are caught. That is not yet "most", and below Lightning
+  Pose's published 85-100 of 100 (on video, with signals over time, on its own data). Signals over time (a point
+  jumping when the body did not) cannot be checked here: none of the labelled sets comes with its videos.
+- The median of eight guesses as the answer lowers the mean error a little (Labouesse 5.87 → 5.72% of the length,
+  `mice_hc` 6.84 → 6.47%) but not the share of large errors on Parenting (14.4 → 16.0%): not worth eight times the
+  work.
+
+**Built, not yet run on the graphics card:** `eval/tools/parity/adapt.py` ("adapt to this video": the general model
+labels a lab's unlabelled pictures, keeps the guesses it is sure of, and trains further on them; scored on the lab's
+held-out recordings).
