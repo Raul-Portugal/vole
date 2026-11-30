@@ -463,8 +463,15 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   not in the packaged build): about 3 minutes, the adapted model becomes the one in use. On BehaviorDEPOT's
   novel-object video against the authors' DeepLabCut: large errors about halved, exploration unchanged (kappa
   0.922 to 0.923). The general model's `.pt` now sits beside its `.onnx` (written by `ship_general.py`).
-- **Next:** syllables (a sparser prior, 20-state
-  default checked on diazepam, yohimbine) into the Behaviours window; then release or P5-P6.
+- **Movement syllables in the Behaviours window** ("Find: Movement syllables", `vole.behaviour.syllable_patterns`):
+  at most 20 syllables from the pose points, shown and exported like window patterns. The 20-state default,
+  chosen on Sturman and diazepam, replicated on the yohimbine set: vehicle against 6 and 3 mg/kg p = 0.0005 (the
+  test's floor), 13-15 of 19 syllables differ, 1 false alarm in 40 random splits of vehicle mice. The sparser
+  prior (D-bar 3, boundaries) was not built: the fixed default passed the replication.
+- **Fixed:** the Behaviours player drew the tracking for the frame requested rather than the picture on show, so
+  after a jump the outline sat beside the mouse.
+- **Next:** release (milestone 7: rebuild the packaged build, macOS/Linux need a hosted repository, an FFmpeg build
+  without the GPL encoders, code signing) or P5-P6 (pose for touching animals, a learned finder).
 
 **Session 24 (2026-11-25): a plan to match DeepLabCut, SLEAP and keypoint-MoSeq, approved (before release); work begun.**
 - Approved with: GPU allowed, downloads and test installs of the other tools allowed, 3-D, rats and live mode out

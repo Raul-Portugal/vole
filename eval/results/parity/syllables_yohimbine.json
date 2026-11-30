@@ -1,0 +1,54 @@
+{
+ "minutes": 10.0,
+ "points": [
+  "nose",
+  "head_midpoint",
+  "neck",
+  "left_ear",
+  "right_ear",
+  "mouse_center",
+  "left_midside",
+  "right_midside",
+  "left_hip",
+  "right_hip",
+  "tail_base"
+ ],
+ "points_from": "the lab's DeepLabCut (Zenodo 8188683)",
+ "results": {
+  "syllables_yohimbine_k20": {
+   "summary": {
+    "tool": "vole.behaviour.syllables",
+    "n_states": 20,
+    "rate_hz": 30.0,
+    "kappa": 3.2980216889096106,
+    "latent_dim": 5,
+    "median_duration_s": 0.43333333333333335,
+    "n_syllables_above_0.5pct": 19,
+    "fitting_time_s": 929.6,
+    "agreement_between_fits_ari": [
+     0.599,
+     0.611,
+     0.583,
+     0.53
+    ]
+   },
+   "syllables": 19,
+   "vehicle_vs_6mg": {
+    "overall_p": 0.0005,
+    "syllables_q_below_0.05": 13
+   },
+   "vehicle_vs_3mg": {
+    "overall_p": 0.0005,
+    "syllables_q_below_0.05": 15
+   },
+   "all_four_groups": {
+    "overall_p": 0.0005,
+    "syllables_q_below_0.05": 16
+   },
+   "shuffled_vehicle_only": {
+    "trials": 40,
+    "overall_p_below_0.05": 1
+   }
+  }
+ }
+}

@@ -660,3 +660,30 @@ Checked on one more real video with the shipped model (BehaviorDEPOT demo 6, aga
 a person; `eval/results/bd_object/summary_adapted.json`): large errors about halved (ears over 1 cm 3.8 to 2.1%,
 nose near the object over 1 cm 2.8 to 1.6%), small ones slightly larger (nose median 0.217 to 0.227 cm),
 exploration kappa 0.922 to 0.923. Lesson: `docs/notes/adapting-a-pose-model-without-labels.md`.
+
+**D-bar 4 replicated: yohimbine** (`eval/tools/parity/syllables_yohimbine.py`,
+`eval/results/parity/syllables_yohimbine.json`). The 20-state default (chosen on Sturman and diazepam) on the
+Bohacek lab's yohimbine open field (Zenodo 8188683, CC BY 4.0): 32 mice, 8 each after vehicle and 1, 3 and 6 mg/kg,
+the lab's own DeepLabCut points (the record has no videos), first 10 minutes, the same 11 body points and protocol
+as diazepam. Fitting 15.5 min on the processor; fits agree with adjusted Rand index 0.53-0.61; median syllable
+0.43 s; 19 syllables above 0.5%.
+
+| Comparison | Overall p | Syllables different (q < 0.05) |
+|---|---|---|
+| Vehicle vs 6 mg/kg | 0.0005 (the floor of 2,000 permutations) | 13 |
+| Vehicle vs 3 mg/kg | 0.0005 | 15 |
+| All four groups | 0.0005 | 16 |
+| Random halves of the vehicle mice | 1 of 40 below 0.05 (about 2 expected) | |
+
+Meaning: on a drug set it was not chosen on, the default finds the effect as strongly as the test can show and
+raises no more false alarms than chance. D-bar 4 is met for this default (keypoint-MoSeq was not run on yohimbine:
+the effect is at the test's floor, so it could not be stronger). The 20-state default goes into the application.
+
+**In the application: movement syllables in the Behaviours window** (`vole.behaviour.syllable_patterns`; "Find:
+Movement syllables" beside window patterns). At most 20 syllables, five fits, from every pose point but the
+tracker's body centre and the tail beyond its base, over each video's analysis window; the result takes the form of
+window patterns (table, example clips, lanes, groups, methods paragraph, `syllables.csv` and the like), each
+syllable described by the same plain features averaged over its moments. Refused in words without pose points on
+every video. Through the window on six diazepam mice (3 saline, 3 at 3 mg/kg; Vole's pose points): 19 syllables,
+median 0.40 s, 9 recurring in most fits, 469 s. Found on the way: the Behaviours player drew the tracking for the
+frame requested, not the picture on show (fixed). Lesson: `docs/notes/movement-syllables-in-the-behaviours-window.md`.

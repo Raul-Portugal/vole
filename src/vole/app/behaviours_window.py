@@ -82,6 +82,13 @@ DISCOVERY_MORE = ("The software splits every moment of every video into a number
                   "movement, without any scoring by a person. It is exploratory: a pattern is a number, not a named "
                   "behaviour, until you watch its bouts and give it a name. It is fitted several times from "
                   "different starts; read only the patterns that came back in most fits.")
+DISCOVERY_KINDS = (("patterns", "Patterns of posture and movement"), ("syllables", "Movement syllables"))
+DISCOVERY_KIND_WORDS = (
+    ("patterns", "Windows of a few tenths of a second described by speed, turning and the body's shape; works "
+                 "with any tracking."),
+    ("syllables", "Sub-second movements found from the pose points, as keypoint-MoSeq finds them (its model, "
+                  "rebuilt in Vole): finer than patterns, and they need pose points on every video. Measured on "
+                  "public drug studies: they found the drug's effect and no effect between like animals."))
 GROUPS_CAUTION = ("A difference beyond the grey band is worth following up with new animals; it is not proof. With "
                   "few animals per group and many measures, the largest difference is large by chance alone.")
 GROUPS_MORE = ("Effect size (Hedges' g): how far apart the groups are, in units of the spread between animals; 0.2 is "
@@ -467,8 +474,22 @@ class BehavioursWindow(QWidget):
         dl.addWidget(label("Recurring kinds of posture and movement, found over all videos together without any "
                            "scoring.", "muted"))
         dl.addWidget(self._more(DISCOVERY_MORE))
+        kind = QHBoxLayout()
+        kind.addWidget(label("Find", "", wrap=False))
+        self.discover_kind = QComboBox()
+        for method, words in DISCOVERY_KINDS:
+            self.discover_kind.addItem(words, method)
+        self.discover_kind.setToolTip("Patterns: windows of posture and movement, from any tracking. Syllables: "
+                                      "sub-second movements from the pose points (keypoint-MoSeq's model)")
+        self.discover_kind.currentIndexChanged.connect(lambda _i: self._show_discover_kind())
+        kind.addWidget(self.discover_kind)
+        kind.addStretch(1)
+        dl.addLayout(kind)
+        self.discover_kind_words = label("", "muted")
+        dl.addWidget(self.discover_kind_words)
         row = QHBoxLayout()
-        row.addWidget(label("Number of patterns", "", wrap=False))
+        self.n_patterns_label = label("Number of patterns", "", wrap=False)
+        row.addWidget(self.n_patterns_label)
         self.n_patterns = QSpinBox()
         self.n_patterns.setRange(4, 40)
         self.n_patterns.setValue(20)
@@ -899,6 +920,7 @@ class BehavioursWindow(QWidget):
         self.video_list.setFixedHeight(min(max(len(rows), 2), 5) * row_h + 8)
         self._show_behaviours()
         self._show_discovery()
+        self._show_discover_kind()
         self._fill_chooser()
         self.show_video()
         self._show_check()
@@ -988,7 +1010,8 @@ class BehavioursWindow(QWidget):
         lanes = s.pattern_lanes(key)
         shown = found or any(strips[n]["person"] for n in names) or lanes
         self.strips.set_data(s.behaviour_window(key) if shown else None,
-                             [(n, colours[n], strips[n]) for n in names if n in result or strips[n]["person"]], lanes)
+                             [(n, colours[n], strips[n]) for n in names if n in result or strips[n]["person"]], lanes,
+                             f"{self._noun().capitalize()}s")
         self.table.setRowCount(len(found))
         for i, n in enumerate(found):
             for c, text in enumerate(measure_row(n.capitalize(), result[n])):
@@ -1279,15 +1302,24 @@ class BehavioursWindow(QWidget):
         elif kind == "pattern":
             more = f" The first {MAX_BOUT_ROWS} are listed." if n > MAX_BOUT_ROWS else ""
             self.check_words.setText("The most typical bouts come first (closest to its usual length, one video at a "
-                                     "time). Watch several and give the pattern a name if it is one thing." + more)
+                                     f"time). Watch several and give the {self._noun()} a name if it is one thing."
+                                     + more)
         elif not self.chooser.count():
             self.check_words.setText("Add a behaviour or find patterns on the Behaviours step to watch them here.")
         else:
             self.check_words.setText("")
 
     # ------------------------------------------------------------------ patterns found without labels
+    def _noun(self) -> str:
+        """What the patterns on show are called: "syllable" or "pattern"."""
+        return "syllable" if self.session.discovery_method() == "syllables" else "pattern"
+
     def _show_discovery(self) -> None:
         s = self.session
+        noun = self._noun()
+        self.watch_pattern_button.setText(f"Watch this {noun}")
+        self.clips_box.setText(f"Small clips of this {noun} side by side")
+        self.care_words.setText(f"Read with care: this {noun} did not come back in most fits.")
         found = getattr(s, "discovery", None) is not None
         self.discovery_words.setText(s.discovery_words() if found else "")
         self.discovery_words.setVisible(found)
@@ -1323,23 +1355,45 @@ class BehavioursWindow(QWidget):
         if self.choose("pattern", int(item.data(Qt.ItemDataRole.UserRole))) and self.bout_items:
             self.go_to_bout(0)
 
+    def _show_discover_kind(self) -> None:
+        """The choice of what to find: its words, the count's name, and whether syllables can be found here."""
+        syl = self.discover_kind.currentData() == "syllables"
+        why = self.session.syllables_unavailable() if syl else ""
+        self.discover_kind_words.setText(why or dict(DISCOVERY_KIND_WORDS)[self.discover_kind.currentData()])
+        self.discover_kind_words.setObjectName("warning" if why else "muted")
+        self.discover_kind_words.style().unpolish(self.discover_kind_words)
+        self.discover_kind_words.style().polish(self.discover_kind_words)
+        self.n_patterns_label.setText("Most syllables" if syl else "Number of patterns")
+        self.n_patterns.setToolTip("An upper bound: rarely used syllables are dropped" if syl else
+                                   "More patterns split movement more finely into rarer, shorter kinds")
+        self.discover_button.setText("Find syllables on all videos" if syl else "Find patterns on all videos")
+        self.discover_button.setEnabled(not why and not self.busy and self.session.behaviours_problem() is None)
+
     def discover(self) -> None:
         if self.busy:
             return
-        self._set_busy("Finding patterns: fitted five times from different starts (a minute or more)…")
+        method = self.discover_kind.currentData()
+        syl = method == "syllables"
+        if syl and self.session.syllables_unavailable():
+            self._show_discover_kind()
+            return
+        self._set_busy("Finding movement syllables from the pose points: fitted five times from different starts "
+                       "(several minutes, longer with many videos)…" if syl else
+                       "Finding patterns: fitted five times from different starts (a minute or more)…")
         n = self.n_patterns.value()
+        what = "Syllables" if syl else "Patterns"
 
         def done(_result: object) -> None:
             self._set_busy("")
             self.session.discovery_done()
             self.refresh()
-            self.status.setText("Patterns found: watch them on the Watch step; read the stable ones.")
+            self.status.setText(f"{what} found: watch them on the Watch step; read the stable ones.")
 
         def failed(e: BaseException, _tb: str) -> None:
             self._set_busy("")
-            self.status.setText(f"Patterns could not be found: {e}")
+            self.status.setText(f"{what} could not be found: {e}")
 
-        run_in_thread(lambda: self.session.run_discovery(n), done, failed)
+        run_in_thread(lambda: self.session.run_discovery(n, method=method), done, failed)
 
     # ------------------------------------------------------------------ groups
     def _show_groups_choice(self) -> None:
@@ -1527,7 +1581,7 @@ class BehavioursWindow(QWidget):
         self.find_button.setEnabled(not what and self.session.behaviours_problem() is None
                                     and bool(self.session.behaviours.sources))
         self.score_button.setEnabled(not what and bool(self.session.behaviours.sources))
-        self.discover_button.setEnabled(not what and self.session.behaviours_problem() is None)
+        self._show_discover_kind()
         self.compare_button.setEnabled(not what and len(self.session.comparable_groups()) >= 2)
         s = self.session
         self.save_button.setEnabled(not what and (bool(s.behaviours.results) or getattr(s, "discovery", None) is not None

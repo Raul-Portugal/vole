@@ -78,6 +78,7 @@ class SyllableResult:
     variance_kept: float
     settings: SyllableSettings
     trajectories: np.ndarray = field(default_factory=lambda: np.zeros(0))  # (syllables, 2*lead, K, 2) mean aligned
+    stable: list[bool] = field(default_factory=list)  # per syllable: came back (Jaccard >= 0.5) in most other fits
 
     @property
     def n_syllables(self) -> int:
@@ -415,7 +416,7 @@ def tune_stickiness(y: np.ndarray, z: np.ndarray, bounds: list, s: SyllableSetti
 def find_syllables(inputs: dict[str, SyllableInput], settings: SyllableSettings | None = None,
                    progress=None) -> SyllableResult:  # noqa: ANN001
     """Movement syllables of all subjects together (one model, so syllables mean the same in every animal)."""
-    from .discover import adjusted_rand
+    from .discover import _stable_patterns, adjusted_rand
 
     s = settings or SyllableSettings()
     st1 = aligned_pose(inputs, s)
@@ -462,6 +463,7 @@ def find_syllables(inputs: dict[str, SyllableInput], settings: SyllableSettings 
         pose[n] = sub["pose"]
     for (b0, b1, g0), n in zip(bounds, owner, strict=True):
         labels[n][g0:g0 + (b1 - b0)] = lab_all[b0:b1]
+    came_back = _stable_patterns(best, [fits[i][0] for i in order[1:]], s.n_states) if len(fits) > 1 else         [True] * s.n_states
     usage = np.array([counts[j] for j in kept])
     usage = usage / usage.sum()
     res = SyllableResult(subjects=names, times=times, labels=labels, pose=pose, usage=usage,
@@ -470,6 +472,7 @@ def find_syllables(inputs: dict[str, SyllableInput], settings: SyllableSettings 
                          agreement_between_fits_ari=[round(a, 3) for a in agree], dims=st1["dims"],
                          variance_kept=st1["variance_kept"], settings=s)
     res.trajectories = _mean_trajectories(res, st1, int(round(0.2 * s.rate_hz)))
+    res.stable = [bool(came_back[j]) for j in kept]
     if scan is not None:
         res.settings = s
         res.__dict__["stickiness_scan"] = scan

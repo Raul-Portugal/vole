@@ -363,7 +363,21 @@ class BehavioursMixin:
     def behaviour_methods(self) -> list[str]:
         out = self.behaviours.methods_sentences()
         res = getattr(self, "discovery", None)
-        if res is not None:
+        if res is not None and res.settings.get("method") == "syllables":
+            s, st = res.settings, res.stability
+            out.append(
+                f"Movement syllables were found without labels (exploratory) with Vole's reimplementation of "
+                f"keypoint-MoSeq's model (Weinreb et al., Nature Methods 2024): the pose points "
+                f"({', '.join(s['points'])}) on a {s['rate_hz']:g}-per-second grid were centred, turned to the body "
+                f"axis, reduced to {st['components']} principal components and smoothed with a Kalman filter that "
+                f"weights each point by its confidence; a sticky autoregressive hidden Markov model with at most "
+                f"{s['n_patterns']} syllables (stickiness set for a median syllable of about "
+                f"{s['target_duration_s']:g} s; {s['median_syllable_s']:.2f} s obtained) was fitted {s['n_runs']} "
+                f"times from different starts and the most likely fit kept (agreement of the others with it: "
+                f"adjusted Rand index {st.get('agreement_between_runs_ari_mean')}; {st['n_stable']} syllables "
+                f"recurred in most fits). Groups were compared animal by animal with permutation tests and "
+                f"Benjamini-Hochberg correction.")
+        elif res is not None:
             s, st = res.settings, res.stability
             out.append(
                 f"Recurring patterns of movement were found without labels (exploratory): posture and movement "
@@ -392,17 +406,42 @@ class BehavioursMixin:
                 out[key] = g
         return out
 
-    def run_discovery(self, n_patterns: int = 20, n_runs: int = 5, progress=None) -> None:  # noqa: ANN001
-        """Blocking (a minute or more): call from a thread. Finds patterns over every subject's analysis
-        window, and compares the groups when at least two have two or more animals."""
+    def discovery_method(self) -> str:
+        """How the patterns on show were found: "syllables" (movement syllables from pose points) or
+        "patterns" (windows of posture and movement)."""
+        res = getattr(self, "discovery", None)
+        return "syllables" if res is not None and res.settings.get("method") == "syllables" else "patterns"
+
+    def syllables_unavailable(self) -> str:
+        """Why movement syllables cannot be found on this study's videos, in words; empty when they can."""
+        from vole.behaviour.syllable_patterns import cannot_find_syllables
+
+        tracks = {}
+        for key, _ in self.behaviour_subjects():
+            inputs = self._behaviour_inputs(key)
+            if inputs is not None:
+                tracks[key] = inputs[0]
+        return cannot_find_syllables(tracks)
+
+    def run_discovery(self, n_patterns: int = 20, n_runs: int = 5, progress=None,  # noqa: ANN001
+                      method: str = "patterns") -> None:
+        """Blocking (a minute or more; syllables several minutes or more): call from a thread. Finds patterns
+        (``method`` "patterns": windows of posture and movement; "syllables": movement syllables from the pose
+        points) over every subject's analysis window, and compares the groups when at least two have two or
+        more animals."""
         from vole.behaviour.discover import DiscoverSettings, compare_groups, discover_patterns
 
         subjects = {}
         for key, _ in self.behaviour_subjects():
             tracks, arena, window, i = self._behaviour_inputs(key)
             subjects[key] = (tracks, arena, i, window)
-        settings = DiscoverSettings(n_patterns=int(n_patterns), n_runs=int(n_runs))
-        self.discovery = discover_patterns(subjects, settings, progress)
+        if method == "syllables":
+            from vole.behaviour.syllable_patterns import find_syllable_patterns
+
+            self.discovery = find_syllable_patterns(subjects, int(n_patterns), int(n_runs), progress)
+        else:
+            settings = DiscoverSettings(n_patterns=int(n_patterns), n_runs=int(n_runs))
+            self.discovery = discover_patterns(subjects, settings, progress)
         # a new fit numbers its patterns afresh: names given to the old numbers would land on other patterns
         self.pattern_names().clear()
         groups = self.discovery_groups()
@@ -423,6 +462,14 @@ class BehavioursMixin:
                     "Exploratory: patterns are numbered, not named, and are best read with their example moments.")
         st = res.stability
         ari = st.get("agreement_between_runs_ari_mean")
+        if self.discovery_method() == "syllables":
+            return (f"{res.n_patterns} movement syllables over {len(res.subjects)} recordings ({st['moments']} moments; "
+                    f"a typical syllable lasts {res.settings.get('median_syllable_s', 0):.2f} s), found from the pose "
+                    f"points {', '.join(res.settings.get('points', []))}. Fitted {st['runs']} times from different "
+                    f"starts: the other fits agreed with the best with adjusted Rand index "
+                    f"{ari if ari is not None else '-'} (1 = the same, 0 = chance), and {st['n_stable']} of the "
+                    f"{res.n_patterns} syllables came back in most fits. A syllable is a short movement, not a "
+                    "behaviour: read the stable ones with their example moments.")
         return (f"{res.n_patterns} patterns over {len(res.subjects)} recordings ({st['moments']} moments). Fitted "
                 f"{st['runs']} times from different starts: the fits agreed with adjusted Rand index "
                 f"{ari if ari is not None else '-'} (1 = the same patterns every time, 0 = chance), and "
@@ -443,19 +490,21 @@ class BehavioursMixin:
                     "per group.")
         groups = ", ".join(f"{g} ({n})" for g, n in c["groups"].items())
         hits = [p for p in c["patterns"] if p["q"] < 0.05]
-        text = (f"Groups {groups}. Overall, the transitions between patterns differ between the groups with "
+        noun = "syllable" if self.discovery_method() == "syllables" else "pattern"
+        text = (f"Groups {groups}. Overall, the transitions between {noun}s differ between the groups with "
                 f"p = {c['overall']['p']:.3g} (animals shuffled between groups {c['permutations']} times). ")
-        text += (f"Patterns whose share of time differs after correcting for {len(c['patterns'])} patterns: "
-                 + ", ".join(str(p["pattern"]) for p in hits) + "." if hits else
-                 "No single pattern's share of time differs after correction.")
+        text += (f"{noun.capitalize()}s whose share of time differs after correcting for {len(c['patterns'])} "
+                 f"{noun}s: " + ", ".join(str(p["pattern"]) for p in hits) + "." if hits else
+                 f"No single {noun}'s share of time differs after correction.")
         if c["warning"]:
-            text += " " + c["warning"]
+            text += " " + c["warning"].replace("pattern", noun)
         return text
 
     # ------------------------------------------------------------------ patterns on the video (Watch)
     def pattern_label(self, pattern: int) -> str:
         """A pattern's name for the screens: the person's name for it, or "Pattern n" (1-based)."""
-        return self.pattern_names().get(int(pattern), f"Pattern {int(pattern)}")
+        word = "Syllable" if self.discovery_method() == "syllables" else "Pattern"
+        return self.pattern_names().get(int(pattern), f"{word} {int(pattern)}")
 
     def pattern_lanes(self, key: str) -> list[dict]:
         """For one subject, every discovered pattern's bouts (for a lane under the video): pattern (1-based),
@@ -642,27 +691,29 @@ class BehavioursMixin:
         if res is not None:
             import csv
 
-            with (folder / "patterns.csv").open("w", newline="", encoding="utf-8") as f:
+            word = "syllable" if self.discovery_method() == "syllables" else "pattern"
+            files = [folder / f"{word}s.csv", folder / f"{word}_use.csv", folder / f"{word}_bouts.csv"]
+            with files[0].open("w", newline="", encoding="utf-8") as f:
                 w = csv.writer(f)
-                w.writerow(["pattern", "your_name", "share_of_time", "median_bout_s", "stable", "looks_like",
+                w.writerow([word, "your_name", "share_of_time", "median_bout_s", "stable", "looks_like",
                             *res.features])
                 given = self.pattern_names()
                 for row in self.discovery_table():
                     w.writerow([row["pattern"], given.get(row["pattern"], ""), row["share"], row["median_bout_s"],
                                 row["stable"], row["looks_like"], *[row["means"][f] for f in res.features]])
             groups = self.discovery_groups()
-            with (folder / "pattern_use.csv").open("w", newline="", encoding="utf-8") as f:
+            with files[1].open("w", newline="", encoding="utf-8") as f:
                 w = csv.writer(f)
-                w.writerow(["recording", "group", *[f"pattern_{j + 1}" for j in range(res.n_patterns)]])
+                w.writerow(["recording", "group", *[f"{word}_{j + 1}" for j in range(res.n_patterns)]])
                 for k in res.subjects:
                     w.writerow([names.get(k, k), groups.get(k, ""), *[round(float(u), 5) for u in res.usage(k)]])
-            with (folder / "pattern_bouts.csv").open("w", newline="", encoding="utf-8") as f:
+            with files[2].open("w", newline="", encoding="utf-8") as f:
                 w = csv.writer(f)
-                w.writerow(["recording", "pattern", "start_s", "stop_s"])
+                w.writerow(["recording", word, "start_s", "stop_s"])
                 for k in res.subjects:
                     for a, b, p in res.bouts(k):
                         w.writerow([names.get(k, k), p + 1, round(a, 3), round(b, 3)])
-            out += [folder / "patterns.csv", folder / "pattern_use.csv", folder / "pattern_bouts.csv"]
+            out += files
         c = getattr(self, "group_comparison", None)
         if c is not None:
             import csv

@@ -260,8 +260,15 @@ def test_playing_follows_the_timestamps_at_the_chosen_speed(two_videos):
     p.watch(a, b, "Head dip", "#E69F00")
     assert p.current == p.index.frame_at_time(a - 2.0)
     assert p._tags() == []  # before the bout: no name on the picture
+    from PySide6.QtGui import QImage
+
+    p._show_frame(p.current, QImage(4, 4, QImage.Format.Format_Grayscale8))
+    shown = p.current
     p.seek_time(a + 0.1)
-    assert p._tags()[0] == ("Head dip", "#E69F00", True)
+    # until the picture of the new moment arrives, marks and names are drawn for the picture on show
+    assert p.shown == shown and p._tags() == []
+    p._show_frame(p.current, QImage(4, 4, QImage.Format.Format_Grayscale8))
+    assert p.shown == p.current and p._tags()[0] == ("Head dip", "#E69F00", True)
     p.play(from_s=p.span[0], until_s=p.span[1])
     wall[0] += 100.0
     p._tick()

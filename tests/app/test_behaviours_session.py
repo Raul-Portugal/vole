@@ -249,3 +249,31 @@ def test_two_groups_that_move_differently_are_told_apart(qapp, synth_maze, synth
     assert "group_differences.csv" in files
     text = (s.out_dir / "group_differences.csv").read_text(encoding="utf-8")
     assert "above_chance" in text and "saline" in text
+
+
+def test_syllables_need_pose_points_then_read_like_patterns(two_videos, monkeypatch):
+    """Movement syllables (vole.behaviour.syllable_patterns) through the session: refused in words without pose
+    points; with them, named "Syllable n", described, in the methods paragraph and the exported files."""
+    import sys
+    from pathlib import Path
+
+    s, keys = two_videos
+    assert "pose points on every video" in s.syllables_unavailable()
+    with pytest.raises(ValueError, match="pose points"):
+        s.run_discovery(n_patterns=4, n_runs=2, method="syllables")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "behaviour"))
+    from test_syllable_patterns import _tracks
+
+    rng = np.random.default_rng(0)
+    drawn = {k: _tracks(rng, 1800)[0] for k in keys}
+    monkeypatch.setattr(s, "_behaviour_inputs", lambda key: (drawn[key], None, (0.0, 70.0), 0))
+    assert s.syllables_unavailable() == ""
+    s.run_discovery(n_patterns=6, n_runs=2, method="syllables")
+    assert s.discovery_method() == "syllables"
+    words = s.discovery_words()
+    assert "movement syllables over 2 recordings" in words and "a typical syllable lasts" in words
+    assert s.pattern_label(1) == "Syllable 1"
+    assert s.discovery_table() and any("keypoint-MoSeq" in m for m in s.behaviour_methods())
+    s.out_dir.mkdir(parents=True, exist_ok=True)
+    files = {p.name for p in s.write_behaviour_files(s.out_dir)}
+    assert {"syllables.csv", "syllable_use.csv", "syllable_bouts.csv"} <= files

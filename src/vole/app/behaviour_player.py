@@ -129,6 +129,7 @@ class BehaviourPlayer(QWidget):
         self.decoder: FrameDecoder | None = None
         self.index = None
         self.current = 0
+        self.shown = -1  # the frame of the picture on show (the decoder may not have caught up with current)
         self.playing = False
         self.speed = 1.0
         self.loop = False
@@ -187,6 +188,7 @@ class BehaviourPlayer(QWidget):
             self.decoder = None
         self.key = key
         self.mark = self.span = None
+        self.shown = -1  # the picture on show is the last video's until this one's first frame arrives
         entry = self.session.behaviour_video(key) if key else None
         if entry is None or entry.index is None:
             self.index = None
@@ -251,7 +253,13 @@ class BehaviourPlayer(QWidget):
 
     def _show_frame(self, frame: int, image: QImage) -> None:
         if frame == self.current or self.playing:
+            self.shown = int(frame)
             self.view.set_image(image)
+
+    def shown_time(self) -> float:
+        """The time of the picture on show: marks and name tags are drawn for it, so they never sit on a
+        picture of another moment while the decoder catches up after a jump."""
+        return self._time(self.shown if self.shown >= 0 else self.current)
 
     # ------------------------------------------------------------------ playing
     def toggle_play(self) -> None:
@@ -351,7 +359,7 @@ class BehaviourPlayer(QWidget):
         r = self.session.results.get(path)
         tracks = r.shown_tracks if r is not None else None
         if tracks is not None and self.index is not None:
-            frame = self.current
+            frame = self.shown  # nothing is drawn before a picture of this video is on show
             row = int(np.searchsorted(tracks.frame, frame))
             if row < tracks.n_frames and tracks.frame[row] == frame and tracks.found(i)[row]:
                 draw_animal(p, s, tracks.outlines.get(row, i), tracks.point("body_centre", i)[row],
@@ -362,7 +370,7 @@ class BehaviourPlayer(QWidget):
         found at this moment."""
         if not self.key:
             return []
-        t = self.now()
+        t = self.shown_time()
         out = []
         chosen = None
         if self.mark is not None and self.mark[0] <= t < self.mark[1]:
@@ -414,8 +422,9 @@ class BehaviourStrips(QWidget):
         self.update()
 
     def set_data(self, window: tuple[float, float] | None, rows: list[tuple[str, str, dict]],
-                 patterns: list[dict] | None = None) -> None:
+                 patterns: list[dict] | None = None, patterns_title: str = "Patterns") -> None:
         self.window, self.rows, self.patterns = window, rows, list(patterns or [])
+        self.patterns_title = patterns_title
         self._resize()
         self.update()
 
@@ -434,7 +443,7 @@ class BehaviourStrips(QWidget):
             if strip.get("person") is not None:
                 out.append((name, "your scoring", "person", strip))
         if self.patterns and PATTERNS_LANE not in self.hidden:
-            out.append((PATTERNS_LANE, "Patterns", "patterns", self.patterns))
+            out.append((PATTERNS_LANE, getattr(self, "patterns_title", "Patterns"), "patterns", self.patterns))
         return out
 
     def _resize(self) -> None:
@@ -687,7 +696,7 @@ class OverviewClips(QWidget):
         names = dict(self.session.behaviour_subjects())
         self.words.setText(f"The {len(examples)} most typical bouts of {self.session.pattern_label(pattern)}, "
                            "one per recording where possible; click one to watch it." if examples else
-                           "No bout of this pattern.")
+                           "No bout of this one.")
         run = self._generation
 
         def work() -> list[tuple[str, float, float, list[np.ndarray]]]:
