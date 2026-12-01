@@ -29,7 +29,20 @@ def qapp():
 
     app = QApplication.instance() or QApplication([])
     theme.apply(app, "light")
-    return app
+    yield app
+    # Threads and windows the tests leave behind crash Python's exit after every test has passed (a failed run on
+    # continuous testing): stop the threads first, then delete the windows and Qt while both are still whole.
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    from vole.app.threads import stop_background_threads
+
+    stop_background_threads()
+    for widget in app.topLevelWidgets():
+        widget.close()
+        widget.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    app.processEvents()
+    app.shutdown()
 
 
 def process_until(cond, timeout: float = 30.0) -> None:

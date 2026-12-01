@@ -466,6 +466,9 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   `docs/history/commit-map.txt`); public repository https://github.com/Raul-Portugal/vole (Windows tests run on every
   push); pre-release v0.1.0 with the rebuilt setup program (licence texts in `licenses/`), `vole-models-0.1.0.zip`
   and checksums. The lab's animal IDs and dates stay (owner accepted the recommendation).
+- Continuous testing failed on the first push although all 806 tests passed: Qt threads the interface tests leave
+  running crashed Python's exit. Fixed (`docs/notes/qt-threads-left-running-crash-the-exit.md`); the application
+  stops its threads on quitting too.
 - **General pose model published as is** (owner): academic, non-commercial; TopViewMouse-5K's licence foresees
   "resulting software" if its notice travels with it and nothing made with it harms an animal; terms in
   `packaging/licenses/general_mouse_topview-MODEL-LICENSE.txt`. If a dataset author objects, withdraw it and ship

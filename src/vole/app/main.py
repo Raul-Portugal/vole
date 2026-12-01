@@ -25,6 +25,9 @@ def main(argv: list[str] | None = None) -> int:
     app = QApplication.instance() or QApplication(sys.argv if argv is None else argv)
     app.setApplicationName("Vole")
     theme.apply(app, "system")
+    from .threads import stop_background_threads
+
+    app.aboutToQuit.connect(stop_background_threads)  # a thread still running would crash the exit
     window = MainWindow()
     window.show()
     return app.exec()

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import traceback
+import weakref
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from PySide6.QtCore import QObject, QRunnable, QThread, QThreadPool, Signal, Slo
 from PySide6.QtGui import QImage
 
 _alive: set[QObject] = set()  # keeps task signal objects alive until they report
+_decoders: weakref.WeakSet = weakref.WeakSet()  # every frame decoder made, to stop them all on quitting
 
 
 class _TaskSignals(QObject):
@@ -73,6 +75,20 @@ def to_qimage(rgb: np.ndarray) -> QImage:
     return QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
 
 
+def stop_background_threads() -> None:
+    """Stop every frame decoder still running and let the pool's threads finish.
+
+    A Qt thread still running when the process exits crashes it (seen at the end of the tests).
+    """
+    for decoder in list(_decoders):
+        try:
+            if decoder.isRunning():
+                decoder.stop()
+        except RuntimeError:  # its Qt side is already deleted
+            pass
+    QThreadPool.globalInstance().waitForDone(10_000)
+
+
 class FrameDecoder(QThread):
     """Decodes requested frames of one video on its own thread.
 
@@ -89,6 +105,7 @@ class FrameDecoder(QThread):
         self._wanted: int | None = None
         self._cond = threading.Condition()
         self._stop = False
+        _decoders.add(self)
 
     def request(self, frame: int) -> None:
         with self._cond:
