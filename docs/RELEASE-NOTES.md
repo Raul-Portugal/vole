@@ -1,8 +1,9 @@
 # Vole 0.1.0 — first release candidate (Windows), 2026-12-01
 
 Vole measures rodent behaviour from recorded video, on an ordinary laptop, without programming. This is the first
-version meant to be installed and used by people other than its authors. It is a **release candidate for internal
-use**: see "Before a public release" at the end.
+version meant to be installed and used by people other than its authors. It is a **release candidate**: measured
+against published, person-scored data, but new; check its results on your own set-up (the Validate step) before
+relying on them.
 
 ## Install
 
@@ -59,11 +60,23 @@ The setup program is not signed, so Windows warns before running it ("More info"
   are not helped by the learned model: the software keeps the usual way there.
 - Only Windows has been built and tested; the program was not tried on a clean machine.
 
-## Before a public release (needs the owner)
+## Downloads
 
-- A hosted repository, for macOS and Linux builds (design section 16, item 3).
-- An FFmpeg build without the GPL encoders, or a decision on the licence (item 4): the bundled video library contains
-  encoders Vole never calls.
-- Code signing (needs an account in the owner's or the institution's name).
-- The name ("Vole" is a placeholder).
-- Some data and model weights used are for non-commercial use (the pose model's card says which).
+- `Vole-0.1.0-setup.exe`: the Windows setup program (carries the models below and the licence texts of everything
+  it bundles, in the installed program's `licenses` folder).
+- `vole-models-0.1.0.zip`: the trained models, for running from source (unpack into `src/vole/pose/models/`).
+- `SHA256SUMS.txt`: checksums of both.
+
+## Licences
+
+Vole's source code is BSD-3-Clause. The general pose model was trained partly on non-commercial data and is for
+**academic, non-commercial use only** (`packaging/licenses/general_mouse_topview-MODEL-LICENSE.txt`); the finder and
+the splitter of touching mice were trained on CC BY 4.0 data. The installer bundles an FFmpeg build containing GPL
+encoders that Vole never calls, so the installer as a whole is distributed on GPL-compatible terms. Details:
+`THIRD_PARTY_NOTICES.md`.
+
+## Not yet
+
+- Builds for macOS and Linux (Vole is written to run there from source, untested).
+- A signed setup program.
+- A final name ("Vole" is a working name).

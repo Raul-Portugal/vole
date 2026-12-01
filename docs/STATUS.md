@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-01, twenty-ninth working session (prepared the public GitHub repository; publishing waits on the owner's go). Read this first when resuming.
+Last updated: 2026-12-01, twenty-ninth working session (published: https://github.com/Raul-Portugal/vole, pre-release v0.1.0). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -461,9 +461,15 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 - Installer: never in git; a GitHub Release asset. `build_windows.py` now copies every bundled package's licence
   files, the LGPL-3.0 and GPL-3.0 texts (`packaging/licenses/`) and the notices into `licenses/` (Qt's LGPL and the
   FFmpeg build's GPL ask for it); the 0.1.0 installer built this morning lacks them and must be rebuilt.
-- **Open for the owner:** the general pose model was trained partly on TopViewMouse-5K (academic, non-commercial,
-  non-transferable): publish it in the public installer, or ship one trained on transferable data only
-  (`docs/notes/licence-boundaries.md`, last paragraph).
+- **Published (owner's go, 2026-12-01):** history rewritten (192 commits to the GitHub noreply address, home
+  folder removed; backup bundle `~/Desktop/vole-private-history-2026-12-01.bundle`, outside the repository; map
+  `docs/history/commit-map.txt`); public repository https://github.com/Raul-Portugal/vole (Windows tests run on every
+  push); pre-release v0.1.0 with the rebuilt setup program (licence texts in `licenses/`), `vole-models-0.1.0.zip`
+  and checksums. The lab's animal IDs and dates stay (owner accepted the recommendation).
+- **General pose model published as is** (owner): academic, non-commercial; TopViewMouse-5K's licence foresees
+  "resulting software" if its notice travels with it and nothing made with it harms an animal; terms in
+  `packaging/licenses/general_mouse_topview-MODEL-LICENSE.txt`. If a dataset author objects, withdraw it and ship
+  one trained on CC BY data only.
 
 **Session 28 (2026-12-01): P6, the learned finder** (`docs/PARITY.md` sections 14-15; the owner asked for P6, then
 release; all measured):
