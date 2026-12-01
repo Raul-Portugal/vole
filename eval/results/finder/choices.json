@@ -1,0 +1,1128 @@
+[
+ {
+  "file": "eval\\out\\p6\\bd_epm\\demo3.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.932,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 0.838,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\bd_freezing\\demo1.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\bd_freezing\\demo2.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\bd_tmaze\\demo5.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.0,
+   "chosen": "brightness",
+   "found_brightness": 0.767,
+   "found_learned": 0.367,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\fst\\FST_1.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\fst\\FST_16.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\fst\\FST_17.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\fst\\FST_22.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\fst\\FST_23.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\fst\\FST_25.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\fst\\FST_28.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\fst\\FST_3.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\fst\\FST_7.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\fst\\FST_9.vole-tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_1.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.993,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_10.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.997,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_11.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.998,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_12.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.994,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.9,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_13.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.998,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 0.998,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_14.vole-tracks.nc",
+  "finder": {
+   "agreed": 1.0,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 0.998,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_15.vole-tracks.nc",
+  "finder": {
+   "agreed": 1.0,
+   "chosen": "brightness",
+   "found_brightness": 0.7,
+   "found_learned": 0.7,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_16.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.996,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_17.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.994,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.933,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_18.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.997,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_19.vole-tracks.nc",
+  "finder": {
+   "agreed": 1.0,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.933,
+   "frames": 30,
+   "part_seen": 0.998,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_2.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.995,
+   "chosen": "brightness",
+   "found_brightness": 0.933,
+   "found_learned": 0.933,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_20.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.997,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 0.998,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_21.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.995,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.933,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_22.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.994,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_23.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.998,
+   "chosen": "brightness",
+   "found_brightness": 0.933,
+   "found_learned": 0.933,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_24.vole-tracks.nc",
+  "finder": {
+   "agreed": 1.0,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_3.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.998,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 0.963,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_4.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.989,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.9,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_5.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.974,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_6.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.992,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_7.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.995,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_8.vole-tracks.nc",
+  "finder": {
+   "agreed": 1.0,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_epm\\EPM_9.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.978,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 0.997,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_11.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.962,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_12.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.963,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_14.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.95,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_15.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.947,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_16.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.953,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_23.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.953,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_24.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.943,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_38.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.943,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.933,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_39.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.956,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_41.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.939,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_43.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.941,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_44.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.93,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_49.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.957,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_5.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.951,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_50.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.961,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_51.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.965,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.967,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_52.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.931,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_54.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.946,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_58.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.953,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\p6\\sturman_oft\\OFT_6.vole-tracks.nc",
+  "finder": {
+   "agreed": 0.968,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\epm_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.992,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\epm_brightness\\tracks.nc",
+  "finder": {},
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\golden_of_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.928,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\golden_of_brightness\\tracks.nc",
+  "finder": {},
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\oft_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.0,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 0.999,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\oft_brightness\\tracks.nc",
+  "finder": {},
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\pennington_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.899,
+   "chosen": "brightness",
+   "found_brightness": 0.9,
+   "found_learned": 0.867,
+   "frames": 30,
+   "part_seen": 0.829,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\pennington_brightness\\tracks.nc",
+  "finder": {},
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\smear_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.862,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\smear_brightness\\tracks.nc",
+  "finder": {},
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\spinach_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.931,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\finder\\clips\\spinach_brightness\\tracks.nc",
+  "finder": {},
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\auto\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\auto_cpu\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\auto_crop64\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\auto_diag\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\auto_final\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\auto_p6\\tracks.nc",
+  "finder": {
+   "agreed": 0.92,
+   "chosen": "brightness",
+   "found_brightness": 0.967,
+   "found_learned": 0.933,
+   "frames": 30,
+   "part_seen": 1.0,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\udmt\\auto_pool\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\auto_pool_cpu\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\auto_split_pool_cpu\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\mice5_auto\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\mice5_off\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\off\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\off_nosplit\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\off_shown\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\off_split\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\udmt\\off_split2\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\calms21_off\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\calms21_off_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.839,
+   "chosen": "brightness",
+   "found_brightness": 0.983,
+   "found_learned": 0.8,
+   "frames": 30,
+   "part_seen": 0.753,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\calms21_off_auto1\\tracks.nc",
+  "finder": {
+   "chosen": "brightness",
+   "found_brightness": 0.983,
+   "found_learned": 0.883,
+   "frames": 30,
+   "part_seen": 0.576,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\calms21_off_learned1\\tracks.nc",
+  "finder": {
+   "chosen": "learned",
+   "why": "set by the user"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\calms21_off_learned24\\tracks.nc",
+  "finder": {
+   "chosen": "learned",
+   "why": "set by the user"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\calms21_off_nosplit\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\calms21_off_split\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\homecage_off\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\homecage_off_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.976,
+   "chosen": "brightness",
+   "found_brightness": 0.933,
+   "found_learned": 0.767,
+   "frames": 30,
+   "part_seen": 0.846,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\homecage_off_auto1\\tracks.nc",
+  "finder": {
+   "chosen": "brightness",
+   "found_brightness": 0.933,
+   "found_learned": 0.8,
+   "frames": 30,
+   "part_seen": 0.74,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\homecage_off_nosplit\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\homecage_off_split\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\infrared_off\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\infrared_off_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.852,
+   "chosen": "brightness",
+   "found_brightness": 0.95,
+   "found_learned": 0.933,
+   "frames": 30,
+   "part_seen": 0.808,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\infrared_off_auto1\\tracks.nc",
+  "finder": {
+   "chosen": "brightness",
+   "found_brightness": 0.95,
+   "found_learned": 0.85,
+   "frames": 30,
+   "part_seen": 0.703,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\infrared_off_learned1\\tracks.nc",
+  "finder": {
+   "chosen": "learned",
+   "why": "set by the user"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\infrared_off_learned24\\tracks.nc",
+  "finder": {
+   "chosen": "learned",
+   "why": "set by the user"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\infrared_off_nosplit\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\infrared_off_split\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\operant_off\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\operant_off_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.984,
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.917,
+   "frames": 30,
+   "part_seen": 0.892,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\operant_off_auto1\\tracks.nc",
+  "finder": {
+   "chosen": "brightness",
+   "found_brightness": 1.0,
+   "found_learned": 0.917,
+   "frames": 30,
+   "part_seen": 0.76,
+   "why": "the difference from the empty arena found the animals"
+  },
+  "band_narrowed": false
+ },
+ {
+  "file": "eval\\out\\damm\\operant_off_nosplit\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\operant_off_split\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\white3_off\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\white3_off_auto\\tracks.nc",
+  "finder": {
+   "agreed": 0.0,
+   "chosen": "learned",
+   "found_brightness": 0.633,
+   "found_learned": 0.844,
+   "frames": 30,
+   "part_seen": 0.0,
+   "why": "the learned finder found the animals more often"
+  },
+  "band_narrowed": true
+ },
+ {
+  "file": "eval\\out\\damm\\white3_off_auto1\\tracks.nc",
+  "finder": {
+   "chosen": "learned",
+   "found_brightness": 0.633,
+   "found_learned": 0.678,
+   "frames": 30,
+   "part_seen": 0.0,
+   "why": "the difference from the empty arena saw only part of the animal"
+  },
+  "band_narrowed": true
+ },
+ {
+  "file": "eval\\out\\damm\\white3_off_auto24\\tracks.nc",
+  "finder": {
+   "chosen": "learned",
+   "found_brightness": 0.633,
+   "found_learned": 0.7,
+   "frames": 30,
+   "part_seen": 0.0,
+   "why": "the difference from the empty arena saw only part of the animal"
+  },
+  "band_narrowed": true
+ },
+ {
+  "file": "eval\\out\\damm\\white3_off_autoL\\tracks.nc",
+  "finder": {
+   "chosen": "learned",
+   "found_brightness": 0.633,
+   "found_learned": 0.844,
+   "frames": 30,
+   "part_seen": 0.0,
+   "why": "the learned finder found the animals more often"
+  },
+  "band_narrowed": true
+ },
+ {
+  "file": "eval\\out\\damm\\white3_off_learned1\\tracks.nc",
+  "finder": {
+   "chosen": "learned",
+   "why": "set by the user"
+  },
+  "band_narrowed": true
+ },
+ {
+  "file": "eval\\out\\damm\\white3_off_learned24\\tracks.nc",
+  "finder": {
+   "chosen": "learned",
+   "why": "set by the user"
+  },
+  "band_narrowed": true
+ },
+ {
+  "file": "eval\\out\\damm\\white3_off_nosplit\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ },
+ {
+  "file": "eval\\out\\damm\\white3_off_split\\tracks.nc",
+  "finder": null,
+  "band_narrowed": null
+ }
+]

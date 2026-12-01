@@ -53,6 +53,8 @@ class CheckedFrame:
     seen_length_cm: float | None = None  # how long the most animal-like region looks (see length_words)
     zoom: QImage | None = None  # the picture close up on the animal (None: the maze picture is shown)
     video: str = ""  # the video's name, when several are checked together
+    finder: str = "brightness"  # how the animal was found ("learned": by how it looks; see finder_words)
+    band_narrowed: bool = False  # only a narrow band around the floor is watched for hands
 
     @property
     def problem(self) -> bool:
@@ -194,7 +196,8 @@ def run_check(path: Path, arena, polarity: str, animal_length_cm: float,  # noqa
             rgb = thumbnail(reader.read(p.frame, "bgr"), arena, p, info)
             zoom = zoom_on_animal(rgb, info[0], info[1], p.centre, size)
             out.append(CheckedFrame(p.frame, p.time_s, p.found, p.foreign_object, to_qimage(rgb),
-                                    seen_length_cm=p.seen_length_cm, zoom=to_qimage(zoom)))
+                                    seen_length_cm=p.seen_length_cm, zoom=to_qimage(zoom), finder=p.finder,
+                                    band_narrowed=p.band_narrowed))
     return out
 
 
@@ -252,6 +255,26 @@ def length_words(checked: list[CheckedFrame], length_cm: float | None) -> str:
             f"{length_cm:g} cm long, check the real size given in the Arena step instead.")
 
 
+def finder_words(checked: list[CheckedFrame]) -> str:
+    """A sentence when the animal is found by how it looks (the learned finder) rather than by its difference from
+    the empty arena, else ''."""
+    several = len({getattr(c, "video", "") for c in checked}) > 1
+
+    def where(videos: list[str]) -> str:
+        return (" in " + ", ".join(videos[:4]) + (" and others" if len(videos) > 4 else "")) if several else ""
+
+    out = []
+    learned = sorted({getattr(c, "video", "") for c in checked if getattr(c, "finder", "") == "learned"})
+    if learned:
+        out.append(f"The animal is found by how it looks{where(learned)} (a learned model), because its difference "
+                   "from the empty arena showed too little of it. Analysis takes longer this way.")
+    narrow = sorted({getattr(c, "video", "") for c in checked if getattr(c, "band_narrowed", False)})
+    if narrow:
+        out.append(f"Something just outside the floor shows on most frames{where(narrow)}, so it is taken as part "
+                   "of the set-up and only a narrow band around the floor is watched for hands.")
+    return " ".join(out)
+
+
 def _videos_words(checked: list[CheckedFrame]) -> str:
     n = len({getattr(c, "video", "") for c in checked})
     return f" ({n} videos)" if n > 1 else ""
@@ -276,6 +299,9 @@ def summary_words(checked: list[CheckedFrame], placed: str = "hung", length_cm: 
     missed_in = sorted({c.video for c in checked if not c.found and getattr(c, "video", "")})
     if missed_in and len({getattr(c, "video", "") for c in checked}) > 1:
         text += " Missed in: " + ", ".join(missed_in[:4]) + (" and others" if len(missed_in) > 4 else "") + "."
+    how = finder_words(checked)
+    if how:
+        text += " " + how
     wrong_length = length_words(checked, length_cm)
     if wrong_length:
         return text + " " + wrong_length
@@ -616,7 +642,7 @@ class CheckPage(Page):
 
     def _checked(self, checked: list[CheckedFrame]) -> None:
         self._finish()
-        several = len({c.video for c in checked}) > 1
+        several = len({getattr(c, "video", "") for c in checked}) > 1
         self.checked = order_worst_first(checked) if several else checked
         self.summary.setText(summary_words(checked, self.session.assay.placed, self.session.animal_length_cm))
         self._show_results()

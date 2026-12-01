@@ -1,0 +1,68 @@
+# Vole 0.1.0 — first release candidate (Windows), 2026-12-01
+
+Vole measures rodent behaviour from recorded video, on an ordinary laptop, without programming. This is the first
+version meant to be installed and used by people other than its authors. It is a **release candidate for internal
+use**: see "Before a public release" at the end.
+
+## Install
+
+Run `Vole-0.1.0-setup.exe`. It installs for the current Windows user (no administrator rights) into
+`%LOCALAPPDATA%\Programs\Vole`, adds a Start-menu entry and, if wanted, a desktop shortcut. Installing again replaces
+the program and keeps results and settings. To remove it: Windows' "Installed apps", or `Vole.exe --uninstall`.
+The setup program is not signed, so Windows warns before running it ("More info", then "Run anyway").
+
+## What it does
+
+- **Tests, ready to use:** elevated plus maze, Y-maze (spontaneous alternation), open field, zero maze, light/dark
+  box, T-maze, water maze, Barnes maze, place preference, tail suspension and forced swim (immobility), freezing,
+  novel object and object location, three-chamber, hole-board, and social interaction of two to four mice. Other
+  tests can be built from zones and rules without code.
+- **Guided steps:** videos, test, arena (drag the template onto the apparatus), check (a few frames, to confirm the
+  animal is found), run (many videos at once; pause, resume, survives a restart), review (doubtful moments, fixes by
+  hand), validate (score a sample by hand and compare), results and export (CSV, path pictures, heat maps, a
+  methods paragraph for the paper, and a run record that reproduces every number).
+- **Finding the animal:** by its difference from the empty apparatus, and, where that fails (a white mouse on white
+  bedding), by a small learned model of what a mouse looks like. The choice is made per video, automatically.
+- **Body parts (pose):** a general mouse model with 11 points (nose, ears, neck, sides, hips, tail base ...) that
+  works without labelling on many top-view set-ups; labelling and training your own; adapting the model to your
+  videos; importing DeepLabCut and SLEAP labels and results.
+- **Several mice together:** names kept through contacts, contacts the software is unsure of listed for checking,
+  what each mouse looks like learned from the video itself, social measures with and without names.
+- **Behaviours:** rules (rearing, head dips, grooming, stretch-attend), classifiers you train on your own videos,
+  patterns found without labels (movement syllables, motifs of a pair), posture and gait, group comparisons.
+
+## How well it works (measured; details in `docs/STATUS.md`)
+
+- Plus maze, open field: body centre a median 0.4-0.5 cm from DeepLabCut's on 44 published videos (Sturman et al.),
+  zone times correlating at r 0.99-1.00 (open-arm entries 1.4 fewer on average, a convention of where the centre sits);
+  forced swim against four people; freezing against a person (85-88% of seconds agree); immobility in tail
+  suspension 85-90% of moments against blind labels.
+- Pose: on labs it never saw, Vole's general model is level with or better than SuperAnimal-TopViewMouse on nose,
+  ears and tail base; with 10-100 labelled frames, ahead of DeepLabCut and SLEAP.
+- Several mice: no name change left unlisted on any real or drawn video tested; on a real 7-minute video of three
+  look-alike mice, 6 of 117 contacts listed with the installed program (0 with a graphics card).
+- White mice on white bedding: found on 84% of frames (before this version: not at all), on the one such clip
+  with a person's outlines (6 seconds, three mice) and with a model that had not seen that set-up; the shipped model
+  has. Treat it as promising, not proven: check the Check step's pictures on your own videos.
+
+## Known limits
+
+- Y-maze alternation depends on the entry rule and has not been checked against a person's scoring.
+- A rat, 3-D, or live camera recording are not supported.
+- Mount in social tests is detected less well from Vole's own tracking than from a lab's specialised pose (F1 0.43
+  against 0.87 on CalMS21).
+- An animal that stays in one spot for nearly the whole video can be lost.
+- On the processor, learning what several mice look like takes about 15 minutes per 7-minute video.
+- When a video is found "by how it looks" (the learned model), analysis is about three times slower.
+- A white mouse on light (not white) bedding, as in CalMS21's resident-intruder videos, and mice under infrared light
+  are not helped by the learned model: the software keeps the usual way there.
+- Only Windows has been built and tested; the program was not tried on a clean machine.
+
+## Before a public release (needs the owner)
+
+- A hosted repository, for macOS and Linux builds (design section 16, item 3).
+- An FFmpeg build without the GPL encoders, or a decision on the licence (item 4): the bundled video library contains
+  encoders Vole never calls.
+- Code signing (needs an account in the owner's or the institution's name).
+- The name ("Vole" is a placeholder).
+- Some data and model weights used are for non-commercial use (the pose model's card says which).

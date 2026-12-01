@@ -811,3 +811,94 @@ hand-made features 0.10 / 0.10 / 0.13 / 0.13 at k = 0 / 5 / 10 / 20, with the le
 **Session 26 in sum:** shipped in the application: posture and gait, motifs of the pair. Checked and not built:
 merging syllables. Built, measured, bar missed, kept out of the application: P5 (conditioned pose), D4 (picture
 motion), D3 (pretrained movement description); their code stays for later work.
+
+## 14. Session 28 plan (2026-12-01): P6, the learned finder
+
+The owner asked for P6 first, then release. P6 here is a finder that does not depend on the difference from the
+empty arena, for the cases where that difference is faint or wrong: a white mouse on white or light bedding (DAMM's
+three white mice: found in 0% of frames; CalMS21's white intruder: found as a small core, 90-95%, and most of the
+contacts listed there come from losing it), and rigs where the tracker's assumptions fail (the diazepam open field:
+0% found with the default band watched for hands, gap 21).
+
+**How.** A small network (U-Net) sees the tracker's working picture (an animal about 40 pixels long, cut to the
+floor and a margin, scaled to its own median and spread) and gives, per pixel, how likely it is to be a mouse's body.
+Trained on DAMM's outlined pictures (CC BY 4.0, every mouse outlined by a person; 3,907 pictures from 24 sets for
+the check model, 4,481 from 30 for the shipped one) with
+random turns, sizes (0.7-1.45 of the expected length), light, blur, noise, compression, and mice pasted from other
+pictures onto other floors. The tracker uses the map as it uses the brightness difference (`segment.scan_frame`
+with `learned`); the band watched for hands and the coat's sign keep the brightness difference. Which way a video
+uses is chosen from 30 frames before tracking (`finder="auto"`, the default): the learned finder only when it finds
+the animals clearly more often, or as often while brightness sees less than half of the body. A rig where
+"something reaching in" shows on most frames sampled for the empty arena gets the narrow band (0.2 body lengths)
+without a setting.
+
+Check model held out: the Golden lab's sets (DAMM's tracking clips), `mars_multi` (CalMS21's cage) and the white
+mice on white bedding from above (`top_white_*`, the set-up of DAMM's `white3` clip). The shipped model is trained on
+every mouse set.
+
+**Bars (set before measuring):**
+- F-bar 1. DAMM `white3` (three white mice on white bedding, set-up held out): found at least 80% of the person's
+  mouse-frames (brightness: 0%), centre p95 at most 25% of a body length, no unlisted name change.
+- F-bar 2. CalMS21 (10 test videos, cage held out): the white intruder found more often than by brightness, and
+  investigation F1 from Vole's own tracking and pose up from 0.732 (rerun of the session 27 judge).
+- F-bar 3. "auto" keeps brightness wherever brightness works: the drawn suites, the owner's sample videos,
+  Sturman's videos, DAMM's single-mouse clips (5 of 6 at 100% found) and UDMT give the same results as before.
+- F-bar 4. The diazepam rig: the mouse found on at least 95% of frames with no setting.
+- F-bar 5. Speed: the learned finder at least 30 frames per second for one mouse at a 640 x 480 picture on the
+  reference laptop's processor.
+
+## 15. Progress (session 28, 2026-12-01): P6 built and in the application
+
+Shipped: `vole.tracking.finder` (ONNX Runtime) with `src/vole/pose/models/mouse_finder.onnx` (not in git; card
+`mouse_finder.json`), `finder="auto"` the tracker's default, the narrow band for rigs, a sentence on the Check step
+and in the methods paragraph when either is used. Tools: `eval/tools/finder_damm.py` (pictures, train, check),
+`finder_clips.py` (DAMM's single-mouse clips), `finder_choices.py` (which way each tracked video used),
+`damm_real.py --finder`, `touching_calms21.py --finder --tag`. Note:
+`docs/notes/a-learned-finder-for-mice-the-floor-hides.md`.
+
+**The network.** First layer halves the picture, five levels, widths 24-192, 2.1 M weights, 14 min of training on
+the laptop GPU. Tried and dropped: a plain U-Net with a full-resolution first layer (as accurate, 2.3 times slower);
+a second channel with the difference from the empty arena (worse on white-on-white pictures: 7-27% found).
+
+**Bars** (check model: the Golden lab, CalMS21's cage and the white-on-white sets held out; measured):
+- F-bar 1, DAMM `white3`: **met, on little evidence.** One clip, 5.8 s judged by a person (three mice). The check
+  model with the final rule ("auto", `white3_off_heldout_final.json`): found 83.7% of the person's mouse-frames
+  (brightness 0%), centre p95 15% of a body length, names right 94.9%, no unlisted name change; "auto" chose the
+  learned finder (brightness's regions covered none of the learned bodies, and none of them was a body to it). The
+  band was narrowed there too (the bedding at the floor's edge changes). The shipped model saw this set-up in
+  training: 100% found, p95 25% (`white3_off_auto.json`), not a fair test.
+- F-bar 2, CalMS21: **not met.** "auto" keeps brightness on the CalMS21 clip (both ways find the mice; brightness on
+  98% of sampled animals, the shipped finder 80%), so nothing changes there. Forced, the learned finder finds the white
+  intruder less (DAMM's CalMS21 clip: 74% against 87%), with better centres (p95 19% against 28%) and names (90%
+  against 88%). The judge was not rerun.
+- F-bar 3, "auto" changes nothing that worked: **met** after one fix. 64 distinct videos tracked with the default
+  (Sturman's 44, the owner's six, BehaviorDEPOT's plus maze and T-maze, DAMM's six single-mouse clips and five pairs,
+  UDMT): brightness on all but `white3`, and no band narrowed except on `white3`; the recorded summaries of the owner's plus maze, Sturman's open field and plus maze, forced
+  swim, BehaviorDEPOT freezing, T-maze and plus maze are identical number for number (the owner's Y-maze differs in
+  total distance by 0.05%: its reference file is older than later tracker changes; arm entries identical); UDMT 0
+  of 117 contacts listed, names right on all 94 of the person's frames; drawn suites as recorded (single: 2 bars
+  missed, assay: 8, both as before). The first rule chose the learned finder on the drawn glare video (it took the
+  glare spot for a white mouse; centre p95 2.4% to 19%); the rule now also needs brightness's regions to be mostly
+  not bodies to the learned finder.
+- F-bar 4, the diazepam rig: **met on sampled frames only.** 8 of the 32 videos, 40 frames each (the Check step's
+  view, not whole tracking), default settings: found on every frame, nothing foreign flagged (it was 0% found with
+  the default band).
+- F-bar 5, speed: **met, just, with every processor thread.** Whole tracking with the learned finder 30 and 33
+  frames per second on DAMM's open field and plus maze (working pictures 653 x 405 and 615 x 461); brightness 81 and
+  108. After the review the finder is capped at 4 threads, as OpenCV is, so several videos can run at once: then 24
+  and 26 frames per second for one video, **under the bar** (about real time for 25-fps video).
+
+**After the independent review (pass with fixes, acted on):** the band narrowing is a recorded setting
+(`narrow_band`; old records "off", so they reproduce exactly); the finder's file and checksum are in the run record
+and reproduction refuses another finder; the version is 0.1.0 (batch results from before are not reused); the
+build refuses to run without the finder and the install check fails without a working one; the methods paragraph
+says who chose the finder, and no longer says what the thing beyond the floor was; the Check step says when the band
+was narrowed. Left as known limits: band strength and the learned map's strength are compared on different scales
+in `_foreign` (a hand on a learned-finder video may be judged faint; the frame stays marked); a batch keyed only on
+the version will not notice a retrained finder.
+
+**Not done.** The DAMM infrared pair, where the learned finder is better (found 80% against 75%, names 90% against
+73%) but "auto" keeps brightness; no statistic tried separates it from CalMS21. No manual choice in the application
+(the application passes no tracker settings at all). The finder is not used by the pose model's crops when the
+fast tracker fails outright with no learned choice (DESIGN 6.3's "two ways to find the animal" is now the tracker's
+own choice). Not seen on screen: the Check step's new sentence (tested in code).

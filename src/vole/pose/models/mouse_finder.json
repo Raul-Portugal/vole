@@ -1,0 +1,232 @@
+{
+ "name": "mouse_finder",
+ "length_px": 40.0,
+ "out_stride": 2,
+ "trained_on": "DAMM detection sets (Kaul et al. 2024, Sci Rep; CC BY 4.0), every mouse outlined by a person",
+ "licence": "weights: part of Vole; training pictures CC BY 4.0 (credit: Kaul et al. 2024, DAMM)",
+ "sets": [
+  "AER_pretraining_set",
+  "grate_black_actioncam",
+  "grate_black_DSLR",
+  "grate_brown_actioncam",
+  "grate_brown_DSLR",
+  "grate_white_actioncam",
+  "grate_white_DSLR",
+  "ratcage_black_actioncam",
+  "ratcage_black_DSLR",
+  "ratcage_brown_actioncam",
+  "ratcage_brown_DSLR",
+  "ratcage_white_actioncam",
+  "ratcage_white_DSLR",
+  "top_black_actioncam",
+  "top_black_DSLR",
+  "top_brown_actioncam",
+  "top_brown_DSLR",
+  "top_white_actioncam",
+  "top_white_DSLR",
+  "black_multi_mice",
+  "colorful_multi_mice",
+  "light_dark_nest",
+  "perfect_setup",
+  "playground",
+  "golden_home_cage_color",
+  "golden_home_cage_greyscale",
+  "golden_open_feild",
+  "mars_multi",
+  "pennington_maze",
+  "trimice_dlc"
+ ],
+ "pictures": 4481,
+ "settings": {
+  "steps": 12000,
+  "batch": 32,
+  "learning_rate": 0.002,
+  "width": 24,
+  "arch": "fast",
+  "in_ch": 1,
+  "paste_share": 0.5,
+  "seed": 0,
+  "workers": 6,
+  "device": "auto",
+  "max_seconds": 14400.0
+ },
+ "history": [
+  {
+   "step": 0,
+   "loss": 1.1896,
+   "bce": 0.7379,
+   "dice": 0.9034,
+   "seconds": 14
+  },
+  {
+   "step": 500,
+   "loss": 0.4596,
+   "bce": 0.1756,
+   "dice": 0.568,
+   "seconds": 47
+  },
+  {
+   "step": 1000,
+   "loss": 0.3673,
+   "bce": 0.166,
+   "dice": 0.4026,
+   "seconds": 82
+  },
+  {
+   "step": 1500,
+   "loss": 0.2748,
+   "bce": 0.1313,
+   "dice": 0.2871,
+   "seconds": 116
+  },
+  {
+   "step": 2000,
+   "loss": 0.2279,
+   "bce": 0.0823,
+   "dice": 0.2912,
+   "seconds": 150
+  },
+  {
+   "step": 2500,
+   "loss": 0.2768,
+   "bce": 0.1067,
+   "dice": 0.3402,
+   "seconds": 185
+  },
+  {
+   "step": 3000,
+   "loss": 0.2845,
+   "bce": 0.1119,
+   "dice": 0.3452,
+   "seconds": 219
+  },
+  {
+   "step": 3500,
+   "loss": 0.2867,
+   "bce": 0.0914,
+   "dice": 0.3905,
+   "seconds": 253
+  },
+  {
+   "step": 4000,
+   "loss": 0.242,
+   "bce": 0.1001,
+   "dice": 0.2838,
+   "seconds": 288
+  },
+  {
+   "step": 4500,
+   "loss": 0.1987,
+   "bce": 0.0674,
+   "dice": 0.2625,
+   "seconds": 322
+  },
+  {
+   "step": 5000,
+   "loss": 0.1898,
+   "bce": 0.0691,
+   "dice": 0.2416,
+   "seconds": 357
+  },
+  {
+   "step": 5500,
+   "loss": 0.2494,
+   "bce": 0.1377,
+   "dice": 0.2233,
+   "seconds": 391
+  },
+  {
+   "step": 6000,
+   "loss": 0.2613,
+   "bce": 0.1008,
+   "dice": 0.3209,
+   "seconds": 425
+  },
+  {
+   "step": 6500,
+   "loss": 0.1952,
+   "bce": 0.0788,
+   "dice": 0.2329,
+   "seconds": 460
+  },
+  {
+   "step": 7000,
+   "loss": 0.1697,
+   "bce": 0.0575,
+   "dice": 0.2244,
+   "seconds": 494
+  },
+  {
+   "step": 7500,
+   "loss": 0.2284,
+   "bce": 0.0809,
+   "dice": 0.295,
+   "seconds": 529
+  },
+  {
+   "step": 8000,
+   "loss": 0.2126,
+   "bce": 0.0703,
+   "dice": 0.2846,
+   "seconds": 563
+  },
+  {
+   "step": 8500,
+   "loss": 0.2486,
+   "bce": 0.1098,
+   "dice": 0.2777,
+   "seconds": 598
+  },
+  {
+   "step": 9000,
+   "loss": 0.2092,
+   "bce": 0.0752,
+   "dice": 0.268,
+   "seconds": 632
+  },
+  {
+   "step": 9500,
+   "loss": 0.197,
+   "bce": 0.0581,
+   "dice": 0.2778,
+   "seconds": 667
+  },
+  {
+   "step": 10000,
+   "loss": 0.112,
+   "bce": 0.0393,
+   "dice": 0.1454,
+   "seconds": 701
+  },
+  {
+   "step": 10500,
+   "loss": 0.2029,
+   "bce": 0.0988,
+   "dice": 0.2083,
+   "seconds": 735
+  },
+  {
+   "step": 11000,
+   "loss": 0.1478,
+   "bce": 0.0568,
+   "dice": 0.1819,
+   "seconds": 770
+  },
+  {
+   "step": 11500,
+   "loss": 0.2025,
+   "bce": 0.106,
+   "dice": 0.1929,
+   "seconds": 804
+  },
+  {
+   "step": 11999,
+   "loss": 0.1638,
+   "bce": 0.0557,
+   "dice": 0.2161,
+   "seconds": 839
+  }
+ ],
+ "device": "cuda",
+ "weights": 2077153
+}

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vole"
-version = "0.0.1.dev0"
+version = "0.1.0"
 description = "Open, free rodent behavior analysis: tracking, pose, assay measures."
 readme = "README.md"
 license = "BSD-3-Clause"

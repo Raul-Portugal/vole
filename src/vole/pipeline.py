@@ -238,6 +238,8 @@ def measure(
             "polarity": tracks.attrs.get("polarity"),
             "animal_length_cm": tracks.attrs.get("animal_length_cm"),
             "working_scale": tracks.attrs.get("working_scale"),
+            "finder": tracks.attrs.get("finder"),
+            "band_narrowed": tracks.attrs.get("band_narrowed"),
             "trial_start_found_s": found_start,
             **_pose_record(tracks),
         },
@@ -269,6 +271,8 @@ def _base_record(video: str | Path, tracks: Tracks, arena: Arena, definition: As
             "polarity": tracks.attrs.get("polarity"),
             "animal_length_cm": tracks.attrs.get("animal_length_cm"),
             "working_scale": tracks.attrs.get("working_scale"),
+            "finder": tracks.attrs.get("finder"),
+            "band_narrowed": tracks.attrs.get("band_narrowed"),
             "trial_start_found_s": found_start,
             **({"n_animals": int(tracks.attrs["n_animals"])} if tracks.attrs.get("n_animals") else {}),
             **_pose_record(tracks),
@@ -492,6 +496,8 @@ def default_params_dict() -> dict[str, Any]:
 def params_from_dict(data: dict[str, Any]) -> ClassicalParams:
     """Tracker settings as stored in a run record, back as settings."""
     data = dict(data)
+    data.setdefault("finder", "brightness")  # records from before the learned finder found by brightness...
+    data.setdefault("narrow_band", "off")  # ...and never narrowed the band watched for hands
     segment = SegmentParams(**data.pop("segment", {}))
     return ClassicalParams(segment=segment, **data)
 
@@ -561,8 +567,19 @@ def reproduce(video: str | Path, record: dict[str, Any],
     if tracker.get("animal_length_cm") is None or tracker.get("params") is None:
         raise ReproduceError("this record was written by an older version and does not hold every "
                              "tracker setting, so it cannot be run again exactly")
+    params = params_from_dict(tracker["params"])
+    if params.finder == "learned":
+        from vole.tracking.finder import default_model_path, model_identity
+
+        want = (tracker.get("finder") or {}).get("model") or {}
+        have = default_model_path()
+        if have is None or not want or model_identity(have)["sha256"] != want.get("sha256"):
+            raise ReproduceError("the animal was found by the learned finder, which is not installed or has changed "
+                                 "since, so the run cannot be repeated exactly")
     tracks = track(video, arena, tracker.get("polarity") or "dark", float(tracker["animal_length_cm"]),
-                   params_from_dict(tracker["params"]), progress, n_animals=int(tracker.get("n_animals") or 1))
+                   params, progress, n_animals=int(tracker.get("n_animals") or 1))
+    if "finder" in tracker:  # the run repeats the recorded decision; keep how it was first made
+        tracks.attrs["finder"] = tracker["finder"]
     names = [a["name"] for a in record.get("animals", [])]
     if tracks.n_individuals > 1 and len(names) == tracks.n_individuals:
         tracks = replace(tracks, individuals=names)  # the names the animals were given

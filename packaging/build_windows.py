@@ -74,6 +74,16 @@ def main() -> None:
             cmd += ["--add-data", f"{f}{sep}vole_models"]
     else:
         print("note: no splitter of touching animals in src/vole/pose/models; the build will not carry one")
+    from vole.tracking.finder import default_model_path as finder_path
+
+    finder = finder_path()
+    if finder is not None:  # the learned finder (eval/tools/finder_damm.py)
+        sep = ";" if sys.platform == "win32" else ":"
+        for f in (finder, finder.with_suffix(".json")):
+            cmd += ["--add-data", f"{f}{sep}vole_models"]
+    else:  # without it white mice on white bedding are not found, which the release notes promise
+        raise SystemExit("no learned finder in src/vole/pose/models (eval/tools/finder_damm.py train --all, then "
+                         "copy it there as mouse_finder.onnx and .json); the build needs it")
     cmd.append(str(ROOT / "packaging" / "vole_app.py"))
     subprocess.run(cmd, check=True, cwd=ROOT)
     app = dist / "Vole"

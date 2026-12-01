@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-01, twenty-seventh working session (mice that touch: measured against people, names decided over the whole video, a learned splitter of touching mice, PyTorch in the installed program; `docs/TOUCHING.md`). Read this first when resuming.
+Last updated: 2026-12-01, twenty-eighth working session (P6: the learned finder for mice the floor hides, and rigs whose walls look like hands; then release). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -224,7 +224,9 @@ software does not see; not checked.
 20. **Water maze: escape latency rests on a 10 cm platform.** On the drawn trial it is 12.1 s when the body centre crossing the platform's edge counts, 49.9 s with a 2 cm entry depth, and 12.0-49.8 s with the outline moved 3 pixels: the drawn mouse grazes the platform's edge (a real mouse climbs on). Entry depth is 0 by default for this test; check the path picture. The resting-distance bar of the drawn trial is missed (7 cm per minute), an artefact of 4.6 s of rest: 0.54 cm in two frames.
 19. **Hand from straight above**: since session 8 a hand counts as "reaching in" only if it crosses the watched band from its outer line, or makes the animal's region more than 3 animals big. A hand dropped from above the camera's view onto the floor is caught only by the size check; no real video of that has been seen. See `docs/notes/reflections-tripped-the-hand-detector.md`.
 
-21. **A rig whose walls hug the floor in the picture** (Bohacek lab's diazepam open field: fisheye, transparent walls,
+21. ~~**A rig whose walls hug the floor in the picture**~~ **Fixed in session 28** (the band narrows itself when
+   something "reaches in" on most sampled frames; checked on 40 frames each of 8 videos, not whole tracking;
+   `docs/notes/a-learned-finder-for-mice-the-floor-hides.md`). (Bohacek lab's diazepam open field: fisheye, transparent walls,
    the mouse's reflection in them): the default band watched for hands beyond the floor saw a hand in every frame and
    the mouse was found in 0% of frames. A band of 0.2 body lengths fixed it; the application has no setting for it.
    See `docs/notes/discovered-patterns-are-not-named-behaviours.md`. The Check step should detect "foreign object on
@@ -439,6 +441,30 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 28 (2026-12-01): P6, the learned finder** (`docs/PARITY.md` sections 14-15; the owner asked for P6, then
+release; all measured):
+- **White mice on white bedding are found.** A small network (2.1 M weights, trained on DAMM's outlined mice, CC BY)
+  says per pixel how likely it is a mouse's body; the tracker uses that map instead of the difference from the empty
+  arena when, on 30 frames spread over the video, brightness clearly fails ("auto", the default; no setting).
+  DAMM's three white mice, with that set-up held out of training (one clip, 5.8 s judged by a person): found 84% of
+  the person's mouse-frames (brightness 0%), centre p95 15% of a body length, names right 95%, no unlisted name
+  change.
+- **Nothing that worked changed.** 64 distinct videos (Sturman's 44, the owner's six, BehaviorDEPOT, DAMM, UDMT):
+  brightness kept on all but the white mice; recorded results identical; drawn suites as recorded. One fix on the
+  way: the first rule took a drawn glare spot for a white mouse.
+- **Gap 21 fixed:** a rig where something "reaches in" on most frames sampled for the empty arena gets the narrow
+  watched band without a setting (diazepam rig: 0% found before; now every one of 40 checked frames on each of 8
+  videos, not whole tracking). Recorded as `narrow_band` ("on"/"off"), so a run repeats exactly.
+- **Speed:** with the learned finder 24-26 frames per second for one video on 4 processor threads (30-33 on all 16;
+  bar 30), brightness 81-108.
+- **Not met / not done:** CalMS21 unchanged ("auto" keeps brightness there; forced, the learned finder finds the white
+  intruder less, 74% against 87%); DAMM's infrared pair would be better with the learned finder but "auto" keeps
+  brightness; no manual choice in the application.
+- In the application: the Check step says when the animal is found "by how it looks"; the methods paragraph says
+  when the learned finder or the narrow band was used; the run record stores the choice (`tracker.finder`,
+  `tracker.band_narrowed`). Old run records reproduce by brightness.
+- **Next:** release (milestone 7 on Windows: rebuild with the finder, install check, independent review).
 
 **Session 27 (2026-11-30/12-01): mice that touch** (`docs/TOUCHING.md`, approved by the owner; all measured):
 - **How big the problem was.** Names were safe (no unlisted name change anywhere) but the installed program had no

@@ -80,10 +80,15 @@ def body_px(tr) -> float:  # noqa: ANN001
     return float(np.nanmedian(tr.length))
 
 
+FINDER = "brightness"  # how the mice are found (--finder); results before P6 are by brightness
+TAG = ""  # --tag: outputs in eval/out/touching_calms21<tag>/ and eval/results/touching/calms21<tag>.json
+
+
 def track(reuse: bool) -> None:
     from vole.pose.general import general_model_path
     from vole.pose.run import PoseModel, run_pose
     from vole.tracking.classical.multi import track_video_multi
+    from vole.tracking.classical.tracker import ClassicalParams
     from vole.tracking.context import TrackerContext
     from vole.tracks import load_tracks, save_tracks
     from vole.video import VideoReader
@@ -109,7 +114,7 @@ def track(reuse: bool) -> None:
         else:
             ctx = TrackerContext(arena_mask=mask.astype(bool), px_per_cm=px / LENGTH_CM, polarity="both",
                                  n_animals=2, animal_length_cm=LENGTH_CM)
-            tracks = track_video_multi(video, ctx, learned_identity="off")
+            tracks = track_video_multi(video, ctx, ClassicalParams(finder=FINDER), learned_identity="off")
             save_tracks(tracks, out / "tracks.nc")
         t1 = time.monotonic()
         posed = run_pose(model, video, tracks)
@@ -315,7 +320,7 @@ def judge() -> None:
         result["classifiers"][src]["investigation"]["r_seconds_per_video"] = float(np.corrcoef(e, d)[0, 1])
         result["classifiers"][src]["investigation"]["mean_abs_diff_s"] = float(np.mean(np.abs(np.subtract(e, d))))
     RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / "calms21.json").write_text(json.dumps(result, indent=1, default=float))
+    (RESULTS / f"calms21{TAG}.json").write_text(json.dumps(result, indent=1, default=float))
     print(json.dumps({"rule": result["rule"],
                       "classifiers": {s: {b: {k: v for k, v in r.items() if k != "per_video"} for b, r in c.items()}
                                       for s, c in result["classifiers"].items()}}, indent=1))
@@ -325,7 +330,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("command", choices=("track", "judge"))
     ap.add_argument("--reuse", action="store_true")
+    ap.add_argument("--finder", default="brightness", choices=("brightness", "learned", "auto"))
+    ap.add_argument("--tag", default="")
     a = ap.parse_args()
+    global OUT, FINDER, TAG
+    FINDER, TAG = a.finder, a.tag
+    OUT = OUT.with_name(OUT.name + a.tag)
     track(a.reuse) if a.command == "track" else judge()
 
 

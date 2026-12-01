@@ -237,6 +237,32 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
     return " ".join(parts)
 
 
+def _finder_words(records: list[dict[str, Any]]) -> list[str]:
+    """Sentences for videos where the animal was found by the learned finder, or the band watched for hands was
+    narrowed (both chosen by the software, from frames spread across the video)."""
+    n = len(records)
+    out = []
+    learned = [r for r in records if ((r.get("tracker") or {}).get("params") or {}).get("finder") == "learned"]
+    if learned:
+        where = "every video" if len(learned) == n else f"{len(learned)} of the {n} videos"
+        by_user = all(((r.get("tracker") or {}).get("finder") or {}).get("why") == "set by the user" for r in learned)
+        why = ("the experimenter chose it" if by_user else
+               "the software chose it because, on frames spread across the video, the difference from the apparatus "
+               "without the animal showed too little of the animal")
+        out.append(
+            f"In {where} the animals were found instead by a small neural network trained on pictures in which "
+            "people had outlined every mouse (DAMM; Kaul et al. 2024), which gives for each pixel how likely it is "
+            f"part of a mouse's body (tail excluded); {why}.")
+    narrowed = [r for r in records if (r.get("tracker") or {}).get("band_narrowed")]
+    if narrowed:
+        where = "every video" if len(narrowed) == n else f"{len(narrowed)} of the {n} videos"
+        out.append(
+            f"In {where} something appeared just beyond the floor's edge on most of the frames used to learn the "
+            "empty apparatus, which the software took to be part of the set-up rather than hands, so only a band "
+            "of 0.2 body lengths around the floor was watched for hands reaching in.")
+    return out
+
+
 def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
     """A methods paragraph for one or several analysed videos, from their run records."""
     if isinstance(records, dict):
@@ -308,7 +334,9 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
                     f" and exchanged the names {exchanged} time{'s' if exchanged != 1 else ''} where the software had "
                     "given them the wrong way round." if exchanged else " and found the names right."))
             parts.append(text)
-    elif tracker == "manual":
+    if tracker in ("classical", "classical_multi"):
+        parts.extend(_finder_words(records))
+    if tracker == "manual":
         parts.append("The position of the animal was marked by hand and filled in on a straight line "
                      "between marked frames.")
     parts.append("All times were taken from the timestamp stored with each video frame, not from the "

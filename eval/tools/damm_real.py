@@ -35,6 +35,7 @@ sys.path.insert(0, str(REPO / "src"))
 from vole.evaluation.identity import identity_metrics, position_metrics  # noqa: E402
 from vole.tracking.classical import multi  # noqa: E402
 from vole.tracking.classical.multi import track_video_multi  # noqa: E402
+from vole.tracking.classical.tracker import ClassicalParams  # noqa: E402
 from vole.tracking.context import TrackerContext  # noqa: E402
 from vole.tracks import CLASSICAL_KEYPOINTS, FrameState, Tracks, load_tracks, save_tracks  # noqa: E402
 from vole.tracks.model import IntervalLayer, Outlines  # noqa: E402
@@ -97,7 +98,7 @@ def first_frames(tr: Tracks, last: int) -> Tracks:
                                signals={k: v[:last] for k, v in tr.signals.items()})
 
 
-def run(name: str, identity: str, reuse: bool, tag: str = "") -> dict:
+def run(name: str, identity: str, reuse: bool, tag: str = "", finder: str = "brightness") -> dict:
     clip = CLIPS[name]
     video = DATA / clip["dir"] / f"{clip['dir']}.mp4"
     with VideoReader(video) as r:
@@ -117,7 +118,7 @@ def run(name: str, identity: str, reuse: bool, tag: str = "") -> dict:
             multi.MAX_ANIMALS = n
         ctx = TrackerContext(arena_mask=mask.astype(bool), px_per_cm=px_per_cm, polarity=clip["polarity"],
                              n_animals=n, animal_length_cm=LENGTH_CM)
-        tracks = track_video_multi(video, ctx, learned_identity=identity)
+        tracks = track_video_multi(video, ctx, ClassicalParams(finder=finder), learned_identity=identity)
         save_tracks(tracks, path)
     # judge only where the person named the mice
     judged = np.flatnonzero((ref.state != FrameState.NOT_FOUND).any(1))
@@ -134,6 +135,7 @@ def run(name: str, identity: str, reuse: bool, tag: str = "") -> dict:
         "contacts_whole_video": len(tracks.attrs["contacts"]),
         "contacts_listed_whole_video": tracks.attrs["contacts_listed"],
         "learned_identity": tracks.attrs.get("learned_identity"),
+        "finder": tracks.attrs.get("finder"),
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
     RESULTS.mkdir(parents=True, exist_ok=True)
@@ -146,10 +148,12 @@ def main() -> None:
     ap.add_argument("--clip", default="all", choices=[*CLIPS, "all"])
     ap.add_argument("--identity", default="off")
     ap.add_argument("--reuse", action="store_true")
+    ap.add_argument("--finder", default="brightness", choices=["brightness", "learned", "auto"],
+                    help="how the mice are found (results without a tag are by brightness, as before P6)")
     ap.add_argument("--tag", default="", help="written to eval/out/damm/<clip>_<identity><tag>/ (experiments)")
     args = ap.parse_args()
     for name in (CLIPS if args.clip == "all" else [args.clip]):
-        s = run(name, args.identity, args.reuse, args.tag)
+        s = run(name, args.identity, args.reuse, args.tag, args.finder)
         p, i = s["position_against_person"], s["identity_against_person"]
         li = s["learned_identity"] or {}
         print(f"{name} ({s['polarity']}, {s['n_animals']} mice, {s['judged_s']:.0f} s judged): found "

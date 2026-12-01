@@ -55,3 +55,15 @@ def test_viewer_steps_through_the_frames(qapp):
     assert v.counter.text() == "3 of 3" and not v.next_button.isEnabled()
     v.step(-5)
     assert v.at == 0 and not v.prev_button.isEnabled()
+
+
+def test_summary_says_when_the_animal_is_found_by_how_it_looks():
+    from types import SimpleNamespace
+
+    from vole.app.page_check import finder_words
+
+    frames = [SimpleNamespace(found=True, foreign_object=False, n_compartments=0, video="a.mp4", finder="learned",
+                              seen_length_cm=None)]
+    assert "found by how it looks" in summary_words(frames)
+    frames[0].finder = "brightness"
+    assert finder_words(frames) == ""

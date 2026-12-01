@@ -190,3 +190,27 @@ def test_a_tail_suspension_record_run_again_gives_the_same_measures_for_every_mo
     moved = measure(tst_drawn_video, first.tracks, arena, definition, start_s=[2.0, None])
     again = reproduce(tst_drawn_video, json.loads(json.dumps(moved.record)))
     assert [r.window_s[0] for _, r in again.results_by_animal] == pytest.approx([2.0, 3.0])
+
+
+def test_methods_text_says_when_the_learned_finder_or_the_narrow_band_was_used(analysed):
+    import copy
+
+    _, _, _, analysis, _ = analysed
+    plain = methods_text(analysis.record)
+    assert "neural network trained on pictures" not in plain and "0.2 body lengths" not in plain
+    rec = copy.deepcopy(analysis.record)
+    rec["tracker"]["params"]["finder"] = "learned"
+    rec["tracker"]["band_narrowed"] = True
+    text = methods_text(rec)
+    assert "In every video the animals were found instead by a small neural network" in text
+    assert "Kaul et al. 2024" in text and "0.2 body lengths" in text
+    assert "In 1 of the 2 videos the animals were found instead" in methods_text([rec, analysis.record])
+
+
+def test_a_record_found_by_the_learned_finder_needs_that_same_finder(analysed):
+    synth, _, _, analysis, _ = analysed
+    rec = json.loads(json.dumps(analysis.record))
+    rec["tracker"]["params"]["finder"] = "learned"
+    rec["tracker"]["finder"] = {"chosen": "learned", "model": {"file": "mouse_finder.onnx", "sha256": "0" * 64}}
+    with pytest.raises(ReproduceError, match="learned finder"):
+        reproduce(synth.video_path, rec)

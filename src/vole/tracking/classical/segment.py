@@ -31,6 +31,7 @@ from .background import BackgroundModel, brightness_gain
 
 SMOOTHING_SIGMA = 1.0  # pixels; the difference picture is smoothed a little before thresholding
 SMOOTHED_NOISE_SHARE = 0.5  # how much pixel noise remains after that smoothing
+LEARNED_SCORE = 100.0  # the learned finder's map (0..1) reads as this many grey levels (see scan_frame)
 
 
 @dataclass(frozen=True)
@@ -146,6 +147,7 @@ def scan_frame(
     area: SearchArea | np.ndarray | None = None,
     pieces: bool = False,
     min_piece: float = 0.0,
+    learned: np.ndarray | None = None,
 ) -> FrameScan:
     """Find the animal-like regions in ``frame`` and measure what is going on around the arena.
 
@@ -156,6 +158,11 @@ def scan_frame(
     pieces of at least ``min_piece`` pixels gives one candidate per piece: two animals joined only by
     a tail or a faint rim are two candidates. Each piece takes the faint pixels nearest it. Without
     it, a region keeps its largest piece only (one animal: the rest is tail, shadow or noise).
+
+    With ``learned`` (the learned finder's map, 0..1 per pixel, ``vole.tracking.finder``) the animal-like pixels
+    are those the finder holds more likely than not to be an animal's body, and a candidate's difference is the
+    map scaled to ``LEARNED_SCORE``; the band watched for things reaching in, and the sign of the contrast with
+    polarity "both", still come from the difference from the empty arena.
     """
     params = params or SegmentParams()
     if not isinstance(area, SearchArea):
@@ -166,8 +173,12 @@ def scan_frame(
         signed = difference(frame, replace(background, polarity="dark"), params, area.floor)
     limit = np.maximum(params.z_threshold * SMOOTHED_NOISE_SHARE * background.noise, params.min_difference)
     animal_like = (d > limit) & area.tolerance
+    band_d = d
+    if learned is not None:
+        d = LEARNED_SCORE * learned.astype(np.float32)
+        animal_like = (learned > 0.5) & area.tolerance
     band_limit = limit if background.usual_change is None else np.maximum(limit, background.usual_change)
-    band = (np.abs(d) > band_limit) & area.watched & ~area.tolerance  # here any unusual change counts
+    band = (np.abs(band_d) > band_limit) & area.watched & ~area.tolerance  # here any unusual change counts
     outside_area = beside = 0.0
     parts: list[tuple[float, float, bool]] = []
     if band.any():
@@ -188,7 +199,7 @@ def scan_frame(
             joined = np.intersect1d(joined[joined > 0], touching)
             if len(joined):
                 beside = float(np.count_nonzero(crossing & np.isin(band_labels, joined)))
-            absd = np.abs(d)
+            absd = np.abs(band_d)
             for lab in touching:
                 m = crossing & (band_labels == lab)
                 if m.any():

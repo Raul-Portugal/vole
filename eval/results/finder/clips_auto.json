@@ -1,0 +1,116 @@
+[
+ {
+  "clip": "epm",
+  "finder_setting": "auto",
+  "finder": {
+   "chosen": "brightness",
+   "why": "the difference from the empty arena found the animals",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "part_seen": 1.0,
+   "agreed": 0.992,
+   "frames": 30
+  },
+  "body_length_px": 83.2,
+  "judged_frames": 2407,
+  "found": 1.0,
+  "centre_error_lengths_median": 0.01,
+  "centre_error_lengths_p95": 0.0324,
+  "far_off_share": 0.0
+ },
+ {
+  "clip": "golden_of",
+  "finder_setting": "auto",
+  "finder": {
+   "chosen": "brightness",
+   "why": "the difference from the empty arena found the animals",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "part_seen": 1.0,
+   "agreed": 0.928,
+   "frames": 30
+  },
+  "body_length_px": 260.3,
+  "judged_frames": 1386,
+  "found": 1.0,
+  "centre_error_lengths_median": 0.0218,
+  "centre_error_lengths_p95": 0.0924,
+  "far_off_share": 0.0
+ },
+ {
+  "clip": "oft",
+  "finder_setting": "auto",
+  "finder": {
+   "chosen": "brightness",
+   "why": "the difference from the empty arena found the animals",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "part_seen": 0.999,
+   "agreed": 0.0,
+   "frames": 30
+  },
+  "body_length_px": 56.9,
+  "judged_frames": 1083,
+  "found": 1.0,
+  "centre_error_lengths_median": 0.0406,
+  "centre_error_lengths_p95": 0.095,
+  "far_off_share": 0.0
+ },
+ {
+  "clip": "pennington",
+  "finder_setting": "auto",
+  "finder": {
+   "chosen": "brightness",
+   "why": "the difference from the empty arena found the animals",
+   "found_brightness": 0.9,
+   "found_learned": 0.867,
+   "part_seen": 0.829,
+   "agreed": 0.899,
+   "frames": 30
+  },
+  "body_length_px": 54.0,
+  "judged_frames": 1509,
+  "found": 0.9192,
+  "centre_error_lengths_median": 0.2475,
+  "centre_error_lengths_p95": 0.4641,
+  "far_off_share": 0.0303
+ },
+ {
+  "clip": "spinach",
+  "finder_setting": "auto",
+  "finder": {
+   "chosen": "brightness",
+   "why": "the difference from the empty arena found the animals",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "part_seen": 1.0,
+   "agreed": 0.931,
+   "frames": 30
+  },
+  "body_length_px": 232.6,
+  "judged_frames": 1521,
+  "found": 1.0,
+  "centre_error_lengths_median": 0.0289,
+  "centre_error_lengths_p95": 0.0869,
+  "far_off_share": 0.0
+ },
+ {
+  "clip": "smear",
+  "finder_setting": "auto",
+  "finder": {
+   "chosen": "brightness",
+   "why": "the difference from the empty arena found the animals",
+   "found_brightness": 1.0,
+   "found_learned": 1.0,
+   "part_seen": 1.0,
+   "agreed": 0.862,
+   "frames": 30
+  },
+  "body_length_px": 250.4,
+  "judged_frames": 145,
+  "found": 1.0,
+  "centre_error_lengths_median": 0.011,
+  "centre_error_lengths_p95": 0.0252,
+  "far_off_share": 0.0
+ }
+]

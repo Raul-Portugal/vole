@@ -16,6 +16,7 @@ import os
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Any
 
 import cv2
 import numpy as np
@@ -66,6 +67,12 @@ class ClassicalParams:
     lost_reset_s: float = 0.5  # after this long without the animal, look everywhere again
     doubtful_below: float = 0.5  # frames with confidence under this are marked doubtful
     trial_start_stable_s: float = 1.0  # animal present and nothing foreign for this long
+    # How the animal is found: "brightness" (its difference from the empty arena), "learned" (how it looks, the
+    # learned finder: vole.tracking.finder) or "auto" (chosen from a few frames before tracking: choose_finder).
+    finder: str = "auto"
+    # The band watched for hands narrows to RIG_BAND when something "reaches in" on most frames sampled for the empty
+    # arena ("auto"), always ("on") or never ("off"). Run records store "on" or "off": what was done.
+    narrow_band: str = "auto"
 
 
 @dataclass
@@ -89,8 +96,9 @@ def _working_scale(context: TrackerContext, params: ClassicalParams) -> tuple[fl
 def _learn_background(
     reader: VideoReader, size: tuple[int, int], polarity: str, n: int, search: SearchArea,
     seg: SegmentParams, expected_area: float, params: ClassicalParams,
-) -> BackgroundModel:
-    """Learn the empty arena from frames spread across the video.
+) -> tuple[BackgroundModel, float]:
+    """Learn the empty arena from frames spread across the video. Returns it and the share of the
+    sampled frames that have something foreign in view against it.
 
     Done twice. The first estimate (each pixel's most common value) is only used to find the
     sampled frames with something foreign in view, a hand or an arm. Those frames are then left
@@ -101,6 +109,7 @@ def _learn_background(
     first = build_background(stack, polarity, search.floor, allow_resting=False)
     clean = np.array([not _foreign(scan_frame(f, first, seg, search), expected_area, params)
                       for f in stack])
+    sampled = stack
     if clean.sum() >= max(10, len(stack) // 2):
         stack = stack[clean]
     # The rule that protects a resting animal assumes the floor is on one known side of the
@@ -110,7 +119,11 @@ def _learn_background(
     # So the rule applies on the floor only.
     background = build_background(stack, polarity, search.floor, resting_area=search.floor)
     background = _uncover_resting_animal(stack, background, search, seg, expected_area, params)
-    return _relearn_beyond_the_floor(stack, background, search, seg, expected_area, params)
+    background = _relearn_beyond_the_floor(stack, background, search, seg, expected_area, params)
+    # what the tracker will see: every sampled frame against the final estimate
+    foreign_share = float(np.mean([_foreign(scan_frame(f, background, seg, search), expected_area, params)
+                                   for f in sampled[::2]]))
+    return background, foreign_share
 
 
 def _relearn_beyond_the_floor(
@@ -516,10 +529,33 @@ class _Setup:
     seg: SegmentParams
     search: SearchArea
     background: BackgroundModel
+    finder: Any = None  # the learned finder (vole.tracking.finder.Finder) when the animal is found by it
+    finder_box: Any = None
+    choice: dict = field(default_factory=dict)  # how the way of finding was chosen (FinderChoice.as_dict)
+    band_narrowed: bool = False  # the band watched for hands was narrowed: something "reached in" on most frames
+
+    @property
+    def finder_used(self) -> str:
+        return "learned" if self.finder is not None else "brightness"
+
+    def learned(self, small: np.ndarray) -> np.ndarray | None:
+        """The learned finder's map of the working picture, or None when the animal is found by brightness."""
+        if self.finder is None:
+            return None
+        return self.finder.animal_map(small, self.finder_box, self.search.floor, self.background.level)
+
+    def scan(self, small: np.ndarray, **kw: Any) -> FrameScan:
+        return scan_frame(small, self.background, self.seg, self.search, learned=self.learned(small), **kw)
 
     def to_full(self, p: tuple[float, float]) -> tuple[float, float]:
         """A working-picture position in pixels of the full-size picture."""
         return (p[0] + 0.5) / self.sx - 0.5, (p[1] + 0.5) / self.sy - 0.5
+
+
+# When most of the frames sampled for the empty arena have something "reaching in", the band watched for hands is
+# narrowed to this many body lengths (and the animal may lean over the floor's edge by no more than that).
+RIG_FOREIGN_SHARE = 0.5
+RIG_BAND = 0.2
 
 
 def _prepare(reader: VideoReader, context: TrackerContext, params: ClassicalParams) -> _Setup:
@@ -534,9 +570,127 @@ def _prepare(reader: VideoReader, context: TrackerContext, params: ClassicalPara
     seg = SegmentParams(**{**asdict(params.segment), "min_area": 0.1 * expected_area})
     search = SearchArea.build(roi, (size[1], size[0]), tolerance_px=params.lean_over * body_px,
                               watch_px=params.watch_band * body_px, thin_width=0.2 * body_px)
-    background = _learn_background(reader, size, context.polarity, params.n_background_frames,
-                                   search, seg, expected_area, params)
-    return _Setup(scale, body_px, size, sx, sy, expected_area, seg, search, background)
+    background, foreign_share = _learn_background(reader, size, context.polarity, params.n_background_frames,
+                                                  search, seg, expected_area, params)
+    if params.narrow_band not in ("auto", "on", "off"):
+        raise ValueError("narrow_band is 'auto', 'on' or 'off'")
+    narrowed = False
+    wanted = params.narrow_band == "on" or (params.narrow_band == "auto" and foreign_share > RIG_FOREIGN_SHARE)
+    if wanted and params.watch_band > RIG_BAND:
+        # Something "reaching in" on most of the frames is the rig, not a hand: walls that hug the floor in the
+        # picture, with the mouse's reflection in them (the Bohacek lab's diazepam open field: found in 0% of
+        # frames with the usual band). Watch only a narrow band beyond the floor, and learn the arena again.
+        narrowed = True
+        search = SearchArea.build(roi, (size[1], size[0]), tolerance_px=min(params.lean_over, RIG_BAND) * body_px,
+                                  watch_px=RIG_BAND * body_px, thin_width=0.2 * body_px)
+        background, foreign_share = _learn_background(reader, size, context.polarity, params.n_background_frames,
+                                                      search, seg, expected_area, params)
+    st = _Setup(scale, body_px, size, sx, sy, expected_area, seg, search, background)
+    st.band_narrowed = narrowed
+    if params.finder not in ("brightness", "learned", "auto"):
+        raise ValueError("finder is 'brightness', 'learned' or 'auto'")
+    if params.finder != "brightness":
+        from vole.tracking.finder import Finder, FinderBox, default_model_path
+
+        path = default_model_path()
+        if path is None:
+            if params.finder == "learned":
+                raise FileNotFoundError("the learned finder (mouse_finder.onnx) is not installed")
+            st.choice = {"chosen": "brightness", "why": "the learned finder is not installed"}
+        else:
+            from vole.tracking.finder import model_identity
+
+            finder = Finder(path)
+            box = FinderBox.around(search.floor, (size[1], size[0]), body_px)
+            if params.finder == "learned":
+                st.finder, st.finder_box = finder, box
+                st.choice = {"chosen": "learned", "why": "set by the user"}
+            else:
+                choice = choose_finder(reader, st, finder, box, context.n_animals, params)
+                st.choice = choice.as_dict()
+                if choice.chosen == "learned":
+                    st.finder, st.finder_box = finder, box
+            st.choice["model"] = model_identity(path)  # which network decided (or was weighed)
+    return st
+
+
+# Choosing how to find the animal (finder "auto"): both ways look at the same frames, spread over the video.
+CHOICE_FRAMES = 30
+CHOICE_MORE_FOUND = 0.15  # the learned finder finds this share of the animals more often...
+CHOICE_PART = 0.5  # ...or as often, while brightness sees under this share of its bodies and they of brightness's
+CHOICE_SAME_FOUND = 0.05  # "as often": within this share
+
+
+@dataclass
+class FinderChoice:
+    chosen: str  # "brightness" or "learned"
+    found_brightness: float  # share of the animals found on the sampled frames
+    found_learned: float
+    part_seen: float | None  # median share of the learned finder's body that the brightness regions cover
+    frames: int
+    agreed: float | None = None  # median share of a brightness region that the learned finder holds to be a body
+
+    def as_dict(self) -> dict:
+        if self.chosen == "learned":
+            why = ("the learned finder found the animals more often"
+                   if self.found_learned - self.found_brightness >= CHOICE_MORE_FOUND
+                   else "the difference from the empty arena saw little of the animal and found other things")
+        else:
+            why = "the difference from the empty arena found the animals"
+        return {"chosen": self.chosen, "why": why, "found_brightness": round(self.found_brightness, 3),
+                "found_learned": round(self.found_learned, 3),
+                "part_seen": None if self.part_seen is None else round(self.part_seen, 3),
+                "agreed": None if self.agreed is None else round(self.agreed, 3), "frames": self.frames}
+
+
+def choose_finder(reader: VideoReader, st: _Setup, finder: Any, box: Any, n_animals: int,
+                  params: ClassicalParams) -> FinderChoice:
+    """Decide between the brightness difference and the learned finder from frames spread over the video.
+
+    On each frame both ways list the animal-sized regions (what the tracker could follow): the share of the
+    animals each finds; where the learned finder finds an animal, how much of its body the brightness regions
+    cover (all their unusual pixels: under glare the strong core of a drawn mouse covered only 30%); and how much
+    of each brightness region the learned finder holds to be a body. On DAMM's white mice on white bedding
+    brightness found regions on most frames, but none was a mouse (overlap 0). The learned finder is chosen when it
+    finds the animals clearly more often, or as often while brightness sees under half of its bodies and what
+    brightness finds is mostly not a body to it. Both conditions: the learned finder took a drawn glare spot for
+    a curled white mouse, which brightness rightly did not see. Otherwise brightness stays: it is faster and is
+    what every check of the tracker so far was made with."""
+    n = reader.n_frames
+    picks = np.unique(np.linspace(0.02 * n, 0.98 * n - 1, CHOICE_FRAMES).astype(int))
+    lo = params.min_area_ratio * st.expected_area
+    hi = (params.max_area_ratio + (n_animals - 1) * 1.3) * st.expected_area
+    found_b = found_l = 0
+    parts: list[float] = []
+    agreed: list[float] = []
+    h, w = st.size[1], st.size[0]
+    for i in picks:
+        small = cv2.resize(reader.read(int(i)), st.size, interpolation=cv2.INTER_AREA)
+        sb = scan_frame(small, st.background, st.seg, st.search, pieces=n_animals > 1)
+        learned = finder.animal_map(small, box, st.search.floor, st.background.level)
+        sl = scan_frame(small, st.background, st.seg, st.search, pieces=n_animals > 1, learned=learned)
+        rb = [c for c in sb.candidates if lo <= c.core_area <= hi]
+        rl = sorted((c for c in sl.candidates if lo <= c.core_area <= hi), key=lambda c: -c.core_area)
+        found_b += min(len(rb), n_animals)
+        found_l += min(len(rl), n_animals)
+        seen = np.zeros((h, w), bool)
+        for b in sb.candidates:  # everything brightness marks as unusual, not only its strong core
+            seen[b.y0:b.y0 + b.loose.shape[0], b.x0:b.x0 + b.loose.shape[1]] |= b.loose
+        for c in rl[:n_animals]:
+            inside = seen[c.y0:c.y0 + c.core.shape[0], c.x0:c.x0 + c.core.shape[1]] & c.core
+            parts.append(float(inside.sum()) / max(1, int(c.core.sum())))
+        body = learned > 0.5
+        for b in rb:
+            inside = body[b.y0:b.y0 + b.core.shape[0], b.x0:b.x0 + b.core.shape[1]] & b.core
+            agreed.append(float(inside.sum()) / max(1, int(b.core.sum())))
+    total = max(1, len(picks) * n_animals)
+    fb, fl = found_b / total, found_l / total
+    part = float(np.median(parts)) if parts else None
+    agree = float(np.median(agreed)) if agreed else None
+    learned_better = fl - fb >= CHOICE_MORE_FOUND or (
+        fl >= fb - CHOICE_SAME_FOUND and part is not None and part < CHOICE_PART
+        and (agree is None or agree < CHOICE_PART))
+    return FinderChoice("learned" if learned_better else "brightness", fb, fl, part, len(picks), agree)
 
 
 @dataclass
@@ -557,6 +711,8 @@ class FramePreview:
     # without a scale or with nothing in view). Measured whether or not it passed the size limits, so
     # that a length set far from the animal's can be noticed (see ``length_mismatch``).
     seen_length_cm: float | None = None
+    finder: str = "brightness"  # how the animal was found: "brightness" or "learned" (see choose_finder)
+    band_narrowed: bool = False  # only a narrow band around the floor is watched for hands (see _prepare)
 
 
 def length_mismatch(previews: list[FramePreview], length_cm: float, min_frames: int = 3,
@@ -589,10 +745,11 @@ def preview_frames(
         st = _prepare(reader, context, params)
         for i in sorted({int(f) for f in frame_numbers}):
             small = cv2.resize(reader.read(i), st.size, interpolation=cv2.INTER_AREA)
-            scan = scan_frame(small, st.background, st.seg, st.search)
+            scan = st.scan(small)
             cand, _, _, foreign = _pick(scan, st.expected_area, None, np.inf, params)
             preview = FramePreview(frame=i, time_s=float(reader.index.time_s[i]), found=False,
-                                   foreign_object=bool(foreign))
+                                   foreign_object=bool(foreign), finder=st.finder_used,
+                                   band_narrowed=st.band_narrowed)
             if context.px_per_cm:  # a region "too big" may be the animal itself, with a length set too short
                 usable = [c for c in scan.candidates if c.core_area <= SEEN_MAX_AREA_RATIO * st.expected_area]
                 if usable:
@@ -642,7 +799,7 @@ def track_video(
         if progress is not None:
             progress(0.0)
         scale, body_px, size, sx, sy = st.scale, st.body_px, st.size, st.sx, st.sy
-        expected_area, seg, search, background = st.expected_area, st.seg, st.search, st.background
+        expected_area, seg, background = st.expected_area, st.seg, st.background
         max_speed_px = params.max_speed_cm_s / context.animal_length_cm * body_px  # per second
 
         n = index.n_frames
@@ -666,7 +823,7 @@ def track_video(
                                  float(np.median(steps)) if len(steps) else 1.0)
         for i, frame in reader.frames():
             small = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
-            scan = scan_frame(small, background, seg, search)
+            scan = st.scan(small)
             dt = time_s[i] - last_t
             predicted = last_pos if dt <= params.lost_reset_s else None
             max_jump = max(1.5 * body_px, max_speed_px * dt) if predicted is not None else np.inf
@@ -740,7 +897,9 @@ def track_video(
     tracks.attrs.update(
         tracker="classical",
         version=__version__,
-        params=asdict(params),
+        params={**asdict(params), "finder": st.finder_used, "narrow_band": "on" if st.band_narrowed else "off"},
+        finder=st.choice,
+        band_narrowed=st.band_narrowed,
         working_scale=scale,
         video={"fingerprint": index.fingerprint, "width": index.width, "height": index.height,
                "n_frames": n},

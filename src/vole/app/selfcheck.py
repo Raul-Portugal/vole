@@ -19,7 +19,7 @@ from pathlib import Path
 
 def _extras() -> dict:
     """Whether PyTorch works in this copy (one training step of the learned-identity network on the processor) and
-    whether the splitter of touching animals loads and runs on a drawn pair."""
+    whether the splitter of touching animals and the learned finder load and run on drawn mice."""
     out: dict = {}
     try:
         from vole.identity.learn import _network, available
@@ -56,6 +56,22 @@ def _extras() -> dict:
             out["splitter"] = {"file": p.name, "split_pair": lab is not None}
     except Exception as exc:  # noqa: BLE001
         out["splitter"] = {"error": repr(exc)}
+    try:
+        import cv2
+        import numpy as np
+
+        from vole.tracking.finder import Finder, FinderBox, default_model_path
+
+        p = default_model_path()
+        if p is None:
+            out["finder"] = None
+        else:
+            g = np.full((200, 260), 190, np.uint8)
+            cv2.ellipse(g, (130, 100), (20, 9), 30, 0, 360, 60, -1)  # a dark mouse-sized blob
+            m = Finder(p).animal_map(g, FinderBox(0, 0, 260, 200))
+            out["finder"] = {"file": p.name, "map": list(m.shape), "body_at_blob": round(float(m[100, 130]), 3)}
+    except Exception as exc:  # noqa: BLE001
+        out["finder"] = {"error": repr(exc)}
     return out
 
 
@@ -102,4 +118,6 @@ def self_check(video: str, fit_json: str, out_dir: str) -> int:
               "pose_model": general.name if general is not None else None, **_extras(),
               "files" if outcome == "done" else "message": payload}
     (out / "self_check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
-    return 0 if outcome == "done" else 1
+    finder = report.get("finder")
+    finder_ok = finder is None or (isinstance(finder, dict) and (finder.get("body_at_blob") or 0) > 0.5)
+    return 0 if outcome == "done" and finder_ok else 1

@@ -41,7 +41,7 @@ from vole.tracks import CLASSICAL_KEYPOINTS, FrameState, IntervalLayer, Outlines
 from vole.video import VideoReader
 
 from ..context import TrackerContext
-from .segment import Candidate, scan_frame
+from .segment import Candidate
 from .shape import BodyShape, analyse_shape
 from .tracker import (
     OWN_SIZE_MIN_FRAMES,
@@ -404,8 +404,7 @@ def track_video_multi(
             analysed[i] = True
             t = float(time_s[i])
             small = cv2.resize(frame, st.size, interpolation=cv2.INTER_AREA)
-            scan = scan_frame(small, st.background, st.seg, st.search, pieces=True,
-                              min_piece=MIN_PIECE * expected_area)
+            scan = st.scan(small, pieces=True, min_piece=MIN_PIECE * expected_area)
             unit = own_area or expected_area
             if _foreign(scan, expected_area, group_params, own_area):
                 foreign[i] = True
@@ -544,7 +543,9 @@ def track_video_multi(
     tracks.attrs.update(
         tracker="classical_multi",
         version=__version__,
-        params=asdict(params),
+        params={**asdict(params), "finder": st.finder_used, "narrow_band": "on" if st.band_narrowed else "off"},
+        finder=st.choice,
+        band_narrowed=st.band_narrowed,
         working_scale=st.scale,
         splitter=None if splitter is None else splitter.card.get("name", "learned"),
         video={"fingerprint": index.fingerprint, "width": index.width, "height": index.height, "n_frames": T},

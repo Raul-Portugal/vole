@@ -1,0 +1,47 @@
+{
+ "model": "eval\\out\\finder\\mouse_finder_heldout.onnx",
+ "held_out_sets": {
+  "top_white_actioncam": {
+   "pictures": 70,
+   "mice": 210,
+   "found": 0.329,
+   "iou_median": 0.796,
+   "false_finds_per_picture": 0.629
+  },
+  "top_white_DSLR": {
+   "pictures": 100,
+   "mice": 299,
+   "found": 0.478,
+   "iou_median": 0.746,
+   "false_finds_per_picture": 2.08
+  },
+  "golden_home_cage_color": {
+   "pictures": 100,
+   "mice": 200,
+   "found": 0.97,
+   "iou_median": 0.506,
+   "false_finds_per_picture": 0.0
+  },
+  "golden_home_cage_greyscale": {
+   "pictures": 100,
+   "mice": 199,
+   "found": 0.995,
+   "iou_median": 0.841,
+   "false_finds_per_picture": 0.1
+  },
+  "golden_open_feild": {
+   "pictures": 101,
+   "mice": 101,
+   "found": 1.0,
+   "iou_median": 0.909,
+   "false_finds_per_picture": 0.703
+  },
+  "mars_multi": {
+   "pictures": 103,
+   "mice": 206,
+   "found": 0.903,
+   "iou_median": 0.806,
+   "false_finds_per_picture": 0.777
+  }
+ }
+}
