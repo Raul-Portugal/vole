@@ -259,18 +259,8 @@ def chain_exam(frags: Fragments, ident: IdentityResult, certain: list[tuple[floa
             x = parent[x]
         return x
 
-    for s, e, who in certain:
-        for lab in who:
-            before = np.flatnonzero((frags.label == lab) & (frags.stop_s < s))
-            after = np.flatnonzero((frags.label == lab) & (frags.start_s > e))
-            if not len(before) or not len(after):
-                continue
-            f_in = int(before[np.argmax(frags.stop_s[before])])
-            f_out = int(after[np.argmin(frags.start_s[after])])
-            if any(lab in w and ((frags.stop_s[f_in] < s2 and e2 < s) or (e < s2 and e2 < frags.start_s[f_out]))
-                   for s2, e2, w in contacts):
-                continue
-            parent[root(f_in)] = root(f_out)
+    for f_in, f_out in contact_links(frags, certain, contacts):
+        parent[root(f_in)] = root(f_out)
     chains: dict[int, list[int]] = {}
     for f in range(len(frags)):
         chains.setdefault(root(f), []).append(f)
@@ -284,6 +274,124 @@ def chain_exam(frags: Fragments, ident: IdentityResult, certain: list[tuple[floa
                 compared += 1
                 agreed += int(ident.fragment_group[f] == ident.fragment_group[first])
     return agreed, compared
+
+
+def contact_links(frags: Fragments, known: list[tuple[float, float, list[int]]],
+                  contacts: list[tuple[float, float, list[int]]]) -> list[tuple[int, int]]:
+    """Pairs of fragments known to be one animal: for each contact in ``known`` (names known to be kept across
+    it: the frame-to-frame match was certain, or the user said so), the last fragment of each of its tracks
+    before it and the first after it, when no other contact of that track lies between them."""
+    links = []
+    for s, e, who in known:
+        for lab in who:
+            before = np.flatnonzero((frags.label == lab) & (frags.stop_s < s))
+            after = np.flatnonzero((frags.label == lab) & (frags.start_s > e))
+            if not len(before) or not len(after):
+                continue
+            f_in = int(before[np.argmax(frags.stop_s[before])])
+            f_out = int(after[np.argmin(frags.start_s[after])])
+            if any(lab in w and ((frags.stop_s[f_in] < s2 and e2 < s) or (e < s2 and e2 < frags.start_s[f_out]))
+                   for s2, e2, w in contacts):
+                continue
+            links.append((f_in, f_out))
+    return links
+
+
+def pool_chains(emb: np.ndarray, frags: Fragments, ident: IdentityResult, links: list[tuple[int, int]], n: int,
+                sure_alone: float = 0.99) -> tuple[IdentityResult, dict]:
+    """The look decided over whole chains of fragments instead of fragment by fragment.
+
+    Fragments joined by ``links`` (one animal for certain) form a chain; the chain's pictures vote together
+    (idtracker.ai's P2 over the pooled votes), chains are given groups surest first, never one held by a chain
+    they coexist with, and each fragment takes its chain's group, certainty and distance margin (median over the
+    chain's pictures). A short fragment between two long ones of the same chain then borrows their evidence.
+    A chain is not pooled (its fragments stay as ``ident`` has them) when two of its fragments coexist, or when a
+    fragment sure on its own (``sure_alone``) votes for another group than the chain: a link is then suspect.
+    The exam of the look must be taken on ``ident`` (unpooled): the links are the exam's own material."""
+    F = len(frags)
+    if F == 0 or not links or ident.centres.size == 0:
+        return ident, {"chains": 0, "pooled_fragments": 0, "dissolved": 0}
+    use = frags.of >= 0
+    x = emb[use].astype(np.float64)
+    fid = frags.of[use]
+    prob = picture_probabilities(x, ident.centres)
+    votes = np.zeros((F, n))
+    np.add.at(votes, (fid, np.argmax(prob, 1)), 1.0)
+    parent = list(range(F))
+
+    def root(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    for a, b in links:
+        parent[root(a)] = root(b)
+    members: dict[int, list[int]] = {}
+    for f in range(F):
+        members.setdefault(root(f), []).append(f)
+    pairs = frags.coexisting()
+    co = {(f, g) for f, g, _ in pairs} | {(g, f) for f, g, _ in pairs}
+    own_p2 = _p2(votes)
+    dissolved = 0
+    chain_of = np.arange(F)
+    for r, ms in members.items():
+        if len(ms) < 2:
+            continue
+        bad = any((f, g) in co for i, f in enumerate(ms) for g in ms[i + 1:])
+        pooled = votes[ms].sum(0)
+        best = int(np.argmax(pooled))
+        bad = bad or any(own_p2[f].max() >= sure_alone and int(np.argmax(own_p2[f])) != best for f in ms)
+        if bad:
+            dissolved += 1
+            continue
+        chain_of[ms] = r
+    chains = sorted(set(chain_of.tolist()))
+    cidx = {c: k for k, c in enumerate(chains)}
+    C = len(chains)
+    cvotes = np.zeros((C, n))
+    for f in range(F):
+        cvotes[cidx[int(chain_of[f])]] += votes[f]
+    p2 = _p2(cvotes)
+    neighbours: list[set[int]] = [set() for _ in range(C)]
+    for f, g, _ in pairs:
+        a, b = cidx[int(chain_of[f])], cidx[int(chain_of[g])]
+        if a != b:
+            neighbours[a].add(b)
+            neighbours[b].add(a)
+    out = np.full(C, -1)
+    sure = np.zeros(C)
+    for c in np.argsort(-p2.max(1), kind="stable"):
+        taken = {int(out[d]) for d in neighbours[c] if out[d] >= 0}
+        free = [j for j in range(n) if j not in taken]
+        if not free:
+            continue
+        j = max(free, key=lambda j: p2[c, j])
+        p = p2[c, free]
+        out[c] = j
+        sure[c] = float(p2[c, j] / p.sum()) if p.sum() > 0 else 0.0
+    dist = np.sqrt(((x[:, None, :] - ident.centres[None]) ** 2).sum(-1))
+    spread = float(np.median(dist.min(1))) if len(x) else 1.0
+    pic_chain = np.array([cidx[int(chain_of[f])] for f in fid]) if len(fid) else np.zeros(0, int)
+    cmargin = np.full(C, -np.inf)
+    for c in range(C):
+        g = int(out[c])
+        dd = dist[pic_chain == c]
+        if g >= 0 and n >= 2 and len(dd):
+            cmargin[c] = float(np.median(np.delete(dd, g, axis=1).min(1) - dd[:, g])) / max(spread, 1e-9)
+    fc = np.array([cidx[int(chain_of[f])] for f in range(F)])
+    pooled_n = int(sum(len(ms) for r, ms in members.items() if len(ms) > 1 and chain_of[ms[0]] == r))
+    result = IdentityResult(fragment_group=out[fc], fragment_sure=sure[fc], silhouette=ident.silhouette,
+                            collisions=ident.collisions, centres=ident.centres, connectivity=ident.connectivity,
+                            fragment_margin=cmargin[fc])
+    return result, {"chains": int(sum(1 for r, ms in members.items() if len(ms) > 1)),
+                    "pooled_fragments": pooled_n, "dissolved": dissolved}
+
+
+def _p2(votes: np.ndarray) -> np.ndarray:
+    """idtracker.ai's P2 (2019): 1 / (1 + sum_j 2 ** (S_j - S_i)) over the other groups j."""
+    diff = votes[:, None, :] - votes[:, :, None]
+    return 1.0 / np.sum(np.exp2(np.minimum(diff, 60.0)), axis=2)
 
 
 def contact_verdict(frags: Fragments, ident: IdentityResult, start_s: float, stop_s: float,

@@ -154,3 +154,42 @@ def test_status_says_where_learning_runs():
         assert ("processor" in s["words"]) != s["gpu"]
     else:
         assert "add-on" in s["words"]
+
+
+def test_pooled_chain_lends_a_short_stretch_the_evidence_of_long_ones():
+    from vole.identity.fragments import contact_links, pool_chains
+
+    # two tracks, contacts at 4, 4.6 and 9 s; the stretch 4.1-4.5 is short and its pictures are ambiguous
+    rng = np.random.default_rng(3)
+    t = np.r_[np.arange(0, 14, 0.1), np.arange(0, 14, 0.1)]
+    label = np.r_[np.zeros(140, int), np.ones(140, int)]
+    emb = np.where(label[:, None] == 0, 0.0, 5.0) + rng.normal(0, 0.3, (280, 8))
+    short = (t > 4.05) & (t < 4.55)
+    emb[short] = 2.5 + rng.normal(0, 0.3, (int(short.sum()), 8))  # half way between the animals
+    contacts = [(4.0, 4.05, [0, 1]), (4.55, 4.6, [0, 1]), (9.0, 9.3, [0, 1])]
+    fr = build_fragments(label, t, contacts)
+    ident = assign_identities(emb, fr, 2)
+    f_short = [f for f in range(len(fr)) if fr.start_s[f] > 4.0 and fr.stop_s[f] < 4.6]
+    assert f_short and all(ident.fragment_sure[f] < 0.99 or ident.fragment_margin[f] < 4 for f in f_short)
+    certain = contacts[:2]  # the two contacts round the short stretch were certain
+    pooled, rec = pool_chains(emb, fr, ident, contact_links(fr, certain, contacts), 2)
+    assert rec["pooled_fragments"] >= 6 and rec["dissolved"] == 0
+    for f in f_short:
+        assert pooled.fragment_sure[f] > 0.99 and pooled.fragment_margin[f] >= 1
+        same = [g for g in range(len(fr)) if fr.label[g] == fr.label[f] and fr.stop_s[g] < 4.0]
+        assert pooled.fragment_group[f] == ident.fragment_group[same[0]]
+    # the contact at 9 s was not certain: the fragments after it are not joined to the chain
+    after = [f for f in range(len(fr)) if fr.start_s[f] > 9.0]
+    assert all(pooled.fragment_sure[f] == pytest.approx(ident.fragment_sure[f]) for f in after)
+
+
+def test_pooling_leaves_a_chain_alone_when_a_link_is_suspect():
+    from vole.identity.fragments import pool_chains
+
+    emb, fr, contacts = _two_animals(True)  # the tracks did exchange animals at 5 s
+    ident = assign_identities(emb, fr, 2)
+    # a wrong "certain" link: track 0 before joined to track 0 after (which is really the other animal)
+    f0 = [f for f in range(len(fr)) if fr.label[f] == 0]
+    pooled, rec = pool_chains(emb, fr, ident, [(f0[0], f0[1])], 2)
+    assert rec["dissolved"] == 1
+    assert np.array_equal(pooled.fragment_group, ident.fragment_group)

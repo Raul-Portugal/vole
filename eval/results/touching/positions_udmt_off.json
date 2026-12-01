@@ -1,0 +1,33 @@
+{
+ "clip": "udmt_mice3",
+ "identity_setting": "off",
+ "classes": {
+  "touching": {
+   "mouse_frames": 57,
+   "found": 0.9824561403508771,
+   "centre_error_pct_length": {
+    "median": 4.565657226313571,
+    "p95": 15.177640586407234
+   },
+   "names_right": 0.5535714285714286
+  },
+  "near": {
+   "mouse_frames": 84,
+   "found": 1.0,
+   "centre_error_pct_length": {
+    "median": 3.0747602500047386,
+    "p95": 6.992842111825332
+   },
+   "names_right": 0.5595238095238095
+  },
+  "apart": {
+   "mouse_frames": 141,
+   "found": 1.0,
+   "centre_error_pct_length": {
+    "median": 3.1926397150785615,
+    "p95": 8.917359661551902
+   },
+   "names_right": 0.5035460992907801
+  }
+ }
+}

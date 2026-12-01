@@ -1,0 +1,47 @@
+{
+ "name": "Splitter of touching mice",
+ "trained_on": "DAMM detection sets (Kaul et al. 2024, CC BY 4.0), all but the golden_* sets, mars_multi and the rat set",
+ "record": {
+  "settings": {
+   "steps": 8000,
+   "batch": 64,
+   "learning_rate": 0.002,
+   "width": 24,
+   "paste_share": 0.5,
+   "seed": 0,
+   "device": "auto",
+   "max_seconds": 14400.0
+  },
+  "device": "cuda",
+  "weights": 2051476
+ },
+ "data_credit": "Kaul G, McDevitt J, Johnson J, Eban-Rothschild A (2024) DAMM for the detection and tracking of multiple animals within complex social and environmental settings. Sci Rep 14:21366. Data CC BY 4.0 (Hugging Face gauravkaul/DAMM_mouse_detection).",
+ "check": {
+  "pairs": 122,
+  "learned_gave_up": 0,
+  "classical_true_centres": {
+   "mean_iou": 0.8658948661840828,
+   "median_iou": 0.8850096096940039,
+   "share_below_0.5": 0.00819672131147541
+  },
+  "learned": {
+   "mean_iou": 0.986609234245859,
+   "median_iou": 0.994003193114723,
+   "share_below_0.5": 0.0
+  },
+  "per_set_mean_iou": {
+   "golden_home_cage_color": {
+    "classical_true_centres": 0.874,
+    "learned": 0.991
+   },
+   "golden_home_cage_greyscale": {
+    "classical_true_centres": 0.85,
+    "learned": 0.993
+   },
+   "mars_multi": {
+    "classical_true_centres": 0.853,
+    "learned": 0.96
+   }
+  }
+ }
+}

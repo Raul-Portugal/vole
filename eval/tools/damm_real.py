@@ -97,7 +97,7 @@ def first_frames(tr: Tracks, last: int) -> Tracks:
                                signals={k: v[:last] for k, v in tr.signals.items()})
 
 
-def run(name: str, identity: str, reuse: bool) -> dict:
+def run(name: str, identity: str, reuse: bool, tag: str = "") -> dict:
     clip = CLIPS[name]
     video = DATA / clip["dir"] / f"{clip['dir']}.mp4"
     with VideoReader(video) as r:
@@ -107,7 +107,7 @@ def run(name: str, identity: str, reuse: bool) -> dict:
     px_per_cm = body_px / LENGTH_CM
     mask = np.zeros((h, w), np.uint8)
     cv2.fillPoly(mask, [np.array(clip["floor"], np.int32)], 1)
-    out = OUT / f"{name}_{identity}"
+    out = OUT / f"{name}_{identity}{tag}"
     out.mkdir(parents=True, exist_ok=True)
     path = out / "tracks.nc"
     if reuse and path.exists():
@@ -137,7 +137,7 @@ def run(name: str, identity: str, reuse: bool) -> dict:
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
     RESULTS.mkdir(parents=True, exist_ok=True)
-    shutil.copy(out / "summary.json", RESULTS / f"{name}_{identity}.json")
+    shutil.copy(out / "summary.json", RESULTS / f"{name}_{identity}{tag}.json")
     return summary
 
 
@@ -146,9 +146,10 @@ def main() -> None:
     ap.add_argument("--clip", default="all", choices=[*CLIPS, "all"])
     ap.add_argument("--identity", default="off")
     ap.add_argument("--reuse", action="store_true")
+    ap.add_argument("--tag", default="", help="written to eval/out/damm/<clip>_<identity><tag>/ (experiments)")
     args = ap.parse_args()
     for name in (CLIPS if args.clip == "all" else [args.clip]):
-        s = run(name, args.identity, args.reuse)
+        s = run(name, args.identity, args.reuse, args.tag)
         p, i = s["position_against_person"], s["identity_against_person"]
         li = s["learned_identity"] or {}
         print(f"{name} ({s['polarity']}, {s['n_animals']} mice, {s['judged_s']:.0f} s judged): found "

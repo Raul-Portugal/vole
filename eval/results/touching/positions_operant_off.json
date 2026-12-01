@@ -1,0 +1,49 @@
+{
+ "clip": "operant",
+ "identity_setting": "off",
+ "body_length_px": 202.0018310546875,
+ "classes": {
+  "touching": {
+   "mouse_frames": 108,
+   "found": 0.9537037037037037,
+   "centre_error_pct_length": {
+    "median": 11.356181082489645,
+    "p95": 25.544953390781664
+   },
+   "outline_iou": {
+    "median": 0.424963924963925,
+    "share_below_0.5": 0.5339805825242718
+   },
+   "outline_present": 1.0,
+   "names_right": 1.0
+  },
+  "near": {
+   "mouse_frames": 308,
+   "found": 0.8051948051948052,
+   "centre_error_pct_length": {
+    "median": 17.363046303348124,
+    "p95": 30.596376557577663
+   },
+   "outline_iou": {
+    "median": 0.37771982870866005,
+    "share_below_0.5": 0.6169354838709677
+   },
+   "outline_present": 1.0,
+   "names_right": 0.8951612903225806
+  },
+  "apart": {
+   "mouse_frames": 422,
+   "found": 0.990521327014218,
+   "centre_error_pct_length": {
+    "median": 11.021944545388884,
+    "p95": 19.495320541666363
+   },
+   "outline_iou": {
+    "median": 0.6728196641369939,
+    "share_below_0.5": 0.49521531100478466
+   },
+   "outline_present": 1.0,
+   "names_right": 1.0
+  }
+ }
+}

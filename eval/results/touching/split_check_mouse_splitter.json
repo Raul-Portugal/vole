@@ -1,0 +1,28 @@
+{
+ "pairs": 122,
+ "learned_gave_up": 0,
+ "classical_true_centres": {
+  "mean_iou": 0.8658948661840828,
+  "median_iou": 0.8850096096940039,
+  "share_below_0.5": 0.00819672131147541
+ },
+ "learned": {
+  "mean_iou": 0.986609234245859,
+  "median_iou": 0.994003193114723,
+  "share_below_0.5": 0.0
+ },
+ "per_set_mean_iou": {
+  "golden_home_cage_color": {
+   "classical_true_centres": 0.874,
+   "learned": 0.991
+  },
+  "golden_home_cage_greyscale": {
+   "classical_true_centres": 0.85,
+   "learned": 0.993
+  },
+  "mars_multi": {
+   "classical_true_centres": 0.853,
+   "learned": 0.96
+  }
+ }
+}
