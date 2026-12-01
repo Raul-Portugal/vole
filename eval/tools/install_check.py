@@ -108,11 +108,11 @@ def main() -> int:
                                  "settings_kept": (cfg / "keep.txt").is_file()}
     print(json.dumps({k: report[k] for k in ("self_check_exit", "self_check_s", "uninstall_exit", "after_uninstall")},
                      indent=1))
-    dest = ROOT / "eval" / "out" / "install_check.json"
-    dest.write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
     sc = report.get("self_check") or {}
     finder = sc.get("finder") or {}
     report["finder_ok"] = (finder.get("body_at_blob") or 0) > 0.5  # the installed copy must carry a working finder
+    dest = ROOT / "eval" / "out" / "install_check.json"
+    dest.write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
     ok = (report["install_exit"] == 0 and report["shortcut_made"] and report["registered"]
           and report["self_check_exit"] == 0 and report["finder_ok"] and all(report["after_uninstall"].values()))
     print("PASSED" if ok else "FAILED", dest)

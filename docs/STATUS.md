@@ -272,7 +272,7 @@ In the application:
 
 ## What has not been started
 
-- A setup program (the build is a folder and a zip), code signing, macOS and Linux builds.
+- Code signing, macOS and Linux builds (a Windows setup program exists since session 23).
 - The four-corner fit for a camera that is not overhead; the arena editor for other assays.
 - Milestone 7 and the milestone 2 parts listed above.
 
@@ -464,7 +464,20 @@ release; all measured):
 - In the application: the Check step says when the animal is found "by how it looks"; the methods paragraph says
   when the learned finder or the narrow band was used; the run record stores the choice (`tracker.finder`,
   `tracker.band_narrowed`). Old run records reproduce by brightness.
-- **Next:** release (milestone 7 on Windows: rebuild with the finder, install check, independent review).
+- **Release candidate 0.1.0 for Windows built** (`dist/Vole-0.1.0-setup.exe`, 368 MB; installed 909 MB; release
+  notes `docs/RELEASE-NOTES.md`). Independent review of P6 and release readiness: pass with fixes, all acted on
+  (band narrowing and the finder's checksum recorded so runs repeat exactly; version 0.1.0 so old batch results are
+  not reused; the build refuses to run without the finder; numbers in these documents corrected). Full fast test
+  suite and sample tests pass; harness recorded (single 2 bars missed, assay 8, as before); install check passed
+  (`eval/results/install_check/2026-12-01.json`: quiet install, the installed copy's self-check on Sturman's EPM_6 in
+  177 s from another folder without Python, finder, splitter and PyTorch run inside it, uninstall clean). Check step
+  seen on screen with the new sentences (`eval/out/finder/check_white3.png`).
+- **Milestone 7 on Windows: done as far as it can go without the owner.** Still needed before any public release
+  (design section 16): a hosted repository (macOS, Linux), an FFmpeg build without the GPL encoders or a licence
+  decision, code signing, the name. Not done: a clean-machine install (no Windows Sandbox here); the owner's own
+  first-use test (the milestone's amended proof).
+- **Next:** the owner tries the setup program; then, if wanted: the DAMM infrared case for "auto", the light mouse on
+  light bedding (CalMS21), mount.
 
 **Session 27 (2026-11-30/12-01): mice that touch** (`docs/TOUCHING.md`, approved by the owner; all measured):
 - **How big the problem was.** Names were safe (no unlisted name change anywhere) but the installed program had no
