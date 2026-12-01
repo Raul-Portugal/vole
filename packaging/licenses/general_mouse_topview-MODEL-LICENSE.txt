@@ -1,0 +1,47 @@
+General mouse pose model, top view (general_mouse_topview.onnx and general_mouse_topview.pt), Vole 0.1.0
+
+TERMS OF USE: academic, non-commercial use only. The model, and anything made with it, may not be used to harm
+any animal deliberately. It is provided "as is", without warranty of any kind.
+
+These terms follow from the labelled data the model was trained on. Vole's source code is BSD-3-Clause; these model
+weights are not. The model's card (general_mouse_topview.json) records exactly what it was trained on, how, and its
+measured error.
+
+1. SuperAnimal-TopViewMouse-5K (Ye S, Filippova A, Lauer J, et al. SuperAnimal pretrained pose estimation models
+   for behavioral analysis. Nature Communications 15, 5165 (2024); dataset: Zenodo record 10618947). It pools 13
+   sources, credited in that dataset. Its licence notice, which is to be included with copies of resulting
+   software, follows verbatim:
+
+   ----------------------------------------------------------------------------------------------------------
+   Modified MIT.
+   Copyright 2023-present by Mackenzie Mathis, Shaokai Ye, and contributors.
+   Permission is hereby granted to you (hereafter "LICENSEE") a fully-paid, non-exclusive, and non-transferable
+   license for academic, non-commercial purposes only (hereafter "LICENSE") to use the "DATASET" subject to the
+   following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions
+   of the Software:
+   This data or resulting software may not be used to harm any animal deliberately.
+   LICENSEE acknowledges that the DATASET is a research tool. THE DATASET IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+   ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+   IN CONNECTION WITH THE DATASET OR THE USE OR OTHER DEALINGS IN THE DATASET.
+   If this license is not appropriate for your application, please contact Prof. Mackenzie W. Mathis
+   (mackenzie@post.harvard.edu) for a commercial use license.
+   Please cite Ye et al if you use this DATASET in your work.
+   ----------------------------------------------------------------------------------------------------------
+
+2. MARS pose annotations (Segalin C, Williams J, Karigo T, et al. The Mouse Action Recognition System (MARS)
+   software pipeline for automated analysis of social behaviors in mice. eLife 10, e63720 (2021); CaltechDATA).
+   Licensed CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/).
+
+3. Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
+   - Mathis A, et al. (2018) DeepLabCut open-field labels, Zenodo 4008504.
+   - Labouesse MA, Gershbaum S, Greenwald J, Kellendonk C (2022), Zenodo 6448595.
+   - The Chan lab, Northwestern University, open-field labels, Zenodo 4556331.
+   - Lauer J, et al. (2022) multi-animal DeepLabCut parenting labels, Zenodo 5851109.
+   - Points from the Bohacek lab's own DeepLabCut model on their published recordings (Zenodo 11235068 and
+     8186065), chosen where that model was sure.
+
+If you are an author of one of these datasets and see a problem with this model's distribution, please open an
+issue at https://github.com/Raul-Portugal/vole/issues and it will be addressed promptly.

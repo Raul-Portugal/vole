@@ -29,3 +29,8 @@ though their website says CC BY-NC). Distributing that
 model to the public goes beyond the internal use the 2026-11-25 decision covered: the owner decides whether to
 publish it, or to ship a model trained only on transferable data (CC BY, plus MARS under CC BY-NC). The finder
 and splitter (DAMM, CC BY 4.0) can be published with attribution.
+**Decided (owner, 2026-12-01):** publish the general model as is, academic non-commercial only. TopViewMouse-5K's
+licence foresees "resulting software" and asks that its notice travel with it and that nothing made with it harm
+an animal deliberately; "non-transferable" is read as the dataset licence itself (the data are never passed on).
+The model's terms and that notice are in `packaging/licenses/general_mouse_topview-MODEL-LICENSE.txt` (installer's
+`licenses` folder and the models download). If an author objects, withdraw it and ship one trained on CC BY data.

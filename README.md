@@ -159,7 +159,7 @@ The design, the evidence behind it and the full development log are in `docs/`.
 Vole's source code is released under the [BSD 3-Clause License](LICENSE).
 
 - The trained models have their own terms. The general pose model was trained partly on non-commercial data and is
-  for **non-commercial use only**; the finder and the splitter of touching mice were trained on CC BY 4.0 data.
+  for **academic, non-commercial use only** ([its terms](packaging/licenses/general_mouse_topview-MODEL-LICENSE.txt)); the finder and the splitter of touching mice were trained on CC BY 4.0 data.
   See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - The Windows installer bundles an FFmpeg build containing GPL components, so the installer as a whole is
   distributed on GPL-compatible terms; the source code stays BSD-3-Clause.
