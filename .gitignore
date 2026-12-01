@@ -37,3 +37,6 @@ Thumbs.db
 
 # Evaluation-only environments of other tools (docs/PARITY.md P0)
 /eval/envs/
+
+# Local tool settings
+.claude/

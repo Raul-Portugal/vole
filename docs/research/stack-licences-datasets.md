@@ -57,6 +57,6 @@ CPU fine-tuning "in minutes" is unverified; plausible only with cached backbone 
 | CalMS21 | data.caltech.edu/records/s0vdx-0k302 | 109.8 GB (videos 28.3 GB) | CC-BY 4.0 | > 1M frames of mouse-pair poses + behaviour labels. Design reviewer's recollection (unverified): black vs white mice, poses machine-generated — so not a same-coat identity test and not human pose labels. Verify before use. |
 | MABe22 | data.caltech.edu/records/20186 | 13.4 GB | "other", unspecified | mouse triplets; internal use only |
 | maDLC tri-mouse | zenodo.org/records/5851157, /8437103 | 36 MB | Zenodo CC-BY 4.0 vs benchmark site CC BY-NC 4.0 (conflict) | 161 frames, 12 keypoints, 3 mice |
-| TopViewMouse-5K | zenodo.org/records/10618947 | 1.4 GB | academic non-commercial | internal evaluation only; never train shipped weights on it |
+| TopViewMouse-5K | zenodo.org/records/10618947 | 1.4 GB | academic non-commercial | internal evaluation only; never train shipped weights on it (superseded 2026-11-25 for internal use: see `docs/notes/licence-boundaries.md`) |
 
 Not found: any open Y-maze or tail-suspension videos with manual scoring.

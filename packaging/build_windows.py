@@ -31,6 +31,42 @@ def folder_size(path: Path) -> int:
     return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
 
 
+def copy_licences(dest: Path) -> int:
+    """Put Vole's licence, the third-party notices and every bundled package's licence files in ``dest``.
+
+    The LGPL (Qt) and GPL (the FFmpeg build inside PyAV, the PyInstaller bootloader) ask for their texts to travel
+    with the program; PyInstaller does not copy them. Returns the number of files written.
+    """
+    import importlib.metadata as md
+
+    dest.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / "LICENSE", dest / "Vole-LICENSE.txt")
+    shutil.copyfile(ROOT / "THIRD_PARTY_NOTICES.md", dest / "THIRD_PARTY_NOTICES.md")
+    for text in sorted((ROOT / "packaging" / "licenses").glob("*.txt")):  # LGPL-3.0 (Qt), GPL-3.0 (FFmpeg build)
+        shutil.copyfile(text, dest / text.name)
+    n = 2 + len(list((ROOT / "packaging" / "licenses").glob("*.txt")))
+    python_licence = Path(sys.base_prefix) / "LICENSE.txt"
+    if python_licence.is_file():
+        shutil.copyfile(python_licence, dest / "Python-LICENSE.txt")
+        n += 1
+    skip = {"vole", "pytest", "ruff", "iniconfig", "pluggy", "pygments", "pefile", "altgraph"}
+    for d in md.distributions():
+        name = d.metadata["Name"]
+        if name.lower() in skip:
+            continue
+        for f in d.files or []:
+            low = str(f).lower().replace("\\", "/")
+            base = low.rsplit("/", 1)[-1]
+            if ".dist-info/" in low and (base.startswith(("license", "licence", "copying", "notice", "authors"))
+                                          or "/licenses/" in low):
+                src = Path(d.locate_file(f))
+                if src.is_file():
+                    inner = str(f).replace("\\", "/").split(".dist-info/", 1)[1].replace("/", "_")
+                    shutil.copyfile(src, dest / f"{name}-{inner}")
+                    n += 1
+    return n
+
+
 def main() -> None:
     import argparse
 
@@ -89,6 +125,7 @@ def main() -> None:
     app = dist / "Vole"
     (app / "vole_version.json").write_text(json.dumps({"version": __version__, "revision": code_revision()}),
                                            encoding="utf-8")
+    copy_licences(app / "licenses")
     archive = shutil.make_archive(str(dist / f"Vole-{__version__}-windows"), "zip", root_dir=dist, base_dir="Vole")
     if sys.platform == "win32":  # the setup program: one file carrying the zip (packaging/setup_vole.py)
         setup_work = ROOT / "build" / "setup"

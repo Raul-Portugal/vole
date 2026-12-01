@@ -112,7 +112,9 @@ def main() -> int:
     finder = sc.get("finder") or {}
     report["finder_ok"] = (finder.get("body_at_blob") or 0) > 0.5  # the installed copy must carry a working finder
     dest = ROOT / "eval" / "out" / "install_check.json"
-    dest.write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
+    text = json.dumps(report, indent=1, default=str)
+    home = json.dumps(str(Path.home()))[1:-1]  # as escaped inside JSON strings
+    dest.write_text(text.replace(home, "~"), encoding="utf-8")  # no user name in a shared record
     ok = (report["install_exit"] == 0 and report["shortcut_made"] and report["registered"]
           and report["self_check_exit"] == 0 and report["finder_ok"] and all(report["after_uninstall"].values()))
     print("PASSED" if ok else "FAILED", dest)

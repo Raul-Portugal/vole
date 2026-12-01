@@ -18,3 +18,14 @@ Re-check this note whenever a dependency is added. If the user chooses GPL-3 ins
 
 
 **Setup program:** `packaging/setup_vole.py` is our own code on the standard library; the PyInstaller bootloader's licence (GPL with an exception for bundled programs) allows that. No video is shipped.
+
+**Public release (2026-12-01, session 29).** The repository holds no weights, data or third-party code, so the
+source can be public under BSD-3. The Windows installer is different: (1) it carries FFmpeg with libx264/libx265
+(GPL), so it ships the GPL/LGPL texts (`packaging/licenses/`, copied by `build_windows.py` with every bundled
+package's licence files into `licenses/`) and `THIRD_PARTY_NOTICES.md`, and is distributed on GPL-compatible
+terms; (2) the general pose model was trained partly on TopViewMouse-5K, whose licence says academic,
+non-commercial and **non-transferable** (Parenting and TriMouse are CC BY 4.0 on Zenodo, checked 2026-12-01,
+though their website says CC BY-NC). Distributing that
+model to the public goes beyond the internal use the 2026-11-25 decision covered: the owner decides whether to
+publish it, or to ship a model trained only on transferable data (CC BY, plus MARS under CC BY-NC). The finder
+and splitter (DAMM, CC BY 4.0) can be published with attribution.

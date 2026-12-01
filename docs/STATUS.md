@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-01, twenty-eighth working session (P6: the learned finder for mice the floor hides, and rigs whose walls look like hands; then release). Read this first when resuming.
+Last updated: 2026-12-01, twenty-ninth working session (prepared the public GitHub repository; publishing waits on the owner's go). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -441,6 +441,29 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 29 (2026-12-01): ready to publish on GitHub, waiting on the owner's go.**
+- Audit: no secrets, tokens, videos, pictures of the lab's videos or model weights are in git or its history. Found
+  and fixed: the Windows user folder in the install-check records and the pose spike (now written as `~`; the tool
+  writes it so from now on) and in the brief (path shortened). Every commit carries the owner's personal e-mail:
+  the history rewrite to GitHub's private address (`<id>+Raul-Portugal@users.noreply.github.com`, with the home
+  folder removed from old file versions) was rehearsed on a throwaway clone with git-filter-repo: clean. Commit
+  hashes change, so old run records name revisions of the private history; filter-repo's commit map is to be kept
+  in `docs/history/commit-map.txt`.
+- Not personal, left in for the owner to decide: the lab's sample videos' animal IDs and recording dates (in
+  STATUS, notes, tools, tests) and their measured results (`eval/results/{epm,ymaze,tst}_real/`). No group or
+  genotype is recorded anywhere, so the numbers reveal no finding.
+- New: `README.md` (rewritten for the public), `docs/VALIDATION.md` (every check, data, comparator, result, missed
+  bars, how to reproduce, data credits; every number from a recorded file: spot-checked against the JSON),
+  `THIRD_PARTY_NOTICES.md`, `CITATION.cff`, `CONTRIBUTING.md`, `docs/images/` (two screens on Sturman's public
+  forced-swim video). The release notes overstated the pose model (ears are behind on one unseen lab; ahead of
+  DeepLabCut and SLEAP at 10-50 labelled frames, not to 100): corrected.
+- Installer: never in git; a GitHub Release asset. `build_windows.py` now copies every bundled package's licence
+  files, the LGPL-3.0 and GPL-3.0 texts (`packaging/licenses/`) and the notices into `licenses/` (Qt's LGPL and the
+  FFmpeg build's GPL ask for it); the 0.1.0 installer built this morning lacks them and must be rebuilt.
+- **Open for the owner:** the general pose model was trained partly on TopViewMouse-5K (academic, non-commercial,
+  non-transferable): publish it in the public installer, or ship one trained on transferable data only
+  (`docs/notes/licence-boundaries.md`, last paragraph).
 
 **Session 28 (2026-12-01): P6, the learned finder** (`docs/PARITY.md` sections 14-15; the owner asked for P6, then
 release; all measured):

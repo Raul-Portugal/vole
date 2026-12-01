@@ -27,10 +27,7 @@ import torch.nn.functional as F
 
 REPO = Path(__file__).resolve().parents[3]
 DATA = REPO / "eval" / "data" / "dlc-openfield" / "openfield-Pranav-2018-08-20" / "labeled-data"
-SCRATCH = Path(os.environ.get(
-    "POSE_SPIKE_SCRATCH",
-    r"~\AppData\Local\Temp\claude\eb38471e93522dea\8f2a3541-ed9c-41f7-b52e-522b34113773\scratchpad\pose_spike",
-))
+SCRATCH = Path(os.environ.get("POSE_SPIKE_SCRATCH", str(REPO / "eval" / "out" / "pose_spike")))
 
 BODYPARTS = ["snout", "leftear", "rightear", "tailbase"]
 FLIP_PERM = [0, 2, 1, 3]  # left/right ear swap under a mirror flip

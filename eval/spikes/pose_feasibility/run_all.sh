@@ -4,7 +4,7 @@
 # (POSE_SPIKE_SCRATCH points to it; it holds .venv, weights_dl/cspnext_s.pt, results/, ckpt/).
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
-S="${POSE_SPIKE_SCRATCH:-~/AppData/Local/Temp/claude/eb38471e93522dea/8f2a3541-ed9c-41f7-b52e-522b34113773/scratchpad/pose_spike}"
+S="${POSE_SPIKE_SCRATCH:-$HERE/../../out/pose_spike}"
 PY="$S/.venv/Scripts/python.exe -I"
 cd "$S"
 what="${1:-all}"

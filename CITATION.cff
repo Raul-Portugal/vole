@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use Vole, please cite it as below, name the version you used, and keep the run records of your analyses."
+title: "Vole: free, open software for rodent behaviour analysis from video"
+abstract: >-
+  A desktop application that tracks rodents in recorded video on an ordinary laptop, measures standard
+  behavioural tests with documented definitions, estimates pose, follows several animals sharing an arena,
+  classifies behaviours, and saves with every result a run record from which it can be reproduced.
+type: software
+authors:
+  - given-names: Raul
+    family-names: Oliveira
+version: 0.1.0
+date-released: 2026-12-01
+license: BSD-3-Clause
+repository-code: "https://github.com/Raul-Portugal/vole"
+keywords:
+  - animal behaviour
+  - rodent
+  - mouse
+  - video tracking
+  - pose estimation
+  - behavioural neuroscience

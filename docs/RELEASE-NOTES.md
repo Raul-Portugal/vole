@@ -31,14 +31,15 @@ The setup program is not signed, so Windows warns before running it ("More info"
 - **Behaviours:** rules (rearing, head dips, grooming, stretch-attend), classifiers you train on your own videos,
   patterns found without labels (movement syllables, motifs of a pair), posture and gait, group comparisons.
 
-## How well it works (measured; details in `docs/STATUS.md`)
+## How well it works (measured; details in `docs/VALIDATION.md`)
 
 - Plus maze, open field: body centre a median 0.4-0.5 cm from DeepLabCut's on 44 published videos (Sturman et al.),
   zone times correlating at r 0.99-1.00 (open-arm entries 1.4 fewer on average, a convention of where the centre sits);
   forced swim against four people; freezing against a person (85-88% of seconds agree); immobility in tail
   suspension 85-90% of moments against blind labels.
-- Pose: on labs it never saw, Vole's general model is level with or better than SuperAnimal-TopViewMouse on nose,
-  ears and tail base; with 10-100 labelled frames, ahead of DeepLabCut and SLEAP.
+- Pose: on labs it never saw, Vole's general model is level with or better than SuperAnimal-TopViewMouse on nose
+  and tail base (the ears are behind on one of three labs); with 10-50 labelled frames, ahead of DeepLabCut and
+  SLEAP, about level from 100 on. Full report: `docs/VALIDATION.md`.
 - Several mice: no name change left unlisted on any real or drawn video tested; on a real 7-minute video of three
   look-alike mice, 6 of 117 contacts listed with the installed program (0 with a graphics card).
 - White mice on white bedding: found on 84% of frames (before this version: not at all), on the one such clip

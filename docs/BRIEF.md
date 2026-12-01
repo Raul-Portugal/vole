@@ -38,7 +38,7 @@ You are the owner, architect, and long-term maintainer of this codebase, and its
 
 **Build in vertical slices.** Get one assay working end to end early (video in, tracking, zone metrics, visual check, export) before you go wide. Then expand.
 
-**Define and measure accuracy.** Set up an evaluation harness early and keep it running as you build: positional error against ground truth, identity swaps in multi-animal video, agreement between manual and automatic scoring, and speed in frames per second on CPU. Make synthetic test videos with known ground truth where real data is missing. Sample videos are in `~\Desktop\Fable_Behavior Analyser\20261012\ymaze`. If you need real annotated data, look for public datasets with permissive licenses.
+**Define and measure accuracy.** Set up an evaluation harness early and keep it running as you build: positional error against ground truth, identity swaps in multi-animal video, agreement between manual and automatic scoring, and speed in frames per second on CPU. Make synthetic test videos with known ground truth where real data is missing. Sample videos are in `20261012\ymaze` (inside the project folder; path shortened for publication). If you need real annotated data, look for public datasets with permissive licenses.
 
 **Verify with fresh eyes.** At each milestone, have a separate subagent with fresh context review the work against this brief and against `docs/DESIGN.md`: check that tracking numbers are right, that metrics match their documented definitions, and that the UI does what it claims. Look at the UI yourself through screenshots and fix what looks wrong.
 
