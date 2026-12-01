@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-11-30, twenty-sixth working session (P5, D3-D5, motifs of the pair, merging syllables checked: posture and gait and motifs of the pair shipped; P5, D3, D4 measured and kept out). Read this first when resuming.
+Last updated: 2026-12-01, twenty-seventh working session (mice that touch: measured against people, names decided over the whole video, a learned splitter of touching mice, PyTorch in the installed program; `docs/TOUCHING.md`). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -439,6 +439,31 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 27 (2026-11-30/12-01): mice that touch** (`docs/TOUCHING.md`, approved by the owner; all measured):
+- **How big the problem was.** Names were safe (no unlisted name change anywhere) but the installed program had no
+  learned identity: UDMT's three look-alike mice left 51 of 117 contacts (44%) to the user. Positions while touching
+  stay usable (found 91-98%; centre error 1.4 times that apart on UDMT). Social measures against an expert (CalMS21,
+  10 test videos, 48 min, fetched one by one from the 28 GB zip): **investigation F1 0.732 from Vole's own tracking
+  and pose against 0.877 from the dataset's points, mount 0.429 against 0.871**; the nose inside the other mouse on
+  15% of touching moments. On CalMS21 most listed contacts come from losing the white mouse on light bedding (and its
+  head cable), a finding problem.
+- **Names over the whole video** (`pool_chains`): after the exam, stretches joined by certain contacts decide
+  together. UDMT: GPU 0 of 117 listed (was 8), names right on all 94 of the person's frames; processor 6 (12 from
+  the same training without it); drawn sets safe (no unlisted wrong name; identical mice: the look stays out).
+- **A learned splitter of touching mice** (`vole.tracking.split`, trained on DAMM's outlined mice, CC BY): held-out
+  touching pairs IoU 0.987 against 0.866. In the tracker it shapes only what is reported (position, outline, pose
+  crop); names keep the classical split (deciding names it listed more contacts). UDMT centre while touching 3.5% of
+  a length (p95 11.2%) against 4.6% (15.2%), listed and names unchanged; nose on the other mouse 10.2% (was 14.5%).
+  Off for a dark and a light mouse together.
+- **Nose on the other mouse left out** of the social nose measures, reported as "Nose on the other animal: left out".
+- **The installed program carries PyTorch** (processor build; `build/pkgenv`, `build_windows.py --with-torch`):
+  setup 360 MB (was 212), install check passed (training step and splitter run in the installed copy).
+- Not done: answers carrying over on Review (the look now decides nearly every contact on UDMT); the light mouse on a
+  light floor (CalMS21, DAMM infrared and white mice), which needs a learned finder (P6); mount; a second real video of
+  look-alike mice.
+- **Next:** P6, a learned finder (also the light mouse on light bedding), then release; or rerun CalMS21's judge
+  after P6.
 
 **Session 26 (2026-11-30): P5, D3-D5, motifs of the pair, merging syllables** (`docs/PARITY.md` sections 12-13; the
 owner chose these; all measured):

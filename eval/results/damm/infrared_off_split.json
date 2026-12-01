@@ -1,0 +1,59 @@
+{
+ "clip": "infrared",
+ "video": "multi_ir_lighting.mp4",
+ "polarity": "both",
+ "identity_setting": "off",
+ "n_animals": 2,
+ "judged_s": 36.72211506849315,
+ "tracked_s": 36.72211506849315,
+ "body_length_px": 53.41619873046875,
+ "position_against_person": {
+  "found": {
+   "rate_when_present": 0.7479452054794521,
+   "positions_when_absent": 1
+  },
+  "centre_error": {
+   "mm": {
+    "median": 11.90822859546877
+   },
+   "percent_body_length": {
+    "p95": 35.06987402319089
+   }
+  }
+ },
+ "identity_against_person": {
+  "identity_accuracy": 0.7288135593220338,
+  "name_changes": 2,
+  "unlisted_name_changes": 0,
+  "contacts": 5,
+  "contacts_listed": 4,
+  "listed_share": 0.8,
+  "contacts_per_hour": 490.16784481032363,
+  "listed_per_hour": 392.1342758482589,
+  "found_share": 0.8082191780821918,
+  "changes": [
+   {
+    "name": "animal_1",
+    "from_s": 6.3557506849315075,
+    "to_s": 7.869024657534247,
+    "listed": true
+   },
+   {
+    "name": "animal_2",
+    "from_s": 5.246016438356165,
+    "to_s": 7.869024657534247,
+    "listed": true
+   }
+  ]
+ },
+ "naming": {
+  "animal_1": "person_0",
+  "animal_2": "person_1"
+ },
+ "contacts_whole_video": 5,
+ "contacts_listed_whole_video": 4,
+ "learned_identity": {
+  "used": false,
+  "why": "turned off"
+ }
+}

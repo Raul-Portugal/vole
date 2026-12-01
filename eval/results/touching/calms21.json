@@ -1,0 +1,920 @@
+{
+ "videos": [
+  "mouse079_task1_annotator1",
+  "mouse080_task1_annotator1",
+  "mouse081_task1_annotator1",
+  "mouse082_task1_annotator1",
+  "mouse083_task1_annotator1",
+  "mouse084_task1_annotator1",
+  "mouse086_task1_annotator1",
+  "mouse087_task1_annotator1",
+  "mouse088_task1_annotator1",
+  "mouse089_task1_annotator1"
+ ],
+ "per_video": {
+  "mouse079_task1_annotator1": {
+   "frames": 17483,
+   "names_match_MARS_as_tracked": 0.6246,
+   "names_match_MARS_after_review": 0.931,
+   "rule_Vole_as_tracked_f1": 0.6663497453310696,
+   "contacts": 113,
+   "contacts_listed": 7,
+   "expert_investigation_s": 278.43333333333334,
+   "rule_MARS_s": 270.46666666666664,
+   "rule_Vole_s": 235.7,
+   "rule_MARS_f1": 0.8422906418898403,
+   "rule_Vole_f1": 0.7375518672199171,
+   "agreement_with_MARS": {
+    "close": {
+     "frames": 1721,
+     "body_centre": {
+      "found": 0.9511911679256246,
+      "median_pct_length": 21.3477725982666,
+      "over_half_length": 0.20922419059254735
+     },
+     "nose": {
+      "found": 0.8637420104590354,
+      "median_pct_length": 15.43245792388916,
+      "over_half_length": 0.17625294315506224
+     }
+    },
+    "near": {
+     "frames": 9066,
+     "body_centre": {
+      "found": 0.8908559452900948,
+      "median_pct_length": 15.359282493591309,
+      "over_half_length": 0.184981118058565
+     },
+     "nose": {
+      "found": 0.8778402823737039,
+      "median_pct_length": 5.884553909301758,
+      "over_half_length": 0.10837469372369166
+     }
+    },
+    "apart": {
+     "frames": 6694,
+     "body_centre": {
+      "found": 0.7992978786973409,
+      "median_pct_length": 9.079330444335938,
+      "over_half_length": 0.06578824408933745
+     },
+     "nose": {
+      "found": 0.7983268598745145,
+      "median_pct_length": 3.230764389038086,
+      "over_half_length": 0.10769086826347306
+     }
+    }
+   },
+   "nose_on_neighbour": {
+    "touching_animal_moments": 8996,
+    "on_neighbour_pct": {
+     "nose": 33.48,
+     "left_ear": 38.48,
+     "right_ear": 38.16,
+     "tail_base": 22.89
+    },
+    "judged": {
+     "nose": 8996,
+     "left_ear": 8453,
+     "right_ear": 8544,
+     "tail_base": 8996
+    }
+   }
+  },
+  "mouse080_task1_annotator1": {
+   "frames": 6179,
+   "names_match_MARS_as_tracked": 0.7506,
+   "names_match_MARS_after_review": 0.9863,
+   "rule_Vole_as_tracked_f1": 0.6563842249121437,
+   "contacts": 57,
+   "contacts_listed": 6,
+   "expert_investigation_s": 83.2,
+   "rule_MARS_s": 105.13333333333334,
+   "rule_Vole_s": 96.16666666666667,
+   "rule_MARS_f1": 0.7992920353982301,
+   "rule_Vole_f1": 0.7132503252183608,
+   "agreement_with_MARS": {
+    "close": {
+     "frames": 2189,
+     "body_centre": {
+      "found": 0.9735038830516217,
+      "median_pct_length": 13.883913040161133,
+      "over_half_length": 0.038010323791647115
+     },
+     "nose": {
+      "found": 0.9488350845134764,
+      "median_pct_length": 13.011950492858887,
+      "over_half_length": 0.18319691863264323
+     }
+    },
+    "near": {
+     "frames": 1671,
+     "body_centre": {
+      "found": 0.973967684021544,
+      "median_pct_length": 8.983692169189453,
+      "over_half_length": 0.04086021505376344
+     },
+     "nose": {
+      "found": 0.964691801316577,
+      "median_pct_length": 5.963545799255371,
+      "over_half_length": 0.09181141439205956
+     }
+    },
+    "apart": {
+     "frames": 2319,
+     "body_centre": {
+      "found": 0.9523501509271237,
+      "median_pct_length": 9.70419692993164,
+      "over_half_length": 0.008376726284808693
+     },
+     "nose": {
+      "found": 0.951272100043122,
+      "median_pct_length": 3.427699089050293,
+      "over_half_length": 0.03671804170444243
+     }
+    }
+   },
+   "nose_on_neighbour": {
+    "touching_animal_moments": 3592,
+    "on_neighbour_pct": {
+     "nose": 22.55,
+     "left_ear": 32.82,
+     "right_ear": 30.36,
+     "tail_base": 5.54
+    },
+    "judged": {
+     "nose": 3592,
+     "left_ear": 3285,
+     "right_ear": 3274,
+     "tail_base": 3592
+    }
+   }
+  },
+  "mouse081_task1_annotator1": {
+   "frames": 4932,
+   "names_match_MARS_as_tracked": 0.8954,
+   "names_match_MARS_after_review": 0.9928,
+   "rule_Vole_as_tracked_f1": 0.33519553072625696,
+   "contacts": 25,
+   "contacts_listed": 1,
+   "expert_investigation_s": 12.1,
+   "rule_MARS_s": 30.366666666666667,
+   "rule_Vole_s": 4.566666666666666,
+   "rule_MARS_f1": 0.4427001569858713,
+   "rule_Vole_f1": 0.324,
+   "agreement_with_MARS": {
+    "close": {
+     "frames": 379,
+     "body_centre": {
+      "found": 0.9854881266490765,
+      "median_pct_length": 11.283356666564941,
+      "over_half_length": 0.050870147255689425
+     },
+     "nose": {
+      "found": 0.9604221635883905,
+      "median_pct_length": 23.044591903686523,
+      "over_half_length": 0.4052197802197802
+     }
+    },
+    "near": {
+     "frames": 2326,
+     "body_centre": {
+      "found": 0.9898968185726569,
+      "median_pct_length": 7.928135871887207,
+      "over_half_length": 0.014549402823018458
+     },
+     "nose": {
+      "found": 0.9879621668099742,
+      "median_pct_length": 20.605079650878906,
+      "over_half_length": 0.35596170583115755
+     }
+    },
+    "apart": {
+     "frames": 2227,
+     "body_centre": {
+      "found": 0.9977548271216884,
+      "median_pct_length": 8.549842834472656,
+      "over_half_length": 0.02025202520252025
+     },
+     "nose": {
+      "found": 0.9961832061068703,
+      "median_pct_length": 18.141687393188477,
+      "over_half_length": 0.26932612125309896
+     }
+    }
+   },
+   "nose_on_neighbour": {
+    "touching_animal_moments": 118,
+    "on_neighbour_pct": {
+     "nose": 6.78,
+     "left_ear": 20.95,
+     "right_ear": 16.19,
+     "tail_base": 5.08
+    },
+    "judged": {
+     "nose": 118,
+     "left_ear": 105,
+     "right_ear": 105,
+     "tail_base": 118
+    }
+   }
+  },
+  "mouse082_task1_annotator1": {
+   "frames": 7115,
+   "names_match_MARS_as_tracked": 0.8889,
+   "names_match_MARS_after_review": 0.8911,
+   "rule_Vole_as_tracked_f1": 0.6723872387238724,
+   "contacts": 73,
+   "contacts_listed": 4,
+   "expert_investigation_s": 77.86666666666666,
+   "rule_MARS_s": 99.1,
+   "rule_Vole_s": 74.93333333333334,
+   "rule_MARS_f1": 0.7737803729515916,
+   "rule_Vole_f1": 0.6666666666666666,
+   "agreement_with_MARS": {
+    "close": {
+     "frames": 2330,
+     "body_centre": {
+      "found": 0.9163090128755365,
+      "median_pct_length": 12.698471069335938,
+      "over_half_length": 0.11194379391100702
+     },
+     "nose": {
+      "found": 0.9075107296137339,
+      "median_pct_length": 19.726585388183594,
+      "over_half_length": 0.25774414755261293
+     }
+    },
+    "near": {
+     "frames": 2321,
+     "body_centre": {
+      "found": 0.9323567427832831,
+      "median_pct_length": 8.822511672973633,
+      "over_half_length": 0.13562846580406654
+     },
+     "nose": {
+      "found": 0.9314950452391211,
+      "median_pct_length": 15.928651809692383,
+      "over_half_length": 0.20050878815911194
+     }
+    },
+    "apart": {
+     "frames": 2464,
+     "body_centre": {
+      "found": 0.9283685064935064,
+      "median_pct_length": 6.783390045166016,
+      "over_half_length": 0.03366120218579235
+     },
+     "nose": {
+      "found": 0.9281655844155844,
+      "median_pct_length": 8.968921661376953,
+      "over_half_length": 0.09073021425448186
+     }
+    }
+   },
+   "nose_on_neighbour": {
+    "touching_animal_moments": 3816,
+    "on_neighbour_pct": {
+     "nose": 7.63,
+     "left_ear": 18.27,
+     "right_ear": 19.35,
+     "tail_base": 11.69
+    },
+    "judged": {
+     "nose": 3816,
+     "left_ear": 3240,
+     "right_ear": 3277,
+     "tail_base": 3816
+    }
+   }
+  },
+  "mouse083_task1_annotator1": {
+   "frames": 4881,
+   "names_match_MARS_as_tracked": 0.506,
+   "names_match_MARS_after_review": 0.8782,
+   "rule_Vole_as_tracked_f1": 0.5029486099410277,
+   "contacts": 40,
+   "contacts_listed": 32,
+   "expert_investigation_s": 39.06666666666667,
+   "rule_MARS_s": 55.43333333333333,
+   "rule_Vole_s": 38.86666666666667,
+   "rule_MARS_f1": 0.6574955908289242,
+   "rule_Vole_f1": 0.49358426005132594,
+   "agreement_with_MARS": {
+    "close": {
+     "frames": 1658,
+     "body_centre": {
+      "found": 0.9523522316043426,
+      "median_pct_length": 18.399221420288086,
+      "over_half_length": 0.12286257124762508
+     },
+     "nose": {
+      "found": 0.9158624849215923,
+      "median_pct_length": 36.76823806762695,
+      "over_half_length": 0.3901876852156734
+     }
+    },
+    "near": {
+     "frames": 1151,
+     "body_centre": {
+      "found": 0.950477845351868,
+      "median_pct_length": 11.110610961914062,
+      "over_half_length": 0.22212065813528337
+     },
+     "nose": {
+      "found": 0.9465682015638576,
+      "median_pct_length": 33.343467712402344,
+      "over_half_length": 0.3010555300596604
+     }
+    },
+    "apart": {
+     "frames": 2068,
+     "body_centre": {
+      "found": 0.9705029013539652,
+      "median_pct_length": 6.045912265777588,
+      "over_half_length": 0.04484304932735426
+     },
+     "nose": {
+      "found": 0.9705029013539652,
+      "median_pct_length": 18.97018814086914,
+      "over_half_length": 0.09915296462381665
+     }
+    }
+   },
+   "nose_on_neighbour": {
+    "touching_animal_moments": 2998,
+    "on_neighbour_pct": {
+     "nose": 10.47,
+     "left_ear": 22.21,
+     "right_ear": 25.63,
+     "tail_base": 10.97
+    },
+    "judged": {
+     "nose": 2998,
+     "left_ear": 2413,
+     "right_ear": 2384,
+     "tail_base": 2998
+    }
+   }
+  },
+  "mouse084_task1_annotator1": {
+   "frames": 5626,
+   "names_match_MARS_as_tracked": 0.7964,
+   "names_match_MARS_after_review": 0.8553,
+   "rule_Vole_as_tracked_f1": 0.294017094017094,
+   "contacts": 28,
+   "contacts_listed": 4,
+   "expert_investigation_s": 13.166666666666666,
+   "rule_MARS_s": 39.36666666666667,
+   "rule_Vole_s": 25.766666666666666,
+   "rule_MARS_f1": 0.3895939086294416,
+   "rule_Vole_f1": 0.3047945205479452,
+   "agreement_with_MARS": {
+    "close": {
+     "frames": 1563,
+     "body_centre": {
+      "found": 0.9561740243122201,
+      "median_pct_length": 24.432411193847656,
+      "over_half_length": 0.15021746403479425
+     },
+     "nose": {
+      "found": 0.9014715291106846,
+      "median_pct_length": 41.235931396484375,
+      "over_half_length": 0.436124911284599
+     }
+    },
+    "near": {
+     "frames": 813,
+     "body_centre": {
+      "found": 0.8917589175891759,
+      "median_pct_length": 12.358292579650879,
+      "over_half_length": 0.16275862068965516
+     },
+     "nose": {
+      "found": 0.8714637146371463,
+      "median_pct_length": 23.413137435913086,
+      "over_half_length": 0.19195483415666903
+     }
+    },
+    "apart": {
+     "frames": 3245,
+     "body_centre": {
+      "found": 0.9588597842835132,
+      "median_pct_length": 6.24616813659668,
+      "over_half_length": 0.010123734533183352
+     },
+     "nose": {
+      "found": 0.9539291217257319,
+      "median_pct_length": 15.627625465393066,
+      "over_half_length": 0.08076239702794379
+     }
+    }
+   },
+   "nose_on_neighbour": {
+    "touching_animal_moments": 2870,
+    "on_neighbour_pct": {
+     "nose": 7.46,
+     "left_ear": 32.24,
+     "right_ear": 28.71,
+     "tail_base": 8.92
+    },
+    "judged": {
+     "nose": 2870,
+     "left_ear": 1762,
+     "right_ear": 2201,
+     "tail_base": 2870
+    }
+   }
+  },
+  "mouse086_task1_annotator1": {
+   "frames": 8617,
+   "names_match_MARS_as_tracked": 0.717,
+   "names_match_MARS_after_review": 0.9117,
+   "rule_Vole_as_tracked_f1": 0.1659643435980551,
+   "contacts": 48,
+   "contacts_listed": 12,
+   "expert_investigation_s": 22.366666666666667,
+   "rule_MARS_s": 126.43333333333334,
+   "rule_Vole_s": 89.63333333333334,
+   "rule_MARS_f1": 0.2594086021505376,
+   "rule_Vole_f1": 0.16071428571428573,
+   "agreement_with_MARS": {
+    "close": {
+     "frames": 3659,
+     "body_centre": {
+      "found": 0.9710303361574201,
+      "median_pct_length": 19.6862735748291,
+      "over_half_length": 0.07979172530256122
+     },
+     "nose": {
+      "found": 0.9323585679147308,
+      "median_pct_length": 41.72053146362305,
+      "over_half_length": 0.39264253261028875
+     }
+    },
+    "near": {
+     "frames": 1463,
+     "body_centre": {
+      "found": 0.9477101845522898,
+      "median_pct_length": 7.880188465118408,
+      "over_half_length": 0.11107104219257122
+     },
+     "nose": {
+      "found": 0.9388243335611757,
+      "median_pct_length": 23.320045471191406,
+      "over_half_length": 0.16672733891518018
+     }
+    },
+    "apart": {
+     "frames": 3462,
+     "body_centre": {
+      "found": 0.9753032928942807,
+      "median_pct_length": 6.955580234527588,
+      "over_half_length": 0.03864948911594847
+     },
+     "nose": {
+      "found": 0.9737146158290005,
+      "median_pct_length": 17.83241844177246,
+      "over_half_length": 0.08558291308217146
+     }
+    }
+   },
+   "nose_on_neighbour": {
+    "touching_animal_moments": 6858,
+    "on_neighbour_pct": {
+     "nose": 10.15,
+     "left_ear": 32.13,
+     "right_ear": 22.77,
+     "tail_base": 17.42
+    },
+    "judged": {
+     "nose": 6858,
+     "left_ear": 6084,
+     "right_ear": 6224,
+     "tail_base": 6858
+    }
+   }
+  },
+  "mouse087_task1_annotator1": {
+   "frames": 11915,
+   "names_match_MARS_as_tracked": 0.6165,
+   "names_match_MARS_after_review": 0.9612,
+   "rule_Vole_as_tracked_f1": 0.6157972623011468,
+   "contacts": 140,
+   "contacts_listed": 74,
+   "expert_investigation_s": 239.13333333333333,
+   "rule_MARS_s": 240.9,
+   "rule_Vole_s": 145.76666666666668,
+   "rule_MARS_f1": 0.9421567946670371,
+   "rule_Vole_f1": 0.7035593660691088,
+   "agreement_with_MARS": {
+    "close": {
+     "frames": 3967,
+     "body_centre": {
+      "found": 0.942651877993446,
+      "median_pct_length": 12.480036735534668,
+      "over_half_length": 0.11632571199358203
+     },
+     "nose": {
+      "found": 0.9316864129064785,
+      "median_pct_length": 14.907699584960938,
+      "over_half_length": 0.15016233766233766
+     }
+    },
+    "near": {
+     "frames": 4540,
+     "body_centre": {
+      "found": 0.9362334801762114,
+      "median_pct_length": 8.169132232666016,
+      "over_half_length": 0.07846135748735443
+     },
+     "nose": {
+      "found": 0.927533039647577,
+      "median_pct_length": 15.281253814697266,
+      "over_half_length": 0.10009498931370221
+     }
+    },
+    "apart": {
+     "frames": 3407,
+     "body_centre": {
+      "found": 0.8902260052832404,
+      "median_pct_length": 7.510446071624756,
+      "over_half_length": 0.11308935047807452
+     },
+     "nose": {
+      "found": 0.885529791605518,
+      "median_pct_length": 8.374161720275879,
+      "over_half_length": 0.11866092144514419
+     }
+    }
+   },
+   "nose_on_neighbour": {
+    "touching_animal_moments": 4020,
+    "on_neighbour_pct": {
+     "nose": 2.71,
+     "left_ear": 5.61,
+     "right_ear": 6.54,
+     "tail_base": 4.15
+    },
+    "judged": {
+     "nose": 4020,
+     "left_ear": 3705,
+     "right_ear": 3667,
+     "tail_base": 4020
+    }
+   }
+  },
+  "mouse088_task1_annotator1": {
+   "frames": 8825,
+   "names_match_MARS_as_tracked": 0.6046,
+   "names_match_MARS_after_review": 0.9353,
+   "rule_Vole_as_tracked_f1": 0.43586206896551727,
+   "contacts": 153,
+   "contacts_listed": 81,
+   "expert_investigation_s": 130.9,
+   "rule_MARS_s": 144.1,
+   "rule_Vole_s": 82.03333333333333,
+   "rule_MARS_f1": 0.8656969696969697,
+   "rule_Vole_f1": 0.5810895428929242,
+   "agreement_with_MARS": {
+    "close": {
+     "frames": 2716,
+     "body_centre": {
+      "found": 0.9296759941089838,
+      "median_pct_length": 12.413276672363281,
+      "over_half_length": 0.14653465346534653
+     },
+     "nose": {
+      "found": 0.9015095729013255,
+      "median_pct_length": 17.995756149291992,
+      "over_half_length": 0.1927710843373494
+     }
+    },
+    "near": {
+     "frames": 3030,
+     "body_centre": {
+      "found": 0.9092409240924092,
+      "median_pct_length": 10.281617164611816,
+      "over_half_length": 0.17894736842105263
+     },
+     "nose": {
+      "found": 0.9031353135313531,
+      "median_pct_length": 16.44842529296875,
+      "over_half_length": 0.21432486753151836
+     }
+    },
+    "apart": {
+     "frames": 3074,
+     "body_centre": {
+      "found": 0.8819128171763175,
+      "median_pct_length": 10.433683395385742,
+      "over_half_length": 0.12744374769457764
+     },
+     "nose": {
+      "found": 0.8752439817826936,
+      "median_pct_length": 11.422873497009277,
+      "over_half_length": 0.1434677569225051
+     }
+    }
+   },
+   "nose_on_neighbour": {
+    "touching_animal_moments": 3272,
+    "on_neighbour_pct": {
+     "nose": 6.85,
+     "left_ear": 11.01,
+     "right_ear": 8.36,
+     "tail_base": 6.27
+    },
+    "judged": {
+     "nose": 3272,
+     "left_ear": 2998,
+     "right_ear": 3002,
+     "tail_base": 3272
+    }
+   }
+  },
+  "mouse089_task1_annotator1": {
+   "frames": 11274,
+   "names_match_MARS_as_tracked": 0.7409,
+   "names_match_MARS_after_review": 0.9498,
+   "rule_Vole_as_tracked_f1": 0.4706112852664577,
+   "contacts": 138,
+   "contacts_listed": 115,
+   "expert_investigation_s": 91.3,
+   "rule_MARS_s": 156.1,
+   "rule_Vole_s": 83.23333333333333,
+   "rule_MARS_f1": 0.6561573699811372,
+   "rule_Vole_f1": 0.5248281130634072,
+   "agreement_with_MARS": {
+    "close": {
+     "frames": 3353,
+     "body_centre": {
+      "found": 0.9312555920071578,
+      "median_pct_length": 18.63233184814453,
+      "over_half_length": 0.2787830264211369
+     },
+     "nose": {
+      "found": 0.9057560393677304,
+      "median_pct_length": 21.337156295776367,
+      "over_half_length": 0.29930852815278236
+     }
+    },
+    "near": {
+     "frames": 4488,
+     "body_centre": {
+      "found": 0.9369429590017825,
+      "median_pct_length": 11.239968299865723,
+      "over_half_length": 0.1657550535077289
+     },
+     "nose": {
+      "found": 0.9285873440285205,
+      "median_pct_length": 15.365472793579102,
+      "over_half_length": 0.2026394721055789
+     }
+    },
+    "apart": {
+     "frames": 3428,
+     "body_centre": {
+      "found": 0.9302800466744457,
+      "median_pct_length": 7.9273810386657715,
+      "over_half_length": 0.07039824396362496
+     },
+     "nose": {
+      "found": 0.9282380396732789,
+      "median_pct_length": 10.724082946777344,
+      "over_half_length": 0.09475172847265871
+     }
+    }
+   },
+   "nose_on_neighbour": {
+    "touching_animal_moments": 2804,
+    "on_neighbour_pct": {
+     "nose": 10.73,
+     "left_ear": 24.29,
+     "right_ear": 8.87,
+     "tail_base": 12.41
+    },
+    "judged": {
+     "nose": 2804,
+     "left_ear": 2602,
+     "right_ear": 2627,
+     "tail_base": 2804
+    }
+   }
+  }
+ },
+ "rule": {
+  "MARS": {
+   "f1": 0.7727353358561968,
+   "tp": 26137,
+   "fp": 11885,
+   "fn": 3489,
+   "r_seconds_per_video": 0.9391290376213417
+  },
+  "Vole": {
+   "f1": 0.6270071165468655,
+   "tp": 17533,
+   "fp": 8767,
+   "fn": 12093,
+   "r_seconds_per_video": 0.9101684549406862
+  }
+ },
+ "classifiers": {
+  "MARS": {
+   "investigation": {
+    "frame_f1": 0.877,
+    "precision": 0.866,
+    "recall": 0.887,
+    "per_video": {
+     "mouse079_task1_annotator1": {
+      "expert_s": 278.43333333333334,
+      "detected_s": 251.7
+     },
+     "mouse084_task1_annotator1": {
+      "expert_s": 13.166666666666666,
+      "detected_s": 14.266666666666667
+     },
+     "mouse080_task1_annotator1": {
+      "expert_s": 83.2,
+      "detected_s": 93.93333333333334
+     },
+     "mouse086_task1_annotator1": {
+      "expert_s": 22.366666666666667,
+      "detected_s": 27.933333333333334
+     },
+     "mouse081_task1_annotator1": {
+      "expert_s": 12.1,
+      "detected_s": 17.5
+     },
+     "mouse087_task1_annotator1": {
+      "expert_s": 239.13333333333333,
+      "detected_s": 244.16666666666666
+     },
+     "mouse082_task1_annotator1": {
+      "expert_s": 77.86666666666666,
+      "detected_s": 75.33333333333333
+     },
+     "mouse088_task1_annotator1": {
+      "expert_s": 130.9,
+      "detected_s": 138.4
+     },
+     "mouse083_task1_annotator1": {
+      "expert_s": 39.06666666666667,
+      "detected_s": 40.93333333333333
+     },
+     "mouse089_task1_annotator1": {
+      "expert_s": 91.3,
+      "detected_s": 107.73333333333333
+     }
+    },
+    "r_seconds_per_video": 0.9938190179670503,
+    "mean_abs_diff_s": 8.290000000000003
+   },
+   "mount": {
+    "frame_f1": 0.871,
+    "precision": 0.835,
+    "recall": 0.909,
+    "per_video": {
+     "mouse079_task1_annotator1": {
+      "expert_s": 0.0,
+      "detected_s": 11.066666666666666
+     },
+     "mouse084_task1_annotator1": {
+      "expert_s": 37.93333333333333,
+      "detected_s": 37.766666666666666
+     },
+     "mouse080_task1_annotator1": {
+      "expert_s": 26.2,
+      "detected_s": 25.0
+     },
+     "mouse086_task1_annotator1": {
+      "expert_s": 107.9,
+      "detected_s": 109.66666666666667
+     },
+     "mouse081_task1_annotator1": {
+      "expert_s": 0.0,
+      "detected_s": 0.0
+     },
+     "mouse087_task1_annotator1": {
+      "expert_s": 4.166666666666667,
+      "detected_s": 1.2666666666666666
+     },
+     "mouse082_task1_annotator1": {
+      "expert_s": 22.733333333333334,
+      "detected_s": 23.9
+     },
+     "mouse088_task1_annotator1": {
+      "expert_s": 16.566666666666666,
+      "detected_s": 20.566666666666666
+     },
+     "mouse083_task1_annotator1": {
+      "expert_s": 19.9,
+      "detected_s": 20.833333333333332
+     },
+     "mouse089_task1_annotator1": {
+      "expert_s": 43.766666666666666,
+      "detected_s": 53.666666666666664
+     }
+    }
+   }
+  },
+  "Vole": {
+   "investigation": {
+    "frame_f1": 0.732,
+    "precision": 0.698,
+    "recall": 0.771,
+    "per_video": {
+     "mouse079_task1_annotator1": {
+      "expert_s": 278.43333333333334,
+      "detected_s": 206.13333333333333
+     },
+     "mouse084_task1_annotator1": {
+      "expert_s": 13.166666666666666,
+      "detected_s": 28.633333333333333
+     },
+     "mouse080_task1_annotator1": {
+      "expert_s": 83.2,
+      "detected_s": 114.76666666666667
+     },
+     "mouse086_task1_annotator1": {
+      "expert_s": 22.366666666666667,
+      "detected_s": 73.43333333333334
+     },
+     "mouse081_task1_annotator1": {
+      "expert_s": 12.1,
+      "detected_s": 10.666666666666666
+     },
+     "mouse087_task1_annotator1": {
+      "expert_s": 239.13333333333333,
+      "detected_s": 237.8
+     },
+     "mouse082_task1_annotator1": {
+      "expert_s": 77.86666666666666,
+      "detected_s": 75.06666666666666
+     },
+     "mouse088_task1_annotator1": {
+      "expert_s": 130.9,
+      "detected_s": 144.26666666666668
+     },
+     "mouse083_task1_annotator1": {
+      "expert_s": 39.06666666666667,
+      "detected_s": 47.46666666666667
+     },
+     "mouse089_task1_annotator1": {
+      "expert_s": 91.3,
+      "detected_s": 152.76666666666668
+     }
+    },
+    "r_seconds_per_video": 0.9265689518236637,
+    "mean_abs_diff_s": 25.919999999999998
+   },
+   "mount": {
+    "frame_f1": 0.429,
+    "precision": 0.405,
+    "recall": 0.456,
+    "per_video": {
+     "mouse079_task1_annotator1": {
+      "expert_s": 0.0,
+      "detected_s": 107.76666666666667
+     },
+     "mouse084_task1_annotator1": {
+      "expert_s": 37.93333333333333,
+      "detected_s": 26.966666666666665
+     },
+     "mouse080_task1_annotator1": {
+      "expert_s": 26.2,
+      "detected_s": 1.1666666666666667
+     },
+     "mouse086_task1_annotator1": {
+      "expert_s": 107.9,
+      "detected_s": 72.76666666666667
+     },
+     "mouse081_task1_annotator1": {
+      "expert_s": 0.0,
+      "detected_s": 0.0
+     },
+     "mouse087_task1_annotator1": {
+      "expert_s": 4.166666666666667,
+      "detected_s": 22.766666666666666
+     },
+     "mouse082_task1_annotator1": {
+      "expert_s": 22.733333333333334,
+      "detected_s": 33.3
+     },
+     "mouse088_task1_annotator1": {
+      "expert_s": 16.566666666666666,
+      "detected_s": 9.666666666666666
+     },
+     "mouse083_task1_annotator1": {
+      "expert_s": 19.9,
+      "detected_s": 34.166666666666664
+     },
+     "mouse089_task1_annotator1": {
+      "expert_s": 43.766666666666666,
+      "detected_s": 5.733333333333333
+     }
+    }
+   }
+  }
+ }
+}

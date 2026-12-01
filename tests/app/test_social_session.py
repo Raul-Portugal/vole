@@ -14,13 +14,19 @@ def social_video(tmp_path_factory):
     """A drawn 15 s open field with two look-alike mice, one seeking the other, and its tracks."""
     from vole.evaluation.harness import context_for
     from vole.synth import ArenaSpec, MouseSpec, Scenario, render_scenario
+    from vole.tracking.classical import multi
     from vole.tracking.classical.multi import track_video_multi
 
     sc = Scenario(name="pair", duration_s=15.0, seed=307, arena=ArenaSpec.open_field(), animals=(
         MouseSpec(name="a", unstick=True, min_separation_lengths=0.4),
         MouseSpec(name="b", unstick=True, min_separation_lengths=0.4, follow=0, follow_share=1.0)))
     res = render_scenario(sc, tmp_path_factory.mktemp("social"))
-    tracks = track_video_multi(res.video_path, context_for(res, n_animals=2))
+    # a listed contact is needed: the classical split, whose contacts this video was chosen for
+    keep, multi.LEARNED_SPLIT = multi.LEARNED_SPLIT, False
+    try:
+        tracks = track_video_multi(res.video_path, context_for(res, n_animals=2))
+    finally:
+        multi.LEARNED_SPLIT = keep
     return res, tracks
 
 

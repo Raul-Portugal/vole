@@ -1,0 +1,49 @@
+{
+ "clip": "white3",
+ "identity_setting": "off",
+ "body_length_px": 181.198486328125,
+ "classes": {
+  "touching": {
+   "mouse_frames": 151,
+   "found": 0.0,
+   "centre_error_pct_length": {
+    "median": null,
+    "p95": null
+   },
+   "outline_iou": {
+    "median": null,
+    "share_below_0.5": null
+   },
+   "outline_present": null,
+   "names_right": null
+  },
+  "near": {
+   "mouse_frames": 146,
+   "found": 0.0,
+   "centre_error_pct_length": {
+    "median": null,
+    "p95": null
+   },
+   "outline_iou": {
+    "median": null,
+    "share_below_0.5": null
+   },
+   "outline_present": null,
+   "names_right": null
+  },
+  "apart": {
+   "mouse_frames": 224,
+   "found": 0.0,
+   "centre_error_pct_length": {
+    "median": null,
+    "p95": null
+   },
+   "outline_iou": {
+    "median": null,
+    "share_below_0.5": null
+   },
+   "outline_present": null,
+   "names_right": null
+  }
+ }
+}

@@ -1,0 +1,59 @@
+{
+ "clip": "homecage",
+ "video": "golden_mouse_home_cage_social_72.mp4",
+ "polarity": "both",
+ "identity_setting": "off",
+ "n_animals": 2,
+ "judged_s": 48.96666666666667,
+ "tracked_s": 48.96666666666667,
+ "body_length_px": 382.7866516113281,
+ "position_against_person": {
+  "found": {
+   "rate_when_present": 0.9380804953560371,
+   "positions_when_absent": 26
+  },
+  "centre_error": {
+   "mm": {
+    "median": 7.902846975557102
+   },
+   "percent_body_length": {
+    "p95": 29.56865610265616
+   }
+  }
+ },
+ "identity_against_person": {
+  "identity_accuracy": 0.7537918871252205,
+  "name_changes": 2,
+  "unlisted_name_changes": 0,
+  "contacts": 13,
+  "contacts_listed": 8,
+  "listed_share": 0.6153846153846154,
+  "contacts_per_hour": 955.7522123893805,
+  "listed_per_hour": 588.1552076242341,
+  "found_share": 0.9642857142857143,
+  "changes": [
+   {
+    "name": "animal_1",
+    "from_s": 9.2,
+    "to_s": 12.966666666666667,
+    "listed": true
+   },
+   {
+    "name": "animal_2",
+    "from_s": 9.2,
+    "to_s": 12.966666666666667,
+    "listed": true
+   }
+  ]
+ },
+ "naming": {
+  "animal_1": "person_1",
+  "animal_2": "person_0"
+ },
+ "contacts_whole_video": 13,
+ "contacts_listed_whole_video": 8,
+ "learned_identity": {
+  "used": false,
+  "why": "turned off"
+ }
+}

@@ -1,6 +1,11 @@
 """Build the self-contained Windows application folder and a zip of it.
 
-    uv run python packaging/build_windows.py
+    uv run python packaging/build_windows.py                  # without PyTorch
+    build/pkgenv/Scripts/python.exe packaging/build_windows.py --with-torch
+
+``--with-torch`` keeps PyTorch in the build, so the installed program learns what each animal looks like (several
+animals sharing an arena), trains pose models and adapts them, on the processor. Run it with an environment holding
+PyTorch's processor-only build (the CUDA build is about 4 GB): see docs/notes/the-installed-program-carries-pytorch.md.
 
 Output: ``dist/Vole/Vole.exe`` (double-click to start; needs no Python), ``dist/Vole-<version>-windows.zip``
 and the setup program ``dist/Vole-<version>-setup.exe`` (installs for the current user; packaging/setup_vole.py).
@@ -19,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # Development-only or unused packages that must not be pulled into the application.
 EXCLUDE = ["pytest", "ruff", "xarray", "pandas", "matplotlib", "tkinter", "IPython", "PyInstaller",
-           "torch", "vole.synth", "vole.evaluation"]  # running a pose model needs onnxruntime; training (torch) is an add-on
+           "torch", "vole.synth", "vole.evaluation"]  # running a pose model needs onnxruntime; torch only with --with-torch
 
 
 def folder_size(path: Path) -> int:
@@ -27,6 +32,17 @@ def folder_size(path: Path) -> int:
 
 
 def main() -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--with-torch", action="store_true", help="keep PyTorch (processor build) in the application")
+    args = ap.parse_args()
+    exclude = [m for m in EXCLUDE if not (args.with_torch and m == "torch")]
+    if args.with_torch:
+        import torch
+
+        if torch.version.cuda:
+            raise SystemExit("this environment has PyTorch built for CUDA (about 4 GB): use the processor build")
     from vole import __version__
     from vole.pipeline import code_revision
 
@@ -37,17 +53,27 @@ def main() -> None:
     cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--onedir",
            "--name", "Vole", "--distpath", str(dist), "--workpath", str(work), "--specpath", str(work),
            "--paths", str(ROOT / "src"), "--add-data", f"{revision}{';' if sys.platform == 'win32' else ':'}."]
-    for name in EXCLUDE:
+    for name in exclude:
         cmd += ["--exclude-module", name]
     from vole.pose.general import general_model_path
 
     general = general_model_path()
     if general is not None:  # the general mouse model, if it was built (eval/tools/pose_general.py --install)
         sep = ";" if sys.platform == "win32" else ":"
-        for f in (general, general.with_suffix(".json")):
+        extra = [general.with_suffix(".pt")] if args.with_torch and general.with_suffix(".pt").is_file() else []
+        for f in (general, general.with_suffix(".json"), *extra):  # the .pt: adapting the model needs it
             cmd += ["--add-data", f"{f}{sep}vole_models"]
     else:
         print("note: no general pose model in src/vole/pose/models; the build will not carry one")
+    from vole.tracking.split import splitter_path
+
+    splitter = splitter_path()
+    if splitter is not None:  # the network that splits touching animals (eval/tools/split_damm.py)
+        sep = ";" if sys.platform == "win32" else ":"
+        for f in (splitter, splitter.with_suffix(".json")):
+            cmd += ["--add-data", f"{f}{sep}vole_models"]
+    else:
+        print("note: no splitter of touching animals in src/vole/pose/models; the build will not carry one")
     cmd.append(str(ROOT / "packaging" / "vole_app.py"))
     subprocess.run(cmd, check=True, cwd=ROOT)
     app = dist / "Vole"

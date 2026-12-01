@@ -23,6 +23,7 @@ def _drawn(tmp_path_factory, n: int, seed: int):
     """A drawn 15 s open field with ``n`` look-alike mice, each seeking the one before, and its tracks."""
     from vole.evaluation.harness import context_for
     from vole.synth import ArenaSpec, MouseSpec, Scenario, render_scenario
+    from vole.tracking.classical import multi
     from vole.tracking.classical.multi import track_video_multi
 
     animals = [MouseSpec(name="a", unstick=True, min_separation_lengths=0.4)]
@@ -30,7 +31,12 @@ def _drawn(tmp_path_factory, n: int, seed: int):
                 for k in range(1, n)]
     sc = Scenario(name=f"group{n}", duration_s=15.0, seed=seed, arena=ArenaSpec.open_field(), animals=tuple(animals))
     res = render_scenario(sc, tmp_path_factory.mktemp(f"social{n}"))
-    return res, track_video_multi(res.video_path, context_for(res, n_animals=n))
+    # the screens need listed contacts: the classical split, whose contacts these videos were chosen for
+    keep, multi.LEARNED_SPLIT = multi.LEARNED_SPLIT, False
+    try:
+        return res, track_video_multi(res.video_path, context_for(res, n_animals=n))
+    finally:
+        multi.LEARNED_SPLIT = keep
 
 
 @pytest.fixture(scope="module")

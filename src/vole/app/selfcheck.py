@@ -17,6 +17,48 @@ import time
 from pathlib import Path
 
 
+def _extras() -> dict:
+    """Whether PyTorch works in this copy (one training step of the learned-identity network on the processor) and
+    whether the splitter of touching animals loads and runs on a drawn pair."""
+    out: dict = {}
+    try:
+        from vole.identity.learn import _network, available
+
+        if available():
+            import torch
+
+            net = _network("light")
+            x = torch.randn(8, 1, 40, 40)
+            loss = net(x).pow(2).mean()
+            loss.backward()
+            out["pytorch"] = {"version": torch.__version__, "training_step": "ok"}
+        else:
+            out["pytorch"] = None
+    except Exception as exc:  # noqa: BLE001 - reported, not raised
+        out["pytorch"] = {"error": repr(exc)}
+    try:
+        import cv2
+        import numpy as np
+
+        from vole.tracking.split import LearnedSplitter, splitter_path
+
+        p = splitter_path()
+        if p is None:
+            out["splitter"] = None
+        else:
+            g = np.full((240, 320), 200, np.uint8)
+            cv2.ellipse(g, (140, 120), (40, 14), 0, 0, 360, 40, -1)
+            cv2.ellipse(g, (200, 128), (40, 14), 20, 0, 360, 40, -1)
+            m = g < 100
+            ys, xs = np.nonzero(m)
+            box = (int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1))
+            lab = LearnedSplitter(p).split(g, m, box, 2, 80.0)
+            out["splitter"] = {"file": p.name, "split_pair": lab is not None}
+    except Exception as exc:  # noqa: BLE001
+        out["splitter"] = {"error": repr(exc)}
+    return out
+
+
 def self_check(video: str, fit_json: str, out_dir: str) -> int:
     from vole import __version__
     from vole.measures import BUILT_IN
@@ -57,7 +99,7 @@ def self_check(video: str, fit_json: str, out_dir: str) -> int:
     report = {"version": __version__, "code_revision": code_revision(),
               "packaged": bool(getattr(sys, "frozen", False)), "video": Path(video).name,
               "outcome": outcome, "seconds": round(time.perf_counter() - started, 1),
-              "pose_model": general.name if general is not None else None,
+              "pose_model": general.name if general is not None else None, **_extras(),
               "files" if outcome == "done" else "message": payload}
     (out / "self_check.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     return 0 if outcome == "done" else 1

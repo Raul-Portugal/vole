@@ -1,0 +1,49 @@
+{
+ "clip": "infrared",
+ "identity_setting": "off",
+ "body_length_px": 53.41619873046875,
+ "classes": {
+  "touching": {
+   "mouse_frames": 6,
+   "found": 0.5,
+   "centre_error_pct_length": {
+    "median": 5.795954497648121,
+    "p95": 43.606397545038035
+   },
+   "outline_iou": {
+    "median": 0.7068965517241379,
+    "share_below_0.5": 0.3333333333333333
+   },
+   "outline_present": 1.0,
+   "names_right": 0.6666666666666666
+  },
+  "near": {
+   "mouse_frames": 84,
+   "found": 0.5476190476190477,
+   "centre_error_pct_length": {
+    "median": 12.659736423294538,
+    "p95": 46.66073348857787
+   },
+   "outline_iou": {
+    "median": 0.6296296296296295,
+    "share_below_0.5": 0.45652173913043476
+   },
+   "outline_present": 1.0,
+   "names_right": 0.6304347826086957
+  },
+  "apart": {
+   "mouse_frames": 640,
+   "found": 0.778125,
+   "centre_error_pct_length": {
+    "median": 12.907792649677575,
+    "p95": 32.116338823126206
+   },
+   "outline_iou": {
+    "median": 0.5386913229018493,
+    "share_below_0.5": 0.4598393574297189
+   },
+   "outline_present": 1.0,
+   "names_right": 0.8032128514056225
+  }
+ }
+}

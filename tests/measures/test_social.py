@@ -88,3 +88,18 @@ def test_one_animal_gives_empty_social_measures():
     tr = Tracks.empty(np.arange(5) / 10.0, keypoints=CLASSICAL_KEYPOINTS)
     out = social_measures(tr, 0, 10.0, SocialRule(), 0.0, 1.0)
     assert all(np.isnan(v) for v in out.values())
+
+
+def test_a_nose_inside_the_other_mouse_is_left_out_and_counted():
+    tr = _tracks()
+    # from frame 20 on, A's nose point jumps 20 px into B's body (as a pose point on the neighbour would)
+    tr.position[20:, 0, 1] = (75.0, 300.0)
+    rule = SocialRule()
+    sf = social_frames(tr, 10.0, rule)
+    a = social_measures(tr, 0, 10.0, rule, 0.0, 4.0, sf)
+    b = social_measures(tr, 1, 10.0, rule, 0.0, 4.0, sf)
+    assert a["nose_doubtful_time"] == pytest.approx(2.0)  # frames 20-39
+    assert a["nose_tail_time"] == pytest.approx(1.0)  # frames 10-19 only
+    assert a["nose_body_time"] == 0.0  # the nose inside B's body is not counted as touching its body
+    assert b["nose_doubtful_time"] == 0.0
+    assert a["contact_time"] == pytest.approx(2.9)  # contact does not use the nose

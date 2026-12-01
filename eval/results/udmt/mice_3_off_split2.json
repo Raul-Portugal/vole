@@ -1,0 +1,301 @@
+{
+ "video": "mice_3_652x636_67Hz_6min57s.mp4",
+ "identity_setting": "off",
+ "duration_s": 417.6119402985075,
+ "found_per_animal": [
+  0.9946034809334906,
+  0.9946392194703548,
+  0.9932811550695114
+ ],
+ "contacts": 117,
+ "contacts_listed": 55,
+ "decided_by": {
+  "": 50,
+  "appearance": 5,
+  "motion": 52,
+  "tracking": 10
+ },
+ "learned_identity": {
+  "used": false,
+  "why": "turned off"
+ },
+ "against_person": {
+  "learned_look_against_person": null,
+  "per_contact_judged": {
+   "motion": {
+    "right": 3,
+    "wrong": 0
+   },
+   "listed": {
+    "right": 5,
+    "wrong": 1
+   },
+   "appearance": {
+    "right": 0,
+    "wrong": 1
+   },
+   "tracking": {
+    "right": 1,
+    "wrong": 0
+   }
+  },
+  "annotated_frames": 94,
+  "share_right": 0.42702702702702705,
+  "frames_all_right": 40,
+  "name_changes": 22,
+  "unlisted_name_changes": 0,
+  "changes": [
+   {
+    "name": "animal_1",
+    "from_s": 89.55223880597015,
+    "to_s": 94.02985074626865,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     "appearance"
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 138.80597014925374,
+    "to_s": 147.76119402985074,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "appearance",
+     ""
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 210.44776119402985,
+    "to_s": 223.88059701492537,
+    "contacts_between": 4,
+    "listed": true,
+    "decided_by": [
+     "motion",
+     "",
+     "",
+     "tracking"
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 264.17910447761193,
+    "to_s": 273.13432835820896,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     "tracking"
+    ]
+   },
+   {
+    "name": "animal_1",
+    "from_s": 277.6119402985075,
+    "to_s": 286.56716417910445,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "motion",
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 89.55223880597015,
+    "to_s": 94.02985074626865,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     "appearance"
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 125.3731343283582,
+    "to_s": 134.32835820895522,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "appearance",
+     "motion"
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 210.44776119402985,
+    "to_s": 223.88059701492537,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 237.3134328358209,
+    "to_s": 250.7462686567164,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     "motion"
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 255.22388059701493,
+    "to_s": 259.7014925373134,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 264.17910447761193,
+    "to_s": 273.13432835820896,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 286.56716417910445,
+    "to_s": 295.5223880597015,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "motion",
+     ""
+    ]
+   },
+   {
+    "name": "animal_2",
+    "from_s": 376.1194029850746,
+    "to_s": 380.5970149253731,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     "appearance"
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 116.41791044776119,
+    "to_s": 134.32835820895522,
+    "contacts_between": 7,
+    "listed": true,
+    "decided_by": [
+     "",
+     "motion",
+     "motion",
+     "",
+     "appearance",
+     "motion",
+     "motion"
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 138.80597014925374,
+    "to_s": 147.76119402985074,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "appearance",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 237.3134328358209,
+    "to_s": 250.7462686567164,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "",
+     "motion"
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 255.22388059701493,
+    "to_s": 259.7014925373134,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 282.089552238806,
+    "to_s": 286.56716417910445,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 286.56716417910445,
+    "to_s": 295.5223880597015,
+    "contacts_between": 2,
+    "listed": true,
+    "decided_by": [
+     "motion",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 353.7313432835821,
+    "to_s": 367.1641791044776,
+    "contacts_between": 3,
+    "listed": true,
+    "decided_by": [
+     "",
+     "",
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 367.1641791044776,
+    "to_s": 376.1194029850746,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     ""
+    ]
+   },
+   {
+    "name": "animal_3",
+    "from_s": 376.1194029850746,
+    "to_s": 380.5970149253731,
+    "contacts_between": 1,
+    "listed": true,
+    "decided_by": [
+     "appearance"
+    ]
+   }
+  ],
+  "naming": {
+   "animal_1": 2,
+   "animal_2": 1,
+   "animal_3": 3
+  },
+  "found_at_annotated": 0.6560283687943262
+ }
+}

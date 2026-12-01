@@ -1,0 +1,46 @@
+{
+ "clip": "calms21",
+ "video": "mouse024_task1_annotator1.mp4",
+ "polarity": "both",
+ "identity_setting": "off",
+ "n_animals": 2,
+ "judged_s": 65.46666666666667,
+ "tracked_s": 65.46666666666667,
+ "body_length_px": 152.42986297607422,
+ "position_against_person": {
+  "found": {
+   "rate_when_present": 0.8675564681724846,
+   "positions_when_absent": 372
+  },
+  "centre_error": {
+   "mm": {
+    "median": 8.767353409558607
+   },
+   "percent_body_length": {
+    "p95": 27.22264187906205
+   }
+  }
+ },
+ "identity_against_person": {
+  "identity_accuracy": 0.875130890052356,
+  "name_changes": 0,
+  "unlisted_name_changes": 0,
+  "contacts": 15,
+  "contacts_listed": 2,
+  "listed_share": 0.13333333333333333,
+  "contacts_per_hour": 824.847250509165,
+  "listed_per_hour": 109.97963340122199,
+  "found_share": 0.9720101781170484,
+  "changes": []
+ },
+ "naming": {
+  "animal_1": "person_1",
+  "animal_2": "person_0"
+ },
+ "contacts_whole_video": 15,
+ "contacts_listed_whole_video": 2,
+ "learned_identity": {
+  "used": false,
+  "why": "turned off"
+ }
+}

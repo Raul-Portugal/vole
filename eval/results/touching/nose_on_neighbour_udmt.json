@@ -1,0 +1,32 @@
+{
+ "udmt_before": {
+  "touching_animal_moments": 17861,
+  "on_neighbour_pct": {
+   "nose": 14.5,
+   "left_ear": 8.36,
+   "right_ear": 7.03,
+   "tail_base": 5.07
+  },
+  "judged": {
+   "nose": 17861,
+   "left_ear": 17856,
+   "right_ear": 17822,
+   "tail_base": 17861
+  }
+ },
+ "udmt_final": {
+  "touching_animal_moments": 18086,
+  "on_neighbour_pct": {
+   "nose": 10.17,
+   "left_ear": 6.75,
+   "right_ear": 5.63,
+   "tail_base": 3.44
+  },
+  "judged": {
+   "nose": 18086,
+   "left_ear": 18078,
+   "right_ear": 18051,
+   "tail_base": 18086
+  }
+ }
+}

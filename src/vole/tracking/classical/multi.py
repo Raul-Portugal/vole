@@ -108,8 +108,11 @@ IDENTITY_EXAM_CHANCE = 0.01
 # After the exam, the look decides over chains of stretches joined by the contacts the tracking was certain of
 # (``vole.identity.fragments.pool_chains``), so a short stretch borrows the evidence of the long ones it is joined to.
 IDENTITY_POOL = True
-# Touching animals in one shape are split by the learned splitter (``vole.tracking.split``) when this copy of Vole
-# has one; otherwise each pixel goes to the nearest expected position.
+# Where touching animals make one shape, what is reported and drawn of each (position, outline, pose crop) comes
+# from the learned splitter (``vole.tracking.split``) when this copy of Vole has one and the animals are all darker or
+# all lighter than the floor. Names, motion and contacts keep the classical split (each pixel to the nearest expected
+# position), on which their rules were set: with the learned split deciding names, drawn pairs had 7 and 13 contacts
+# listed instead of 2 and 7.
 LEARNED_SPLIT = os.environ.get("VOLE_LEARNED_SPLIT", "1") != "0"  # "0": off, for comparisons
 
 
@@ -166,24 +169,19 @@ class _Stored:
     strength: float
     centroid: tuple[float, float]
     tone: float | None = None  # signed, kept only with polarity "both" (see Candidate.tone)
-    learned: dict | None = None  # {animals: labels of the core's pixels} from the learned splitter, if it split it
 
     @classmethod
     def of(cls, c: Candidate) -> _Stored:
-        learned = getattr(c, "learned_split", None)
         return cls(c.x0, c.y0, c.core.shape, np.packbits(c.core).tobytes(), int(c.core_area), float(c.strength),
-                   c.centroid, None if c.signed is None else c.tone(),
-                   {k: v.astype(np.uint8).tobytes() for k, v in learned.items()} if learned else None)
+                   c.centroid, None if c.signed is None else c.tone())
 
     def candidate(self) -> Candidate:
         h, w = self.shape
         core = np.unpackbits(np.frombuffer(self.bits, np.uint8), count=h * w).reshape(h, w).astype(bool)
-        c = Candidate(x0=self.x0, y0=self.y0, loose=core, core=core, difference=None, area=self.core_area,
-                      core_area=self.core_area, strength=self.strength, centroid=self.centroid, boundary=core & False,
-                      signed=None if self.tone is None else np.full(core.shape, self.tone, np.float32))
-        if self.learned:
-            c.learned_split = {k: np.frombuffer(v, np.uint8).astype(int) for k, v in self.learned.items()}  # type: ignore[attr-defined]
-        return c
+        return Candidate(x0=self.x0, y0=self.y0, loose=core, core=core, difference=None, area=self.core_area,
+                         core_area=self.core_area, strength=self.strength, centroid=self.centroid,
+                         boundary=core & False,
+                         signed=None if self.tone is None else np.full(core.shape, self.tone, np.float32))
 
 
 @dataclass
@@ -195,6 +193,9 @@ class _Detection:
     shared: int  # how many animals that region was split among (1 = alone)
     pts: np.ndarray | None = None  # (N, 2) some of its strong pixels, working coordinates: its body
     tone: float | None = None  # signed contrast (darker positive), polarity "both" only
+    # the body as the learned splitter cut it, for what is reported and drawn (positions, outline, pose crops);
+    # names, motion and contacts follow ``shape`` (the classical split), on which their rules were set
+    shown: BodyShape | None = None
 
     @property
     def look(self) -> float:
@@ -389,7 +390,10 @@ def track_video_multi(
         initialised = False
         stored: list[list[_Stored] | None] = [None] * T  # each frame's regions, for the backward pass
         splitter = None
-        if LEARNED_SPLIT:
+        # Not with a dark and a light animal together: their contrast already tells them apart, and the shape the
+        # tracker hands over holds only part of the light animal on a light floor, so the splitter mixed their pixels
+        # (DAMM home cage: the coat's margin fell from about 25 spreads to 5-9 and 8 of 13 contacts were listed).
+        if LEARNED_SPLIT and context.polarity != "both":
             from vole.tracking.split import LearnedSplitter, splitter_path
 
             sp = splitter_path()
@@ -417,7 +421,7 @@ def track_video_multi(
                         preds = [None] * n  # wait until every animal is seen apart once
                     found = _assign(regions, preds, unit, n, body_px, max_speed_px, motions, t,
                                     splitter=splitter, image=small)
-                    stored[i] = [_Stored.of(c) for c in regions]  # after _assign: keeps the learned split
+                    stored[i] = [_Stored.of(c) for c in regions]
                     if found is not None:
                         initialised = True
                         for a, det in enumerate(found):
@@ -501,7 +505,7 @@ def track_video_multi(
             d = dets[f][src]
             touching[f] = in_contact[f, src]
             if d is not None:
-                obs[f] = _Observation(d.shape, d.core_area, d.strength, 1, False)
+                obs[f] = _Observation(d.shown or d.shape, d.core_area, d.strength, 1, False)
         shapes = [o.shape if o is not None else None for o in obs]
         flip = _resolve_head_tail(time_s, shapes, body_px)
         conf = _confidence(obs)
@@ -730,24 +734,13 @@ def _not_faint(regions: list) -> list:
     return [c for c in regions if c.strength >= FAINT_REGION_SHARE * strongest]
 
 
-def _learned_parts(c: Candidate, kr: int, splitter, image: np.ndarray | None,  # noqa: ANN001
-                   body_px: float) -> list[tuple[np.ndarray, np.ndarray]] | None:
-    """The region split among ``kr`` animals by the learned splitter, as ``_split`` gives it, or None. A split
-    made once (forward pass) is kept with the region (``Candidate.learned_split``: labels of its core pixels)
-    and reused as it is (backward pass, which has no picture)."""
-    cached = getattr(c, "learned_split", None)
-    ys, xs = np.nonzero(c.core)
-    if cached is not None and kr in cached and len(cached[kr]) == len(xs):
-        lab = cached[kr]
-        ly, lx = np.nonzero(c.loose)
-        # loose pixels follow the nearest core pixel's label
-        if len(lx) != len(xs) or not np.array_equal(c.loose, c.core):
-            from scipy.spatial import cKDTree
+LEARNED_PART_MIN = 0.3  # a learned part smaller than this share of one animal's core: the classical split instead
 
-            llab = lab[cKDTree(np.c_[xs, ys]).query(np.c_[lx, ly])[1]]
-        else:
-            llab = lab
-        return _parts(c, ys, xs, lab, ly, lx, llab, kr)
+
+def _learned_parts(c: Candidate, kr: int, splitter, image: np.ndarray | None,  # noqa: ANN001
+                   body_px: float, unit: float) -> list[tuple[np.ndarray, np.ndarray]] | None:
+    """The region split among ``kr`` animals by the learned splitter, as ``_split`` gives it (core, loose per
+    part), or None when there is no splitter or it does not see ``kr`` animals of a plausible size."""
     if splitter is None or image is None:
         return None
     h, w = c.loose.shape
@@ -759,12 +752,10 @@ def _learned_parts(c: Candidate, kr: int, splitter, image: np.ndarray | None,  #
     ly, lx = np.nonzero(c.loose)  # same order as np.nonzero(mask) within the crop
     full = np.full(c.loose.shape, -1, int)
     full[ly, lx] = llab
+    ys, xs = np.nonzero(c.core)
     lab = full[ys, xs]
-    if np.any(lab < 0):
+    if np.any(lab < 0) or min(np.sum(lab == j) for j in range(kr)) < LEARNED_PART_MIN * unit:
         return None
-    if not hasattr(c, "learned_split"):
-        c.learned_split = {}  # type: ignore[attr-defined]
-    c.learned_split[kr] = lab  # type: ignore[attr-defined]
     return _parts(c, ys, xs, lab, ly, lx, llab, kr)
 
 
@@ -777,10 +768,11 @@ def _assign(regions: list[Candidate], preds: list[np.ndarray | None], unit: floa
     ``image`` (the working picture): the learned splitter divides shapes holding several animals."""
     reach = 1.5 * body_px
     k = _counts(regions, unit, n, preds, reach)
-    parts: list[tuple[Candidate, np.ndarray, np.ndarray, int, int]] = []  # cand, core, loose, region, shared
+    # cand, core, loose, region, shared, the learned part shown for it (core, loose) or None
+    parts: list[tuple[Candidate, np.ndarray, np.ndarray, int, int, tuple | None]] = []
     for r, (c, kr) in enumerate(zip(regions, k, strict=True)):
         if kr == 1:
-            parts.append((c, c.core, c.loose, r, 1))
+            parts.append((c, c.core, c.loose, r, 1, None))
             continue
         # seeds: the predicted positions nearest this region, else spread along its long axis
         known = [(a, p) for a, p in enumerate(preds) if p is not None]
@@ -799,13 +791,22 @@ def _assign(regions: list[Candidate], preds: list[np.ndarray | None], unit: floa
             seeds = (seeds + [e for e in extra if all(np.hypot(*(e - s)) > 0.3 * body_px for s in seeds)])[:kr]
             while len(seeds) < kr:
                 seeds.append(mean + u * (len(seeds) - kr / 2))
-        learned = _learned_parts(c, kr, splitter, image, body_px)
-        for core, loose in (learned if learned is not None else _split(c, np.array(seeds), bodies=bodies)):
+        classical = []
+        for core, loose in _split(c, np.array(seeds), bodies=bodies):
             core = _largest_piece(core)
             if core.sum() >= 4:
-                parts.append((c, core, loose, r, kr))
+                classical.append((core, loose))
+        learned = None if light else _learned_parts(c, kr, splitter, image, body_px, unit)
+        if learned is not None and classical:
+            # each classical part is shown as the learned part it overlaps most (best overall match)
+            ov = np.array([[float(np.sum(cc & lc)) for lc, _ in learned] for cc, _ in classical])
+            rows, cols = linear_sum_assignment(-ov)
+            match = {int(a): int(b) for a, b in zip(rows, cols, strict=True) if ov[a, b] > 0}
+        for j, (core, loose) in enumerate(classical):
+            lp = learned[match[j]] if learned is not None and classical and j in match else None
+            parts.append((c, core, loose, r, kr, lp))
     detections: list[_Detection] = []
-    for c, core, loose, r, shared in parts:
+    for c, core, loose, r, shared, lp in parts:
         if light:
             ys, xs = np.nonzero(core)
             if not len(xs):
@@ -818,8 +819,14 @@ def _assign(regions: list[Candidate], preds: list[np.ndarray | None], unit: floa
         if shape is None:
             continue
         strength = float(np.median(c.difference[core])) if core.any() else c.strength
+        shown = None
+        if lp is not None:
+            lcore = _largest_piece(lp[0])
+            if lcore.sum() >= 4:
+                shown = analyse_shape(lcore, lp[1], offset=(c.x0, c.y0), difference=c.difference,
+                                      boundary=c.boundary)
         detections.append(_Detection(shape, float(core.sum()), strength, r, shared, _body_points(core, c),
-                                     None if c.signed is None else c.tone(core)))
+                                     None if c.signed is None else c.tone(core), shown))
     if not detections:
         return None
     out: list[_Detection | None] = [None] * n

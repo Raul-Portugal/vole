@@ -1,0 +1,46 @@
+{
+ "clip": "homecage",
+ "video": "golden_mouse_home_cage_social_72.mp4",
+ "polarity": "both",
+ "identity_setting": "off",
+ "n_animals": 2,
+ "judged_s": 48.96666666666667,
+ "tracked_s": 48.96666666666667,
+ "body_length_px": 382.7866516113281,
+ "position_against_person": {
+  "found": {
+   "rate_when_present": 0.9432404540763674,
+   "positions_when_absent": 26
+  },
+  "centre_error": {
+   "mm": {
+    "median": 8.420530358275945
+   },
+   "percent_body_length": {
+    "p95": 29.889307437292672
+   }
+  }
+ },
+ "identity_against_person": {
+  "identity_accuracy": 0.9039528432732317,
+  "name_changes": 0,
+  "unlisted_name_changes": 0,
+  "contacts": 13,
+  "contacts_listed": 0,
+  "listed_share": 0.0,
+  "contacts_per_hour": 955.7522123893805,
+  "listed_per_hour": 0.0,
+  "found_share": 0.9809523809523809,
+  "changes": []
+ },
+ "naming": {
+  "animal_1": "person_0",
+  "animal_2": "person_1"
+ },
+ "contacts_whole_video": 13,
+ "contacts_listed_whole_video": 0,
+ "learned_identity": {
+  "used": false,
+  "why": "turned off"
+ }
+}

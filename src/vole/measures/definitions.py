@@ -1041,6 +1041,12 @@ def social_interaction() -> AssayDefinition:
             MeasureSpec("nose_body_time", "Nose to the other's body (this animal)", "nose_body_time", "s",
                         f"Seconds with {nose} another animal's body outline, not near its nose or tail base. "
                         + _NAMES_NOTE, citation=DEEPOF_2023),
+            MeasureSpec("nose_doubtful_time", "Nose on the other animal: left out (this animal)", "nose_doubtful_time",
+                        "s", "Seconds with this animal's nose point inside another animal's outline and not its own, "
+                        "while they are close. A nose cannot be inside another mouse, so the point is wrong there "
+                        "(usually a pose point that jumped to the other mouse while they touch); the nose measures "
+                        "above leave these moments out. A large value means the nose measures cover less of the "
+                        "contact than they seem to. " + _NAMES_NOTE),
             MeasureSpec("approaches", "Approaches made (this animal)", "approaches", "count",
                         f"Contacts this animal brought about: the body centres were at least "
                         f"{rule.approach_from_cm:g} cm apart at most {rule.approach_within_s:g} s before the contact, "

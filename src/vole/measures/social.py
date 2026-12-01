@@ -27,7 +27,7 @@ from vole.tracks import Tracks
 
 # per animal: what this animal does to another (names needed)
 OWN_KINDS = ("nose_nose_time", "nose_tail_time", "nose_body_time", "approaches", "approached",
-             "contact_time_own")
+             "contact_time_own", "nose_doubtful_time")
 # the group: the same for every animal (names not needed)
 GROUP_KINDS = ("contact_time", "contact_bouts", "mean_distance_between", "apart_time")
 SOCIAL_KINDS = (*OWN_KINDS, *GROUP_KINDS)
@@ -84,6 +84,10 @@ class SocialFrames:
     nose_nose: np.ndarray  # (T, I, I) bool: a's nose near b's nose
     nose_tail: np.ndarray  # (T, I, I) bool: a's nose near b's tail base
     nose_body: np.ndarray  # (T, I, I) bool: a's nose near b's body outline, but not near b's nose or tail base
+    # (T, I) bool: a's nose lies inside another animal's outline and not inside its own. A nose cannot be inside
+    # another mouse, so the point is wrong there (usually a pose point that jumped to the neighbour while they
+    # touch); the nose measures leave such frames out and ``nose_doubtful_time`` says how much was left out.
+    nose_doubtful: np.ndarray | None = None
 
 
 def social_frames(tracks: Tracks, px_per_cm: float | None, rule: SocialRule) -> SocialFrames:
@@ -114,11 +118,26 @@ def social_frames(tracks: Tracks, px_per_cm: float | None, rule: SocialRule) -> 
                 contact[f, a, b] = contact[f, b, a] = d <= near_px
                 for x, y in ((a, b), (b, a)):
                     nose_body[f, x, y] = _point_to_outline(nose[f, x], tracks.outlines.get(f, y)) <= nose_px
+    doubtful = np.zeros((T, n), bool)
+    if has_pose:
+        for a in range(n):
+            for b in range(n):
+                if a == b:
+                    continue
+                for f in np.flatnonzero(known[:, a, b] & (cd[:, a, b] <= reach)):
+                    other = tracks.outlines.get(f, b)
+                    if len(other) >= 3 and np.isfinite(nose[f, a]).all() and _inside(nose[f, a][None], other)[0]:
+                        own = tracks.outlines.get(f, a)
+                        if not (len(own) >= 3 and _inside(nose[f, a][None], own)[0]):
+                            doubtful[f, a] = True
     eye = np.eye(n, dtype=bool)[None]
+    ok = ~doubtful[:, :, None]  # a's nose measures leave out frames where a's nose is doubtful
     nn = (dist(nose, nose) <= nose_px) & ~eye
-    nt = (dist(nose, tail) <= nose_px) & ~eye
+    nt = (dist(nose, tail) <= nose_px) & ~eye & ok
+    nb = nose_body & ~nn & ~nt & ~eye & ok
+    nn = nn & ok & np.transpose(ok, (0, 2, 1))  # nose to nose: neither nose may be doubtful
     return SocialFrames(contact=contact & ~eye, known=known & ~eye, centre_dist=cd, nose_nose=nn, nose_tail=nt,
-                        nose_body=nose_body & ~nn & ~nt & ~eye)
+                        nose_body=nb, nose_doubtful=doubtful)
 
 
 def _point_to_outline(p: np.ndarray, outline: np.ndarray) -> float:
@@ -194,6 +213,7 @@ def social_measures(tracks: Tracks, individual: int, px_per_cm: float | None, ru
     out["nose_nose_time"] = seconds(sf.nose_nose[:, i, others].any(1))
     out["nose_tail_time"] = seconds(sf.nose_tail[:, i, others].any(1))
     out["nose_body_time"] = seconds(sf.nose_body[:, i, others].any(1))
+    out["nose_doubtful_time"] = seconds(sf.nose_doubtful[:, i]) if sf.nose_doubtful is not None else 0.0
     made = got = 0
     for f0, s, a, b in approaches(sf, time_s, rule, px_per_cm):
         if not win[s] or i not in (a, b):

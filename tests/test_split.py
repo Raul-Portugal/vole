@@ -5,7 +5,14 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from vole.tracking.split import CROP, OUT_STRIDE, SplitCrop, find_centres, group_pixels, network_input
+from vole.tracking.split import (
+    CROP,
+    OUT_STRIDE,
+    SplitCrop,
+    find_centres,
+    group_pixels,
+    network_input,
+)
 
 
 def test_crop_maps_frame_to_crop_and_back():

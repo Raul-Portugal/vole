@@ -1,4 +1,4 @@
-Learned identity (idtracker.ai's contrastive method) separates animals that differ, but on identical animals it still makes confident groups that mean nothing, because training never links one stretch to the next across a contact; it may only decide contacts after an exam it was not trained on. On UDMT's three black mice, once faint shadows stopped making false contacts, it passed both exams: 8 of 117 contacts listed, every judged verdict right; on five mice it learned nothing usable and stayed out.
+Learned identity (idtracker.ai's contrastive method) separates animals that differ, but on identical animals it still makes confident groups that mean nothing, because training never links one stretch to the next across a contact; it may only decide contacts after an exam it was not trained on. On UDMT's three black mice, once faint shadows stopped making false contacts, it passed both exams: 8 of 117 contacts listed, every judged verdict right; on five mice it learned nothing usable and stayed out. After the exam, deciding over chains of stretches joined by certain contacts (session 27) brought UDMT to 0 of 117 listed on the GPU.
 
 Session 17 (2026-11-19/20). Code: `src/vole/identity/` (crops, fragments, learn), wired into
 `src/vole/tracking/classical/multi.py` (`_gather`, `_learn_identity`, `_decide`). Evidence:
@@ -73,3 +73,15 @@ the processor where there is no NVIDIA GPU. `VOLE_DEVICE=cpu` forces the process
 The deep network (used whenever there is a GPU) took 474 s on UDMT (3800 batches) with the GPU to itself; three
 runs sharing the GPU made training stop at its 900 s limit after 300 batches, the groups were unclear (silhouette
 0.43) and the look was not used: slow fails safe, but costs the reduction.
+
+**Deciding over chains after the exam (session 27, `pool_chains`).** Once the look has passed its exam (taken fragment
+by fragment, as before: the certain contacts are its material), fragments joined by those certain contacts form
+chains; each chain's pictures vote together (P2 over the pooled votes), chains take groups surest first, never one a
+coexisting chain holds, and every fragment takes its chain's group, certainty and distance margin. Short fragments
+between contacts, which alone fall below 0.99 sure or margin 4, borrow the evidence of the long ones they are joined
+to. A chain is left unpooled when two of its fragments coexist or a fragment sure on its own votes otherwise.
+UDMT three mice: GPU 0 of 117 contacts listed (was 8), names right on all 94 of the person's frames; processor alone
+6 listed against 12 from the same training without pooling (recorded as `pooled.listed_without_pooling`); every
+judged decision right; drawn slightly different mice 0, 7, 11, 17 (was 0, 7, 13, 17); identical drawn mice: the look
+stays out. Contacts a user settles on Review would be links too (answers carrying over); not wired, since the look now
+decides nearly every contact on the real video.
