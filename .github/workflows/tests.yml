@@ -1,0 +1,19 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    # Windows is the platform Vole is built and tested on. The models, datasets and the lab's videos are not in
+    # git: tests that need them are skipped. PyTorch (the "train" extra) is not installed here.
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - run: uv run ruff check src tests eval/tools
+      - run: uv run pytest -m "not samples"
