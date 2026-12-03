@@ -67,6 +67,7 @@ some missed.
 | General pose model, unseen labs | Point error | Labouesse 2022; Parenting; SLEAP `mice_hc` | SuperAnimal-TopViewMouse; people's labels | Level or better on nose and tail base on 3 labs; ears behind on one | Real, people's labels | Partial |
 | General pose model, zero-shot on DeepLabCut's lab | Mean point error | DeepLabCut open field, 1,065 frames | People's labels; SuperAnimal's published figure | 14.1 px vs 4.88 px (earlier two-lab model) | Real | Below |
 | Pose with few labels | Point error after 10-200 labelled frames | Labouesse 2022; Parenting | DeepLabCut, SLEAP, SuperAnimal fine-tuned; people's labels | Ahead at 10-50 frames; 0.1-0.3 px behind SuperAnimal fine-tuned at 100-200 on one or both labs | Real | Partial |
+| Pose, two mice, 24 frames | Point error on 20 held-out frames; whole-video tracking | Author's lab, 3 videos | DeepLabCut (SuperAnimal; trained), SLEAP; author-validated labels | Median 1.8 px taught (2.5 general) vs SLEAP 2.5, SuperAnimal 2.9, DeepLabCut 3.9; both mice found 99.9% vs 63-90% | Real, one person | Meets on little evidence |
 | Several mice, look-alike | Unlisted name changes; contacts listed | UDMT, 3 mice, 7 min | Person's names every 4.5 s | 0 unlisted; 0 of 117 contacts listed (graphics card), 6 of 117 (installed program, processor) | Real | Meets (one video) |
 | Several mice, five | Same | UDMT, 5 mice, 8 min | Person's names | 0 unlisted; 101 of 177 listed | Real | Below (review burden) |
 | Several mice, other clips | Same | `movement` test data (Aeon, octagon) | Person-proofread SLEAP; SLEAP | 0 unlisted; 3 of 3 and 11 of 18 listed | Real | Partial (short clips) |
@@ -493,6 +494,44 @@ The "general model" start here is the comparison model of section 11, not the sh
 
 Source: `eval/results/parity/few_labels_labouesse.json`, `eval/results/parity/few_labels_parenting_adult.json`,
 `docs/PARITY.md` (sections 10-11).
+
+### 12a. Two mice, the author's lab: Vole, DeepLabCut and SLEAP on the same frames
+
+**Data.** Three 5-minute videos of two black mice in an open field from the author's lab (not public). Nose, ears
+and tail base of both mice labelled on 84 frames by an AI model, then corrected and validated by the author in a
+label editor; only the 44 frames the author validated are used: 24 to train (none from the third video), 20 held
+out (8 with the mice touching or within a body length). Six slips found after validation were corrected.
+
+**Protocol.** Each tool trained with its documented defaults on the same 24 frames, except where a default broke
+with so few frames (listed below); prebuilt models run without training. Held-out mice paired with each tool's
+mice by the smallest mean distance; a mouse over half a body length away is missed. "Within 5 px" counts every
+labelled point (12.4 px per cm), so points not given count against a tool.
+
+| Approach | Median error (px) | Within 5 px | Mice missed (of 40) | Both mice found, whole videos | Swap proxy per min | Training time |
+|---|---|---|---|---|---|---|
+| Vole, taught on the 24 frames | **1.81** | **96%** | 0 | 99.9% | 1.5 | 2.6 min |
+| Vole, general model (no labels) | 2.50 | 85% | 0 | 99.9% | 1.0 | none |
+| SLEAP 0.3.5 (sleap-nn), top-down | 2.51 | 76% | 1 | 90.3% | 5.0 | 74 min |
+| DeepLabCut 3.0.2, SuperAnimal-TopViewMouse (no labels) | 2.93 | 62% | 11 | 62.6% | no identities | none |
+| DeepLabCut 3.0.2, multi-animal, trained | 3.85 | 44% | 14 | 64.6% | 16.3 | 5.1 min |
+
+On the third video, which no training frame came from (4 frames, a sign only): Vole taught 1.7 px, general 2.5,
+SLEAP 3.2, DeepLabCut trained 3.9.
+
+**Defaults changed.** SLEAP's early stopping checks itself on 10% of the training frames (two here) and kept an
+untrained instance network, so that network was trained a fixed 60 epochs. DeepLabCut's ellipse tracker linked no
+detections with four points per mouse, so its box tracker was used; its "best snapshot", chosen on the test frames
+(here the held-out frames), was switched off. SuperAnimal's -1 placeholders for animals not found are read as
+missing. Whole-video measures have no truth: they describe behaviour, not accuracy.
+
+**Caveats.** Made by Vole's maintainer; the labels are the author's validation of AI labels, one person; 20
+held-out frames, one lab, one set-up. Every tool could be tuned further.
+
+**Reproduce.** `eval/tools/si_compare/` (each script's docstring; needs the private videos and the DeepLabCut and
+SLEAP installations in `eval/envs/`).
+
+Source: `eval/results/si_compare/comparison.json`, `eval/results/si_compare/labels.json`,
+`eval/results/si_compare/label_corrections.json`, `docs/notes/comparing-pose-tools-needs-each-tools-traps-checked.md`.
 
 ## 13. Several mice sharing an arena: names and contacts
 

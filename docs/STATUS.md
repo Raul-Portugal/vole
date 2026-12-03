@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-03, thirty-first working session (published: https://github.com/Raul-Portugal/vole, pre-release v0.1.1, 2026-12-03). Read this first when resuming.
+Last updated: 2026-12-03, thirty-second working session (Vole, DeepLabCut and SLEAP compared on the owner's social videos; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.1, 2026-12-03). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -441,6 +441,32 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 32 (2026-12-03): Vole, DeepLabCut and SLEAP compared on the owner's social videos** (owner's request;
+three 5-minute videos of two black mice; overlay videos and an HTML report in the owner's folder, `output/`, not in
+git). Tools `eval/tools/si_compare/` (how to run each in its docstring: `frames`, `label_editor`, `dataset`,
+`vole_run`, `dlc_superanimal`, `dlc_train`, `sleap_train`, `run_trainings.sh`, `convert`, `analyse`, `render`,
+`report`; label checks `check_labels`, `label_sheets`, `zoom_labels`); results `eval/results/si_compare/` (`labels.json`, `label_corrections.json`, `comparison.json`,
+`report_text.json`); tools' environments `eval/envs/dlc|sleap` (DeepLabCut 3.0.2 PyTorch, sleap-nn 0.3.5).
+- Labels: 84 frames labelled by Claude, corrected in the label editor by the owner; **only the 44 the owner
+  validated are used** (24 train: 19 + 5 + 0 per video; 20 held out: 8, 8, 4; the third video is unseen by every
+  trained model). Six slips found after validation and fixed (one ear filed under the other mouse, one ear left out,
+  four ear pairs given the wrong way round), listed in `label_corrections.json`; the labels as the owner
+  validated them are kept in `labels_as_validated.json`.
+- Held-out frames (measured, 20 frames, 40 mice, 157 points; Hungarian pairing, a mouse over half a body length
+  away is missed): median error Vole taught 1.8 px (96% of points within 5 px, no mouse missed), Vole general 2.5 px
+  (85%), SLEAP 2.5 px (76%, 1 missed), SuperAnimal 2.9 px (62%, 11 missed), DeepLabCut trained 3.9 px (44%, 14
+  missed). On the unseen third video (4 frames: a sign) Vole taught 1.7 px, general 2.5, SLEAP 3.2, DLC 3.9.
+- Whole videos (no truth; behaviour, measured): both mice found Vole 99.9%, SLEAP 90%, DLC trained 65%, SuperAnimal
+  63%; two tracks on one mouse Vole 0.2-0.3%, SLEAP 4.3%; swap proxy Vole 1.0-1.5/min, SLEAP 5.0, DLC 16.3.
+  Training on this laptop's 8 GB card: Vole 2.6 min, DLC 5.1 min, SLEAP 74 min.
+- Each tool's defaults that had to change are in `docs/notes/comparing-pose-tools-needs-each-tools-traps-checked.md`
+  (SuperAnimal's -1 placeholders, DLC's best snapshot chosen on the test frames, its ellipse tracker linking
+  nothing, SLEAP's early stopping on two frames, a misfiled label blowing up SLEAP's crops, Windows shells leaving
+  children running). Windows' own H.264 encoder (`h264_mf`) refused to open on this laptop; the render uses the
+  card's (`h264_nvenc`).
+- Not done: the comparison is the maintainer's; no second person checked the scoring. The swap and jump measures are
+  automatic proxies.
 
 **Session 31 (2026-12-03): installer 0.1.1 rebuilt, install-checked and published** (owner's go; pre-release
   https://github.com/Raul-Portugal/vole/releases/tag/v0.1.1 with the setup program, the models zip and checksums,

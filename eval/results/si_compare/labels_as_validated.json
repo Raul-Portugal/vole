@@ -1,0 +1,3525 @@
+{
+ "points": [
+  "nose",
+  "left_ear",
+  "right_ear",
+  "tail_base"
+ ],
+ "pixels": "video frame",
+ "left_right": "the animal's own",
+ "frames": [
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 201,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      362.1,
+      480.9
+     ],
+     "left_ear": [
+      342,
+      503.4
+     ],
+     "right_ear": [
+      370.1,
+      504.7
+     ],
+     "tail_base": [
+      368,
+      609
+     ]
+    },
+    {
+     "nose": [
+      410.5,
+      517.5
+     ],
+     "left_ear": [
+      414,
+      549.4
+     ],
+     "right_ear": [
+      426.7,
+      527.1
+     ],
+     "tail_base": [
+      525,
+      540
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 531,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      607.5,
+      630
+     ],
+     "left_ear": [
+      630.1,
+      645.9
+     ],
+     "right_ear": [
+      626,
+      618.2
+     ],
+     "tail_base": [
+      744.2,
+      613.6
+     ]
+    },
+    {
+     "nose": [
+      434,
+      604.4
+     ],
+     "left_ear": [
+      411,
+      591
+     ],
+     "right_ear": [
+      408.4,
+      618.2
+     ],
+     "tail_base": [
+      348,
+      642.8
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 795,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      881.1,
+      633.8
+     ],
+     "left_ear": [
+      864.6,
+      622.1
+     ],
+     "right_ear": [
+      862.5,
+      647.5
+     ],
+     "tail_base": [
+      754.8,
+      620.7
+     ]
+    },
+    {
+     "nose": [
+      922.2,
+      57.9
+     ],
+     "left_ear": [
+      905.1,
+      74.3
+     ],
+     "right_ear": [
+      934.6,
+      77.1
+     ],
+     "tail_base": [
+      935.3,
+      169.7
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 1143,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      441,
+      166.2
+     ],
+     "left_ear": [
+      415.3,
+      143.1
+     ],
+     "right_ear": [
+      402.8,
+      162.9
+     ],
+     "tail_base": [
+      392,
+      72
+     ]
+    },
+    {
+     "nose": [
+      447.6,
+      141.8
+     ],
+     "left_ear": [
+      462.1,
+      161.9
+     ],
+     "right_ear": [
+      473,
+      137.8
+     ],
+     "tail_base": [
+      561.8,
+      214.7
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 1304,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      425,
+      67
+     ],
+     "left_ear": [
+      453.1,
+      88.9
+     ],
+     "right_ear": [
+      460,
+      61
+     ],
+     "tail_base": [
+      537,
+      76
+     ]
+    },
+    {
+     "nose": [
+      390,
+      179
+     ],
+     "left_ear": [
+      405,
+      159
+     ],
+     "right_ear": [
+      375,
+      152
+     ],
+     "tail_base": [
+      394.3,
+      90.5
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 1524,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      442,
+      175
+     ],
+     "left_ear": [
+      448.9,
+      153.3
+     ],
+     "right_ear": [
+      425.1,
+      149.6
+     ],
+     "tail_base": [
+      468,
+      70.2
+     ]
+    },
+    {
+     "nose": [
+      577.5,
+      91.7
+     ],
+     "left_ear": [
+      548.3,
+      79
+     ],
+     "right_ear": [
+      553,
+      104
+     ],
+     "tail_base": [
+      480.3,
+      143
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 2020,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      914.5,
+      130.8
+     ],
+     "left_ear": [
+      919,
+      88
+     ],
+     "right_ear": [
+      896.2,
+      104.4
+     ],
+     "tail_base": [
+      844,
+      50
+     ]
+    },
+    {
+     "nose": [
+      414,
+      556
+     ],
+     "left_ear": [
+      400.8,
+      544.4
+     ],
+     "right_ear": [
+      387.9,
+      566.7
+     ],
+     "tail_base": [
+      341.1,
+      496.2
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 2253,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      933.5,
+      80.8
+     ],
+     "left_ear": [
+      920,
+      60
+     ],
+     "right_ear": [
+      917,
+      88
+     ],
+     "tail_base": [
+      832.7,
+      62.2
+     ]
+    },
+    {
+     "nose": [
+      401.9,
+      566.4
+     ],
+     "left_ear": [
+      399.1,
+      549.8
+     ],
+     "right_ear": [
+      377,
+      569.1
+     ],
+     "tail_base": [
+      341.1,
+      493.2
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 2763,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      872.1,
+      47.8
+     ],
+     "left_ear": [
+      878.9,
+      65.7
+     ],
+     "right_ear": [
+      899.5,
+      51.3
+     ],
+     "tail_base": [
+      932.4,
+      132.2
+     ]
+    },
+    {
+     "nose": [
+      413,
+      495.4
+     ],
+     "left_ear": [
+      397.2,
+      503.6
+     ],
+     "right_ear": [
+      409.5,
+      524.9
+     ],
+     "tail_base": [
+      340.9,
+      506.4
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 3197,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      921,
+      135
+     ],
+     "left_ear": [
+      933.6,
+      107
+     ],
+     "right_ear": [
+      909.3,
+      111.2
+     ],
+     "tail_base": [
+      937,
+      37
+     ]
+    },
+    {
+     "nose": [
+      406,
+      536
+     ],
+     "left_ear": [
+      398,
+      525
+     ],
+     "right_ear": [
+      379.2,
+      547.4
+     ],
+     "tail_base": [
+      341,
+      473.7
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 3349,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      917.4,
+      131.4
+     ],
+     "left_ear": [
+      935.6,
+      106.9
+     ],
+     "right_ear": [
+      910,
+      107
+     ],
+     "tail_base": [
+      938,
+      36
+     ]
+    },
+    {
+     "nose": [
+      396.6,
+      536.4
+     ],
+     "left_ear": [
+      395.2,
+      527.3
+     ],
+     "right_ear": [
+      376.4,
+      546.9
+     ],
+     "tail_base": [
+      338,
+      470.1
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 3878,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      915.6,
+      130.3
+     ],
+     "left_ear": [
+      932.8,
+      110.3
+     ],
+     "right_ear": [
+      910,
+      110
+     ],
+     "tail_base": [
+      938,
+      38
+     ]
+    },
+    {
+     "nose": [
+      395.6,
+      540.8
+     ],
+     "left_ear": [
+      392.2,
+      527
+     ],
+     "right_ear": [
+      374.2,
+      549.1
+     ],
+     "tail_base": [
+      347,
+      469
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 4517,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      928,
+      132
+     ],
+     "left_ear": [
+      941.8,
+      108.9
+     ],
+     "right_ear": [
+      913,
+      113
+     ],
+     "tail_base": [
+      939,
+      38
+     ]
+    },
+    {
+     "nose": null,
+     "left_ear": null,
+     "right_ear": [
+      378.5,
+      596.5
+     ],
+     "tail_base": [
+      356,
+      527
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 4852,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      919,
+      135
+     ],
+     "left_ear": [
+      935.5,
+      113.1
+     ],
+     "right_ear": [
+      910.4,
+      111
+     ],
+     "tail_base": [
+      938,
+      38
+     ]
+    },
+    {
+     "nose": [
+      428.3,
+      541.2
+     ],
+     "left_ear": [
+      405,
+      540
+     ],
+     "right_ear": [
+      414,
+      563
+     ],
+     "tail_base": [
+      344.9,
+      553
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 5016,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      928.5,
+      134.2
+     ],
+     "left_ear": [
+      941.8,
+      107.7
+     ],
+     "right_ear": [
+      915,
+      113
+     ],
+     "tail_base": [
+      939,
+      38
+     ]
+    },
+    {
+     "nose": [
+      418,
+      532.7
+     ],
+     "left_ear": [
+      398,
+      541
+     ],
+     "right_ear": [
+      410,
+      563
+     ],
+     "tail_base": [
+      343.5,
+      547.3
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 5492,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      953,
+      671
+     ],
+     "left_ear": [
+      951,
+      633
+     ],
+     "right_ear": [
+      931,
+      643
+     ],
+     "tail_base": [
+      909,
+      563
+     ]
+    },
+    {
+     "nose": [
+      359.4,
+      233.3
+     ],
+     "left_ear": [
+      373.2,
+      214.7
+     ],
+     "right_ear": [
+      351.1,
+      204.3
+     ],
+     "tail_base": [
+      422.9,
+      112.5
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 5937,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      815,
+      64
+     ],
+     "left_ear": [
+      819,
+      101
+     ],
+     "right_ear": [
+      845,
+      85
+     ],
+     "tail_base": [
+      879,
+      191
+     ]
+    },
+    {
+     "nose": [
+      945.6,
+      241.3
+     ],
+     "left_ear": [
+      947,
+      210
+     ],
+     "right_ear": [
+      921,
+      221
+     ],
+     "tail_base": [
+      935,
+      122
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 6366,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      835.3,
+      193.7
+     ],
+     "left_ear": [
+      835.3,
+      159.9
+     ],
+     "right_ear": [
+      860,
+      171
+     ],
+     "tail_base": [
+      922,
+      171
+     ]
+    },
+    {
+     "nose": [
+      310.9,
+      616.8
+     ],
+     "left_ear": [
+      345,
+      635
+     ],
+     "right_ear": [
+      350,
+      611
+     ],
+     "tail_base": [
+      408.1,
+      607
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 6703,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      325,
+      173
+     ],
+     "left_ear": [
+      356,
+      187
+     ],
+     "right_ear": [
+      360,
+      163
+     ],
+     "tail_base": [
+      451.5,
+      159.2
+     ]
+    },
+    {
+     "nose": [
+      464,
+      631
+     ],
+     "left_ear": [
+      442,
+      623
+     ],
+     "right_ear": [
+      443,
+      648
+     ],
+     "tail_base": [
+      378,
+      656
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 6887,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      563,
+      607
+     ],
+     "left_ear": [
+      542.5,
+      581
+     ],
+     "right_ear": [
+      530.1,
+      604.1
+     ],
+     "tail_base": [
+      441,
+      545
+     ]
+    },
+    {
+     "nose": [
+      453,
+      593
+     ],
+     "left_ear": [
+      422,
+      612
+     ],
+     "right_ear": [
+      442,
+      630
+     ],
+     "tail_base": [
+      369.3,
+      645.8
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 7131,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      818,
+      538
+     ],
+     "left_ear": [
+      822,
+      575
+     ],
+     "right_ear": [
+      845,
+      567
+     ],
+     "tail_base": [
+      836.9,
+      651
+     ]
+    },
+    {
+     "nose": [
+      451,
+      647
+     ],
+     "left_ear": [
+      435,
+      629
+     ],
+     "right_ear": [
+      427,
+      655
+     ],
+     "tail_base": [
+      352.2,
+      640.7
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 7466,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      433,
+      658
+     ],
+     "left_ear": [
+      422.7,
+      619.1
+     ],
+     "right_ear": [
+      401,
+      635
+     ],
+     "tail_base": [
+      383,
+      564
+     ]
+    },
+    {
+     "nose": [
+      591.5,
+      266.8
+     ],
+     "left_ear": [
+      604.1,
+      286.6
+     ],
+     "right_ear": [
+      616,
+      265
+     ],
+     "tail_base": [
+      701,
+      330
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 8104,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      734,
+      15
+     ],
+     "left_ear": [
+      740.9,
+      55.3
+     ],
+     "right_ear": [
+      766.4,
+      42.4
+     ],
+     "tail_base": [
+      772,
+      109
+     ]
+    },
+    {
+     "nose": [
+      863.9,
+      47.8
+     ],
+     "left_ear": [
+      871.5,
+      78.7
+     ],
+     "right_ear": [
+      892,
+      62
+     ],
+     "tail_base": [
+      933,
+      150.6
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 8280,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      349,
+      67
+     ],
+     "left_ear": [
+      365.6,
+      85.6
+     ],
+     "right_ear": [
+      369.9,
+      58.1
+     ],
+     "tail_base": [
+      479.9,
+      87.6
+     ]
+    },
+    {
+     "nose": [
+      309,
+      122
+     ],
+     "left_ear": [
+      349.9,
+      138
+     ],
+     "right_ear": [
+      346,
+      108
+     ],
+     "tail_base": [
+      417,
+      141.3
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 8611,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      786,
+      556
+     ],
+     "left_ear": [
+      758,
+      563
+     ],
+     "right_ear": [
+      774,
+      581
+     ],
+     "tail_base": [
+      701.6,
+      628.4
+     ]
+    },
+    {
+     "nose": [
+      939,
+      96
+     ],
+     "left_ear": [
+      925,
+      81
+     ],
+     "right_ear": [
+      924,
+      109
+     ],
+     "tail_base": [
+      826.5,
+      75
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 8787,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      831,
+      432
+     ],
+     "left_ear": [
+      806,
+      452.5
+     ],
+     "right_ear": [
+      831.7,
+      464.1
+     ],
+     "tail_base": [
+      782,
+      547
+     ]
+    },
+    {
+     "nose": [
+      890.1,
+      694.4
+     ],
+     "left_ear": [
+      885.5,
+      652.1
+     ],
+     "right_ear": [
+      861.9,
+      665
+     ],
+     "tail_base": [
+      832.1,
+      583.8
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 9107,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      307.4,
+      91.3
+     ],
+     "left_ear": [
+      340.7,
+      121.2
+     ],
+     "right_ear": [
+      348,
+      89
+     ],
+     "tail_base": [
+      396.6,
+      144.3
+     ]
+    },
+    {
+     "nose": [
+      375,
+      172
+     ],
+     "left_ear": [
+      391.3,
+      192.8
+     ],
+     "right_ear": [
+      402.2,
+      170.3
+     ],
+     "tail_base": [
+      500.5,
+      217.7
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 306,
+   "split": "train",
+   "animals": [
+    {
+     "nose": null,
+     "left_ear": [
+      899.9,
+      611.9
+     ],
+     "right_ear": [
+      873.9,
+      617
+     ],
+     "tail_base": [
+      874.2,
+      514
+     ]
+    },
+    {
+     "nose": [
+      885.8,
+      651
+     ],
+     "left_ear": [
+      922.9,
+      654.7
+     ],
+     "right_ear": null,
+     "tail_base": [
+      944.3,
+      546.4
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 638,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      897.4,
+      316.1
+     ],
+     "left_ear": [
+      897.1,
+      287.4
+     ],
+     "right_ear": [
+      874.8,
+      298.2
+     ],
+     "tail_base": [
+      842.5,
+      192.3
+     ]
+    },
+    {
+     "nose": [
+      870.4,
+      218.4
+     ],
+     "left_ear": [
+      903,
+      244
+     ],
+     "right_ear": [
+      909,
+      217
+     ],
+     "tail_base": [
+      951.1,
+      197.6
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 797,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      335,
+      208
+     ],
+     "left_ear": [
+      333,
+      240
+     ],
+     "right_ear": [
+      360.8,
+      229.6
+     ],
+     "tail_base": [
+      373,
+      330
+     ]
+    },
+    {
+     "nose": [
+      654,
+      563
+     ],
+     "left_ear": [
+      673.9,
+      578.6
+     ],
+     "right_ear": [
+      674,
+      551
+     ],
+     "tail_base": [
+      780,
+      521
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 1072,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      792,
+      554
+     ],
+     "left_ear": [
+      782,
+      576
+     ],
+     "right_ear": [
+      807,
+      574
+     ],
+     "tail_base": [
+      753.7,
+      645.2
+     ]
+    },
+    {
+     "nose": [
+      787.6,
+      658.4
+     ],
+     "left_ear": [
+      825.2,
+      656.7
+     ],
+     "right_ear": [
+      814,
+      634
+     ],
+     "tail_base": [
+      888.4,
+      579.5
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 1231,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      989,
+      383
+     ],
+     "left_ear": [
+      948,
+      392.9
+     ],
+     "right_ear": [
+      954,
+      361
+     ],
+     "tail_base": [
+      883.5,
+      356.2
+     ]
+    },
+    {
+     "nose": [
+      351.3,
+      95.3
+     ],
+     "left_ear": [
+      350,
+      116
+     ],
+     "right_ear": [
+      368.2,
+      105.6
+     ],
+     "tail_base": [
+      426.1,
+      191.3
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 1718,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      932.7,
+      709.7
+     ],
+     "left_ear": [
+      941,
+      665
+     ],
+     "right_ear": [
+      913,
+      673
+     ],
+     "tail_base": [
+      885,
+      627
+     ]
+    },
+    {
+     "nose": [
+      408,
+      165
+     ],
+     "left_ear": [
+      397,
+      144
+     ],
+     "right_ear": [
+      386,
+      165
+     ],
+     "tail_base": [
+      356.1,
+      85
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 1924,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      433.3,
+      100.4
+     ],
+     "left_ear": [
+      403.9,
+      78.8
+     ],
+     "right_ear": [
+      404.8,
+      103.1
+     ],
+     "tail_base": [
+      341.3,
+      88.3
+     ]
+    },
+    {
+     "nose": [
+      469,
+      98
+     ],
+     "left_ear": [
+      441.6,
+      104.9
+     ],
+     "right_ear": [
+      458,
+      121
+     ],
+     "tail_base": [
+      383.7,
+      187.4
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 2310,
+   "split": "test",
+   "animals": [
+    {
+     "nose": null,
+     "left_ear": [
+      405.4,
+      123.4
+     ],
+     "right_ear": [
+      377.5,
+      121.7
+     ],
+     "tail_base": [
+      347,
+      69
+     ]
+    },
+    {
+     "nose": null,
+     "left_ear": [
+      382.8,
+      165.1
+     ],
+     "right_ear": [
+      385.4,
+      146.3
+     ],
+     "tail_base": [
+      473.5,
+      157.4
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 2596,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      352,
+      106
+     ],
+     "left_ear": [
+      369,
+      120
+     ],
+     "right_ear": null,
+     "tail_base": [
+      442,
+      84
+     ]
+    },
+    {
+     "nose": [
+      969,
+      666
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      857,
+      638
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 2843,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      343,
+      98
+     ],
+     "left_ear": [
+      363,
+      110
+     ],
+     "right_ear": [
+      361,
+      86
+     ],
+     "tail_base": [
+      440,
+      88
+     ]
+    },
+    {
+     "nose": [
+      891,
+      117
+     ],
+     "left_ear": [
+      896,
+      146
+     ],
+     "right_ear": [
+      916,
+      131
+     ],
+     "tail_base": [
+      944,
+      219
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 3049,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      349.9,
+      130
+     ],
+     "left_ear": [
+      371,
+      123
+     ],
+     "right_ear": [
+      358,
+      103
+     ],
+     "tail_base": [
+      437,
+      86.5
+     ]
+    },
+    {
+     "nose": [
+      864,
+      165.1
+     ],
+     "left_ear": [
+      888.6,
+      184.8
+     ],
+     "right_ear": [
+      896,
+      163
+     ],
+     "tail_base": [
+      952.5,
+      218.5
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 3275,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      456,
+      106
+     ],
+     "left_ear": [
+      430,
+      96
+     ],
+     "right_ear": [
+      441,
+      115
+     ],
+     "tail_base": [
+      358,
+      115
+     ]
+    },
+    {
+     "nose": [
+      876,
+      189
+     ],
+     "left_ear": [
+      896,
+      197
+     ],
+     "right_ear": [
+      898,
+      172
+     ],
+     "tail_base": [
+      956,
+      207
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 3700,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      446,
+      136
+     ],
+     "left_ear": [
+      426,
+      121
+     ],
+     "right_ear": [
+      416,
+      149
+     ],
+     "tail_base": [
+      371,
+      73
+     ]
+    },
+    {
+     "nose": [
+      896,
+      244
+     ],
+     "left_ear": [
+      910,
+      217
+     ],
+     "right_ear": [
+      881,
+      212
+     ],
+     "tail_base": [
+      923,
+      166
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 3865,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      333,
+      76
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": null
+    },
+    {
+     "nose": [
+      384,
+      194
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      450,
+      86
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 4201,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      454,
+      536
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      377,
+      463
+     ]
+    },
+    {
+     "nose": [
+      969,
+      706
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      896,
+      609
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 4586,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      573.6,
+      538.1
+     ],
+     "left_ear": [
+      591.7,
+      544.7
+     ],
+     "right_ear": [
+      580.2,
+      525
+     ],
+     "tail_base": [
+      676.3,
+      480.6
+     ]
+    },
+    {
+     "nose": [
+      839,
+      374
+     ],
+     "left_ear": [
+      814,
+      370
+     ],
+     "right_ear": [
+      815,
+      393
+     ],
+     "tail_base": [
+      717,
+      409
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 4754,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      943,
+      134
+     ],
+     "left_ear": [
+      915,
+      122
+     ],
+     "right_ear": [
+      920,
+      147
+     ],
+     "tail_base": [
+      817,
+      161
+     ]
+    },
+    {
+     "nose": [
+      929,
+      153
+     ],
+     "left_ear": [
+      920,
+      179
+     ],
+     "right_ear": null,
+     "tail_base": [
+      912,
+      261
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 5127,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      969,
+      466
+     ],
+     "left_ear": [
+      932,
+      452
+     ],
+     "right_ear": [
+      939,
+      478
+     ],
+     "tail_base": [
+      854,
+      485
+     ]
+    },
+    {
+     "nose": [
+      352,
+      439
+     ],
+     "left_ear": [
+      365,
+      427
+     ],
+     "right_ear": null,
+     "tail_base": [
+      357,
+      317
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 5600,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      955,
+      459
+     ],
+     "left_ear": [
+      960,
+      439
+     ],
+     "right_ear": [
+      935,
+      451
+     ],
+     "tail_base": [
+      865,
+      393
+     ]
+    },
+    {
+     "nose": [
+      638.2,
+      539.6
+     ],
+     "left_ear": [
+      629.4,
+      573
+     ],
+     "right_ear": [
+      646.1,
+      556.8
+     ],
+     "tail_base": [
+      695.8,
+      523.4
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 5867,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      849,
+      571
+     ],
+     "left_ear": [
+      881,
+      592
+     ],
+     "right_ear": [
+      884,
+      567
+     ],
+     "tail_base": [
+      965,
+      561
+     ]
+    },
+    {
+     "nose": [
+      719,
+      628
+     ],
+     "left_ear": [
+      751,
+      634
+     ],
+     "right_ear": [
+      743,
+      611
+     ],
+     "tail_base": [
+      830,
+      597
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 6109,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      880,
+      488
+     ],
+     "left_ear": [
+      884.5,
+      517.2
+     ],
+     "right_ear": [
+      862,
+      510
+     ],
+     "tail_base": [
+      855.2,
+      615.4
+     ]
+    },
+    {
+     "nose": [
+      929.8,
+      495.3
+     ],
+     "left_ear": [
+      944.3,
+      524.6
+     ],
+     "right_ear": [
+      915.9,
+      519
+     ],
+     "tail_base": [
+      917.4,
+      607.8
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 6759,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      724,
+      531
+     ],
+     "left_ear": [
+      712,
+      542
+     ],
+     "right_ear": [
+      738,
+      541
+     ],
+     "tail_base": [
+      723,
+      634
+     ]
+    },
+    {
+     "nose": [
+      960,
+      58
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      880,
+      151
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 6950,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      728,
+      518
+     ],
+     "left_ear": [
+      721,
+      533
+     ],
+     "right_ear": [
+      747,
+      533
+     ],
+     "tail_base": [
+      714,
+      624
+     ]
+    },
+    {
+     "nose": [
+      824,
+      129
+     ],
+     "left_ear": [
+      849,
+      128
+     ],
+     "right_ear": [
+      841,
+      102
+     ],
+     "tail_base": [
+      926,
+      116
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 7374,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      769.5,
+      612
+     ],
+     "left_ear": [
+      769.5,
+      589.9
+     ],
+     "right_ear": [
+      749,
+      612
+     ],
+     "tail_base": [
+      710.6,
+      534.2
+     ]
+    },
+    {
+     "nose": [
+      914.7,
+      153.9
+     ],
+     "left_ear": [
+      919,
+      125
+     ],
+     "right_ear": [
+      896,
+      138
+     ],
+     "tail_base": [
+      862.2,
+      70.9
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 7748,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      800,
+      618
+     ],
+     "left_ear": [
+      788,
+      591
+     ],
+     "right_ear": null,
+     "tail_base": [
+      713,
+      528
+     ]
+    },
+    {
+     "nose": [
+      921,
+      124
+     ],
+     "left_ear": [
+      914,
+      115
+     ],
+     "right_ear": null,
+     "tail_base": [
+      865,
+      70
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 7952,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      808,
+      104
+     ],
+     "left_ear": [
+      837,
+      114
+     ],
+     "right_ear": [
+      839,
+      93
+     ],
+     "tail_base": [
+      910,
+      124
+     ]
+    },
+    {
+     "nose": [
+      888,
+      147
+     ],
+     "left_ear": [
+      900,
+      154
+     ],
+     "right_ear": [
+      921,
+      154
+     ],
+     "tail_base": [
+      888,
+      251
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 8398,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      892,
+      666
+     ],
+     "left_ear": [
+      916,
+      647
+     ],
+     "right_ear": [
+      894,
+      634
+     ],
+     "tail_base": [
+      939,
+      549
+     ]
+    },
+    {
+     "nose": [
+      421,
+      158
+     ],
+     "left_ear": [
+      407,
+      166
+     ],
+     "right_ear": [
+      436,
+      173
+     ],
+     "tail_base": [
+      420,
+      266
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 8603,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      947,
+      559
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      827,
+      560
+     ]
+    },
+    {
+     "nose": [
+      1002,
+      712
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      917,
+      610
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 8891,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      288,
+      77
+     ],
+     "left_ear": null,
+     "right_ear": [
+      333,
+      70
+     ],
+     "tail_base": [
+      388,
+      116
+     ]
+    },
+    {
+     "nose": [
+      913,
+      600
+     ],
+     "left_ear": [
+      912,
+      585
+     ],
+     "right_ear": [
+      897,
+      595
+     ],
+     "tail_base": [
+      825,
+      545
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 396,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      363,
+      666
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      430,
+      563
+     ]
+    },
+    {
+     "nose": [
+      336,
+      103
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      463,
+      116
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 908,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      426,
+      158
+     ],
+     "left_ear": [
+      421,
+      131
+     ],
+     "right_ear": null,
+     "tail_base": [
+      346,
+      78
+     ]
+    },
+    {
+     "nose": null,
+     "left_ear": [
+      368,
+      186
+     ],
+     "right_ear": null,
+     "tail_base": [
+      368,
+      243
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 1128,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      937.1,
+      593.5
+     ],
+     "left_ear": [
+      955.7,
+      569.5
+     ],
+     "right_ear": [
+      927.4,
+      564.2
+     ],
+     "tail_base": [
+      946.4,
+      455
+     ]
+    },
+    {
+     "nose": [
+      783,
+      648
+     ],
+     "left_ear": [
+      810.4,
+      664.4
+     ],
+     "right_ear": [
+      808,
+      638
+     ],
+     "tail_base": [
+      908.5,
+      626.8
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 1277,
+   "split": "test",
+   "animals": [
+    {
+     "nose": null,
+     "left_ear": [
+      883.6,
+      638.3
+     ],
+     "right_ear": [
+      879,
+      667.5
+     ],
+     "tail_base": [
+      787,
+      643
+     ]
+    },
+    {
+     "nose": [
+      952,
+      572
+     ],
+     "left_ear": [
+      930.7,
+      600.5
+     ],
+     "right_ear": [
+      958.9,
+      612.8
+     ],
+     "tail_base": [
+      932,
+      680
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 1569,
+   "split": "train",
+   "animals": [
+    {
+     "nose": null,
+     "left_ear": [
+      915,
+      635
+     ],
+     "right_ear": [
+      936.7,
+      654.9
+     ],
+     "tail_base": [
+      882,
+      677
+     ]
+    },
+    {
+     "nose": [
+      716,
+      652
+     ],
+     "left_ear": [
+      744.3,
+      666.4
+     ],
+     "right_ear": [
+      742.8,
+      637
+     ],
+     "tail_base": [
+      832.3,
+      644.3
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 1830,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      878,
+      659
+     ],
+     "left_ear": [
+      892,
+      669
+     ],
+     "right_ear": [
+      894,
+      644
+     ],
+     "tail_base": [
+      968,
+      661
+     ]
+    },
+    {
+     "nose": [
+      373,
+      647
+     ],
+     "left_ear": [
+      393,
+      645
+     ],
+     "right_ear": null,
+     "tail_base": [
+      461,
+      665
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 2123,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      946,
+      618
+     ],
+     "left_ear": [
+      920,
+      622
+     ],
+     "right_ear": null,
+     "tail_base": [
+      858,
+      654
+     ]
+    },
+    {
+     "nose": [
+      422,
+      36
+     ],
+     "left_ear": null,
+     "right_ear": [
+      430,
+      75
+     ],
+     "tail_base": [
+      404,
+      133
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 2519,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      441,
+      117
+     ],
+     "left_ear": [
+      409,
+      100
+     ],
+     "right_ear": [
+      409,
+      128
+     ],
+     "tail_base": [
+      346,
+      97
+     ]
+    },
+    {
+     "nose": [
+      375,
+      292
+     ],
+     "left_ear": [
+      362,
+      258
+     ],
+     "right_ear": [
+      388,
+      260
+     ],
+     "tail_base": [
+      384,
+      190
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 2859,
+   "split": "train",
+   "animals": [
+    {
+     "nose": null,
+     "left_ear": null,
+     "right_ear": [
+      379,
+      690
+     ],
+     "tail_base": [
+      417,
+      620
+     ]
+    },
+    {
+     "nose": [
+      426,
+      103
+     ],
+     "left_ear": [
+      401,
+      93
+     ],
+     "right_ear": [
+      399,
+      113
+     ],
+     "tail_base": [
+      326,
+      75
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 3077,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      972,
+      26
+     ],
+     "left_ear": [
+      939,
+      58
+     ],
+     "right_ear": null,
+     "tail_base": [
+      907,
+      131
+     ]
+    },
+    {
+     "nose": [
+      423,
+      107
+     ],
+     "left_ear": [
+      398,
+      97
+     ],
+     "right_ear": [
+      396,
+      116
+     ],
+     "tail_base": [
+      325,
+      75
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 3336,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      896,
+      240
+     ],
+     "left_ear": [
+      924,
+      234
+     ],
+     "right_ear": [
+      906,
+      215
+     ],
+     "tail_base": [
+      939,
+      152
+     ]
+    },
+    {
+     "nose": [
+      423,
+      103
+     ],
+     "left_ear": [
+      399.3,
+      89.2
+     ],
+     "right_ear": [
+      400,
+      114.1
+     ],
+     "tail_base": [
+      332.4,
+      76.4
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 4100,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      904,
+      538
+     ],
+     "left_ear": [
+      909,
+      574
+     ],
+     "right_ear": [
+      928,
+      563
+     ],
+     "tail_base": [
+      954,
+      624
+     ]
+    },
+    {
+     "nose": [
+      924,
+      713
+     ],
+     "left_ear": [
+      932,
+      666
+     ],
+     "right_ear": [
+      893,
+      671
+     ],
+     "tail_base": [
+      866,
+      629
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 4266,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      924,
+      600
+     ],
+     "left_ear": [
+      912,
+      626
+     ],
+     "right_ear": [
+      943,
+      626
+     ],
+     "tail_base": [
+      962,
+      684
+     ]
+    },
+    {
+     "nose": [
+      933,
+      104
+     ],
+     "left_ear": [
+      919,
+      89
+     ],
+     "right_ear": [
+      907,
+      109
+     ],
+     "tail_base": [
+      833,
+      84
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 4602,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      894,
+      606
+     ],
+     "left_ear": [
+      909,
+      631
+     ],
+     "right_ear": [
+      927,
+      614
+     ],
+     "tail_base": [
+      959,
+      684
+     ]
+    },
+    {
+     "nose": [
+      913,
+      68
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      823,
+      106
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 4766,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      932,
+      599
+     ],
+     "left_ear": [
+      929,
+      614
+     ],
+     "right_ear": null,
+     "tail_base": [
+      952,
+      686
+     ]
+    },
+    {
+     "nose": [
+      826,
+      246
+     ],
+     "left_ear": [
+      834,
+      214
+     ],
+     "right_ear": [
+      806,
+      224
+     ],
+     "tail_base": [
+      816,
+      128
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 5055,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      471,
+      70
+     ],
+     "left_ear": [
+      460.4,
+      100.8
+     ],
+     "right_ear": [
+      486,
+      97.3
+     ],
+     "tail_base": [
+      487.7,
+      201.4
+     ]
+    },
+    {
+     "nose": [
+      457.4,
+      150.8
+     ],
+     "left_ear": [
+      429.1,
+      127.9
+     ],
+     "right_ear": [
+      417.5,
+      149
+     ],
+     "tail_base": [
+      424.3,
+      77
+     ]
+    }
+   ],
+   "checked": true
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 5218,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      427,
+      75
+     ],
+     "left_ear": [
+      412,
+      83
+     ],
+     "right_ear": [
+      433,
+      97
+     ],
+     "tail_base": [
+      369,
+      133
+     ]
+    },
+    {
+     "nose": [
+      339,
+      156
+     ],
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      452,
+      166
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 5501,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      769,
+      91
+     ],
+     "left_ear": [
+      787,
+      111
+     ],
+     "right_ear": [
+      806,
+      94
+     ],
+     "tail_base": [
+      854,
+      169
+     ]
+    },
+    {
+     "nose": [
+      875,
+      531
+     ],
+     "left_ear": [
+      855,
+      518
+     ],
+     "right_ear": null,
+     "tail_base": [
+      785,
+      446
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 5767,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      951,
+      573
+     ],
+     "left_ear": [
+      920,
+      591
+     ],
+     "right_ear": [
+      936,
+      610
+     ],
+     "tail_base": [
+      853,
+      613
+     ]
+    },
+    {
+     "nose": [
+      386,
+      382
+     ],
+     "left_ear": [
+      398,
+      357
+     ],
+     "right_ear": [
+      372,
+      347
+     ],
+     "tail_base": [
+      407,
+      259
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 6392,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      475,
+      210
+     ],
+     "left_ear": null,
+     "right_ear": [
+      490,
+      203
+     ],
+     "tail_base": [
+      580,
+      164
+     ]
+    },
+    {
+     "nose": [
+      592,
+      277
+     ],
+     "left_ear": [
+      577,
+      249
+     ],
+     "right_ear": [
+      553,
+      264
+     ],
+     "tail_base": [
+      515,
+      209
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 6654,
+   "split": "train",
+   "animals": [
+    {
+     "nose": null,
+     "left_ear": null,
+     "right_ear": null,
+     "tail_base": [
+      883,
+      625
+     ]
+    },
+    {
+     "nose": [
+      884,
+      146
+     ],
+     "left_ear": [
+      904,
+      118
+     ],
+     "right_ear": [
+      880,
+      126
+     ],
+     "tail_base": [
+      822,
+      70
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 7028,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      949,
+      686
+     ],
+     "left_ear": [
+      954,
+      653
+     ],
+     "right_ear": [
+      931,
+      653
+     ],
+     "tail_base": [
+      936,
+      573
+     ]
+    },
+    {
+     "nose": [
+      783,
+      139
+     ],
+     "left_ear": [
+      813,
+      151
+     ],
+     "right_ear": [
+      808,
+      122
+     ],
+     "tail_base": [
+      902,
+      134
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 7315,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      390,
+      550
+     ],
+     "left_ear": [
+      386,
+      583
+     ],
+     "right_ear": [
+      410,
+      578
+     ],
+     "tail_base": null
+    },
+    {
+     "nose": [
+      350,
+      580
+     ],
+     "left_ear": null,
+     "right_ear": [
+      371,
+      590
+     ],
+     "tail_base": [
+      418,
+      690
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 7752,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      1005,
+      641
+     ],
+     "left_ear": [
+      965,
+      624
+     ],
+     "right_ear": null,
+     "tail_base": [
+      908,
+      633
+     ]
+    },
+    {
+     "nose": [
+      407,
+      246
+     ],
+     "left_ear": [
+      419,
+      214
+     ],
+     "right_ear": [
+      395,
+      211
+     ],
+     "tail_base": [
+      418,
+      131
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 8002,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      391,
+      238
+     ],
+     "left_ear": [
+      403,
+      219
+     ],
+     "right_ear": null,
+     "tail_base": [
+      444,
+      128
+     ]
+    },
+    {
+     "nose": [
+      935,
+      305
+     ],
+     "left_ear": null,
+     "right_ear": [
+      925,
+      318
+     ],
+     "tail_base": [
+      824,
+      326
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 8208,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      918,
+      48
+     ],
+     "left_ear": [
+      885,
+      61
+     ],
+     "right_ear": null,
+     "tail_base": [
+      810,
+      116
+     ]
+    },
+    {
+     "nose": [
+      925,
+      86
+     ],
+     "left_ear": [
+      918,
+      126
+     ],
+     "right_ear": [
+      905,
+      115
+     ],
+     "tail_base": [
+      862,
+      186
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 8645,
+   "split": "train",
+   "animals": [
+    {
+     "nose": [
+      515,
+      178
+     ],
+     "left_ear": [
+      499,
+      168
+     ],
+     "right_ear": [
+      498,
+      148
+     ],
+     "tail_base": [
+      421,
+      128
+     ]
+    },
+    {
+     "nose": [
+      304,
+      710
+     ],
+     "left_ear": null,
+     "right_ear": [
+      331,
+      670
+     ],
+     "tail_base": [
+      399,
+      635
+     ]
+    }
+   ],
+   "checked": false
+  },
+  {
+   "video": "SI_Test_397x398_2026-05-01_11-40-08.mp4",
+   "frame": 9228,
+   "split": "test",
+   "animals": [
+    {
+     "nose": [
+      462,
+      91
+     ],
+     "left_ear": [
+      445,
+      122
+     ],
+     "right_ear": [
+      425,
+      106
+     ],
+     "tail_base": [
+      372,
+      174
+     ]
+    },
+    {
+     "nose": [
+      799,
+      360
+     ],
+     "left_ear": [
+      786,
+      376
+     ],
+     "right_ear": [
+      814,
+      369
+     ],
+     "tail_base": [
+      826,
+      462
+     ]
+    }
+   ],
+   "checked": false
+  }
+ ]
+}

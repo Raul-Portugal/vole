@@ -1,0 +1,41 @@
+{
+ "note": "corrections after checking every validated mouse by eye (2026-12-03)",
+ "changes": [
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 4517,
+   "mouse": 1,
+   "change": "left ear filed under mouse 2 moved to mouse 1"
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 4517,
+   "mouse": 2,
+   "change": "left ear added (visible, not labelled)"
+  },
+  {
+   "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "frame": 6366,
+   "mouse": 1,
+   "change": "left and right ears exchanged"
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 1231,
+   "mouse": 1,
+   "change": "left and right ears exchanged"
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 6109,
+   "mouse": 1,
+   "change": "left and right ears exchanged"
+  },
+  {
+   "video": "SI_Test_395x396_2026-05-01_11-31-50.mp4",
+   "frame": 6109,
+   "mouse": 2,
+   "change": "left and right ears exchanged"
+  }
+ ]
+}
