@@ -1,3 +1,26 @@
+# Vole 0.1.1 (Windows), 2026-12-03
+
+Fixes from running two mice together (social interaction) through the whole program, and the graphics card in the
+installed program. Install as before: run `Vole-0.1.1-setup.exe`; it replaces 0.1.0 and keeps results and settings.
+
+- **Pose models now use the graphics card in the installed program** (0.1.0 said "GPU" but ran on the processor).
+  Any DirectX 12 card (NVIDIA, AMD, Intel) through Windows' own DirectML, and only after the card gives the same
+  points as the processor (measured: within 0.004 px). On a laptop RTX 4060: 833 crops a second against 14 on the
+  processor (measured while another analysis was running, not an idle-machine timing).
+  Learning (names of look-alike mice, training or adapting a model) still uses the processor in the installed program,
+  and the Run step now says so.
+- **Two dark mice in a white open field:** a mouse at a white wall casts a faint change on the wall, and the program
+  used to drop the whole frame (both mice lost on 7% of one video). Now each mouse is found on 99.8-100% of the test
+  on three such videos. The test start waits until every animal has been seen (it began while the second mouse was
+  still being put in). Contacts left to check per video: 8, 10, 15 (were 16, 14, 16).
+- **Learning what each mouse looks like** no longer stops a batch when another program is using the graphics card's
+  memory (it needs four times less, and falls back to the processor below 1.5 GB free).
+- **Screens:** the Check step outlines every mouse and no longer calls two touching mice "a hand"; Review's "Outline
+  and centre" switch works on social videos; the pose point key gives each of the 11 points its own colour.
+- **Methods paragraph:** names the pose model and its points when one was used, and says when a video was shorter
+  than the test.
+- Same measures on the graphics card and the processor: all 90 exported measures identical on the three videos.
+
 # Vole 0.1.0 — first release candidate (Windows), 2026-12-01
 
 Vole measures rodent behaviour from recorded video, on an ordinary laptop, without programming. This is the first

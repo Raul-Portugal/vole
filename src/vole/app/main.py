@@ -9,10 +9,10 @@ import sys
 def main(argv: list[str] | None = None) -> int:
     multiprocessing.freeze_support()  # worker processes must work when packaged
     args = sys.argv[1:] if argv is None else list(argv[1:])
-    if args[:1] == ["--self-check"] and len(args) == 4:  # test an installed copy; opens no window
+    if args[:1] == ["--self-check"] and len(args) in (4, 5):  # test an installed copy; opens no window
         from .selfcheck import self_check
 
-        return self_check(args[1], args[2], args[3])
+        return self_check(args[1], args[2], args[3], int(args[4]) if len(args) == 5 else 1)
     if args[:1] == ["--uninstall"]:  # Windows' "Uninstall" of a copy made by the setup program
         from .uninstall import main as uninstall_main
 
