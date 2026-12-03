@@ -42,3 +42,30 @@ def test_every_animals_pose_points_are_drawn(qapp):
     for x, y in ((52, 25), (152, 45)):  # each animal's ear
         assert with_points.pixelColor(x, y) == ear
         assert without.pixelColor(x, y) != ear
+
+
+def test_outline_unticked_draws_no_outline_centre_or_name(qapp):
+    """Review's "Outline and centre" unticked on a social video: the animals are seen as they are (the outline
+    and the name tags were drawn whatever the box said, owner 2026-12-03); pose points still drawn if asked."""
+    from vole.app.page_social import draw_animals
+    from vole.app.widgets import point_colour
+
+    tracks = _two_animals_with_points()
+
+    def render(names, outlines):  # noqa: ANN001
+        img = QImage(200, 120, QImage.Format.Format_RGB32)
+        img.fill(QColor("#000000"))
+        p = QPainter(img)
+        draw_animals(p, 1.0, tracks, int(tracks.frame[0]), names, outlines=outlines)
+        p.end()
+        return img
+
+    def lit(img) -> int:  # noqa: ANN001
+        return sum(img.pixelColor(x, y) != QColor("#000000") for x in range(200) for y in range(120))
+
+    assert lit(render(None, True)) > 0
+    assert lit(render(None, False)) == 0
+    names = ["nose", "tail_base", "left_ear"]
+    only_points = render(names, False)
+    assert only_points.pixelColor(52, 25) == QColor(point_colour("left_ear", names))
+    assert only_points.pixelColor(40, 40) != render(names, True).pixelColor(40, 40) or lit(only_points) > 0

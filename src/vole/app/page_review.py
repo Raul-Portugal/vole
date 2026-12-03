@@ -219,10 +219,11 @@ class ReviewPage(Page):
             b.setChecked(True)
             b.toggled.connect(lambda _=False: self.view.update())
             shows.addWidget(b)
-        self.points_key = QHBoxLayout()  # the colours of the pose points
-        shows.addLayout(self.points_key)
         shows.addStretch(1)
         left.addLayout(shows)
+        self.points_key = QHBoxLayout()  # the colours of the pose points, on lines of their own under "Show:"
+        self.points_key.setContentsMargins(0, 0, 0, 0)
+        left.addLayout(self.points_key)
         self._points_for: tuple | None = None
         self.timeline = Timeline(title="Tracking")
         self.timeline.seek.connect(self.seek_time)
@@ -1298,7 +1299,7 @@ class ReviewPage(Page):
             if r is not None and r.shown_tracks is not None:
                 # with a pose model every animal's points too (they were computed, but not drawn, before)
                 names = self._pose_names(r.shown_tracks) if self.show_points.isChecked() else []
-                draw_animals(p, s, r.shown_tracks, self.current, names)
+                draw_animals(p, s, r.shown_tracks, self.current, names, outlines=self.show_outline.isChecked())
             return
         animal = self._animal_at(self.current)
         if animal is None:

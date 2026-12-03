@@ -107,8 +107,9 @@ def thumbnail(frame_bgr: np.ndarray, arena, preview, crop_info: list | None = No
     from vole.plots import draw_zones
 
     img = draw_zones(frame_bgr.copy(), arena, fill_alpha=0.0, thickness=1)
-    if preview.outline is not None and len(preview.outline) >= 3:
-        cv2.polylines(img, [np.round(preview.outline).astype(np.int32)], True, (216, 208, 57), 2, cv2.LINE_AA)
+    for outline in [preview.outline, *getattr(preview, "others", [])]:
+        if outline is not None and len(outline) >= 3:
+            cv2.polylines(img, [np.round(outline).astype(np.int32)], True, (216, 208, 57), 2, cv2.LINE_AA)
     for point, colour in ((preview.centre, (216, 208, 57)), (preview.nose, (109, 77, 255))):
         if point is not None and np.all(np.isfinite(point)):
             c = tuple(int(round(v)) for v in point)
@@ -176,7 +177,7 @@ def run_check_compartments(path: Path, arena, polarity: str) -> list[CheckedFram
 
 
 def run_check(path: Path, arena, polarity: str, animal_length_cm: float,  # noqa: ANN001
-              count: int = N_CHECK_FRAMES) -> list[CheckedFrame]:
+              count: int = N_CHECK_FRAMES, n_animals: int = 1) -> list[CheckedFrame]:
     """Find the animal on a few frames and draw the pictures, each also close up on the animal
     (runs off the window's thread)."""
     from vole.pipeline import preview
@@ -184,7 +185,8 @@ def run_check(path: Path, arena, polarity: str, animal_length_cm: float,  # noqa
 
     index = build_index(path)
     frames = check_frames(index.n_frames, count)
-    previews = preview(path, arena, frames, polarity=polarity, animal_length_cm=animal_length_cm)
+    previews = preview(path, arena, frames, polarity=polarity, animal_length_cm=animal_length_cm,
+                       n_animals=n_animals)
     # close up: three animal lengths across (the scale, or a fifth of the maze without one)
     pts = np.concatenate(list(arena.zones.values()))
     span = float(np.max(pts.max(axis=0) - pts.min(axis=0)))
@@ -203,7 +205,7 @@ def run_check(path: Path, arena, polarity: str, animal_length_cm: float,  # noqa
 
 def run_check_videos(videos: list[tuple[str, Path]], arena_of, polarity: str, animal_length_cm: float,  # noqa: ANN001
                      compartments: bool, stopped=lambda: False, progress=lambda done, total: None,  # noqa: ANN001
-                     ) -> list[CheckedFrame]:
+                     n_animals: int = 1) -> list[CheckedFrame]:
     """The check on several videos (name, path), a few frames each; ``arena_of(name)`` gives each
     video's arena. Stops between videos when ``stopped()`` says so."""
     out: list[CheckedFrame] = []
@@ -213,7 +215,7 @@ def run_check_videos(videos: list[tuple[str, Path]], arena_of, polarity: str, an
         arena = arena_of(name)
         got = (run_check_compartments(path, arena, polarity) if compartments else
                run_check(path, arena, polarity, animal_length_cm, N_CHECK_FRAMES_EACH if len(videos) > 1
-                         else N_CHECK_FRAMES))
+                         else N_CHECK_FRAMES, n_animals=n_animals))
         for c in got:
             c.video = name
         out += got
@@ -620,8 +622,10 @@ class CheckPage(Page):
         keys = {e.name: e.key for e in entries}
         arenas = {e.name: self.session.arena(e.key) or arena for e in entries}
         compartments = self.session.has_compartments
+        n_animals = self.session.shared_animals if self.session.is_social else 1
         run_in_thread(lambda: run_check_videos(videos, arenas.__getitem__, polarity, length, compartments,
-                                               stopped=lambda run=run: run != self._generation),
+                                               stopped=lambda run=run: run != self._generation,
+                                               n_animals=n_animals),
                       done, failed)
         self._keys = keys
 

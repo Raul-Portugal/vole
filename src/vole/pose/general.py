@@ -51,6 +51,43 @@ def general_model_path() -> Path | None:
     return p if p.is_file() and p.with_suffix(".json").is_file() else None
 
 
+# plain words for the points of the shipped model's skeleton (left and right of a pair become "both ...")
+POINT_WORDS = {"nose": "nose", "head_midpoint": "middle of the head", "neck": "neck", "ear": "ears",
+               "mouse_center": "body centre", "body_centre": "body centre", "midside": "flanks", "hip": "hips",
+               "tail_base": "tail base"}
+
+
+def points_in_words(points: list[str]) -> str:
+    """A skeleton's points in plain words, in order, a left and right pair said once ("both ears"):
+    "11 points on each animal: the nose, the middle of the head, ... and the tail base"."""
+    said: list[str] = []
+    for name in points:
+        side = name.startswith(("left_", "right_"))
+        base = name.split("_", 1)[1] if side else name
+        words = POINT_WORDS.get(base, base.replace("_", " "))
+        words = f"both {words}" if side else f"the {words}"
+        if words not in said:
+            said.append(words)
+    if not said:
+        return ""
+    listed = said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
+    return f"{len(points)} point{'s' if len(points) != 1 else ''} on each animal: {listed}"
+
+
+def general_points() -> list[str]:
+    """The points the shipped general model finds (from its card), or [] when this copy has none."""
+    import json
+
+    path = general_model_path()
+    if path is None:
+        return []
+    try:
+        card = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return list((card.get("skeleton") or {}).get("points") or [])
+
+
 def install(onnx_path: str | Path, card: dict) -> Path:
     """Copy a trained model into place as the general model, its card with the data credit."""
     import json

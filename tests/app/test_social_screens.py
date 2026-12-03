@@ -116,14 +116,15 @@ def test_videos_step_asks_for_names_separated_by_commas(qapp, pair_video, tmp_pa
     assert page.subject_hint.text() == SUBJECT_HINT
 
 
-def test_check_step_says_the_preview_shows_one_animal(qapp, pair_video, tmp_path):
+def test_check_step_says_what_the_preview_shows_of_several_animals(qapp, pair_video, tmp_path):
     from vole.app.page_check import CheckPage
 
     s, _ = _session(pair_video, "Rex, Tom", tmp_path)
     page = CheckPage(s)
     page.refresh()
     assert page.social_words.isVisibleTo(page)
-    assert "only one animal" in page.social_words.text() and "all 2 animals" in page.social_words.text()
+    words = page.social_words.text()
+    assert "outlines every animal" in words and "touching" in words and "all 2 animals" in words
     # a black and a white mouse: the third choice, for several animals only
     assert page.both.isVisibleTo(page)
     page.both.setChecked(True)

@@ -713,6 +713,9 @@ class FramePreview:
     seen_length_cm: float | None = None
     finder: str = "brightness"  # how the animal was found: "brightness" or "learned" (see choose_finder)
     band_narrowed: bool = False  # only a narrow band around the floor is watched for hands (see _prepare)
+    # animals sharing the arena: the outlines of the other animal-sized regions in view (at most n - 1; animals
+    # touching each other are one region here: the full run separates them)
+    others: list = field(default_factory=list)
 
 
 def length_mismatch(previews: list[FramePreview], length_cm: float, min_frames: int = 3,
@@ -740,13 +743,20 @@ def preview_frames(
     """Run the tracker's detection on a few chosen frames, for checking settings before a full
     run. The empty arena is learned exactly as in a full run (this takes a few seconds)."""
     params = params or ClassicalParams()
+    n = max(1, int(context.n_animals))
+    # animals sharing the arena: a group of touching animals may be up to n animals big, and a hand is judged
+    # against that, as in the full run (multi.track_video_multi); before, two mice touching were "a hand"
+    pick_params = params
+    if n > 1:
+        pick_params = ClassicalParams(**{**asdict(params), "segment": params.segment})
+        pick_params.max_area_ratio = params.max_area_ratio + (n - 1) * 1.3
     out: list[FramePreview] = []
     with VideoReader(video_path) as reader:
         st = _prepare(reader, context, params)
         for i in sorted({int(f) for f in frame_numbers}):
             small = cv2.resize(reader.read(i), st.size, interpolation=cv2.INTER_AREA)
             scan = st.scan(small)
-            cand, _, _, foreign = _pick(scan, st.expected_area, None, np.inf, params)
+            cand, _, _, foreign = _pick(scan, st.expected_area, None, np.inf, pick_params)
             preview = FramePreview(frame=i, time_s=float(reader.index.time_s[i]), found=False,
                                    foreign_object=bool(foreign), finder=st.finder_used,
                                    band_narrowed=st.band_narrowed)
@@ -766,6 +776,17 @@ def preview_frames(
                 preview.tail_base = st.to_full(shape.tail_base)
                 preview.outline = np.c_[(shape.outline[:, 0] + 0.5) / st.sx - 0.5,
                                         (shape.outline[:, 1] + 0.5) / st.sy - 0.5]
+            if n > 1 and cand is not None:
+                lo = pick_params.min_area_ratio * st.expected_area
+                hi = pick_params.max_area_ratio * st.expected_area
+                rest = sorted((c for c in scan.candidates if c is not cand and lo <= c.core_area <= hi),
+                              key=lambda c: -c.core_area * c.strength)[:n - 1]
+                for c in rest:
+                    s = analyse_shape(c.core, c.loose, offset=(c.x0, c.y0), difference=c.difference,
+                                      boundary=c.boundary)
+                    if s is not None:
+                        preview.others.append(np.c_[(s.outline[:, 0] + 0.5) / st.sx - 0.5,
+                                                    (s.outline[:, 1] + 0.5) / st.sy - 0.5])
             out.append(preview)
     return out
 

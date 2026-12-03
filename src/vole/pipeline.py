@@ -108,10 +108,12 @@ def _context(video: str | Path, arena: Arena, polarity: str, animal_length_cm: f
 
 def preview(
     video: str | Path, arena: Arena, frame_numbers: list[int], polarity: str = "dark",
-    animal_length_cm: float = 9.0, params: ClassicalParams | None = None,
+    animal_length_cm: float = 9.0, params: ClassicalParams | None = None, n_animals: int = 1,
 ) -> list[FramePreview]:
-    """What the fast tracker finds on a few chosen frames, to check settings before a run."""
-    return preview_frames(video, _context(video, arena, polarity, animal_length_cm), frame_numbers, params)
+    """What the fast tracker finds on a few chosen frames, to check settings before a run (``n_animals``
+    sharing the arena: touching animals are not taken for a hand, and every animal-sized region is outlined)."""
+    return preview_frames(video, _context(video, arena, polarity, animal_length_cm, n_animals), frame_numbers,
+                          params)
 
 
 def plain_error(exc: BaseException, video_name: str) -> str:

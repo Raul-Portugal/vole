@@ -31,7 +31,7 @@ class PoseModel:
     card: dict
     skeleton: Skeleton
     session: object  # onnxruntime.InferenceSession
-    gpu: object = None  # vole.pose.gpu.TorchPose when the model runs on the graphics card
+    gpu: object = None  # vole.pose.gpu.TorchPose or DirectMLPose when the model runs on the graphics card
 
     @property
     def device(self) -> str:
@@ -55,10 +55,12 @@ class PoseModel:
         skeleton = Skeleton.from_json(card["skeleton"])
         torch_model = None
         if gpu:
-            from vole.pose.gpu import from_onnx
+            from vole.pose.gpu import from_directml, from_onnx
 
             torch_model = from_onnx(onnx_path, len(skeleton.points), sess,
                                     architecture=card.get("trained", {}).get("architecture"))
+            if torch_model is None:  # no PyTorch for a GPU (the installed program): DirectML on Windows
+                torch_model = from_directml(onnx_path, sess)
         return cls(onnx_path, card, skeleton, sess, torch_model)
 
     @property

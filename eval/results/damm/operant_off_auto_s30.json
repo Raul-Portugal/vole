@@ -1,0 +1,59 @@
+{
+ "clip": "operant",
+ "video": "golden_mouse_operant_chamber_social_self_admin_09.mp4",
+ "polarity": "both",
+ "identity_setting": "off",
+ "n_animals": 2,
+ "judged_s": 14.5,
+ "tracked_s": 52.13333333333333,
+ "body_length_px": 202.0018310546875,
+ "position_against_person": {
+  "found": {
+   "rate_when_present": 0.9128386336866903,
+   "positions_when_absent": 16
+  },
+  "centre_error": {
+   "mm": {
+    "median": 11.61917653971872
+   },
+   "percent_body_length": {
+    "p95": 27.397023180760925
+   }
+  }
+ },
+ "identity_against_person": {
+  "identity_accuracy": 0.8660508083140878,
+  "name_changes": 0,
+  "unlisted_name_changes": 0,
+  "contacts": 1,
+  "contacts_listed": 0,
+  "listed_share": 0.0,
+  "contacts_per_hour": 248.27586206896552,
+  "listed_per_hour": 0.0,
+  "found_share": 0.9931192660550459,
+  "changes": []
+ },
+ "naming": {
+  "animal_1": "person_1",
+  "animal_2": "person_0"
+ },
+ "contacts_whole_video": 4,
+ "contacts_listed_whole_video": 0,
+ "learned_identity": {
+  "used": false,
+  "why": "turned off"
+ },
+ "finder": {
+  "chosen": "brightness",
+  "why": "the difference from the empty arena found the animals",
+  "found_brightness": 1.0,
+  "found_learned": 0.917,
+  "part_seen": 0.892,
+  "agreed": 0.984,
+  "frames": 30,
+  "model": {
+   "file": "mouse_finder.onnx",
+   "sha256": "54b46fd1a4680a48737864b2704a8e39d1c6978f6bce7861452b39f426522f9a"
+  }
+ }
+}

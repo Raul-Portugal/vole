@@ -71,7 +71,7 @@ def status() -> dict:
                      f"otherwise they are listed for you as usual. This runs on the {device_words(dev)}"
                      + (": it adds a few minutes per video (about 8 for 7 minutes of three mice)." if gpu else
                         ": it adds up to about 15 minutes per video, with a smaller network that tells animals apart "
-                        "less well. A computer with an NVIDIA graphics card learns better and faster."))
+                        "less well. " + processor_only_words()))
             _STATUS = {"available": True, "gpu": gpu, "device": device_words(dev), "words": words}
     return _STATUS
 
@@ -79,6 +79,24 @@ def status() -> dict:
 def out_of_memory(exc: BaseException) -> bool:
     """Whether a PyTorch error says the graphics card ran out of memory."""
     return "out of memory" in str(exc).lower()
+
+
+EMBED_CHUNK = 1024  # pictures through the network at once when embedding all of them
+GPU_FREE_MIN_GB = 1.5  # learn on the graphics card only when at least this much of its memory is free
+
+
+def gpu_has_room(min_gb: float = GPU_FREE_MIN_GB) -> bool:
+    """True unless a CUDA graphics card is there with less than ``min_gb`` of its memory free (another program
+    using it): learning there would overflow into the computer's memory and crawl."""
+    import torch
+
+    if not torch.cuda.is_available():
+        return True
+    try:
+        free, _ = torch.cuda.mem_get_info()
+    except Exception:  # noqa: BLE001 - a driver that cannot say: try the card as before
+        return True
+    return free >= min_gb * 2**30
 
 
 def pick_device(name: str = "auto"):  # noqa: ANN201
@@ -96,6 +114,23 @@ def pick_device(name: str = "auto"):  # noqa: ANN201
     return torch.device("cpu")
 
 
+def processor_build() -> bool:
+    """True when this PyTorch is the processor-only build (the installed program's): it never uses a GPU."""
+    import torch
+
+    return not torch.version.cuda and not (getattr(torch.backends, "mps", None) is not None
+                                           and torch.backends.mps.is_built())
+
+
+def processor_only_words() -> str:
+    """Why learning runs on the processor here, and what would change it, in plain words."""
+    if processor_build():  # the installed program: a graphics card in the computer is not used for learning
+        return ("This copy of Vole learns on the processor even when the computer has a graphics card (the "
+                "graphics-card version of its learning library is about 4 GB); Vole installed from its source with "
+                "the training add-on learns on an NVIDIA graphics card, better and faster.")
+    return "A computer with an NVIDIA graphics card learns better and faster."
+
+
 def device_words(dev) -> str:  # noqa: ANN001
     import torch
 
@@ -103,6 +138,14 @@ def device_words(dev) -> str:  # noqa: ANN001
         return f"GPU ({torch.cuda.get_device_name(dev)})"
     if dev.type == "mps":
         return "GPU (Apple)"
+    import os
+
+    if processor_build():
+        return "processor"
+    if os.environ.get("VOLE_DEVICE", "").lower() == "cpu":
+        return "processor (VOLE_DEVICE=cpu)"
+    if torch.cuda.is_available():  # the card was there but in use by another video of the batch, or full
+        return "processor (the graphics card was busy)"
     return "processor (no GPU found)"
 
 
@@ -185,8 +228,11 @@ def learn_embeddings(pics: np.ndarray, frags: Fragments, n: int, settings: Learn
         net.eval()
         out = []
         with torch.no_grad():
-            for k in range(0, len(data), 4096):
-                out.append(net(data[k:k + 4096]).float().cpu().numpy())
+            # 1024 at a time: 4096 took 1.6 GB more of the graphics card with the deep network (0.4 GB, and no
+            # slower, with 1024). With another program on the card that overflowed its memory into the
+            # computer's, and one of the owner's social videos stood still for 10 minutes (2026-12-03)
+            for k in range(0, len(data), EMBED_CHUNK):
+                out.append(net(data[k:k + EMBED_CHUNK]).float().cpu().numpy())
         net.train()
         return np.concatenate(out) if out else np.zeros((0, EMBED_DIM), np.float32)
 

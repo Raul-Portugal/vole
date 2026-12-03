@@ -381,3 +381,46 @@ def test_a_card_failing_while_running_falls_back_to_the_processor() -> None:
     model.gpu = Broken()
     got = model.predict_crops(crops)
     assert model.device == "cpu" and np.allclose(got[0], want[0], equal_nan=True)
+
+
+def test_points_in_words() -> None:
+    """The Run step says which points the general model finds, from its card (it said only "the ears and the tail
+    base" while the model found 11 points, owner 2026-12-03)."""
+    from vole.pose.general import general_model_path, general_points, points_in_words
+
+    assert points_in_words(["nose", "left_ear", "right_ear", "body_centre", "tail_base"]) == (
+        "5 points on each animal: the nose, both ears, the body centre and the tail base")
+    assert points_in_words([]) == ""
+    if general_model_path() is not None:
+        words = points_in_words(general_points())
+        assert words.startswith(f"{len(general_points())} points on each animal: the nose")
+
+
+def test_directml_used_only_when_it_gives_the_processors_answers(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ONNX Runtime's DirectML build (the installed program on Windows) runs the model on the graphics card only
+    after matching the processor; without it, or with VOLE_DEVICE=cpu, there is nothing to use."""
+    import onnxruntime as ort
+
+    from vole.pose import gpu
+    from vole.pose.general import general_model_path
+
+    monkeypatch.setenv("VOLE_DEVICE", "cpu")
+    assert not gpu.directml_available()
+    monkeypatch.delenv("VOLE_DEVICE")
+    path = general_model_path()
+    if path is None:
+        pytest.skip("no general model")
+    check = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+    model = gpu.from_directml(path, check)
+    if "DmlExecutionProvider" not in ort.get_available_providers():
+        assert model is None
+        return
+    assert model is not None and model.device == "directml"
+
+    class Wrong:  # a "card" whose answers differ is refused
+        device = "directml"
+
+        def heatmaps(self, x):  # noqa: ANN001, ANN202
+            return model.heatmaps(x) + 1.0
+
+    assert not gpu._agrees(Wrong(), check)

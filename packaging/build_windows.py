@@ -6,6 +6,10 @@
 ``--with-torch`` keeps PyTorch in the build, so the installed program learns what each animal looks like (several
 animals sharing an arena), trains pose models and adapts them, on the processor. Run it with an environment holding
 PyTorch's processor-only build (the CUDA build is about 4 GB): see docs/notes/the-installed-program-carries-pytorch.md.
+On Windows that environment also needs ONNX Runtime's DirectML build (``onnxruntime-directml`` in place of
+``onnxruntime``), so pose models run on any DirectX 12 graphics card; Microsoft's ``DirectML.dll`` from the wheel is
+left out and Windows' own copy (Windows 10 1903 and later) is used: see
+docs/notes/pose-models-on-any-graphics-card-through-directml.md.
 
 Output: ``dist/Vole/Vole.exe`` (double-click to start; needs no Python), ``dist/Vole-<version>-windows.zip``
 and the setup program ``dist/Vole-<version>-setup.exe`` (installs for the current user; packaging/setup_vole.py).
@@ -79,6 +83,12 @@ def main() -> None:
 
         if torch.version.cuda:
             raise SystemExit("this environment has PyTorch built for CUDA (about 4 GB): use the processor build")
+        if sys.platform == "win32":
+            import onnxruntime
+
+            if "DmlExecutionProvider" not in onnxruntime.get_available_providers():
+                raise SystemExit("this environment's ONNX Runtime has no DirectML: uninstall onnxruntime, then install "
+                                 "onnxruntime-directml (pose models then run on the graphics card when installed)")
     from vole import __version__
     from vole.pipeline import code_revision
 
@@ -125,6 +135,10 @@ def main() -> None:
     app = dist / "Vole"
     (app / "vole_version.json").write_text(json.dumps({"version": __version__, "revision": code_revision()}),
                                            encoding="utf-8")
+    # Microsoft's DirectML redistributable (proprietary terms) is not shipped: Windows' own System32 copy is used
+    for dml in app.glob("_internal/onnxruntime/capi/DirectML*.dll"):
+        dml.unlink()
+        print("left out", dml.name, "(Windows' own copy is used)")
     copy_licences(app / "licenses")
     archive = shutil.make_archive(str(dist / f"Vole-{__version__}-windows"), "zip", root_dir=dist, base_dir="Vole")
     if sys.platform == "win32":  # the setup program: one file carrying the zip (packaging/setup_vole.py)

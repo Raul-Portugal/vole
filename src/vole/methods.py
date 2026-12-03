@@ -263,6 +263,39 @@ def _finder_words(records: list[dict[str, Any]]) -> list[str]:
     return out
 
 
+def _pose_words(records: list[dict[str, Any]]) -> list[str]:
+    """The pose model's points, where they came from and where the measures used them (none without a model; the
+    paragraph never said a pose model had been used before 2026-12-03)."""
+    poses = [(r.get("tracker") or {}).get("pose_model") for r in records]
+    poses = [m for m in poses if m]
+    if not poses:
+        return []
+    from vole.pose.general import NAME as GENERAL
+    from vole.pose.general import points_in_words
+
+    n = len(records)
+    where = "every video" if len(poses) == n else f"{len(poses)} of the {n} videos"
+    words = points_in_words(list(poses[0].get("points") or []))
+    count, _, listed = words.partition(" on each animal: ")
+    if all(m.get("file") == f"{GENERAL}.onnx" for m in poses):
+        model = ("Vole's general top-view mouse pose model (a convolutional network trained on labelled frames from "
+                 "several laboratories; its card names the data and the error measured on laboratories it never saw)")
+    else:
+        files = ", ".join(sorted({str(m.get("file")) for m in poses}))
+        frames = {m.get("trained_frames") for m in poses} - {None}
+        model = f"a pose model trained in Vole ({files}" + (
+            f", on {_range([float(f) for f in frames], '.0f')} labelled frames)" if frames else ")")
+    text = (f"In {where}, {count} on each animal ({listed}) were found by {model}, run on a square crop around each "
+            "animal's tracked body centre in every frame where the animal was found.")
+    shares = [100 * float(m["nose_from_model_share"]) for m in poses if m.get("nose_from_model_share") is not None]
+    score = {m.get("min_score") for m in poses} - {None}
+    if shares and len(score) == 1:
+        text += (f" The nose and tail base used by the measures were the model's where its score was at least "
+                 f"{score.pop():g} (the nose in {_range(shares, '.1f', '%')} of the frames with the animal found), "
+                 "and otherwise those of the outline.")
+    return [text]
+
+
 def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
     """A methods paragraph for one or several analysed videos, from their run records."""
     if isinstance(records, dict):
@@ -323,7 +356,8 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
             listed = sum(c["listed"] for c in contacts)
             left = sum(c["still_to_check"] for c in contacts)
             exchanged = sum(c.get("exchanges_made", 0) for c in contacts)
-            text = f"Over {_n_videos(n)} there were {found} contacts, {listed} of them listed for checking"
+            text = (f"Over {'the video' if n == 1 else f'the {n} videos'} there were {found} contacts, {listed} of "
+                    "them listed for checking")
             if not listed:
                 text += "."
             elif left:
@@ -336,6 +370,7 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
             parts.append(text)
     if tracker in ("classical", "classical_multi"):
         parts.extend(_finder_words(records))
+    parts.extend(_pose_words(records))
     if tracker == "manual":
         parts.append("The position of the animal was marked by hand and filled in on a straight line "
                      "between marked frames.")
@@ -374,6 +409,12 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
     else:
         window += (" from the start of the test, found by the software and, where needed, moved by the "
                    "experimenter (the run records say which).")
+    covered = [(r["analysis"].get("window_s") or [None, None]) for r in records]
+    covered = [(w[1] - w[0]) / 60.0 for w in covered if w[0] is not None and w[1] is not None]
+    if (all(d is not None for d in durations) and len(covered) == n
+            and any(c < d / 60.0 - 1.0 / 60.0 for c, d in zip(covered, durations, strict=True))):
+        window += (" The video ended sooner" if n == 1 else " Videos that ended sooner were analysed to their end") + (
+            f": {_range(covered, '.1f')} min were analysed.")
     parts.append(window)
 
     social = all((r.get("assay") or {}).get("id") == "social_interaction" for r in records)
@@ -411,7 +452,11 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
     found = [100 * r["quality"]["found_share"] for r in records
              if r.get("quality", {}).get("found_share") is not None]
     if found:
-        text = f"The animal had a position in {_range(found, '.1f', '%')} of the analysis window of {_n_videos(n)}"
+        if tracker == "classical_multi":  # the record's quality is the least-found animal's
+            who = "The least-found animal" + (f" of each of the {n} videos" if n > 1 else "")
+            text = f"{who} had a position in {_range(found, '.1f', '%')} of the analysis window"
+        else:
+            text = f"The animal had a position in {_range(found, '.1f', '%')} of the analysis window of {_n_videos(n)}"
         doubt = [100 * r["quality"]["doubtful_share"] for r in records
                  if r.get("quality", {}).get("doubtful_share") is not None]
         if doubt:

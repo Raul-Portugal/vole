@@ -195,7 +195,10 @@ def draw_animal(p: QPainter, scale: float, outline: np.ndarray | None, centre, n
 
 # the colours of a pose model's points (colour-blind safe, Okabe-Ito order), by the point's place in
 # the list of the tracks' extra points; the nose keeps the tracker's red
-POINT_COLOURS = ("#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#FFFFFF")
+# Okabe-Ito, then four more so that the general model's 10 points beside the nose each have their own (two pairs
+# shared a colour with 8, 2026-12-03)
+POINT_COLOURS = ("#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#FFFFFF",
+                 "#9467BD", "#8C564B", "#BCBD22", "#17BECF")
 PLAIN_POINTS = ("body_centre",)  # drawn by draw_animal already
 
 
@@ -224,7 +227,8 @@ def draw_points(p: QPainter, scale: float, names: list[str], xy: np.ndarray) -> 
 
 
 def points_legend(names: list[str]) -> Legend:
-    return Legend([(point_colour(n, names), n.replace("_", " ")) for n in names])
+    # six to a line: the general model's 11 points in one line were cut to slivers (2026-12-03)
+    return Legend([(point_colour(n, names), n.replace("_", " ")) for n in names], per_row=6)
 
 
 def draw_corrected(p: QPainter, scale: float, centre, filled: bool = True) -> None:
@@ -261,12 +265,21 @@ def draw_cross(p: QPainter, scale: float, x: float, y: float, colour: str = "#FF
 class Legend(QWidget):
     """Small coloured squares with words: what the colours on the picture mean."""
 
-    def __init__(self, items: list[tuple[str, str]]) -> None:
+    def __init__(self, items: list[tuple[str, str]], per_row: int = 0) -> None:
+        """``per_row``: at most this many to a line (0: all on one line)."""
         super().__init__()
-        lay = QHBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(16)
-        for colour, words in items:
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(4)
+        lay = None
+        for k, (colour, words) in enumerate(items):
+            if lay is None or (per_row and k % per_row == 0):
+                if lay is not None:
+                    lay.addStretch(1)
+                lay = QHBoxLayout()
+                lay.setContentsMargins(0, 0, 0, 0)
+                lay.setSpacing(16)
+                outer.addLayout(lay)
             box = QLabel()
             box.setFixedSize(12, 12)
             box.setStyleSheet(f"background: {colour}; border-radius: 3px;")
@@ -277,7 +290,8 @@ class Legend(QWidget):
             text.setObjectName("muted")
             row.addWidget(text)
             lay.addLayout(row)
-        lay.addStretch(1)
+        if lay is not None:
+            lay.addStretch(1)
 
 
 def zone_legend(kind: str = "plus_maze", zone_names: list[str] | None = None) -> Legend:

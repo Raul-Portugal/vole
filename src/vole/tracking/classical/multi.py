@@ -388,6 +388,7 @@ def track_video_multi(
         own_area: float | None = None
         cancelled = False
         initialised = False
+        first_apart: int | None = None  # the first frame on which every animal was seen apart from the others
         stored: list[list[_Stored] | None] = [None] * T  # each frame's regions, for the backward pass
         splitter = None
         # Not with a dark and a light animal together: their contrast already tells them apart, and the shape the
@@ -406,9 +407,15 @@ def track_video_multi(
             small = cv2.resize(frame, st.size, interpolation=cv2.INTER_AREA)
             scan = st.scan(small, pieces=True, min_piece=MIN_PIECE * expected_area)
             unit = own_area or expected_area
+            # something reaching in: the frame is marked, but as with one animal (tracker._pick) only change much
+            # fainter than the animals crossing the band still lets their positions be read. A dark mouse rearing at
+            # a white wall throws a faint change onto the wall beside it, which refused both mice on 7% of the
+            # owner's social video (2026-12-03)
+            refused = False
             if _foreign(scan, expected_area, group_params, own_area):
                 foreign[i] = True
-            else:
+                refused = _foreign(scan, expected_area, group_params, own_area, ignore_faint_outside=True)
+            if not refused:
                 lo = params.min_area_ratio * expected_area
                 hi = group_params.max_area_ratio * max(expected_area, own_area or 0.0)
                 regions = [c for c in scan.candidates if lo <= c.core_area <= hi]
@@ -428,6 +435,7 @@ def track_video_multi(
                         _mark_contacts(i, found, preds, contact, kind, margin, body_px)
                         alone = [d for d in found if d is not None and d.shared == 1]
                         if len(alone) == n:
+                            first_apart = i if first_apart is None else first_apart
                             own_cores.extend(d.core_area for d in alone)
                             if len(own_cores) >= OWN_SIZE_MIN_FRAMES and (i % 50 == 0 or own_area is None):
                                 own_area = float(np.median(own_cores[-OWN_SIZE_WINDOW:]))
@@ -539,6 +547,10 @@ def track_video_multi(
         individual=["+".join(names[k] for k in e.animals) for e in events],
     )
     all_found = np.all([tracks.found(a) for a in range(n)], axis=0)
+    # the test starts once every animal is in: before every animal has been seen apart once, one animal put in
+    # first carries every name (the owner's social video: start at 0.0 s while the hand put in the second mouse)
+    if first_apart is not None:
+        all_found[:first_apart] = False
     hours = max(float(time_s[-1] - time_s[0]), 1e-9) / 3600.0 if T > 1 else float("nan")
     tracks.attrs.update(
         tracker="classical_multi",
@@ -623,7 +635,12 @@ def _learn_identity(crops, events: list[ContactEvent], dets: list[list[_Detectio
         # one video at a time on the graphics card (all its pictures go there at once: about 1.4 GB for an
         # hour of four mice); the others learn on the processor meanwhile
         with gpu_slot() as gpu_free:
-            device = "auto" if gpu_free else "cpu"
+            from vole.identity.learn import gpu_has_room
+
+            room = gpu_free and gpu_has_room()  # a card nearly full (another program on it): the processor
+            if gpu_free and not room:
+                record["gpu_full"] = True
+            device = "auto" if room else "cpu"
             # a deeper network where there is a GPU (real UDMT mice: 98.4% of the person's frames right against
             # 95.1% for the light one), the light one on a processor (0.4-0.6 s a batch instead of several)
             network = "light" if pick_device(device).type == "cpu" else "deep"

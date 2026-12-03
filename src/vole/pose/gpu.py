@@ -7,6 +7,11 @@ used only after it gives the same heatmaps as ONNX Runtime on test crops (to 1e-
 otherwise, or without PyTorch or a GPU, the model runs on the processor as before. ``VOLE_DEVICE=cpu``
 keeps it on the processor.
 
+Without a PyTorch that can use a GPU (the installed program carries PyTorch's processor build: the CUDA build is
+about 4 GB), ONNX Runtime's DirectML build runs the same ONNX file on any DirectX 12 graphics card on Windows
+(NVIDIA, AMD, Intel), under the same check against the processor (``from_directml``). Measured on the RTX 4060
+laptop GPU (2026-12-03): heatmaps within 1.2e-6 of the processor's range.
+
 Measured on an RTX 4060 laptop GPU (2026-11-21): heatmaps within 1.5e-7 of ONNX Runtime's with TF32 off
 (2.6e-4 with it on, so it is turned off); see docs/notes/pose-model-on-the-graphics-card.md for speed.
 """
@@ -38,6 +43,17 @@ def device_name() -> str:
     return ""
 
 
+def directml_available() -> bool:
+    """True when ONNX Runtime here is the DirectML build (Windows) and ``VOLE_DEVICE`` does not say "cpu"."""
+    if os.environ.get("VOLE_DEVICE", "").lower() == "cpu":
+        return False
+    try:
+        import onnxruntime as ort
+    except ImportError:
+        return False
+    return "DmlExecutionProvider" in ort.get_available_providers()
+
+
 def gpu_words() -> str:
     """What runs the pose model on this computer, in words for the Run step."""
     dev = device_name()
@@ -47,11 +63,57 @@ def gpu_words() -> str:
         return f"Pose models run on the graphics card ({torch.cuda.get_device_name(0)})."
     if dev == "mps":
         return "Pose models run on the graphics card (Apple)."
+    if directml_available():
+        return ("Pose models run on the graphics card (through DirectML) when it gives the same points as the "
+                "processor; learning (names of look-alike animals, training or adapting a model) uses the processor.")
     try:
         import torch  # noqa: F401
     except ImportError:
         return "Pose models run on the processor (the graphics card needs the training add-on)."
-    return "Pose models run on the processor (no graphics card PyTorch can use)."
+    return "Pose models run on the processor (no graphics card found that Vole can use)."
+
+
+def _agrees(model, check) -> bool:  # noqa: ANN001 - TorchPose | DirectMLPose, onnxruntime.InferenceSession
+    """True when ``model`` gives ``check``'s heatmaps on test crops, to ``TOLERANCE`` of their largest value."""
+    shape = check.get_inputs()[0].shape  # (n, C, S, S)
+    size = shape[-1] if isinstance(shape[-1], int) else 256
+    channels = shape[1] if isinstance(shape[1], int) else 1
+    x = (np.random.default_rng(0).random((4, channels, size, size)) * 255).astype(np.float32)
+    ref = check.run(None, {"crop": x})[0]
+    got = model.heatmaps(x)
+    return got.shape == ref.shape and float(np.abs(got - ref).max()) <= TOLERANCE * max(float(np.abs(ref).max()), 1e-6)
+
+
+class DirectMLPose:
+    """The pose network on the graphics card through ONNX Runtime's DirectML build (Windows)."""
+
+    device = "directml"
+
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    def heatmaps(self, x: np.ndarray) -> np.ndarray:
+        return self.session.run(None, {"crop": np.ascontiguousarray(x, np.float32)})[0]
+
+
+def from_directml(onnx_path: str | Path, check: Any) -> DirectMLPose | None:
+    """The model of ``onnx_path`` on the graphics card through DirectML, or None when DirectML is not here or the
+    card does not reproduce ``check`` (the processor's session of the same file) on test crops."""
+    if not directml_available():
+        return None
+    try:
+        import onnxruntime as ort
+
+        opts = ort.SessionOptions()
+        opts.enable_mem_pattern = False  # DirectML's own rules for its sessions
+        opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        sess = ort.InferenceSession(str(onnx_path), opts, providers=["DmlExecutionProvider", "CPUExecutionProvider"])
+        if "DmlExecutionProvider" not in sess.get_providers():
+            return None
+        model = DirectMLPose(sess)
+        return model if _agrees(model, check) else None
+    except Exception:  # noqa: BLE001 - a driver without DirectX 12, anything unexpected: the processor
+        return None
 
 
 class TorchPose:
@@ -120,11 +182,6 @@ def from_onnx(onnx_path: str | Path, n_points: int, check: Any, device: str | No
             conv.bias = torch.nn.Parameter(torch.from_numpy(np.asarray(b, np.float32).copy()))
         net = net.to(device)
         model = TorchPose(net, device)
-        x = (np.random.default_rng(0).random((4, channels, size, size)) * 255).astype(np.float32)
-        ref = check.run(None, {"crop": x})[0]
-        got = model.heatmaps(x)
-        if got.shape != ref.shape or float(np.abs(got - ref).max()) > TOLERANCE * max(float(np.abs(ref).max()), 1e-6):
-            return None
-        return model
+        return model if _agrees(model, check) else None
     except Exception:  # noqa: BLE001 - anything unexpected: the processor, as before
         return None

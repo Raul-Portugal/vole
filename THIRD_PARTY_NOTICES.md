@@ -31,7 +31,7 @@ texts, and this file, in its `licenses` folder (`packaging/build_windows.py` cop
 | SciPy | 1.18.1 | BSD-3-Clause | https://scipy.org |
 | scikit-learn | 1.9.1 | BSD-3-Clause | https://scikit-learn.org |
 | h5py / h5netcdf | 3.16.0 / 1.8.3 | BSD-3-Clause | https://www.h5py.org |
-| ONNX Runtime | 1.32.0 | MIT | https://onnxruntime.ai |
+| ONNX Runtime (DirectML build in the Windows installer: `onnxruntime-directml` 1.24.4; Microsoft's `DirectML.dll` is not shipped, Windows' own copy is used) | 1.32.0 | MIT | https://onnxruntime.ai |
 | ONNX | 1.23.2 | Apache-2.0 | https://onnx.ai |
 | PyTorch (processor build) | 2.14.1 | BSD-3-Clause and others (see package) | https://pytorch.org |
 | PyInstaller bootloader | 6.22.3 | GPL-2.0-or-later with the bootloader exception (allows bundling programs under any licence) | https://pyinstaller.org |

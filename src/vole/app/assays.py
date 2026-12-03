@@ -171,16 +171,15 @@ SOCIAL = AssayChoice(
                 "the software keep their names.",
 )
 SOCIAL_CHECKED = (
-    "How far this has been checked: mostly on drawn videos, made by the same program whose rules were set on "
-    "other drawn videos. On six of them (two, three and four mice), no animal ended a contact under another's "
-    "name without that contact being listed for you (152 contacts; 15 ended with the names exchanged, all "
-    "listed). Before you check them, names were right 100% of the time for pairs that only touch and for a "
-    "marked pair, but only 60-83% for look-alike mice that climb over each other and for three or four mice, "
-    "where more than half the contacts were listed. On real video: one 12-second clip of three mice whose names "
-    "a person had checked (its one exchange, a huddle of all three, was listed), and one 3-minute clip of two "
-    "mice compared with another program. Marking the animals makes this much easier. Sniffing and approaches "
-    "have not been compared with a person's scoring; measures marked as needing the names are only as right "
-    "as the names."
+    "How far this has been checked: on real videos with a person's names on them. Three look-alike black mice "
+    "for 7 minutes (UDMT): no mouse ended any of the 117 contacts under another's name without that contact "
+    "being listed for you; where Vole learned what each mouse looks like on a graphics card none were left for "
+    "you, on the processor 6 of 117. Five short clips from another laboratory (DAMM: a black and a white mouse "
+    "together, three white mice): no unlisted name change either; names right 73-94% of the time before you "
+    "check. On drawn videos of two to four mice the same, but more than half the contacts were listed for "
+    "look-alike mice that climb over each other and for three or four mice. Marking the animals makes this much "
+    "easier. Sniffing and approaches have not been compared with a person's scoring; measures marked as needing "
+    "the names are only as right as the names."
 )
 # the social test's group measures: the same whichever animal is called what (vole.measures.social_interaction)
 SOCIAL_GROUP_MEASURES = ("contact_time", "contact_time_pct", "contact_bouts", "mean_distance_between", "apart_time")
@@ -196,7 +195,8 @@ SOCIAL_VALIDATE = (
     "animal keeps its own name: check the contacts listed on the Review step, then continue."
 )
 SOCIAL_PREVIEW = (
-    "With several animals in the arena, this preview shows only one animal on each frame. The full run "
+    "With several animals in the arena, this preview outlines every animal it sees, but animals touching "
+    "each other are outlined as one and the close-up follows one animal. The full run separates them and "
     "follows all {n} animals."
 )
 # what the software decided about a contact, in plain words (Session.contacts: "decided_by")

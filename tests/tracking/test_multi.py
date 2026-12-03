@@ -201,3 +201,23 @@ def test_black_and_white_pair_tracked_and_named_by_coat(tmp_path):
     assert ident["identity_accuracy"] > 0.99 and ident["unlisted_name_changes"] == 0
     assert tracks.attrs["contacts"], "the follower reaches the other mouse"
     assert all(c["decided_by"] == "appearance" for c in tracks.attrs["contacts"])
+
+
+def test_preview_of_several_animals_outlines_each_and_takes_no_pair_for_a_hand(pair):
+    """The Check step's preview with two animals: every frame of the drawn pair finds an animal, none is taken
+    for a hand (two mice touching were "a hand or other large object" on the owner's social videos,
+    2026-12-03), and the other mouse is outlined too wherever the two are apart."""
+    from dataclasses import replace
+
+    from vole.evaluation.harness import context_for
+    from vole.tracking.classical.tracker import preview_frames
+
+    res, _ = pair
+    ctx = context_for(res, n_animals=2)
+    frames = list(range(0, 300, 15))
+    previews = preview_frames(res.video_path, ctx, frames)
+    assert all(p.found and not p.foreign_object for p in previews)
+    assert sum(len(p.others) == 1 for p in previews) >= len(previews) // 2
+    assert all(len(p.others) <= 1 for p in previews)
+    single = preview_frames(res.video_path, replace(ctx, n_animals=1), frames)
+    assert all(not p.others for p in single)

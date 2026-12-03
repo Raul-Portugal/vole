@@ -517,7 +517,7 @@ names.
 | Learned identity on a graphics card, names pooled over the whole video | **0** | **0** | **94 of 94** |
 | Learned identity on the processor, with the learned splitter (as installed) | 6 | 0 | 72 of 94 |
 
-Mice found in 99.3-99.5% of frames. Every contact decision the person's frames can judge was right (11 of 11).
+Mice found in 99.9-100% of frames (99.3-99.5% before 2026-12-03, when frames with a faint change outside the floor beside a mouse stopped being thrown away whole). Every contact decision the person's frames can judge was right (11 of 11).
 
 **Results, five mice (177 contacts):** learned identity could not learn the mice apart (silhouette 0.35, below its
 threshold) and was not used; 101 of 177 contacts listed (57%), no unlisted name change.
@@ -530,7 +530,7 @@ look-alike mice with a person's names was found. On the processor, learning the 
 `eval/data/udmt/`).
 
 Source: `eval/results/udmt/mice_3_off.json`, `eval/results/udmt/mice_3_auto_p6.json`,
-`eval/results/udmt/mice_3_auto_split_pool_cpu.json`, `eval/results/udmt/mice_5_auto.json`, `docs/TOUCHING.md`.
+`eval/results/udmt/mice_3_auto_split_pool_cpu.json`, `eval/results/udmt/mice_5_auto.json`, `eval/results/udmt/mice_3_auto_s30.json` (graphics card, 2026-12-03), `docs/TOUCHING.md`.
 
 ### 13b. `movement` test data: Aeon arena and an octagon
 
@@ -560,7 +560,7 @@ learned identity off.
 |---|---|---|---|---|
 | Home cage (49 s) | 94% | 90% | 0 of 13 | 0 |
 | Operant chamber (14 s) | 91% | 87% | 0 of 1 | 0 |
-| CalMS21 resident-intruder cage (65 s) | 87% | 88% | 3 of 15 | 0 |
+| CalMS21 resident-intruder cage (65 s) | 87% | 88% | 3 of 12 | 0 |
 | Infrared cage (37 s) | 75% | 73% | 5 of 6 | 0 |
 
 "Names right" counts found frames within half a body length of the right mouse, so it falls with position misses
@@ -575,7 +575,7 @@ length (95th percentile 11.2%) with the learned splitter, against 4.6% (15.2%) w
 `uv run python eval/tools/touching_positions.py [--clip NAME|all]`.
 
 Source: `eval/results/damm/homecage_off_auto.json`, `operant_off_auto.json`, `calms21_off_auto.json`,
-`infrared_off_auto.json` (all in `eval/results/damm/`), `eval/results/touching/positions_*.json`,
+`infrared_off_auto.json` (all in `eval/results/damm/`; rerun 2026-12-03 as `*_off_auto_s30.json`), `eval/results/touching/positions_*.json`,
 `docs/TOUCHING.md`, `docs/notes/black-and-white-mice-need-both-sides-of-the-floor.md`.
 
 ## 15. White mice on white bedding: the learned finder

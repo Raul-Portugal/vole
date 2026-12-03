@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-01, twenty-ninth working session (published: https://github.com/Raul-Portugal/vole, pre-release v0.1.0). Read this first when resuming.
+Last updated: 2026-12-03, thirtieth working session (published: https://github.com/Raul-Portugal/vole, pre-release v0.1.0; the fixes below are not in a release yet). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -441,6 +441,48 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 30 (2026-12-03): the owner's social-interaction videos, end to end** (three videos of two black mice in a
+white open field, 5 min each, in the owner's own folder, not in git; driven through every step of the application with
+the general pose model by `eval/tools/si_owner.py`, screens in `eval/out/si_app_*`; all measured):
+- **First step of the next session (owner): rebuild the installer** with the DirectML build (`build/pkgenv` already has
+  `onnxruntime-directml` 1.24.4), run `eval/tools/install_check.py`, then check in the installed copy that the Run step
+  says the pose model runs on the graphics card and a social video analyses; then a release if the owner wants one.
+- **Mice found:** a dark mouse at a white wall throws a faint change onto the wall; the several-animal tracker threw
+  the whole frame away (both mice lost on 7% of video 1). Now as with one animal (`docs/notes/several-animals-need-the-faint-outside-rule-too.md`):
+  each mouse found 99.8-100% of the test on all three videos (was 92.9-93.0% on video 1). The test start waits until
+  every animal has been seen apart (video 1: 3.7 s, was 0.0 s while the hand put in the second mouse). Checked on
+  real videos with a person's names: UDMT 0 of 117 listed, no unlisted change, found 99.9-100% (was 99.3-99.5%);
+  DAMM unchanged but CalMS21 (contacts 15 to 12, found 87.3 to 87.5%); drawn social suite as before.
+- **Contacts left to check** fell from 16, 14, 16 to 8, 10, 15 per video. Learned identity misses its exam on all three
+  (22/24, 19/21, 15/16; 95% needed), so it decides nothing here; the two decided contacts where it disagreed were checked
+  frame by frame (`eval/tools/contact_strip.py`): the tracking was right.
+- **Pose labels** checked by eye on sheets from all three videos (`eval/tools/pose_sheet.py`): on mice apart, nose,
+  ears (left and right the right way), flanks, hips and tail base where they belong; with the mice touching the far
+  mouse's points spread. The nose fell inside the other mouse on about a fifth of contact time (4.8 of 26 s to 13.7
+  of 65.5 s), left out of the sniffing measures by design. Not measured against a person.
+- **Graphics card and processor give the same results:** all 90 exported measures identical, pose points within
+  0.36 px. Three videos at once: 17.4 min with the card, 25.3 min on the processor (VOLE_DEVICE=cpu).
+- **A video stopped in the batch** ("no progress for 10 minutes while learning what each animal looks like"): another
+  program was training on the card and the identity check overflowed its memory. Fixed
+  (`docs/notes/identity-learning-must-leave-room-on-the-graphics-card.md`): 1024 pictures at a time (0.4 GB instead
+  of 1.6 GB, no slower), a card with under 1.5 GB free left for the processor; the record now says why learning ran
+  on the processor.
+- **Installed program and the graphics card** (owner: "says GPU but only processor"): it carries PyTorch's processor
+  build, so nothing ran on a card. Now pose models run on any DirectX 12 card through ONNX Runtime's DirectML build,
+  only after matching the processor (1.2e-6 of the heatmaps' range, points within 0.004 px, about 60 times faster
+  here); Microsoft's `DirectML.dll` is not shipped, Windows' own is used
+  (`docs/notes/pose-models-on-any-graphics-card-through-directml.md`). Learning (identity, training, adapting) stays on
+  the processor there; its words now say so instead of "no GPU found". Not yet in an installer.
+- **Interface:** Review's "Outline and centre" box now hides outlines, centres and name tags on social videos too;
+  the pose point key wraps onto its own lines with a colour per point (11 points shared colours); the Run step lists
+  the general model's 11 points from its card; the Check step outlines every mouse and no longer calls two touching
+  mice "a hand"; the gallery no longer says "at least 100%"; the "Were the names checked?" card quotes the real-video
+  checks (UDMT, DAMM).
+- **Methods paragraph:** now says when a pose model gave the points (which model, which points, how often its nose was
+  used), that videos shorter than the test were analysed to their end, and words the found share for several animals.
+- Not done: the box's real side is unknown (50 cm assumed: distances in cm are provisional); the social test's
+  default length (10 min) is longer than these videos, so the user should set 5 min on the Assay step.
 
 **Session 29 (2026-12-01): ready to publish on GitHub, waiting on the owner's go.**
 - Audit: no secrets, tokens, videos, pictures of the lab's videos or model weights are in git or its history. Found

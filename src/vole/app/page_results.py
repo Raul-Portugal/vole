@@ -163,7 +163,10 @@ def tile_lines(card, several_animals: bool = False) -> list[str]:  # noqa: ANN00
     if card.status == "done":
         lines = []
         if card.found_share is not None and several_animals:
-            lines.append(f"Every mouse found in at least {100 * card.found_share:.0f}% of its window")
+            share = 100 * card.found_share  # the least-found animal's; "at least 100%" read oddly (2026-12-03)
+            lines.append("Every mouse found throughout its window" if share >= 99.95 else
+                         f"Every mouse found in at least {share:.1f}% of its window" if share >= 99.5 else
+                         f"Every mouse found in at least {share:.0f}% of its window")
         elif card.found_share is not None:
             lines.append(f"Position found in {100 * card.found_share:.0f}% of the test")
         if card.doubtful_share is not None:

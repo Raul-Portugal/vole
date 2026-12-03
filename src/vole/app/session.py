@@ -839,7 +839,7 @@ class Session(BehavioursMixin, QObject):
             from vole.pose.run import PoseModel
 
             try:
-                card = PoseModel.load(path).card
+                card = PoseModel.load(path, gpu=False).card
             except (OSError, ValueError, KeyError) as exc:
                 raise ValueError(f"{Path(path).name} cannot be used as a pose model: {exc}") from exc
             new, sha = str(Path(path).resolve()), file_sha256(path)

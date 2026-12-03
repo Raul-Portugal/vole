@@ -41,9 +41,9 @@ CHOICE_WORDS = {
               "The body centre, the nose and the outline, from the animal's shape. Fast; enough for tests scored by "
               "where the body is (mazes, open field, boxes, swim and tail suspension)."),
     GENERAL: ("Vole's general mouse model",
-              "A pose model that comes with Vole, trained on mice from many laboratories (19 sources): adds the ears "
-              "and the tail base and places the nose more exactly. For tests scored with the nose and for head dips "
-              "and rearing. Takes about as long again as the tracking; check it on your videos."),
+              "A pose model that comes with Vole, trained on mice from many laboratories (19 sources). {points}. "
+              "For tests scored with the nose, head dips, rearing, posture and gait, and what two animals do "
+              "together. Takes about as long again as the tracking; check it on your videos."),
     OWN: ("A pose model of your own",
           "A model you trained in Vole on frames of your own videos (or were given): an .onnx file with its .json "
           "beside it."),
@@ -120,7 +120,11 @@ class RunPage(Page):
         self.choice_buttons: dict[str, QRadioButton] = {}
         self.choice_texts: dict[str, object] = {}
         self.choice_rows: dict[str, QWidget] = {}
+        from vole.pose.general import general_points, points_in_words
+
+        found = points_in_words(general_points()) or "It finds the nose, ears, body and tail base"
         for which, (title, words) in CHOICE_WORDS.items():
+            words = words.replace("{points}", found[0].upper() + found[1:])
             row_w = QWidget()
             rl = QVBoxLayout(row_w)
             rl.setContentsMargins(0, 2, 0, 2)

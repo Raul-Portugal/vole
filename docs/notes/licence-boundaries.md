@@ -10,7 +10,7 @@ Summary: Our source is BSD-3; Vole is used internally and never commercialised (
 
 **FFmpeg.** The stock PyAV 19.0.2 wheel reports LGPL-3 but contains libx264 and libx265 (GPL), checked from the binary's configure string on 2026-11-12. Never call those encoders. Write review videos with the OS encoder (`h264_mf`, VideoToolbox) or VP9. An installer that bundles the stock wheel is distributed on GPL-compatible terms; our source stays BSD.
 
-**Safe to depend on:** scikit-learn (BSD-3; behaviour classifiers, since session 19), PySide6 (LGPL, dynamically linked), OpenCV (Apache-2.0), NumPy/SciPy (BSD), ONNX Runtime (MIT), PyTorch (BSD), h5py, `movement` (BSD-3), sleap-io (BSD-3), MMPose/rtmlib code (Apache-2.0), AnimalTA (MIT), Bonsai (MIT). Importing DeepLabCut as an unmodified library is fine (LGPL).
+**Safe to depend on:** scikit-learn (BSD-3; behaviour classifiers, since session 19), PySide6 (LGPL, dynamically linked), OpenCV (Apache-2.0), NumPy/SciPy (BSD), ONNX Runtime (MIT; its DirectML build too, but not the `DirectML.dll` it carries, which is Microsoft's proprietary redistributable: the installer uses Windows' own copy, session 30), PyTorch (BSD), h5py, `movement` (BSD-3), sleap-io (BSD-3), MMPose/rtmlib code (Apache-2.0), AnimalTA (MIT), Bonsai (MIT). Importing DeepLabCut as an unmodified library is fine (LGPL).
 
 Re-check this note whenever a dependency is added. If the user chooses GPL-3 instead, the "do not copy" GPL-3 list no longer applies.
 

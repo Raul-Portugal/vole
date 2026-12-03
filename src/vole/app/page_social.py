@@ -63,13 +63,16 @@ def counts_words(contacts: list[dict]) -> str:
 
 
 def draw_animals(p: QPainter, scale: float, tracks, frame: int,  # noqa: ANN001 - vole.tracks.Tracks
-                 point_names: list[str] | None = None) -> None:
+                 point_names: list[str] | None = None, outlines: bool = True) -> None:
     """Every animal on a video frame: its outline, body centre and nose in its own colour, and its name on a
     dark label placed away from the other animals (drawn last, so no outline covers a name).
 
     ``point_names``: a pose model's (or imported) points to draw for every animal, each filled in the point's
     own colour (as in the key under the picture) and ringed in the animal's colour, joined to its body centre
-    by a thin line so that the points of animals close together are not mixed up."""
+    by a thin line so that the points of animals close together are not mixed up.
+
+    ``outlines`` False (Review's "Outline and centre" unticked): no outline, centre, nose or name is drawn, so
+    the animals are seen as they are (pose points still drawn when asked for)."""
     row = int(np.searchsorted(tracks.frame, frame))
     if row >= tracks.n_frames or tracks.frame[row] != frame:
         return
@@ -80,6 +83,8 @@ def draw_animals(p: QPainter, scale: float, tracks, frame: int,  # noqa: ANN001 
         colour = QColor(theme.animal_colour(i))
         if point_names:
             _draw_pose_points(p, scale, tracks, row, i, point_names, colour)
+        if not outlines:
+            continue
         outline = tracks.outlines.get(row, i)
         if outline is not None and len(outline) >= 3:
             p.setBrush(Qt.BrushStyle.NoBrush)
