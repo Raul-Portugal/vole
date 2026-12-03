@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-03, thirty-first working session (published: https://github.com/Raul-Portugal/vole, pre-release v0.1.0; 0.1.1 built and install-checked, not yet released). Read this first when resuming.
+Last updated: 2026-12-03, thirty-first working session (published: https://github.com/Raul-Portugal/vole, pre-release v0.1.1, 2026-12-03). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -442,8 +442,10 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
-**Session 31 (2026-12-03): installer 0.1.1 rebuilt and install-checked; release waits on the owner's go.**
-- Version 0.1.1 (`src/vole/__init__.py`, `pyproject.toml`; `CITATION.cff` still 0.1.0 until released). Built with
+**Session 31 (2026-12-03): installer 0.1.1 rebuilt, install-checked and published** (owner's go; pre-release
+  https://github.com/Raul-Portugal/vole/releases/tag/v0.1.1 with the setup program, the models zip and checksums,
+  checked by downloading them again).
+- Version 0.1.1 (`src/vole/__init__.py`, `pyproject.toml`, `CITATION.cff`). Built with
   `build/pkgenv` (`onnxruntime-directml` 1.24.4, PyTorch 2.14.1 processor build): setup program 367 MB, installed
   911 MB; Microsoft's `DirectML.dll` left out as designed. Files in `dist/`: `Vole-0.1.1-setup.exe`,
   `vole-models-0.1.1.zip` (the same models as 0.1.0, byte for byte), `SHA256SUMS.txt`. Draft notes at the top of
@@ -458,8 +460,8 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   measures are identical to the developer set-up's (PyTorch on CUDA, 5.2 min).
 - Lesson: PyInstaller reads the sources early in its run; an edit made while it builds is not in the build
   (the first 0.1.1 build had the old self-check). Build after the last edit.
-- Next: the owner's go for release v0.1.1 (`gh release create v0.1.1` with the setup program, the models zip and
-  `SHA256SUMS.txt`, notes from `docs/RELEASE-NOTES.md`; bump `CITATION.cff`).
+- Not done: the program has still not been tried on a clean machine or on a computer with an AMD or Intel graphics
+  card (DirectML there is untested; a card that disagrees with the processor falls back to it).
 
 **Session 30 (2026-12-03): the owner's social-interaction videos, end to end** (three videos of two black mice in a
 white open field, 5 min each, in the owner's own folder, not in git; driven through every step of the application with
