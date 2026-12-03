@@ -9,8 +9,8 @@ type: software
 authors:
   - given-names: Raul
     family-names: Oliveira
-version: 0.1.0
-date-released: 2026-12-01
+version: 0.1.1
+date-released: 2026-12-03
 license: BSD-3-Clause
 repository-code: "https://github.com/Raul-Portugal/vole"
 keywords:
