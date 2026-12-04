@@ -1,7 +1,7 @@
 # Tail suspension: review of the immobility engine and a plan to improve it
 
-Written in session 33 (2026-12-04) at the owner's request. Status: **plan, waiting for the owner's
-approval.** Nothing in the engine has changed yet.
+Written in session 33 (2026-12-04) at the owner's request. Status: **approved by the owner (session 33);
+T0 done** (section 10). The engine is unchanged so far.
 
 ## 1. Outcome first
 
@@ -225,3 +225,24 @@ checks are wanted, and then a few videos at a time). Nothing else: no scoring is
 One thing the owner could choose to add, not needed: if anyone in the lab ever scores even two or three
 of their own mice by hand on Validate, the calibration of step T3 turns that into the lab's own
 threshold, and it becomes the first check on the lab's own set-up.
+
+## 10. Progress
+
+**T0 done (session 33, 2026-12-04).** `eval/tools/tst_imoss.py` (prepare, track, score), data in
+`eval/data/imoss/` (1.4 GB), results `eval/results/tst_imoss/`, note
+`docs/notes/tail-suspension-against-a-person-and-a-sensor.md`, `docs/VALIDATION.md` section 5b. Today's engine
+against one person on 16 mice of another lab: threshold 3.5 r 0.942, mean abs. error 15.9 s, bias -5.0 s; held out
+by video r 0.909, 17.5 s, bias -2.1 s, limits -60 to +55 s; 91.7% of seconds on the 4 frame-scored mice. The bars of
+section 7: r and bias met; limits of agreement wide; no second person, so the "no further than a person" bar cannot
+be judged. The force sensor (iMOSS-AS rebuilt) is at 3.4 s: the yardstick for what is possible.
+
+What T0 changes in the plan:
+- **T1 changes.** Frames 0.2 s apart did worse here (held out r 0.74), so T1 keeps consecutive frames and treats
+  the frame rate another way (normalise the edge noise by the frame rate, or resample to a fixed rate, measured on
+  this benchmark and Sturman's forced swim with the video's frames halved). Repeated frames and hysteresis stay.
+- **T2 is the main step.** The errors are swing (signal about 4.2, person immobile) against small real movements
+  (about 2.8, person mobile): a single threshold cannot separate them. Swing removal (rigid move with rotation, the
+  swing's regularity) is judged here against the person and the sensor; the sensor also gives dense labels for
+  all 16 mice (an instrument, reported apart from the person).
+- **T4 gains a case.** The start must be the release: on iMOSS the mice sit on a shelf, and Vole's start was 0 s
+  for all 16.

@@ -207,7 +207,8 @@ software does not see; not checked.
    (3.5 body areas per second). A signal that ignores the swing did not agree better. The
    threshold was chosen on the owner's three videos against AI labels; another set-up needs its
    own check. See `docs/notes/tail-suspension-each-mouse-has-its-own-start.md`; plan to fix in
-   `docs/TST-PLAN.md` (session 33).
+   `docs/TST-PLAN.md` (session 33). Measured against a person on iMOSS (16 mice): r 0.94, 16 s per mouse; the
+   swing reads higher than small real movements (`docs/notes/tail-suspension-against-a-person-and-a-sensor.md`).
 14. **Tail suspension: no mouse has a full 6 minutes** in the owner's videos (hung 8-42 s into
    a 6-minute recording). Results warn; the "last 4 minutes" (since session 10) then covers what is left
    after the first 2 minutes, and its % is of that.
@@ -453,6 +454,13 @@ read as stillness; no tail-climbing or hand flag; bout counts flicker. Public da
 mouse), checked by listing its release; Zenodo 2701965 has 18 unscored videos in three groups. Plan: T0 iMOSS benchmark,
 T1 lagged signal + hysteresis, T2 swing removed by a rigid move with rotation, T3 threshold suggested from the user's
 scoring on Validate, T4 climbing and hand flags, T5 a learned option only if bars are missed, T6 forced swim re-measured.
+Approved by the owner. **T0 done: first measurement against a person** (`eval/tools/tst_imoss.py`, results
+`eval/results/tst_imoss/`, VALIDATION 5b, note `tail-suspension-against-a-person-and-a-sensor.md`): iMOSS, 16 mice, one
+person, another lab. Shipped threshold 3.5: immobile time per mouse r 0.942, mean abs. error 15.9 s, bias -5.0 s; held out
+by video r 0.909, 17.5 s, limits -60 to +55 s; 91.7% of seconds (4 frame-scored mice). The load-cell scoring (iMOSS-AS,
+rebuilt) gets 3.4 s. Errors: swing (signal ~4.2, person immobile) against small movements (~2.8, person mobile) cross
+over; frames 0.2 s apart and the shift-only shape signal are worse here. Vole's start was 0 s for all 16 mice (they sit on
+a shelf before release). Next: T1 (repeated frames, hysteresis, frame rate without the lag), then T2 (swing).
 
 **Session 32 (2026-12-03): Vole, DeepLabCut and SLEAP compared on the owner's social videos** (owner's request;
 three 5-minute videos of two black mice; overlay videos and an HTML report in the owner's folder, `output/`, not in
