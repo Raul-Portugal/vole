@@ -206,7 +206,8 @@ software does not see; not checked.
    tens of seconds; the area-change signal counts that as movement, so the threshold sits high
    (3.5 body areas per second). A signal that ignores the swing did not agree better. The
    threshold was chosen on the owner's three videos against AI labels; another set-up needs its
-   own check. See `docs/notes/tail-suspension-each-mouse-has-its-own-start.md`.
+   own check. See `docs/notes/tail-suspension-each-mouse-has-its-own-start.md`; plan to fix in
+   `docs/TST-PLAN.md` (session 33).
 14. **Tail suspension: no mouse has a full 6 minutes** in the owner's videos (hung 8-42 s into
    a 6-minute recording). Results warn; the "last 4 minutes" (since session 10) then covers what is left
    after the first 2 minutes, and its % is of that.
@@ -441,6 +442,17 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 33 (2026-12-04): tail suspension reviewed, plan written, not built** (owner's request): `docs/TST-PLAN.md`
+(waits for the owner's approval), evidence `docs/research/tst-immobility-survey.md`. Findings: never measured against a
+person (only AI labels on still strips); passive swinging is not taken out as DESIGN 6.5 promises (the threshold was raised
+instead, 3.5, near each mouse's median signal); consecutive-frame comparison makes the threshold depend on the frame rate
+(freezing already moved to frames 0.2 s apart); camera-repeated frames (1.7% and 2.6% of two owner videos, 0 in the third)
+read as stillness; no tail-climbing or hand flag; bout counts flicker. Public data: one scored set, **iMOSS** (2026, MIT;
+4 side-view videos, 16 mice, a person's frame-by-frame immobility for 4 and totals for 16, a force sensor under every
+mouse), checked by listing its release; Zenodo 2701965 has 18 unscored videos in three groups. Plan: T0 iMOSS benchmark,
+T1 lagged signal + hysteresis, T2 swing removed by a rigid move with rotation, T3 threshold suggested from the user's
+scoring on Validate, T4 climbing and hand flags, T5 a learned option only if bars are missed, T6 forced swim re-measured.
 
 **Session 32 (2026-12-03): Vole, DeepLabCut and SLEAP compared on the owner's social videos** (owner's request;
 three 5-minute videos of two black mice; overlay videos and an HTML report in the owner's folder, `output/`, not in
