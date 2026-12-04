@@ -18,21 +18,21 @@ threshold must be checked against a person's scoring on each set-up.
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 import numpy as np
 
 from vole.tracks import Tracks
 
 SIGNAL = "changed_share"
-PER_SECOND_SIGNALS = ("changed_share_lagged",)  # already divided by the time between the frames compared
+PER_SECOND_SIGNALS = ("changed_share_lagged", "changed_share_30")  # already divided by the time between the frames compared
 
 
 @dataclass(frozen=True)
 class ImmobilityRule:
     threshold: float = 3.5  # share of the body changing per second, averaged over smooth_s (chosen on
     # the owner's tail-suspension videos against a blind labelling, docs/notes/tail-suspension-each-mouse-has-its-own-start.md)
-    signal: str = SIGNAL  # which track signal: "changed_share", "shape_change" or "changed_share_lagged"
+    signal: str = SIGNAL  # which track signal: "changed_share", "shape_change", "changed_share_lagged" or "changed_share_30"
     smooth_s: float = 1.0
     min_bout_s: float = 1.0
 
@@ -78,6 +78,9 @@ def frame_durations(time_s: np.ndarray) -> np.ndarray:
 
 def immobility(tracks: Tracks, rule: ImmobilityRule, individual: int = 0) -> Immobility:
     time_s = tracks.time_s
+    if rule.signal == "changed_share_30" and rule.signal not in tracks.signals and SIGNAL in tracks.signals:
+        # tracks made before the signal existed: consecutive frames, the same at 30 frames per second
+        rule = replace(rule, signal=SIGNAL)
     if rule.signal not in tracks.signals:
         raise ValueError("these tracks have no record of how much the animal moved between frames "
                          f"(signal {rule.signal!r}); analyse the video with the compartment tracker")

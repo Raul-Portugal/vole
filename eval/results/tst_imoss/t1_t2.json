@@ -1,0 +1,33 @@
+{
+ "about": "Session 33, plan docs/TST-PLAN.md steps T1-T2, on iMOSS (16 mice, one person, load cell). Tools: eval/tools/tst_features.py extract|analyse (features_analysis.json: every candidate signal, threshold on all and held out by video); the combined classifiers were scratch experiments (logistic regression, scikit-learn, trained on the load cell's labels of the other three videos). Errors are immobile seconds per mouse against the person, 360 s windows.",
+ "frame_rate": {
+  "what": "the same videos at 15 fps (every other frame) against 30 fps, consecutive-frame signal",
+  "same_threshold_3_5": {"mean_s": 17.9, "range_s": [3, 54], "mean_points": 5.0},
+  "threshold_at_15_fps_matching_3_5": 2.8,
+  "exponent": 0.32,
+  "after_scaling": {"mean_s": -0.7, "mean_abs_s": 3.4, "max_abs_s": 13},
+  "frames_1_15_s_apart_at_both_rates": {"mean_abs_s": 0.6, "max_abs_s": 2, "cost_at_30_fps": "held out r 0.891, 18.9 s against 0.920, 16.5 s"}
+ },
+ "single_signals_held_out": {
+  "raw_xor1 (today's signal)": {"r": 0.92, "mae_s": 16.5, "loa_s": [-55.8, 52.5]},
+  "raw_al1 (swing lined up: shift and rotation, best of 8)": {"r": 0.92, "mae_s": 17.0},
+  "fill_xor1 (holes filled)": {"r": 0.893, "mae_s": 19.3},
+  "body_xor1 (tail and tube removed)": {"r": 0.829, "mae_s": 29.0},
+  "rigid1 (moments only)": {"r": 0.791, "mae_s": 27.2},
+  "grey1 (brightness change inside the mouse)": {"r": 0.927, "mae_s": 15.6},
+  "darea6 (area change, DBscorer-like)": {"r": 0.91, "mae_s": 24.6},
+  "limb1": {"r": 0.717, "mae_s": 36.3}
+ },
+ "combined_classifier_held_out": {
+  "8 features, 1 s": {"r": 0.961, "mae_s": 12.6, "loa_s": [-39, 38], "M07_s": 53, "M01_s": -38},
+  "6 features incl. brightness, 1 s": {"r": 0.951, "mae_s": 14.1, "loa_s": [-44, 41]},
+  "same, 0.5/1/3/6 s": {"r": 0.949, "mae_s": 14.5}
+ },
+ "per_frame_auc_against_the_sensor": {"raw_xor1": 0.976, "raw_al1": 0.978, "turn_rate": 0.982, "centre_speed": 0.943},
+ "hysteresis_and_minimum_mobile": "no gain: totals mean abs error 15.7-17.5 s against 15.9; bout counts 12-14 against the person's 12 on M05 (17 without), others unchanged or worse",
+ "repeated_frames_owner_videos": {"frames": [189, 0, 267], "effect_s_per_mouse": [-4.7, 0.0], "blind_ai_held_out_before": [0.864, 0.9, 0.85], "blind_ai_held_out_after": [0.881, 0.9, 0.867]},
+ "people_against_people": {
+  "TST Score Helper, two example trials, two people (Extended Data 7-10)": {"seconds_agree": [0.919, 0.939], "kappa": [0.84, 0.63], "total_diff_s": [-11.4, -5.3]},
+  "TST Score Helper paper, 109 trials, two scorers (published)": {"r2": 0.8, "bias_s": 4.4, "loa_s": [-30.4, 39.2]}
+ }
+}

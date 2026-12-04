@@ -190,9 +190,10 @@ CAN_2012 = ("Can A, Dao DT, Terrillion CE, Piantadosi SC, Bhat S, Gould TD (2012
 def tail_suspension() -> AssayDefinition:
     """Tail suspension: each mouse hangs by its tail in its own compartment; the whole 6 minutes
     from when it is hung are scored (Can et al. 2012)."""
-    rule = ("Immobile: less than the threshold share of the body changes per second, averaged over "
-            "1 s; immobile stretches shorter than 1 s count as movement. A passive pendulum swing "
-            "counts as movement here, although scorers by hand do not count it.")
+    rule = ("Immobile: less than the threshold share of the body changes per second (frames about 1/30 s "
+            "apart, so the same at any frame rate), averaged over 1 s; immobile stretches shorter than 1 s "
+            "count as movement. A passive pendulum swing counts as movement here, although scorers by hand "
+            "do not count it.")
     measures = [
         MeasureSpec("immobile_time", "Time immobile", "immobile_time", "s",
                     "Seconds the animal hung immobile during the window. " + rule, citation=CAN_2012),
@@ -221,13 +222,13 @@ def tail_suspension() -> AssayDefinition:
     return AssayDefinition(
         id="tail_suspension",
         name="Tail suspension",
-        version=2,  # 2: the last 4 minutes added
+        version=3,  # 2: the last 4 minutes added; 3: frames about 1/30 s apart, repeated frames left out
         arena_kind="compartments",
         duration_s=360.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),
         motion_rule=MotionRule(),
         measures=measures,
-        immobility_rule=ImmobilityRule(),
+        immobility_rule=ImmobilityRule(signal="changed_share_30"),
         notes="One animal per compartment; the window of each starts when its mouse has been hung "
               "(present for 5 s without a break). The immobility threshold must be checked against "
               "a person's scoring on each set-up.",

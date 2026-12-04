@@ -246,3 +246,19 @@ What T0 changes in the plan:
   all 16 mice (an instrument, reported apart from the person).
 - **T4 gains a case.** The start must be the release: on iMOSS the mice sit on a shelf, and Vole's start was 0 s
   for all 16.
+
+**T1 done (session 33).** Tail suspension (definition version 3) uses `changed_share_30`: frames about 1/30 s apart,
+slower videos scaled by (gap x 30)^0.32; frames repeated by the camera left out when two or more compartments show it.
+Halving iMOSS's frame rate moved immobile time 17.9 s per mouse on average before, 3.4 s after (largest 13 s; the
+bar "within 2 points" is 7 s of 360: met on average, missed by 2 of 16 mice). iMOSS numbers unchanged at 30 fps; owner's blind
+check held out 88.1, 90.0, 86.7% (was 86.4, 90.0, 85.0). Hysteresis and a minimum mobile time: no gain, dropped.
+
+**T2 tried, nothing shipped.** Lining the swing up (shift and rotation), filled holes, body without tail, limbs, area
+change: none better than today's outline held out (16.5 s); brightness inside the mouse 15.6 s; eight signals combined
+and trained on the load cell 12.6 s, not shipped (one lab, an instrument's labels). The swing differs in time (regular,
+decaying), not in shape: a period detector is the one T2 idea left, worth a day at most. A second person's scoring
+(TST Score Helper, two trials): two people agree on 92-94% of seconds; Vole 91.7% against the iMOSS person.
+
+Next, in order: T4 (start at release: iMOSS's shelf; flags for climbing and a hand in view), T3 (threshold suggested
+from the user's own scored strips on Validate: the honest answer to a swing that differs between rigs), T6 forced swim
+re-measured with the frame-rate signal, then the period detector if time allows.

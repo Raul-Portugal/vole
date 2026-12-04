@@ -102,7 +102,7 @@ def make(tracks_dir: Path, out: Path, per_mouse: int, seed: int) -> None:
     print(f"{len(key)} strips written to {out / 'sheets'}")
 
 
-SIGNALS = ("changed_share", "shape_change")
+SIGNALS = ("changed_share", "shape_change", "changed_share_30")
 
 
 def _immobile_share(imm, time_s: np.ndarray, t0: float) -> float:  # noqa: ANN001

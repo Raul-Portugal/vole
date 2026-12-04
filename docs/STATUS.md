@@ -142,9 +142,11 @@ distances):
 
 | Video | Mice | Immobile, % of window | Latency to first immobility | Longest immobile stretch |
 |---|---|---|---|---|
-| TST_MIR357-360 | MIR357-360 | 49.3, 47.4, 50.1, 46.0 | 72.2, 1.3, 1.8, 0.0 s | 43.7, 38.1, 56.5, 63.2 s |
-| TST_MIR361-364 | MIR361-364 | 63.1, 48.8, 44.7, 44.5 | 1.1, 41.2, 1.7, 83.4 s | 31.7, 29.5, 23.6, 22.7 s |
-| TST_MIR365-368 | MIR365-368 | 47.9, 49.7, 58.9, 52.3 | 65.0, 80.6, 90.0, 67.0 s | 46.3, 58.8, 53.9, 43.0 s |
+| TST_MIR357-360 | MIR357-360 | 48.5, 47.4, 49.8, 45.7 | 72.2, 1.3, 1.8, 0.0 s | 43.7, 38.1, 56.5, 61.8 s |
+| TST_MIR361-364 | MIR361-364 | 63.0, 48.8, 44.7, 44.4 | 1.1, 41.2, 1.7, 83.4 s | 31.7, 29.5, 23.6, 22.7 s |
+| TST_MIR365-368 | MIR365-368 | 47.5, 49.2, 58.0, 50.8 | 65.0, 80.6, 90.0, 67.0 s | 46.3, 58.6, 53.6, 43.0 s |
+
+(Session 33, tail suspension version 3: frames repeated by the camera left out; up to 1.3 points lower than before.)
 
 Latencies under 2 s (five mice) may be a moment of stillness when let go or a release the
 software does not see; not checked.
@@ -460,7 +462,16 @@ person, another lab. Shipped threshold 3.5: immobile time per mouse r 0.942, mea
 by video r 0.909, 17.5 s, limits -60 to +55 s; 91.7% of seconds (4 frame-scored mice). The load-cell scoring (iMOSS-AS,
 rebuilt) gets 3.4 s. Errors: swing (signal ~4.2, person immobile) against small movements (~2.8, person mobile) cross
 over; frames 0.2 s apart and the shift-only shape signal are worse here. Vole's start was 0 s for all 16 mice (they sit on
-a shelf before release). Next: T1 (repeated frames, hysteresis, frame rate without the lag), then T2 (swing).
+a shelf before release). **T1 done:** tail suspension (definition version 3) uses `changed_share_30` (frames about
+1/30 s apart, slower videos scaled by (gap x 30)^0.32, frames repeated by the camera left out when two or more
+compartments show it): halving iMOSS's frame rate moved immobile time 17.9 s per mouse before, 3.4 s after (2 of 16 mice
+over 2 points); iMOSS numbers unchanged at 30 fps; owner's blind check held out 88.1/90.0/86.7% (was 86.4/90.0/85.0);
+hysteresis gained nothing. **T2 tried, nothing shipped** (`eval/tools/tst_features.py`, `eval/results/tst_imoss/t1_t2.json`):
+lining the swing up, filled holes, body without tail, limbs, area change: none better than the shipped outline held out
+(16.5 s); brightness inside the mouse 15.6 s; eight signals combined, trained on the load cell, 12.6 s (one lab, not
+shipped). **A second person:** TST Score Helper (2026, CC BY 4.0) gives two people's scoring of two trials: 92-94% of
+seconds agree; Vole 91.7% against the iMOSS person; its movies are streamed only, not fetched. Next: T4 (start at
+release, climbing and hand flags), T3 (threshold from the user's scored strips), T6 (forced swim with the new signal).
 
 **Session 32 (2026-12-03): Vole, DeepLabCut and SLEAP compared on the owner's social videos** (owner's request;
 three 5-minute videos of two black mice; overlay videos and an HTML report in the owner's folder, `output/`, not in

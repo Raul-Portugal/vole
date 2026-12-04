@@ -1,4 +1,4 @@
-Summary: against a person on iMOSS's 16 mice (another lab, never used to choose anything), tail-suspension immobility with the shipped threshold 3.5 gives r 0.94 and a mean error of 16 s per mouse (17.5 s held out), but a force sensor gets 3.4 s; the errors come from the passive swing reading higher than small real movements, so no single threshold on the outline signal can fix them.
+Summary: against a person on iMOSS's 16 mice (another lab, never used to choose anything), tail-suspension immobility with the shipped threshold 3.5 gives r 0.94 and a mean error of 16 s per mouse (17.5 s held out), but a force sensor gets 3.4 s; the errors come from the passive swing reading higher than small real movements, so no single threshold on the outline signal can fix them; lining the swing up, filling holes or cutting the tail off does not either (session 33, T2), and a person differs from another person by about two thirds as much.
 
 **Data** (`eval/tools/tst_imoss.py`, `eval/data/imoss/`, results `eval/results/tst_imoss/`): iMOSS release V1.0.0
 (MIT), 4 videos 1920x1080 at 30 fps, 4 black mice each on a white background, yellow tape, tails in a climbing tube.
@@ -35,3 +35,35 @@ presence.
 swing's regularity), not move the threshold. Judge any change on this benchmark (`score --signal NAME`), held out by
 video, and against the sensor as well as the person. The rig moves a little between sessions; the person's TST2 boxes
 held every mouse in all four.
+
+**Frame rate (T1, session 33).** Consecutive frames make the threshold depend on the frame rate: the same iMOSS videos
+at 15 fps read 17.9 s more immobile per mouse on average (3 to 54 s) at 3.5; the matching threshold at 15 fps is 2.8.
+The outline's edge flickers once per comparison, so per second it grows with the frame rate. Tail suspension now uses
+`changed_share_30`: each frame against the last distinct frame about 1/30 s before (at 60 fps, two frames back), and
+under 30 fps the rate scaled by (gap x 30)^0.32 (exponent fitted on iMOSS halved): 15 fps then within 3.4 s per mouse
+of 30 fps (largest 13 s); 60 and 120 fps give the 30 fps value on drawn tests. Frames 1/15 s apart at every rate would
+be exact (0.6 s) but cost accuracy at 30 fps (held out 18.9 s against 16.5 s). At 30 fps the signal equals
+`changed_share`, so every iMOSS number above is unchanged. Tail suspension definition version 3; old track files
+without the signal fall back to `changed_share`.
+
+**Repeated frames.** The owner's camera repeats a frame now and then (near-duplicates, not bit-identical: comparing
+pixels found none). A frame where every compartment's outline is unchanged, after one where something changed, needs
+two or more compartments to be told from a still mouse; it is left out (189, 0 and 267 frames on the three videos;
+-4.7 to 0 s per mouse; blind check held out 88.1, 90.0, 86.7% from 86.4, 90.0, 85.0). With one compartment a repeat
+cannot be told from stillness. Hysteresis and a minimum mobile stretch gained nothing (totals 15.7-17.5 s against
+15.9 s) and were dropped.
+
+**Swing (T2, negative).** `eval/tools/tst_features.py extract|analyse`, results `features_analysis.json`. Held out by
+video, mean abs. error per mouse: outline as today 16.5 s; outline after lining the previous frame up by shift and
+rotation 17.0; holes filled 19.3; tail and tube cut off 29.0; rigid move from moments 27.2; area change (DBscorer's
+signal) 24.6; limbs only 36.3; brightness change inside the mouse 15.6 (best single, small gain). A swinging mouse
+also bends and turns its head, so lining it up leaves as much change as a paw moving under the body. A logistic
+combination of eight signals trained on the load cell's labels of the other videos reaches 12.6 s (r 0.961, limits
+-39 to +38 s) but M07 stays +53 s: trained on an instrument of one lab, not shipped. The swing is not in the outline;
+what tells it apart is time (a regular back-and-forth that decays), not yet tried.
+
+**People against people.** TST Score Helper (Triplett et al. 2026, CC BY 4.0) publishes two people's frame scoring of
+two trials (`eval/data/tstscorehelper/`): 91.9% and 93.9% of seconds agree (kappa 0.84, 0.63), totals 11.4 and 5.3 s
+apart; on 109 trials two scorers differ with limits -30 to +39 s. Vole against the iMOSS person: 91.7% of seconds,
+limits -60 to +55 s: seconds as close as two people, totals about 1.6 times as wide. Their rule counts "pendulum
+swinging from momentum" as immobile too. Their two movies are streamed only; not fetched.

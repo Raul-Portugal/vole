@@ -57,8 +57,8 @@ some missed.
 | Outline nose and heading | Nose, heading on single frames | DeepLabCut open field (Mathis et al. 2018), 570 frames | People's labels | Nose 3.3% of body length (median), heading 2.3° | Real | Partial |
 | Forced swim immobility | Floating time, per-second agreement | Sturman et al. 2020, 10 videos | Four people | 92.6% of seconds agree with majority (people with each other 89.2%); time error 20.1 s | Real | Meets (within people's range) |
 | Freezing | Freezing time, per-second agreement | BehaviorDEPOT demos 1-2 (Gabriel et al. 2022) | One person per video | 88% and 85% of seconds; kappa 0.67, 0.65 | Real | Partial (one person, two videos) |
-| Tail suspension immobility | Immobile time per mouse, per-second agreement | iMOSS (Ye et al. 2026), 4 videos, 16 mice | One person (totals 16 mice, frame by frame 4); a force sensor | Held out: r = 0.91, bias -2.1 s, mean abs. error 17.5 s, limits -60 to +55 s; 92% of seconds (4 mice). The sensor: 3.4 s | Real | Partial (r bar met; one person, one lab; far from the sensor) |
-| Tail suspension immobility | Immobile vs moving, 4-s strips | Author's lab, 3 videos (12 mice) | Blind AI labels | 86.4%, 90.0%, 85.0% agreement (held out) | Real, AI labels | Not vs people |
+| Tail suspension immobility | Immobile time per mouse, per-second agreement | iMOSS (Ye et al. 2026), 4 videos, 16 mice | One person (totals 16 mice, frame by frame 4); a force sensor | Held out: r = 0.91, bias -2.1 s, mean abs. error 17.5 s, limits -60 to +55 s; 92% of seconds (4 mice; two people elsewhere agree on 92-94%). The sensor: 3.4 s | Real | Partial (r bar met; one person, one lab; far from the sensor) |
+| Tail suspension immobility | Immobile vs moving, 4-s strips | Author's lab, 3 videos (12 mice) | Blind AI labels | 88.1%, 90.0%, 86.7% agreement (held out) | Real, AI labels | Not vs people |
 | Plus maze, author's lab | Zone of the body centre | Author's lab, 3 videos | Blind AI labels | 104 of 104 judgeable frames | Real, AI labels | Not vs people |
 | Light/dark box | Compartment | OpenBehavior (Pennington and Cai), 4 boxes | Blind AI labels | 147 of 149 moments (98.7%) | Real, AI labels | Not vs people |
 | Y-maze zones | Arm of the body centre | Author's lab, 3 videos | Blind AI labels | 1,368 of 1,391 pictures (98.3%; bar 98%) | Real, AI labels | Partial (one video 97.7%) |
@@ -208,7 +208,8 @@ pictures without any tracking drawn. These results are not a person's validation
   judgeable pictures (98.3% pooled; bar 98%). Per video 99.1%, 98.2% and 97.7%: the last is under the bar. Every
   disagreement was within 3 cm of a zone edge.
 - **Tail suspension (immobility).** 179 random 4-second strips of single mice. Threshold chosen on two videos and
-  tested on the third: agreement 86.4%, 90.0% and 85.0% (kappa 0.73, 0.80, 0.70). Mice found in 97.9-100% of
+  tested on the third: agreement 88.1%, 90.0% and 86.7% (kappa 0.76, 0.80, 0.74; session 33, frames repeated by the
+  camera left out; before: 86.4%, 90.0%, 85.0%). Mice found in 97.9-100% of
   each window. Each mouse has its own start (mice are hung one after another), so no mouse has a full 6 minutes.
 
 **Caveats.** AI labels on still pictures or short strips are not a person watching the video. The tail-suspension
@@ -295,7 +296,23 @@ sides of the threshold: seconds only Vole calls immobile have a signal around 2.
 calls 72% and 82% of them mobile on M06 and M07; on M05 it sides with Vole) and seconds only the person calls immobile around 4.1-4.4
 (the passive swing; the sensor calls 65-92% of them immobile). One imipramine mouse (M07) is 59 s too immobile.
 
-**Caveats.** One person, one lab, 16 mice; no second person to compare with. Vole's own start (present 5 s) opened
+**Frame rate.** The same videos with every other frame dropped (15 fps): before session 33, 17.9 s more immobile
+per mouse on average (3 to 54 s); with the signal tail suspension now uses (frames about 1/30 s apart, slower videos
+scaled), 3.4 s on average, largest 13 s; 2 of 16 mice move more than 2 percentage points. At 30 fps every number
+above is unchanged.
+
+**Two people against each other (another lab).** TST Score Helper (Triplett et al. 2026, eNeuro, CC BY 4.0)
+publishes two people's frame-by-frame scoring of two trials: 91.9% and 93.9% of seconds agree (kappa 0.84 and 0.63),
+totals 11.4 and 5.3 s apart; the paper reports two scorers on 109 trials with limits of agreement -30 to +39 s. So
+Vole's seconds agree with the iMOSS person about as well as two people agree with each other, but its totals spread
+about 1.6 times as wide. Different labs and mice: a guide, not the bar of the plan.
+
+**Tried and not better (session 33).** Lining the previous outline up by shift and rotation before comparing, filled
+holes, the body without tail and tube, limbs alone, area change: held out mean abs. error 17.0 to 36.3 s against
+16.5 s for the outline as shipped (same frames, threshold chosen on the other videos); brightness change inside the
+mouse 15.6 s. Source `eval/results/tst_imoss/t1_t2.json`, `features_analysis.json`.
+
+**Caveats.** One person, one lab, 16 mice; no second person on these videos. Vole's own start (present 5 s) opened
 every window at 0 s, because the mice sit on the shelf before it is pulled away; the results above use the
 person's window. A 6-minute window is 360 s, so the limits of agreement are about ±16 percentage points (DBscorer
 reports -7 to +18 points on its own data).
@@ -984,6 +1001,7 @@ means the data were used to measure Vole and were never copied into Vole or used
 | Open field, plus maze and forced swim videos | Sturman et al., 2020 | CC BY 4.0 | Zenodo record 3608658, zenodo.org/records/3608658 | Sections 1, 5, 16, 18 |
 | Rater labels and DeepLabCut tracking for the above | Sturman et al., 2020 (DLCAnalyzer) | GPL-3.0 repository; evaluation only | github.com/ETHZ-INS/DLCAnalyzer | Sections 1, 5, 16, 18 |
 | Tail-suspension videos, a person's immobility scoring, load-cell recordings | Ye et al., 2026 (iMOSS) | MIT repository; evaluation only | github.com/addy9908/iMOSS, release V1.0.0 | Section 5b |
+| Two people's immobility scoring of two tail-suspension trials (Extended Data 7-10; no video used) | Triplett et al., 2026 (TST Score Helper, eNeuro) | CC BY 4.0 | eneuro.org, ENEURO.0318-25.2026 | Section 5b |
 | DeepLabCut open-field labels | Mathis et al., 2018 | CC BY 4.0 | Zenodo record 4008504, zenodo.org/records/4008504 | Sections 4, 11; pose training |
 | Open-field labels | Labouesse, Gershbaum, Greenwald, Kellendonk, 2022 | CC BY 4.0 | Zenodo record 6448595 | Sections 11, 12; pose training |
 | Open-field labels (tethered mice) | Chan lab, Northwestern University | CC BY 4.0 | Zenodo record 4556331; github.com/saviochan/Deeplabcut-OpenFieldArena | Section 11; pose training |

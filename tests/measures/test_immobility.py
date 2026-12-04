@@ -254,3 +254,80 @@ def test_freezing_uses_the_lagged_signal():
 
     rule = BUILT_IN["freezing"]().immobility_rule
     assert rule.signal == "changed_share_lagged" and rule.threshold == 0.9 and rule.min_bout_s == 1.0
+
+
+def _slide(tmp_path, name, fps, step_px, n, repeat_every=0, two=False):
+    """A dark block moving ``step_px`` pixels per frame (with ``two``, a second one in a second
+    compartment); with ``repeat_every`` every so many frames is a copy of the one before (a camera's
+    repeated frame)."""
+    frames, x = [], 10
+    for k in range(n):
+        x += step_px  # the animal keeps moving; a repeated frame only fails to show it
+        if repeat_every and k and k % repeat_every == 0:
+            frames.append(frames[-1].copy())
+            continue
+        img = np.full((120, 320 if two else 160, 3), (190, 215, 225), np.uint8)
+        img[40:90, x:x + 16] = (25, 25, 25)
+        if two:
+            img[40:90, 155 + x:171 + x] = (25, 25, 25)
+        frames.append(img)
+    video = tmp_path / name
+    _write_video(video, frames, fps=fps)
+    return track_compartments(video, even_compartments(2, 2, 318 if two else 158, 118, 2 if two else 1, gap=4))
+
+
+def test_the_30_signal_is_the_same_at_30_and_60_frames_per_second(tmp_path):
+    """The same movement filmed at 30 fps (2 px per frame) and at 60 fps (1 px per frame): consecutive
+    frames give twice the rate at 60 fps (edge flicker per comparison), frames 1/30 s apart give the same."""
+    t30 = _slide(tmp_path, "a.mp4", 30, 2, 40)
+    t60 = _slide(tmp_path, "b.mp4", 60, 1, 80)
+    r30 = np.nanmedian(t30.signals["changed_share_30"][:, 0])
+    r60 = np.nanmedian(t60.signals["changed_share_30"][:, 0])
+    assert r30 == pytest.approx(4 * 50 / 800 * 30, rel=0.15)  # 4 columns of 50 of 800 pixels per 1/30 s
+    assert r60 == pytest.approx(r30, rel=0.1)
+    # at 30 fps without repeated frames it is the consecutive-frame signal per second
+    dt = np.diff(t30.time_s, prepend=np.nan)
+    plain = t30.signals["changed_share"][:, 0] / dt
+    ok = np.isfinite(plain) & np.isfinite(t30.signals["changed_share_30"][:, 0])
+    assert np.allclose(plain[ok], t30.signals["changed_share_30"][ok, 0], rtol=1e-5)
+    assert t30.attrs["repeated_frames"] == 0
+
+
+def test_a_slower_video_is_scaled_to_the_30_signal(tmp_path):
+    """At 10 fps the frames compared are 0.1 s apart: the rate is multiplied by 3 ** 0.32."""
+    from vole.tracking.compartments import FRAME_RATE_EXPONENT
+
+    t = _slide(tmp_path, "c.mp4", 10, 1, 30)
+    dt = np.diff(t.time_s, prepend=np.nan)
+    plain = t.signals["changed_share"][:, 0] / dt
+    ok = np.isfinite(plain) & np.isfinite(t.signals["changed_share_30"][:, 0])
+    assert ok.sum() > 20
+    assert np.allclose(t.signals["changed_share_30"][ok, 0], plain[ok] * 3 ** FRAME_RATE_EXPONENT, rtol=1e-4)
+
+
+def test_repeated_frames_are_left_out_not_read_as_stillness(tmp_path):
+    """Two compartments: a frame where both animals are exactly as before is a repeated frame."""
+    t = _slide(tmp_path, "d.mp4", 30, 2, 60, repeat_every=5, two=True)
+    assert t.attrs["repeated_frames"] == 11
+    single = _slide(tmp_path, "e.mp4", 30, 2, 60, repeat_every=5)
+    assert single.attrs["repeated_frames"] == 0  # one compartment: cannot be told from a still animal
+    s30 = t.signals["changed_share_30"][:, 0]
+    plain = t.signals["changed_share"][:, 0]
+    rep = np.array([k % 5 == 0 for k in range(60)]) & (np.arange(60) > 0)
+    assert np.isnan(s30[rep]).all()
+    assert (plain[rep] == 0).all()  # the old signal reads them as perfectly still
+    # the frame after a repeat is compared with the last distinct frame, 2/30 s back
+    after = np.flatnonzero(rep) + 1
+    after = after[after < 60]
+    assert np.nanmedian(s30[after]) == pytest.approx(np.nanmedian(s30[~rep & ~np.isin(np.arange(60), after)]) * 2 ** 0.32,
+                                                     rel=0.15)
+
+
+def test_tail_suspension_uses_the_30_signal_and_old_tracks_still_work():
+    from vole.measures import tail_suspension
+
+    rule = tail_suspension().immobility_rule
+    assert rule.signal == "changed_share_30" and rule.threshold == 3.5 and tail_suspension().version == 3
+    old = scripted([1.0] * 20 + [6.0] * 20)  # tracks from before the signal existed
+    imm = immobility(old, rule)
+    assert imm.rule.signal == "changed_share" and imm.immobile[:15].all() and not imm.immobile[25:].any()

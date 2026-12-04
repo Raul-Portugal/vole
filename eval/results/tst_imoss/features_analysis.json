@@ -1,0 +1,779 @@
+[
+ {
+  "signal": "raw_xor1",
+  "kw": {},
+  "best_threshold_all": 3.95,
+  "at_best": {
+   "r": 0.934,
+   "bias": 4.7,
+   "loa": [
+    -44.4,
+    53.9
+   ],
+   "mae": 15.0,
+   "max": 81.1
+  },
+  "held_out": {
+   "r": 0.92,
+   "bias": -1.6,
+   "loa": [
+    -55.8,
+    52.5
+   ],
+   "mae": 16.5,
+   "max": 81.1
+  },
+  "held_thresholds": {
+   "TST1": 3.54,
+   "TST2": 3.95,
+   "TST3": 3.54,
+   "TST4": 3.54
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.91,
+   "person_sec_kappa": 0.762,
+   "sensor_sec_agree": 0.935,
+   "sensor_sec_kappa": 0.821
+  }
+ },
+ {
+  "signal": "raw_xor2",
+  "kw": {},
+  "best_threshold_all": 3.17,
+  "at_best": {
+   "r": 0.906,
+   "bias": 5.1,
+   "loa": [
+    -53.2,
+    63.4
+   ],
+   "mae": 17.7,
+   "max": 96.3
+  },
+  "held_out": {
+   "r": 0.891,
+   "bias": 2.3,
+   "loa": [
+    -60.3,
+    64.8
+   ],
+   "mae": 18.9,
+   "max": 96.3
+  },
+  "held_thresholds": {
+   "TST1": 2.85,
+   "TST2": 3.17,
+   "TST3": 3.17,
+   "TST4": 3.17
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.889,
+   "person_sec_kappa": 0.707,
+   "sensor_sec_agree": 0.922,
+   "sensor_sec_kappa": 0.787
+  }
+ },
+ {
+  "signal": "raw_xor3",
+  "kw": {},
+  "best_threshold_all": 2.68,
+  "at_best": {
+   "r": 0.884,
+   "bias": 4.2,
+   "loa": [
+    -60.3,
+    68.7
+   ],
+   "mae": 20.2,
+   "max": 101.8
+  },
+  "held_out": {
+   "r": 0.867,
+   "bias": 1.0,
+   "loa": [
+    -67.5,
+    69.6
+   ],
+   "mae": 21.6,
+   "max": 101.8
+  },
+  "held_thresholds": {
+   "TST1": 2.45,
+   "TST2": 2.68,
+   "TST3": 2.68,
+   "TST4": 2.68
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.883,
+   "person_sec_kappa": 0.692,
+   "sensor_sec_agree": 0.912,
+   "sensor_sec_kappa": 0.76
+  }
+ },
+ {
+  "signal": "fill_xor1",
+  "kw": {},
+  "best_threshold_all": 3.67,
+  "at_best": {
+   "r": 0.918,
+   "bias": -6.0,
+   "loa": [
+    -61.8,
+    49.8
+   ],
+   "mae": 18.2,
+   "max": 77.4
+  },
+  "held_out": {
+   "r": 0.893,
+   "bias": -3.9,
+   "loa": [
+    -66.0,
+    58.2
+   ],
+   "mae": 19.3,
+   "max": 77.4
+  },
+  "held_thresholds": {
+   "TST1": 3.67,
+   "TST2": 4.04,
+   "TST3": 3.67,
+   "TST4": 3.67
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.921,
+   "person_sec_kappa": 0.782,
+   "sensor_sec_agree": 0.929,
+   "sensor_sec_kappa": 0.796
+  }
+ },
+ {
+  "signal": "fill_xor2",
+  "kw": {},
+  "best_threshold_all": 2.9,
+  "at_best": {
+   "r": 0.906,
+   "bias": -5.6,
+   "loa": [
+    -65.0,
+    53.8
+   ],
+   "mae": 19.7,
+   "max": 77.9
+  },
+  "held_out": {
+   "r": 0.906,
+   "bias": -5.6,
+   "loa": [
+    -65.0,
+    53.8
+   ],
+   "mae": 19.7,
+   "max": 77.9
+  },
+  "held_thresholds": {
+   "TST1": 2.9,
+   "TST2": 2.9,
+   "TST3": 2.9,
+   "TST4": 2.9
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.906,
+   "person_sec_kappa": 0.742,
+   "sensor_sec_agree": 0.921,
+   "sensor_sec_kappa": 0.774
+  }
+ },
+ {
+  "signal": "fill_xor3",
+  "kw": {},
+  "best_threshold_all": 2.47,
+  "at_best": {
+   "r": 0.878,
+   "bias": -5.7,
+   "loa": [
+    -72.9,
+    61.5
+   ],
+   "mae": 23.2,
+   "max": 87.9
+  },
+  "held_out": {
+   "r": 0.825,
+   "bias": -7.4,
+   "loa": [
+    -85.4,
+    70.5
+   ],
+   "mae": 25.9,
+   "max": 100.2
+  },
+  "held_thresholds": {
+   "TST1": 2.27,
+   "TST2": 2.68,
+   "TST3": 2.47,
+   "TST4": 2.47
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.899,
+   "person_sec_kappa": 0.725,
+   "sensor_sec_agree": 0.908,
+   "sensor_sec_kappa": 0.736
+  }
+ },
+ {
+  "signal": "body_xor1",
+  "kw": {},
+  "best_threshold_all": 4.07,
+  "at_best": {
+   "r": 0.875,
+   "bias": -0.6,
+   "loa": [
+    -67.3,
+    66.2
+   ],
+   "mae": 24.6,
+   "max": 69.6
+  },
+  "held_out": {
+   "r": 0.829,
+   "bias": -4.1,
+   "loa": [
+    -81.4,
+    73.3
+   ],
+   "mae": 29.0,
+   "max": 82.0
+  },
+  "held_thresholds": {
+   "TST1": 3.73,
+   "TST2": 4.4,
+   "TST3": 4.07,
+   "TST4": 3.38
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.908,
+   "person_sec_kappa": 0.754,
+   "sensor_sec_agree": 0.91,
+   "sensor_sec_kappa": 0.749
+  }
+ },
+ {
+  "signal": "body_xor2",
+  "kw": {},
+  "best_threshold_all": 3.2,
+  "at_best": {
+   "r": 0.872,
+   "bias": 0.7,
+   "loa": [
+    -66.7,
+    68.1
+   ],
+   "mae": 25.0,
+   "max": 75.5
+  },
+  "held_out": {
+   "r": 0.819,
+   "bias": -8.1,
+   "loa": [
+    -87.1,
+    70.9
+   ],
+   "mae": 27.9,
+   "max": 99.0
+  },
+  "held_thresholds": {
+   "TST1": 2.65,
+   "TST2": 3.2,
+   "TST3": 3.2,
+   "TST4": 2.65
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.897,
+   "person_sec_kappa": 0.725,
+   "sensor_sec_agree": 0.909,
+   "sensor_sec_kappa": 0.745
+  }
+ },
+ {
+  "signal": "body_xor3",
+  "kw": {},
+  "best_threshold_all": 2.27,
+  "at_best": {
+   "r": 0.845,
+   "bias": -14.6,
+   "loa": [
+    -88.5,
+    59.4
+   ],
+   "mae": 27.4,
+   "max": 105.0
+  },
+  "held_out": {
+   "r": 0.77,
+   "bias": -15.1,
+   "loa": [
+    -103.4,
+    73.3
+   ],
+   "mae": 31.0,
+   "max": 118.3
+  },
+  "held_thresholds": {
+   "TST1": 2.03,
+   "TST2": 2.72,
+   "TST3": 2.51,
+   "TST4": 2.03
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.911,
+   "person_sec_kappa": 0.75,
+   "sensor_sec_agree": 0.9,
+   "sensor_sec_kappa": 0.702
+  }
+ },
+ {
+  "signal": "raw_al1",
+  "kw": {},
+  "best_threshold_all": 3.37,
+  "at_best": {
+   "r": 0.942,
+   "bias": -4.0,
+   "loa": [
+    -50.5,
+    42.6
+   ],
+   "mae": 15.2,
+   "max": 55.1
+  },
+  "held_out": {
+   "r": 0.92,
+   "bias": -2.0,
+   "loa": [
+    -55.9,
+    52.0
+   ],
+   "mae": 17.0,
+   "max": 73.2
+  },
+  "held_thresholds": {
+   "TST1": 3.37,
+   "TST2": 3.76,
+   "TST3": 3.37,
+   "TST4": 3.37
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.933,
+   "person_sec_kappa": 0.816,
+   "sensor_sec_agree": 0.94,
+   "sensor_sec_kappa": 0.829
+  }
+ },
+ {
+  "signal": "raw_al2",
+  "kw": {},
+  "best_threshold_all": 2.62,
+  "at_best": {
+   "r": 0.916,
+   "bias": -3.4,
+   "loa": [
+    -59.0,
+    52.1
+   ],
+   "mae": 17.9,
+   "max": 71.0
+  },
+  "held_out": {
+   "r": 0.894,
+   "bias": -1.8,
+   "loa": [
+    -63.6,
+    60.0
+   ],
+   "mae": 19.5,
+   "max": 81.0
+  },
+  "held_thresholds": {
+   "TST1": 2.62,
+   "TST2": 2.91,
+   "TST3": 2.62,
+   "TST4": 2.62
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.928,
+   "person_sec_kappa": 0.805,
+   "sensor_sec_agree": 0.931,
+   "sensor_sec_kappa": 0.805
+  }
+ },
+ {
+  "signal": "fill_al1",
+  "kw": {},
+  "best_threshold_all": 3.79,
+  "at_best": {
+   "r": 0.914,
+   "bias": 2.2,
+   "loa": [
+    -53.9,
+    58.3
+   ],
+   "mae": 19.8,
+   "max": 69.1
+  },
+  "held_out": {
+   "r": 0.846,
+   "bias": -6.4,
+   "loa": [
+    -79.9,
+    67.1
+   ],
+   "mae": 23.5,
+   "max": 107.2
+  },
+  "held_thresholds": {
+   "TST1": 3.12,
+   "TST2": 3.79,
+   "TST3": 3.45,
+   "TST4": 3.79
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.926,
+   "person_sec_kappa": 0.804,
+   "sensor_sec_agree": 0.931,
+   "sensor_sec_kappa": 0.807
+  }
+ },
+ {
+  "signal": "fill_al2",
+  "kw": {},
+  "best_threshold_all": 2.62,
+  "at_best": {
+   "r": 0.88,
+   "bias": -5.9,
+   "loa": [
+    -71.7,
+    59.9
+   ],
+   "mae": 21.7,
+   "max": 91.5
+  },
+  "held_out": {
+   "r": 0.827,
+   "bias": -7.2,
+   "loa": [
+    -84.6,
+    70.3
+   ],
+   "mae": 24.9,
+   "max": 110.3
+  },
+  "held_thresholds": {
+   "TST1": 2.37,
+   "TST2": 2.86,
+   "TST3": 2.62,
+   "TST4": 2.62
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.925,
+   "person_sec_kappa": 0.797,
+   "sensor_sec_agree": 0.923,
+   "sensor_sec_kappa": 0.78
+  }
+ },
+ {
+  "signal": "body_al1",
+  "kw": {},
+  "best_threshold_all": 3.37,
+  "at_best": {
+   "r": 0.839,
+   "bias": -9.4,
+   "loa": [
+    -84.4,
+    65.7
+   ],
+   "mae": 28.2,
+   "max": 85.3
+  },
+  "held_out": {
+   "r": 0.776,
+   "bias": -10.2,
+   "loa": [
+    -97.2,
+    76.8
+   ],
+   "mae": 31.8,
+   "max": 101.7
+  },
+  "held_thresholds": {
+   "TST1": 3.08,
+   "TST2": 3.64,
+   "TST3": 3.64,
+   "TST4": 3.08
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.922,
+   "person_sec_kappa": 0.783,
+   "sensor_sec_agree": 0.897,
+   "sensor_sec_kappa": 0.701
+  }
+ },
+ {
+  "signal": "body_al2",
+  "kw": {},
+  "best_threshold_all": 2.31,
+  "at_best": {
+   "r": 0.82,
+   "bias": -17.0,
+   "loa": [
+    -96.1,
+    62.1
+   ],
+   "mae": 29.5,
+   "max": 108.1
+  },
+  "held_out": {
+   "r": 0.713,
+   "bias": -13.8,
+   "loa": [
+    -111.2,
+    83.5
+   ],
+   "mae": 34.8,
+   "max": 118.9
+  },
+  "held_thresholds": {
+   "TST1": 2.08,
+   "TST2": 2.74,
+   "TST3": 2.74,
+   "TST4": 2.08
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.931,
+   "person_sec_kappa": 0.803,
+   "sensor_sec_agree": 0.894,
+   "sensor_sec_kappa": 0.683
+  }
+ },
+ {
+  "signal": "grey1",
+  "kw": {},
+  "best_threshold_all": 5.68,
+  "at_best": {
+   "r": 0.927,
+   "bias": 4.5,
+   "loa": [
+    -47.2,
+    56.3
+   ],
+   "mae": 15.6,
+   "max": 79.0
+  },
+  "held_out": {
+   "r": 0.927,
+   "bias": 4.5,
+   "loa": [
+    -47.2,
+    56.3
+   ],
+   "mae": 15.6,
+   "max": 79.0
+  },
+  "held_thresholds": {
+   "TST1": 5.68,
+   "TST2": 5.68,
+   "TST3": 5.68,
+   "TST4": 5.68
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.906,
+   "person_sec_kappa": 0.753,
+   "sensor_sec_agree": 0.931,
+   "sensor_sec_kappa": 0.81
+  }
+ },
+ {
+  "signal": "grey2",
+  "kw": {},
+  "best_threshold_all": 4.28,
+  "at_best": {
+   "r": 0.887,
+   "bias": 4.2,
+   "loa": [
+    -59.3,
+    67.8
+   ],
+   "mae": 18.5,
+   "max": 94.6
+  },
+  "held_out": {
+   "r": 0.883,
+   "bias": 2.8,
+   "loa": [
+    -61.9,
+    67.5
+   ],
+   "mae": 19.5,
+   "max": 94.6
+  },
+  "held_thresholds": {
+   "TST1": 4.28,
+   "TST2": 4.28,
+   "TST3": 4.28,
+   "TST4": 3.91
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.888,
+   "person_sec_kappa": 0.708,
+   "sensor_sec_agree": 0.919,
+   "sensor_sec_kappa": 0.777
+  }
+ },
+ {
+  "signal": "grey3",
+  "kw": {},
+  "best_threshold_all": 3.21,
+  "at_best": {
+   "r": 0.873,
+   "bias": -4.8,
+   "loa": [
+    -72.0,
+    62.3
+   ],
+   "mae": 21.0,
+   "max": 90.5
+  },
+  "held_out": {
+   "r": 0.847,
+   "bias": -2.5,
+   "loa": [
+    -75.9,
+    70.9
+   ],
+   "mae": 22.1,
+   "max": 100.5
+  },
+  "held_thresholds": {
+   "TST1": 3.21,
+   "TST2": 3.47,
+   "TST3": 3.21,
+   "TST4": 3.21
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.893,
+   "person_sec_kappa": 0.711,
+   "sensor_sec_agree": 0.912,
+   "sensor_sec_kappa": 0.749
+  }
+ },
+ {
+  "signal": "limb1",
+  "kw": {},
+  "best_threshold_all": 2.58,
+  "at_best": {
+   "r": 0.804,
+   "bias": -1.6,
+   "loa": [
+    -84.1,
+    80.8
+   ],
+   "mae": 31.7,
+   "max": 100.5
+  },
+  "held_out": {
+   "r": 0.717,
+   "bias": -5.0,
+   "loa": [
+    -103.1,
+    93.1
+   ],
+   "mae": 36.3,
+   "max": 134.8
+  },
+  "held_thresholds": {
+   "TST1": 2.22,
+   "TST2": 2.76,
+   "TST3": 2.58,
+   "TST4": 2.58
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.902,
+   "person_sec_kappa": 0.743,
+   "sensor_sec_agree": 0.897,
+   "sensor_sec_kappa": 0.71
+  }
+ },
+ {
+  "signal": "limb2",
+  "kw": {},
+  "best_threshold_all": 1.51,
+  "at_best": {
+   "r": 0.716,
+   "bias": -16.9,
+   "loa": [
+    -114.0,
+    80.3
+   ],
+   "mae": 36.6,
+   "max": 150.7
+  },
+  "held_out": {
+   "r": 0.685,
+   "bias": -21.3,
+   "loa": [
+    -123.1,
+    80.4
+   ],
+   "mae": 38.4,
+   "max": 160.4
+  },
+  "held_thresholds": {
+   "TST1": 1.38,
+   "TST2": 1.51,
+   "TST3": 1.51,
+   "TST4": 1.38
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.894,
+   "person_sec_kappa": 0.707,
+   "sensor_sec_agree": 0.881,
+   "sensor_sec_kappa": 0.643
+  }
+ },
+ {
+  "signal": "limb3",
+  "kw": {},
+  "best_threshold_all": 1.07,
+  "at_best": {
+   "r": 0.661,
+   "bias": -26.1,
+   "loa": [
+    -129.8,
+    77.7
+   ],
+   "mae": 40.4,
+   "max": 167.5
+  },
+  "held_out": {
+   "r": 0.643,
+   "bias": -24.1,
+   "loa": [
+    -130.4,
+    82.2
+   ],
+   "mae": 41.5,
+   "max": 167.5
+  },
+  "held_thresholds": {
+   "TST1": 1.07,
+   "TST2": 1.07,
+   "TST3": 1.15,
+   "TST4": 1.07
+  },
+  "seconds_at_best": {
+   "person_sec_agree": 0.879,
+   "person_sec_kappa": 0.652,
+   "sensor_sec_agree": 0.859,
+   "sensor_sec_kappa": 0.561
+  }
+ }
+]

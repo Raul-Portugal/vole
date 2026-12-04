@@ -167,6 +167,10 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
         if rule.get("signal") == "changed_share_lagged":
             how = ("the share of the mouse's pixels that changed between frames 0.2 s apart (pixels that belonged "
                    "to the mouse in one frame and not in the other, divided by the larger of the two areas)")
+        elif rule.get("signal") == "changed_share_30":
+            how = ("the share of the mouse's pixels that changed between frames about 1/30 s apart (consecutive "
+                   "frames at 30 frames per second; pixels that belonged to the mouse in one frame and not in the "
+                   "other, divided by the larger of the two areas; frames repeating the previous one left out)")
         elif rule.get("signal") == "shape_change":
             how = ("the share of the mouse's pixels that changed between consecutive frames after laying the "
                    "previous outline on the centre of the current one")

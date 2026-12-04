@@ -30,6 +30,18 @@ What this does, per compartment and frame:
   freezing from moving better than consecutive frames (AUC 0.94 and 0.94 against 0.88 and 0.82)
   and its threshold carried over from one video to the other. Stored as the track signal
   ``changed_share_lagged``; used for freezing.
+* **How much moved, the same at any frame rate** (``changed_share_30``, per second; used for tail
+  suspension since its version 3): the share of the animal's pixels that changed between this frame and
+  the latest one at least 1/30 s earlier, divided by the time between them. At 30 frames per second that
+  is ``changed_share`` per second; at 60 or 120 it compares frames 2 or 4 apart, so the flicker at the
+  outline's edge (about the same per comparison) does not grow with the frame rate. Slower videos compare
+  frames further apart, which reads lower; the rate is then multiplied by ``(gap * 30) ** 0.32`` (measured:
+  the iMOSS videos at 15 fps then give the 30 fps results within 3.4 s per mouse on average, against 18 s
+  more immobility without it). A camera's repeated frame (with two or more compartments: every animal found
+  exactly as on the frame before, after a frame where something changed; seen on 1.7% and 2.6% of the frames
+  of two of the owner's videos, never bit-identical) is not a measurement: it is left out, and the next frame is compared with the last distinct
+  one. With one compartment it cannot be told from a still animal and is kept (its effect on the owner's
+  videos: 0 to 3 s of immobility per mouse).
 * **When each test started**: the first moment from which the animal is present for
   ``start_hold_s`` seconds without a break (the mouse has been hung). Stored per animal as
   ``attrs["trial_starts_s"]``.
@@ -58,6 +70,10 @@ SIGNAL = "changed_share"
 SHAPE_SIGNAL = "shape_change"
 LAGGED_SIGNAL = "changed_share_lagged"  # already per second (see the module text)
 LAG_S = 0.2
+RATE_SIGNAL = "changed_share_30"  # already per second, the same at any frame rate (see the module text)
+REFERENCE_S = 1.0 / 30.0
+FRAME_RATE_EXPONENT = 0.32  # comparisons further apart than 1/30 s, scaled up by (gap * 30) ** this:
+# measured on iMOSS's 16 mice (30 fps) against the same videos at 15 fps (docs/notes/tail-suspension-against-a-person-and-a-sensor.md)
 
 
 @dataclass(frozen=True)
@@ -200,19 +216,25 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
         changed = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
         shape = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
         lagged = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
+        rate30 = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
+        repeats = 0
         steps = np.diff(index.time_s)
         typical = float(np.median(steps)) if len(steps) else 1.0
         keep = max(2, int(math.ceil(LAG_S / max(typical, 1e-6))) + 2)
         recent: list[deque] = [deque(maxlen=keep) for _ in names]  # (time, mask) of unbroken frames
+        keep30 = max(2, int(math.ceil(REFERENCE_S / max(typical, 1e-6))) + 4)
+        distinct: list[deque] = [deque(maxlen=keep30) for _ in names]  # (time, mask) of unbroken, not repeated frames
         previous: list[np.ndarray | None] = [None] * len(names)
         prev_centre: list[tuple[float, float]] = [(0.0, 0.0)] * len(names)
         last_frame = -2
+        was_unchanged = True  # (the first frames cannot be repeats)
         row_of = {int(f): r for r, f in enumerate(tracks.frame)}
         n = reader.n_frames
         for i, frame in reader.frames(fmt="bgr"):
             r = row_of.get(i)
             if r is None:
                 continue
+            pending = []  # (compartment, mask, area, unchanged since the previous frame) of the animals found
             for k, (x0, y0, x1, y1, region) in enumerate(boxes):
                 bright = _brightness_u8(frame[y0:y1, x0:x1], params.polarity)
                 mask = animal_mask(bright, limit[y0:y1, x0:x1], region, params)
@@ -221,6 +243,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
                     tracks.state[r, k] = FrameState.NOT_FOUND
                     previous[k] = None
                     recent[k].clear()
+                    distinct[k].clear()
                     continue
                 ys, xs = np.nonzero(mask)
                 cy, cx = float(ys.mean()), float(xs.mean())
@@ -229,15 +252,19 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
                 tracks.area[r, k] = area
                 tracks.state[r, k] = FrameState.GOOD
                 before = previous[k]
+                unchanged = False
                 if before is not None and i == last_frame + 1:
                     larger = max(area, int(before.sum()))
                     changed[r, k] = np.count_nonzero(mask ^ before) / larger
+                    unchanged = changed[r, k] == 0
                     py, px = prev_centre[k]
                     moved = shifted(before, int(round(cy - py)), int(round(cx - px)))
                     shape[r, k] = np.count_nonzero(mask ^ moved) / larger
                 if i != last_frame + 1:
                     recent[k].clear()
+                    distinct[k].clear()
                 now = float(tracks.time_s[r])
+                pending.append((k, mask, area, unchanged))
                 earlier = [(t, m) for t, m in recent[k] if now - t >= LAG_S - 0.25 * typical]
                 if earlier:
                     t0, m0 = earlier[-1]
@@ -245,6 +272,22 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
                 recent[k].append((now, mask))
                 previous[k] = mask
                 prev_centre[k] = (cy, cx)
+            # a camera's repeated frame: every animal found (two or more) exactly as on the frame before, after
+            # a frame where something changed (repeats come one at a time; animals that are all perfectly still
+            # for longer, as in a drawn video, are still, not repeated)
+            all_unchanged = len(pending) >= 2 and all(u for *_, u in pending)
+            repeated = all_unchanged and not was_unchanged
+            was_unchanged = all_unchanged
+            repeats += int(repeated)
+            now = float(tracks.time_s[r])
+            for k, mask, area, _ in pending if not repeated else ():
+                back = [(t, m) for t, m in distinct[k] if now - t >= REFERENCE_S - 0.25 * min(typical, REFERENCE_S)]
+                if back:
+                    t0, m0 = back[-1]
+                    gap = now - t0
+                    rate30[r, k] = (np.count_nonzero(mask ^ m0) / max(area, int(m0.sum())) / gap
+                                    * max(gap / REFERENCE_S, 1.0) ** FRAME_RATE_EXPONENT)
+                distinct[k].append((now, mask))
             last_frame = i
             if progress is not None and i % 100 == 0 and progress(i / max(n, 1)) is False:
                 tracks.attrs["cancelled"] = True
@@ -254,6 +297,8 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
     tracks.signals[SIGNAL] = changed
     tracks.signals[SHAPE_SIGNAL] = shape
     tracks.signals[LAGGED_SIGNAL] = lagged
+    tracks.signals[RATE_SIGNAL] = rate30
+    tracks.attrs["repeated_frames"] = int(repeats)
     found = tracks.state == FrameState.GOOD
     tracks.attrs["trial_starts_s"] = trial_starts(found, tracks.time_s, params.start_hold_s)
     return tracks

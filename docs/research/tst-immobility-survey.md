@@ -55,9 +55,15 @@ listing files (GitHub API, Zenodo API, zip directories read by range requests). 
   tail tube, whole 6 minutes scored; observers A, B, C all scored M05-M08 (only one set of files seen).
 - **Zenodo 2701965** (CC BY 4.0): TST.zip 3.0 GB, 18 MPEG files `normal`, `model`, `honkiol` x6;
   no scoring, no description. [C]
-- **TST Score Helper** (eNeuro 2026, ENEURO.0318-25.2026; https://github.com/BuckleyLabEmory/TSTScoreHelper):
-  repository has code only [C]; the paper's supplements are said to hold two example videos and
-  four score files. [V agent, not checked]
+- **TST Score Helper** (Triplett et al., eNeuro 2026, ENEURO.0318-25.2026, CC BY 4.0;
+  https://github.com/BuckleyLabEmory/TSTScoreHelper): repository has code only [C]. Extended Data 7-10 are
+  two people's scoring of the two example trials (Movies 1 and 2), one CSV each: rows of `Mobility_state`
+  (1 mobile, 0 immobile) ending at `Mark_frames`, 25 fps, 360 s [C, in `eval/data/tstscorehelper/`]. Between
+  the two people: Movie 1 immobile 171.0 / 182.4 s, 91.9% of seconds agree, kappa 0.84; Movie 2 29.3 / 34.6 s,
+  93.9%, kappa 0.63 [C]. The movies are streamed (Brightcove) with no download link on the article page [C];
+  not fetched. The paper's rule: "Immobility includes hanging without moving, paddling with only two feet,
+  and pendulum swinging from momentum" [V]. Two scorers on 109 trials: R² 0.80 on total immobility, bias
+  4.4 s, limits of agreement -30.4 to +39.2 s [V]: the only published person-against-person figure found.
 - **DBscorer** repository: one unscored `TST Sample Video.mp4` (18 MB). [C]
 - Zenodo 24453223: immobility time series beside calcium imaging, no video. [V agent]
 - Sturman et al. 2020: open field, plus maze, forced swim; no tail suspension. [I, from earlier sessions]
