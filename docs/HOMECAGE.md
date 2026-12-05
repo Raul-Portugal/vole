@@ -388,3 +388,40 @@ on every frame, two mice each; `eval/tools/damm_real.py --clip homecage|infrared
 right, no unlisted name change); the infrared clip is 75.3% found against 74.9%, names 72.7% against 73.0%, no
 unlisted name change. Cage mode does no harm on real overhead home-cage video. It is not tested there either: two
 mice never make a heap of three.
+
+**H4, first part (2026-12-05): activity, sleep, zones, pairs, circadian measures, the long table; built, bars
+partly met.** `vole.homecage.measures`, worked examples in `tests/test_homecage_measures.py`.
+- Everything on a one-second grid, with positions, headings and outline sizes smoothed by a 5 s running median.
+- *Activity*: distance and time moving (above 2 cm/s).
+- *Sleep*: 40 s still (Pack 2007, Fisher 2012), runs joined across at most 2 restless seconds when the mouse is
+  back within 1 cm. Asleep alone and asleep in a heap are reported apart. Sleep bouts and bouts per hour asleep.
+- *Zones*: a heap counts where its middle is; a mouse not seen since it went into the shelter counts as "in the
+  shelter, not seen".
+- *Pairs*: time near per pair, sure names only, and the time left out.
+- *Circadian*: IS, IV, M10, L5 and RA (Van Someren 1999).
+- *Export*: a long table (cage, mouse, day, ZT bin, measure, value).
+
+Tracking against the drawn truth, same definitions (`eval/tools/homecage_measures.py`,
+`eval/results/homecage/h4_measures.json`; all four mice summed):
+
+| Measure | Asleep hour (ZT3) | Busy 20 min | 20 min with a cage change |
+|---|---|---|---|
+| Asleep in a heap | 13,327 s of 14,076 (95%) | none in either | 0 of 1,151 (heap not repaired: one file, no neighbouring hours) |
+| Asleep alone | 667 of 181 | 2,375 of 4,065 (58%) | 1,708 of 2,631 (65%) |
+| Distance | 162 of 100 cm | 1,388 of 1,040 cm (1.33x) | 1,263 of 863 cm (1.46x) |
+| Nest | 13,635 of 14,089 s (97%) | 1,211 of 1,154 s | 305 of 1,170 s |
+| Shelter (seen) | 162 of 201 s | 832 of 1,544 s (54%) | 678 of 1,272 s |
+| Near, all pairs | 20,660 of 20,673 s | 2,941 of 3,279 s (90%) | 3,241 of 5,226 s (62%) |
+
+What is right: heap sleep, nest time, pairs on asleep and busy hours. What is not:
+- *Sleep alone* is short by a third, mostly a resting mouse under the shelter that the tracker loses: 79% found
+  under the shelter, from H2.
+- *Distance* is long by a third: tracked jitter of resting mice that a 5 s median does not remove.
+- *The cage-change hour* lacks the heap: H2's repair needs neighbouring hours.
+
+These are tracking limits, not definitions. The measures are right on the truth (worked examples). Not done:
+- feeding and drinking by the nose (needs pose, H6);
+- nest place and area over time;
+- windows after events;
+- approaches, following, nose contacts for four mice (the social test's measures exist for pairs);
+- the methods text.
