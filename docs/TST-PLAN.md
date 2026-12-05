@@ -277,3 +277,15 @@ and T3.
 -30 to +39 s elsewhere); owner's blind strips 91.6% at the iMOSS threshold; frame-rate halving 2.0 s per mouse (bar met
 on average, 1 of 16 mice over 2 points). Next: T4 (start when the hand or shelf lets go: rule measured, see the note),
 then T3, T6.
+
+**T4 done (version 5).** The start is the release: centre drop of 0.3 sizes with over 1.2 times the area before
+(hand or shelf). iMOSS 14 of 16 within 0.9 s of the load cell, own-window error 9.5 -> 8.2 s (bias +4.3 -> +0.6 s);
+owner's 12 starts each where the glove leaves (looked at). Climbing flag (`body_height`, `shortened_time`, warning over
+10 s): no false alarm on 28 mice; no climbing video to show it catches one. The "late hand" needs no flag of its own:
+the release moves the start past it.
+**T3 done.** Validate suggests a threshold from the user's scoring (best agreement, 1.5 s margins, checked on the
+mice not used when two or more are scored), used on request and kept with the study; Review gives each mouse's time
+near the threshold and the result at 0.8 and 1.2 times it. Tests and screens; no person has used it.
+**T6 done.** Forced swim version 3 uses the flow signal at 0.225: Sturman held out 10.4 s (was 20.0 s), r 0.987,
+93.8% of seconds. Bars of section 7 met on both tests with people's data (T5, the learned option, not needed). What
+is left: a person scoring the owner's mice on Validate, and a video of a mouse that climbs.

@@ -142,12 +142,13 @@ distances):
 
 | Video | Mice | Immobile, % of window | Latency to first immobility | Longest immobile stretch |
 |---|---|---|---|---|
-| TST_MIR357-360 | MIR357-360 | 53.1, 45.7, 44.9, 38.1 | 38.4, 71.1, 1.8, 88.4 s | 32.5, 37.6, 55.6, 60.7 s |
-| TST_MIR361-364 | MIR361-364 | 63.6, 53.6, 52.4, 43.3 | 61.3, 43.9, 69.8, 71.9 s | 35.9, 33.0, 23.6, 21.9 s |
-| TST_MIR365-368 | MIR365-368 | 51.1, 54.1, 57.6, 45.5 | 64.8, 53.7, 75.9, 82.8 s | 45.4, 52.3, 42.7, 42.2 s |
+| TST_MIR357-360 | MIR357-360 | 53.4, 46.2, 44.9, 40.2 | 36.1, 67.2, 62.4, 71.1 s | 32.5, 37.6, 55.6, 60.7 s |
+| TST_MIR361-364 | MIR361-364 | 64.3, 54.1, 52.9, 43.7 | 57.9, 40.8, 66.5, 69.4 s | 35.9, 33.0, 23.6, 21.9 s |
+| TST_MIR365-368 | MIR365-368 | 51.6, 54.5, 58.1, 46.0 | 61.4, 50.9, 72.8, 79.7 s | 45.4, 52.3, 42.7, 42.2 s |
 
 (Session 33, tail suspension version 4: movement inside the mouse with its swing taken out, threshold 0.30; -7.5 to
-+7.7 points from version 3; latencies under 2 s from five mice to one.)
++7.7 points from version 3; latencies under 2 s from five mice to one. Version 5: each window starts when the glove
+lets go, 2.3-4.0 s later, 17 s for MIR360; 0.0 to +2.1 points; MIR359's latency 1.8 -> 62.4 s, the hand-held seconds.)
 
 Latencies under 2 s (five mice) may be a moment of stillness when let go or a release the
 software does not see; not checked.
@@ -217,7 +218,7 @@ software does not see; not checked.
    after the first 2 minutes, and its % is of that.
 
 15. **Zero maze: body centre near walls and the ring's edge** (session 8): 95th-percentile error 10.02% of a body length on the drawn 5-minute zero maze against a bar of at most 10% (missed by a hair); times and entries are within their bars.
-16. **Forced swim's threshold rests on one set-up** (Sturman's beakers, top view, 25 fps); 1.75 against 3.5 for tail suspension, so each set-up needs its own check. In the application since session 9 (it says so on the Assay and Results steps).
+16. **Forced swim's threshold rests on one set-up** (Sturman's beakers, top view, 25 fps); 0.225 against 0.30 for tail suspension (since session 33, both on the flow signal), so each set-up needs its own check; Validate suggests one from the user's scoring. In the application since session 9 (it says so on the Assay and Results steps).
 17. **Synthetic mice used to get stuck at walls** (fixed for new scenarios only; see `docs/notes/synthetic-mouse-stuck-at-walls.md`). Probably the cause of gap 12 and of the resting plus-maze scenario.
 18b. **Plus maze of a fourth lab, against SLEAP** (session 13; `movement` test data, CC BY 4.0, tall walls seen in
    perspective, outline fitted by eye, scale assumed): Vole found the mouse in 99.3% of 10 minutes, SLEAP was sure
@@ -483,6 +484,16 @@ flow`, results `eval/results/tst_imoss/outside_review.json`): iMOSS held out 10.
 measures `flow_residual` (threshold 0.30, chosen on iMOSS): iMOSS held out 8.2 s per mouse, r 0.988, limits -21 to
 +23 s, 97% of seconds; the owner's blind strips 91.6% at that threshold (version 3: 89.4% at its own); 15 fps within
 2.0 s of 30 fps; about 1.5 times the tracking time; old tracks fall back to version 3 with a warning.
+**T4 done (version 5):** each mouse's window starts when the hand or shelf lets it go (centre drop of 0.3 body sizes
+with the area before over 1.2 times the area after; `compartments.release_time`, `attrs["presence_starts_s"]` keeps the
+old start): iMOSS 14 of 16 within 0.9 s of the load cell; own-window error 9.5 -> 8.2 s per mouse, bias +4.3 -> +0.6 s;
+the owner's 12 each where the glove leaves (looked at). Climbing: `body_height` signal, `shortened_time` measure, a
+warning over 10 s; no false alarm on iMOSS's 16 and the owner's 12 (no climbing video found to show a catch). **T3
+done:** Validate's "Suggest a threshold from my scoring" (`vole.calibration`; 1.5 s margins; checked on the mice not
+used when two or more are scored; "Use" measures again and keeps it with the study); Review shows each mouse's time
+within 20% of the threshold and its immobile time at both ends. No person has used it yet. **T6 done: forced swim
+version 3** uses the flow signal at 0.225: Sturman held out 10.4 s from four people's mean (was 20.0 s), largest 20 s,
+r 0.987, 93.8% of seconds (people 89.2%); 25-41 s tracking per video. Release notes under "Unreleased".
 
 **Session 32 (2026-12-03): Vole, DeepLabCut and SLEAP compared on the owner's social videos** (owner's request;
 three 5-minute videos of two black mice; overlay videos and an HTML report in the owner's folder, `output/`, not in

@@ -109,3 +109,29 @@ per iMOSS video (4 mice, 1080 rows) against about 210 s without the flow. Only t
 Tracks made before it fall back to version 3's rule (`changed_share_30` at 3.5) with a warning in the results. A drawn
 test shows the reversal on a mouse-sized block (outline: swing 3.08 against paw 0.48; flow 0.066 against 0.127) but
 not on a larger one: the real videos are the evidence, not the drawing.
+
+**The start at the release (T4, tail suspension version 5).** iMOSS's mice sit on a shelf until it is pulled away; the
+owner's are held by a gloved hand at first. Both join the mouse's dark outline: the start (present for 5 s) came
+6-9 s too early on iMOSS, up to 4 s on the owner's (17 s for one mouse, where an arm in the compartment started it).
+`compartments.release_time`: within a minute of the presence start, the first moment the centre drops by 0.3 of the
+mouse's size and stays down for 3 s, while the dark area in the second before was over 1.2 times the area 0.5-3 s
+after. A struggling mouse dropping back after curling up drops as far but has no such extra area (at most 1.12 times
+on 51 such drops on both sets); a test with only the drop rule took struggles for releases. iMOSS: 14 of 16 within
+0.9 s of the load cell's start (median 0.73 s early), 0.4-0.5 s before the person's first mark on 3 of the 4
+frame-scored mice; the 2 others (one of them the fourth scored mouse) show no extra area (6.6 and 9.5 s early, as before). Immobile time in Vole's own window against the
+person, at 0.30: 8.2 s per mouse, bias +0.6 s (was 9.5 s, +4.3 s: the seconds on the shelf counted as immobile). Owner's
+12 mice: every moved start looked at on the frames, each where the glove leaves; immobile 0.0 to +2.1 points, latencies
+2-4 s shorter (MIR359 1.8 -> 62.4 s: the hand-held seconds had been its first immobile stretch). Old records reproduce
+with the presence start (`start_at_release` False when the record lacks it); only tail suspension moves the start.
+
+**Climbing (T4).** No public video with a mouse climbing its tail was found (iMOSS used tubes). The flag is the
+plan's rule, measured only for false alarms: the outline's height (`body_height`, a new track signal) under half its
+usual for over 2 s, `shortened_time` per mouse, a warning over 10 s. iMOSS: at most 0.2 s on any mouse; the owner's 12:
+0 s. Whether it catches a real climb is not shown.
+
+**Calibration and borderline (T3).** Validate's "Suggest a threshold from my scoring" (`vole.calibration`): every
+threshold of the box tried on the mice scored by hand, 1.5 s around each change the person marked left out, best
+mean agreement over the mice; with two mice or more each is checked with the threshold chosen on the others; the
+threshold is kept with the study (it is the rule's threshold). Review says, per mouse, the seconds within 20% of the
+threshold and the immobile time at both ends (owner's MIR357: 43 s near it; 167 to 206 s against 188 s). Nobody has
+scored a mouse with it: tests and a stand-in scoring only.

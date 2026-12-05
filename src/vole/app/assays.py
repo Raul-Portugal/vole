@@ -65,9 +65,10 @@ FORCED_SWIM = AssayChoice(
     still="floating",
     arena_words="Fit the compartments to your video, one around each cylinder, seen from above. No real "
                 "length is needed: movement is measured in shares of the mouse's own size.",
-    defaults_words="The threshold (1.75) was chosen on 10 forced-swim videos of another laboratory, filmed from "
+    defaults_words="The threshold (0.225) was chosen on 10 forced-swim videos of another laboratory, filmed from "
                    "above, against four people's scoring of floating. Another camera, cylinder, water level or "
-                   "frame rate may need another threshold: check it against your own scoring.",
+                   "frame rate may need another threshold: score two mice on the Validate step and the software "
+                   "suggests one.",
 )
 FREEZING = AssayChoice(
     id="freezing", kind="compartments", title="Freezing (fear conditioning)",
@@ -367,17 +368,20 @@ TST_CHECKED = (
     "laboratory (iMOSS), with the threshold chosen on the other videos, the time immobile per mouse was within "
     "8 s on average (largest 27 s) and 97% of seconds agreed; two people scoring the same videos elsewhere "
     "agreed on 92-94% of seconds. On three of our own videos it agreed with a blind labelling of 4-second "
-    "moments (an AI model, not a person) on 92% of them. Another set-up (camera, lighting, frame rate) may "
-    "need another threshold: nobody has checked it on your videos."
+    "moments (an AI model, not a person) on 92% of them. Each mouse's window starts when it is let go: where "
+    "a hand or a shelf held it at first, the start was within 1 s of a sensor's on 14 of those 16 mice. "
+    "Another set-up (camera, lighting, frame rate) may need another threshold: score two mice on the Validate "
+    "step and the software suggests one."
 )
 FST_CHECKED = (
-    "Floating is the time each mouse's outline changes by less than the threshold (1.75 of its own "
-    "area per second, averaged over 1 s, stretches of at least 1 s). On 10 videos of one laboratory "
-    "(Sturman et al. 2020, filmed from above), four people each scored floating. The threshold was chosen "
-    "on those videos; judged on each video with the threshold chosen on the other nine, the software "
-    "agreed with the majority of the people on 92.6% of seconds, each person with the other three on 89.2%. "
-    "That was one set-up (camera, cylinder, water, frame rate); another may need another threshold. "
-    "Nobody has checked it on your videos."
+    "Floating is the time each mouse moves less than the threshold once its drift as a whole is taken out "
+    "(0.225 body sizes per second, from the motion inside the mouse, averaged over 1 s, stretches of at least "
+    "1 s). On 10 videos of one laboratory (Sturman et al. 2020, filmed from above), four people each scored "
+    "floating. Judged on each video with the threshold chosen on the other nine, the software's floating time "
+    "was within 10 s of the people's mean on average (largest 20 s; each person was 29 s from the other three) "
+    "and it agreed with the majority of the people on 93.8% of seconds, each person with the other three on "
+    "89.2%. That was one set-up (camera, cylinder, water, frame rate); another may need another threshold: "
+    "score two mice on the Validate step and the software suggests one."
 )
 
 

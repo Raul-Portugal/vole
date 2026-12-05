@@ -158,6 +158,7 @@ def test_methods_text_for_tail_suspension_states_the_rule_the_windows_and_the_ch
     assert "darker than the empty compartment" in text and "largest of the red, green and blue" in text
     assert "below 2.5" in text and "averaged over 1 s" in text and "shorter than 1 s were counted as movement" in text
     assert "its own start" in text and "5 s without a break" in text and "0.1 min" in text
+    assert "where a hand or a shelf held it at first, the moment it was let go" in text
     assert "shorter (" not in text  # both windows fit in the 12 s video
     assert "could not be corrected by hand" in text and "not checked against scoring by hand" in text
     assert "The tail suspension test" in text

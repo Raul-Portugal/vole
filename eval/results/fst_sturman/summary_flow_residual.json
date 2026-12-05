@@ -1,0 +1,446 @@
+{
+ "videos": [
+  {
+   "video": "FST_1",
+   "window_s": [
+    10.91,
+    375.04
+   ],
+   "found_share": 1.0,
+   "threshold_chosen_on_others": 0.225,
+   "people_left_out_no_full_span": [
+    "Oliver"
+   ],
+   "floating_s_people": {
+    "Jin": 57.8,
+    "Schlappi": 71.3,
+    "Rebecca": 59.0
+   },
+   "floating_s_people_mean": 62.7,
+   "immobile_s_software": 53.8,
+   "error_s": -8.9,
+   "seconds_agree_with_majority": 0.984,
+   "seconds_each_person_agrees_with_other_three": {
+    "Jin": 0.937,
+    "Schlappi": 0.918,
+    "Rebecca": 0.931
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 62.4,
+    "immobile_s_software": 53.8,
+    "error_s": -8.6,
+    "seconds_agree_with_majority": 0.975,
+    "people_deviation_from_other_three_s": [
+     -8.2,
+     13.3,
+     -5.1
+    ]
+   }
+  },
+  {
+   "video": "FST_3",
+   "window_s": [
+    12.6,
+    372.86
+   ],
+   "found_share": 1.0,
+   "threshold_chosen_on_others": 0.225,
+   "people_left_out_no_full_span": [
+    "Oliver"
+   ],
+   "floating_s_people": {
+    "Jin": 71.8,
+    "Schlappi": 157.6,
+    "Rebecca": 138.4
+   },
+   "floating_s_people_mean": 122.6,
+   "immobile_s_software": 142.9,
+   "error_s": 20.3,
+   "seconds_agree_with_majority": 0.911,
+   "seconds_each_person_agrees_with_other_three": {
+    "Jin": 0.839,
+    "Schlappi": 0.742,
+    "Rebecca": 0.769
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 94.8,
+    "immobile_s_software": 114.2,
+    "error_s": 19.4,
+    "seconds_agree_with_majority": 0.9,
+    "people_deviation_from_other_three_s": [
+     -64.0,
+     46.9,
+     17.0
+    ]
+   }
+  },
+  {
+   "video": "FST_7",
+   "window_s": [
+    12.27,
+    371.19
+   ],
+   "found_share": 1.0,
+   "threshold_chosen_on_others": 0.225,
+   "people_left_out_no_full_span": [],
+   "floating_s_people": {
+    "Jin": 38.4,
+    "Oliver": 58.6,
+    "Schlappi": 109.7,
+    "Rebecca": 68.1
+   },
+   "floating_s_people_mean": 68.7,
+   "immobile_s_software": 70.6,
+   "error_s": 1.9,
+   "seconds_agree_with_majority": 0.922,
+   "seconds_each_person_agrees_with_other_three": {
+    "Jin": 0.925,
+    "Oliver": 0.961,
+    "Schlappi": 0.833,
+    "Rebecca": 0.914
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 46.8,
+    "immobile_s_software": 49.9,
+    "error_s": 3.1,
+    "seconds_agree_with_majority": 0.916,
+    "people_deviation_from_other_three_s": [
+     -31.2,
+     -13.8,
+     44.1,
+     0.9
+    ]
+   }
+  },
+  {
+   "video": "FST_9",
+   "window_s": [
+    11.73,
+    372.86
+   ],
+   "found_share": 1.0,
+   "threshold_chosen_on_others": 0.225,
+   "people_left_out_no_full_span": [],
+   "floating_s_people": {
+    "Jin": 33.4,
+    "Oliver": 4.5,
+    "Schlappi": 7.0,
+    "Rebecca": 13.9
+   },
+   "floating_s_people_mean": 14.7,
+   "immobile_s_software": 7.7,
+   "error_s": -7.0,
+   "seconds_agree_with_majority": 0.983,
+   "seconds_each_person_agrees_with_other_three": {
+    "Jin": 0.917,
+    "Oliver": 0.986,
+    "Schlappi": 0.981,
+    "Rebecca": 0.983
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 14.7,
+    "immobile_s_software": 7.7,
+    "error_s": -7.0,
+    "seconds_agree_with_majority": 0.975,
+    "people_deviation_from_other_three_s": [
+     24.9,
+     -13.6,
+     -10.3,
+     -1.1
+    ]
+   }
+  },
+  {
+   "video": "FST_16",
+   "window_s": [
+    13.78,
+    377.16
+   ],
+   "found_share": 1.0,
+   "threshold_chosen_on_others": 0.225,
+   "people_left_out_no_full_span": [],
+   "floating_s_people": {
+    "Jin": 56.6,
+    "Oliver": 101.8,
+    "Schlappi": 128.2,
+    "Rebecca": 99.2
+   },
+   "floating_s_people_mean": 96.5,
+   "immobile_s_software": 112.8,
+   "error_s": 16.4,
+   "seconds_agree_with_majority": 0.931,
+   "seconds_each_person_agrees_with_other_three": {
+    "Jin": 0.848,
+    "Oliver": 0.953,
+    "Schlappi": 0.909,
+    "Rebecca": 0.92
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 90.9,
+    "immobile_s_software": 107.7,
+    "error_s": 16.8,
+    "seconds_agree_with_majority": 0.901,
+    "people_deviation_from_other_three_s": [
+     -49.3,
+     5.7,
+     38.4,
+     5.2
+    ]
+   }
+  },
+  {
+   "video": "FST_17",
+   "window_s": [
+    0.04,
+    362.72
+   ],
+   "found_share": 1.0,
+   "threshold_chosen_on_others": 0.225,
+   "people_left_out_no_full_span": [],
+   "floating_s_people": {
+    "Jin": 116.9,
+    "Oliver": 11.9,
+    "Schlappi": 33.1,
+    "Rebecca": 31.4
+   },
+   "floating_s_people_mean": 48.3,
+   "immobile_s_software": 51.7,
+   "error_s": 3.4,
+   "seconds_agree_with_majority": 0.906,
+   "seconds_each_person_agrees_with_other_three": {
+    "Jin": 0.732,
+    "Oliver": 0.906,
+    "Schlappi": 0.931,
+    "Rebecca": 0.92
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 39.3,
+    "immobile_s_software": 48.9,
+    "error_s": 9.6,
+    "seconds_agree_with_majority": 0.872,
+    "people_deviation_from_other_three_s": [
+     61.7,
+     -36.6,
+     -9.6,
+     -15.5
+    ]
+   }
+  },
+  {
+   "video": "FST_22",
+   "window_s": [
+    13.19,
+    373.52
+   ],
+   "found_share": 1.0,
+   "threshold_chosen_on_others": 0.225,
+   "people_left_out_no_full_span": [],
+   "floating_s_people": {
+    "Jin": 14.3,
+    "Oliver": 57.2,
+    "Schlappi": 102.4,
+    "Rebecca": 97.6
+   },
+   "floating_s_people_mean": 67.9,
+   "immobile_s_software": 73.0,
+   "error_s": 5.1,
+   "seconds_agree_with_majority": 0.894,
+   "seconds_each_person_agrees_with_other_three": {
+    "Jin": 0.8,
+    "Oliver": 0.883,
+    "Schlappi": 0.808,
+    "Rebecca": 0.811
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 63.2,
+    "immobile_s_software": 70.0,
+    "error_s": 6.8,
+    "seconds_agree_with_majority": 0.846,
+    "people_deviation_from_other_three_s": [
+     -67.5,
+     -11.1,
+     38.0,
+     40.6
+    ]
+   }
+  },
+  {
+   "video": "FST_23",
+   "window_s": [
+    15.44,
+    382.81
+   ],
+   "found_share": 1.0,
+   "threshold_chosen_on_others": 0.225,
+   "people_left_out_no_full_span": [],
+   "floating_s_people": {
+    "Jin": 58.8,
+    "Oliver": 23.9,
+    "Schlappi": 37.5,
+    "Rebecca": 33.3
+   },
+   "floating_s_people_mean": 38.4,
+   "immobile_s_software": 24.6,
+   "error_s": -13.8,
+   "seconds_agree_with_majority": 0.967,
+   "seconds_each_person_agrees_with_other_three": {
+    "Jin": 0.896,
+    "Oliver": 0.951,
+    "Schlappi": 0.937,
+    "Rebecca": 0.921
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 38.4,
+    "immobile_s_software": 24.4,
+    "error_s": -14.0,
+    "seconds_agree_with_majority": 0.951,
+    "people_deviation_from_other_three_s": [
+     27.2,
+     -19.3,
+     -1.2,
+     -6.8
+    ]
+   }
+  },
+  {
+   "video": "FST_25",
+   "window_s": [
+    8.63,
+    371.72
+   ],
+   "found_share": 1.0,
+   "threshold_chosen_on_others": 0.225,
+   "people_left_out_no_full_span": [],
+   "floating_s_people": {
+    "Jin": 100.2,
+    "Oliver": 16.1,
+    "Schlappi": 69.8,
+    "Rebecca": 30.2
+   },
+   "floating_s_people_mean": 54.1,
+   "immobile_s_software": 39.4,
+   "error_s": -14.6,
+   "seconds_agree_with_majority": 0.912,
+   "seconds_each_person_agrees_with_other_three": {
+    "Jin": 0.796,
+    "Oliver": 0.854,
+    "Schlappi": 0.882,
+    "Rebecca": 0.884
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 39.7,
+    "immobile_s_software": 34.3,
+    "error_s": -5.4,
+    "seconds_agree_with_majority": 0.893,
+    "people_deviation_from_other_three_s": [
+     52.1,
+     -41.8,
+     19.3,
+     -29.6
+    ]
+   }
+  },
+  {
+   "video": "FST_28",
+   "window_s": [
+    12.93,
+    374.08
+   ],
+   "found_share": 1.0,
+   "threshold_chosen_on_others": 0.225,
+   "people_left_out_no_full_span": [],
+   "floating_s_people": {
+    "Jin": 42.1,
+    "Oliver": 6.2,
+    "Schlappi": 32.3,
+    "Rebecca": 4.6
+   },
+   "floating_s_people_mean": 21.3,
+   "immobile_s_software": 8.2,
+   "error_s": -13.1,
+   "seconds_agree_with_majority": 0.972,
+   "seconds_each_person_agrees_with_other_three": {
+    "Jin": 0.895,
+    "Oliver": 0.953,
+    "Schlappi": 0.931,
+    "Rebecca": 0.947
+   },
+   "last_4_minutes": {
+    "floating_s_people_mean": 15.4,
+    "immobile_s_software": 6.7,
+    "error_s": -8.7,
+    "seconds_agree_with_majority": 0.971,
+    "people_deviation_from_other_three_s": [
+     26.6,
+     -18.2,
+     10.7,
+     -19.1
+    ]
+   }
+  }
+ ],
+ "held_out": {
+  "mean_abs_error_s": 10.4,
+  "mean_error_s": -1.0,
+  "largest_abs_error_s": 20.3,
+  "pearson_r_software_vs_people_mean": 0.987,
+  "seconds_agree_with_majority_mean": 0.938
+ },
+ "people": {
+  "mean_abs_deviation_from_other_three_s": 29.0,
+  "largest_abs_deviation_s": 91.4,
+  "seconds_agree_with_other_three_mean": 0.892
+ },
+ "last_4_minutes": {
+  "mean_abs_error_s": 9.9,
+  "mean_error_s": 1.2,
+  "largest_abs_error_s": 19.4,
+  "pearson_r_software_vs_people_mean": 0.979,
+  "seconds_agree_with_majority_mean": 0.92,
+  "people_mean_abs_deviation_from_other_three_s": 24.9
+ },
+ "threshold_error_on_all_ten": {
+  "0.05": 59.5,
+  "0.075": 59.5,
+  "0.1": 59.3,
+  "0.125": 56.4,
+  "0.15": 41.3,
+  "0.175": 27.6,
+  "0.2": 15.1,
+  "0.225": 10.5,
+  "0.25": 15.0,
+  "0.275": 28.1,
+  "0.3": 40.2,
+  "0.325": 56.0,
+  "0.35": 71.4,
+  "0.375": 84.7,
+  "0.4": 98.9,
+  "0.425": 111.4,
+  "0.45": 122.6,
+  "0.475": 131.9,
+  "0.5": 140.1,
+  "0.525": 149.5,
+  "0.55": 158.1,
+  "0.575": 167.8,
+  "0.6": 176.4,
+  "0.625": 183.7,
+  "0.65": 190.1,
+  "0.675": 196.7,
+  "0.7": 202.5,
+  "0.725": 208.1,
+  "0.75": 213.2,
+  "0.775": 218.1,
+  "0.8": 222.6,
+  "0.825": 227.3,
+  "0.85": 230.6,
+  "0.875": 234.6,
+  "0.9": 238.6,
+  "0.925": 242.4,
+  "0.95": 246.0,
+  "0.975": 249.8,
+  "1.0": 254.3
+ },
+ "thresholds_chosen": [
+  0.225
+ ]
+}

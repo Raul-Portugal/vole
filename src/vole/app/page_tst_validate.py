@@ -227,6 +227,17 @@ class TstValidatePage(Page):
         sl.addWidget(self.forget_button)
         self.across_words = label("", "")
         sl.addWidget(self.across_words)
+        self.suggest_button = QPushButton("Suggest a threshold from my scoring")
+        self.suggest_button.setToolTip("Try every threshold and find the one under which the software agrees best "
+                                       "with the mice you scored by hand")
+        self.suggest_button.clicked.connect(self.suggest_threshold)
+        sl.addWidget(self.suggest_button)
+        self.suggest_words = label("", "")
+        sl.addWidget(self.suggest_words)
+        self.use_button = QPushButton("")
+        self.use_button.clicked.connect(self.use_suggestion)
+        sl.addWidget(self.use_button)
+        self.suggestion = None
         return box
 
     def _watch_card(self) -> QWidget:
@@ -421,6 +432,9 @@ class TstValidatePage(Page):
         self.setFocus()
 
     def set_score(self, layer) -> None:  # noqa: ANN001
+        self.suggestion = None  # a suggestion from the scoring before: ask again
+        self.suggest_words.setVisible(False)
+        self.use_button.setVisible(False)
         if self.key is not None:
             self.session.set_mouse_score(self.key, self.animal(), layer)
 
@@ -441,8 +455,34 @@ class TstValidatePage(Page):
         self.across_words.setText(across)
         self.across_words.setVisible(bool(across))
 
+    def suggest_threshold(self) -> None:
+        """Work out the threshold that best matches the user's scoring and say how well it does."""
+        from vole.calibration import MIN_SCORED_S, suggestion_words
+
+        self.suggestion = s = self.session.threshold_suggestion()
+        if s is None:
+            self.suggest_words.setText(f"Not enough to go on: score at least {MIN_SCORED_S:.0f} s of a mouse "
+                                       "(the time around each change you mark is left out), on videos analysed "
+                                       "with this version.")
+        else:
+            self.suggest_words.setText(suggestion_words(s, self.session.assay.still))
+        self.suggest_words.setVisible(True)
+        self.use_button.setText(f"Use {s.threshold:g}" if s is not None else "")
+        self.use_button.setVisible(s is not None and s.threshold != s.current)
+
+    def use_suggestion(self) -> None:
+        """Measure every video again with the suggested threshold (kept with the study and in the run records)."""
+        if self.suggestion is not None:
+            self.session.set_immobility(threshold=self.suggestion.threshold)
+            self.suggest_words.setText(f"Now using {self.suggestion.threshold:g}; every video was measured again.")
+            self.use_button.setVisible(False)
+
     def _update_bar(self) -> None:
         n = sum(len(r.mouse_scores) for _, r in self.session.done_results())
+        self.suggest_button.setVisible(n > 0)
+        if n == 0:
+            self.suggest_words.setVisible(False)
+            self.use_button.setVisible(False)
         self.status.setText("No mouse scored by hand yet. Scoring is optional." if n == 0 else
                             f"{n} mouse scored by hand." if n == 1 else f"{n} mice scored by hand.")
 

@@ -1,3 +1,24 @@
+# Unreleased (after 0.1.1)
+
+Tail suspension and forced swim measured again against people, and better.
+
+- **Tail suspension (version 5):** immobility is now the motion inside the mouse once its swing as a whole is taken
+  out, so a passive swing counts as immobile, as people score it. Against one person on 16 mice of another laboratory
+  (iMOSS), held out: within 8 s per mouse on average (largest 27 s; was 17.5 s, largest about 60 s), 97% of seconds
+  agreeing. Threshold 0.30 body sizes per second.
+- **Each mouse's window starts when it is let go:** where a hand or a shelf holds it at first, the start moves to the
+  release (within 1 s of a load cell on 14 of 16 mice). On our own videos the starts moved 2.3-4.0 s later.
+- **Forced swim (version 3):** the same measure with the mouse's drift taken out. Against four people on 10 videos,
+  held out: floating time within 10 s of their mean (was 20 s), 94% of seconds with their majority (each person with
+  the others: 89%). Threshold 0.225.
+- **Validate suggests a threshold** from the mice you scored by hand, says how well it does on the mice it was not
+  chosen on, and uses it on request.
+- **Review** says how much of each mouse's window was close to the threshold, and what the result would be either
+  side of it. A new column, time shortened, flags a mouse that may have climbed its tail.
+- Videos under 12 frames per second get a warning; a jump in the video's clock is no longer read as stillness.
+- Tracking a tail-suspension or forced-swim video takes about 1.5 times as long. Videos analysed before keep their
+  old rule until analysed again (the results say so).
+
 # Vole 0.1.1 (Windows), 2026-12-03
 
 Fixes from running two mice together (social interaction) through the whole program, and the graphics card in the

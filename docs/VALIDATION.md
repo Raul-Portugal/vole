@@ -55,7 +55,7 @@ some missed.
 | Plus maze, other labs | Zone, arm times, entries | `movement` test data; BehaviorDEPOT demo 3 (Gabriel et al. 2022) | SLEAP; BehaviorDEPOT's DeepLabCut and zones | Same zone 96.8% and 98.7% | Real | Not vs people |
 | Head and tail direction | Frames with head and tail swapped | Sturman et al. 2020, 44 videos | Lab's own DeepLabCut | 0.35% (open field), 2.3% (plus maze) | Real | Partial (single-frame bar 0.5% missed on 570 frames: 1.9%) |
 | Outline nose and heading | Nose, heading on single frames | DeepLabCut open field (Mathis et al. 2018), 570 frames | People's labels | Nose 3.3% of body length (median), heading 2.3° | Real | Partial |
-| Forced swim immobility | Floating time, per-second agreement | Sturman et al. 2020, 10 videos | Four people | 92.6% of seconds agree with majority (people with each other 89.2%); time error 20.1 s | Real | Meets (within people's range) |
+| Forced swim immobility | Floating time, per-second agreement | Sturman et al. 2020, 10 videos | Four people | Version 3: 93.8% of seconds agree with majority (people with each other 89.2%); time error 10.4 s, r 0.987 (version 2: 92.6%, 20.1 s) | Real | Meets (within people's range) |
 | Freezing | Freezing time, per-second agreement | BehaviorDEPOT demos 1-2 (Gabriel et al. 2022) | One person per video | 88% and 85% of seconds; kappa 0.67, 0.65 | Real | Partial (one person, two videos) |
 | Tail suspension immobility | Immobile time per mouse, per-second agreement | iMOSS (Ye et al. 2026), 4 videos, 16 mice | One person (totals 16 mice, frame by frame 4); a force sensor | Version 4, held out: r = 0.988, bias +1.1 s, mean abs. error 8.2 s, limits -21 to +23 s; 97% of seconds (4 mice; two people elsewhere agree on 92-94%). The sensor: 3.4 s. (Version 3: 17.5 s, limits -60 to +55 s) | Real | Met (one person, one lab) |
 | Tail suspension immobility | Immobile vs moving, 4-s strips | Author's lab, 3 videos (12 mice) | Blind AI labels | Version 4 at the iMOSS threshold: 91.6% (kappa 0.83); held out 89.8%, 95.0%, 93.3% (version 3: 88.1%, 90.0%, 86.7%) | Real, AI labels | Not vs people |
@@ -261,10 +261,23 @@ The threshold was chosen leaving each video out (1.75 or 2.0); every figure is o
 
 Mouse found in 100% of every window. The software's majority is of four people, a person's of three.
 
-**Caveats.** One set-up (Sturman's beakers, top view, 25 fps). The threshold (1.75) is far from tail
-suspension's (3.5); every other set-up needs its own check.
+**Version 3 (session 33): the motion inside the mouse with its drift taken out** (`flow_residual`, threshold 0.225,
+chosen in every held-out fold):
 
-**Reproduce.** `uv run python eval/tools/fst_sturman.py [--reuse]` (about 4 min).
+| | Software vs people's mean | Each person vs the other three |
+|---|---|---|
+| Floating time, mean absolute error | 10.4 s (mean bias -1.0 s, largest 20.3 s, r = 0.987) | 29.0 s (largest 91.4 s) |
+| Seconds agreeing with the majority | 93.8% | 89.2% |
+| Last 4 minutes, mean absolute error | 9.9 s (bias +1.2 s, largest 19.4 s, r = 0.979) | 24.9 s |
+| Last 4 minutes, seconds agreeing | 92.0% | not recorded |
+
+Source `eval/results/fst_sturman/summary_flow_residual.json`.
+
+**Caveats.** One set-up (Sturman's beakers, top view, 25 fps). The threshold (0.225) is not tail suspension's (0.30)
+and the error rises fast either side of it (15 s at 0.20 or 0.25); every other set-up needs its own check (the
+Validate step suggests one from the user's scoring).
+
+**Reproduce.** `uv run python eval/tools/fst_sturman.py [--reuse] [--signal flow_residual]` (about 6 min).
 
 Source: `eval/results/fst_sturman/summary.json`, `docs/notes/forced-swim-against-four-people.md`.
 
@@ -323,9 +336,14 @@ of seconds (kappa 0.90). On the author's blind strips the threshold chosen here 
 15 fps: within 2.0 s per mouse of 30 fps on average (1 of 16 mice over 2 points). Source
 `eval/results/tst_imoss/summary_flow_residual.json`.
 
-**Caveats.** One person, one lab, 16 mice; no second person on these videos. Vole's own start (present 5 s) opened
-every window at 0 s, because the mice sit on the shelf before it is pulled away; the results above use the
-person's window. A 6-minute window is 360 s, so the limits of agreement are about ±16 percentage points (DBscorer
+**Vole's own start (version 5).** Until version 4 the start (present 5 s) opened every window at 0 s, because the
+mice sit on the shelf before it is pulled away. Since version 5 it is the release: within 0.9 s of the load cell's
+start on 14 of 16 mice (median 0.73 s early); the 2 others keep the old start (6.6 and 9.5 s early). Immobile time in
+Vole's own window against the person, at 0.30: mean abs. error 8.2 s, bias +0.6 s, r 0.987 (with the old start 9.5 s,
+bias +4.3 s).
+
+**Caveats.** One person, one lab, 16 mice; no second person on these videos. The results above the last paragraph
+use the person's window. A 6-minute window is 360 s, so the limits of agreement are about ±16 percentage points (DBscorer
 reports -7 to +18 points on its own data).
 
 **Reproduce.** `uv run --with openpyxl python eval/tools/tst_imoss.py prepare`, then `track` (about 3 min per

@@ -84,11 +84,14 @@ def main() -> int:
     ap.add_argument("--out", default="eval/out/fst")
     ap.add_argument("--reuse", action="store_true", help="read the track files written before")
     ap.add_argument("--signal", default="changed_share", help="changed_share (consecutive frames, the shipped "
-                    "rule) or changed_share_lagged (frames 0.2 s apart, as freezing)")
+                    "rule), changed_share_lagged (frames 0.2 s apart, as freezing), changed_share_30 or "
+                    "flow_residual (as tail suspension 3 and 4)")
     args = ap.parse_args()
     global THRESHOLDS
     if args.signal == "changed_share_lagged":
         THRESHOLDS = [round(x, 2) for x in np.arange(0.1, 3.01, 0.1)]
+    elif args.signal == "flow_residual":  # body sizes per second (tail suspension's signal since version 4)
+        THRESHOLDS = [round(x, 3) for x in np.arange(0.05, 1.001, 0.025)]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     labels = read_labels()

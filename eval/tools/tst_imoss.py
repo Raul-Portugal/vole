@@ -40,7 +40,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from vole.arena import Arena  # noqa: E402
 from vole.measures import ImmobilityRule, immobility  # noqa: E402
-from vole.measures.immobility import frame_durations  # noqa: E402
+from vole.measures.immobility import frame_durations, shortened  # noqa: E402
 from vole.tracking.compartments import track_compartments  # noqa: E402
 from vole.tracks import load_tracks, save_tracks  # noqa: E402
 
@@ -270,6 +270,16 @@ def score(signal: str, record: bool) -> dict:
             row["sensor_total_s"] = round(float(sensor_f.sum() / 30.0), 1)
             vole_start = tracks.attrs["trial_starts_s"][k]
             row["vole_start_cam_s"] = vole_start
+            presence = (tracks.attrs.get("presence_starts_s") or tracks.attrs["trial_starts_s"])[k]
+            row["vole_presence_start_cam_s"] = presence
+            if vole_start is not None:
+                row["vole_start_minus_sensor_s"] = round(vole_start - row["sensor_start_cam_s"], 2)
+                if "person_start_cam_s" in row:
+                    row["vole_start_minus_person_s"] = round(vole_start - row["person_start_cam_s"], 2)
+                short = shortened(tracks, k)
+                if short is not None:
+                    own = (tracks.time_s >= vole_start) & (tracks.time_s < vole_start + DURATION_S)
+                    row["shortened_s"] = round(float(dt[own & short].sum()), 1)
             row["found_in_window"] = round(float(tracks.found(k)[frames].mean()), 4)
             row["by_threshold"] = {}
             for thr in THRESHOLDS:
@@ -311,6 +321,13 @@ def summarise(rows: dict) -> dict:
     person = [rows[m]["manual_total_s"] for m in ms]
     sensor = [rows[m]["sensor_total_s"] for m in ms]
     out: dict = {"mice": len(ms), "sensor_vs_person_totals": _stats(sensor, person)}
+    starts = [rows[m].get("vole_start_minus_sensor_s") for m in ms]
+    if all(s is not None for s in starts):
+        out["start_minus_sensor_s"] = {"values": starts, "within_1s": int(sum(abs(s) <= 1.0 for s in starts)),
+                                       "median_abs": round(float(np.median(np.abs(starts))), 2)}
+    short = [rows[m].get("shortened_s") for m in ms]
+    if all(s is not None for s in short):
+        out["shortened_s"] = {"values": short, "over_10s": int(sum(s > 10 for s in short))}
     per_thr = {}
     for thr in THRESHOLDS:
         same = [rows[m]["by_threshold"][thr]["same_window_s"] for m in ms]

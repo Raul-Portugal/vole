@@ -53,8 +53,17 @@ What this does, per compartment and frame:
   better than the outline (held out 10.9 s per mouse against 14.4 s; docs/notes/
   tail-suspension-against-a-person-and-a-sensor.md). Computed only when asked (``CompartmentParams.flow``).
 * **When each test started**: the first moment from which the animal is present for
-  ``start_hold_s`` seconds without a break (the mouse has been hung). Stored per animal as
-  ``attrs["trial_starts_s"]``.
+  ``start_hold_s`` seconds without a break (stored as ``attrs["presence_starts_s"]``), then moved to the
+  moment the mouse is let go if something held it at first (``start_at_release``): within the first minute,
+  the first moment its centre drops by at least 0.3 of its size and stays down while the dark area before
+  the drop was at least 1.2 times the area after it (a gloved hand holding the tape, a shelf under the
+  mouse). A struggling mouse dropping back after curling up has no such extra area (at most 1.12 times on
+  51 such drops in iMOSS and the owner's videos), so it does not move the start. Checked on iMOSS (the mice
+  sit on a shelf until it is pulled away): 14 of 16 releases within 0.9 s of the load cell's, 0.4-0.5 s
+  before the person's first mark on 3 of the 4 frame-scored mice; the 2 others show no extra area and keep
+  the presence start (6.6 and 9.5 s early, as before). On the owner's 12 mice the start moved 2.3-4.0 s later (17 s for
+  one, where an arm in the compartment had started it), each time to the frame where the glove left
+  (looked at). Stored per animal as ``attrs["trial_starts_s"]``.
 
 Known limits: with the outline signals a passive pendulum swing moves the whole body and counts as
 movement (manual scorers do not count it; ``flow_residual`` takes most of it out); the hand that hangs the mouse can count as animal while it is in the
@@ -105,6 +114,7 @@ class CompartmentParams:
     # scaled, as before session 33; the owner's videos are 720 tall, iMOSS's 1080)
     start_hold_s: float = 5.0  # present this long without a break: the test has started
     flow: bool = True  # compute ``flow_residual`` (slower; the pipeline asks for it only when the test uses it)
+    start_at_release: bool = True  # move each start to when a hand or shelf lets the mouse go (see the module text)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -245,6 +255,42 @@ def trial_starts(found: np.ndarray, time_s: np.ndarray, hold_s: float) -> list[f
     return starts
 
 
+HEIGHT_SIGNAL = "body_height"  # the outline's height in pixels (a mouse that climbs its tail gets shorter)
+RELEASE_LOOK_S = 60.0  # how long after the animal appears a release is looked for
+RELEASE_DROP = 0.3  # the centre drops by this share of the animal's size (square root of its area) ...
+RELEASE_SUPPORT = 1.2  # ... and the dark area before was at least this many times the area after
+
+
+def release_time(time_s: np.ndarray, centre_y: np.ndarray, area: np.ndarray, found: np.ndarray,
+                 start: float) -> float | None:
+    """The moment a hand or shelf let the animal go (see the module text), or None if nothing held it."""
+    t = time_s
+    y = np.where(found, centre_y, np.nan).astype(float)
+    a = np.where(found, area, np.nan).astype(float)
+    i0 = int(np.searchsorted(t, start))
+    i1 = int(np.searchsorted(t, start + RELEASE_LOOK_S))
+    lo_b = np.searchsorted(t, t - 1.0)
+    hi_a = np.searchsorted(t, t + 3.0)
+    i = i0 + 1
+    while i < min(i1, len(t) - 1):
+        before, after, after_area = y[lo_b[i]:i], y[i:hi_a[i]], a[i:hi_a[i]]
+        b, f, fa = before[np.isfinite(before)], after[np.isfinite(after)], after_area[np.isfinite(after_area)]
+        if len(b) >= 5 and len(f) >= 10 and len(fa):
+            size = math.sqrt(float(np.median(fa)))
+            level = float(np.median(b))
+            if float(np.percentile(f, 10)) - level > RELEASE_DROP * size:
+                j = i + int(np.flatnonzero(np.nan_to_num(after, nan=-1e9) - level > RELEASE_DROP * size)[0])
+                held = a[int(np.searchsorted(t, t[j] - 1.0)):j]
+                free = a[int(np.searchsorted(t, t[j] + 0.5)):int(np.searchsorted(t, t[j] + 3.0))]
+                if np.isfinite(held).any() and np.isfinite(free).any() and \
+                        float(np.nanmedian(held)) > RELEASE_SUPPORT * float(np.nanmedian(free)):
+                    return float(t[j])
+                i = int(np.searchsorted(t, t[j] + 1.0))  # a drop without support (a struggle): look further
+                continue
+        i += 1
+    return None
+
+
 def track_compartments(video: str | Path, arena: Arena, params: CompartmentParams | None = None,
                        progress: Callable[[float], bool] | None = None) -> Tracks:
     """One track per compartment: the animal's centre and area on every frame, and the share of
@@ -275,6 +321,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
         shape = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
         lagged = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
         rate30 = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
+        height = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
         flow = np.full((tracks.n_frames, len(names)), np.nan, np.float32) if params.flow else None
         dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST) if params.flow else None
         repeats = 0
@@ -307,6 +354,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
                     continue
                 ys, xs = np.nonzero(mask)
                 cy, cx = float(ys.mean()), float(xs.mean())
+                height[r, k] = float(ys.max() - ys.min() + 1)
                 tracks.position[r, k, 0] = (cx + x0, cy + y0)
                 tracks.confidence[r, k, 0] = 1.0
                 tracks.area[r, k] = area
@@ -362,11 +410,18 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
     tracks.signals[SHAPE_SIGNAL] = shape
     tracks.signals[LAGGED_SIGNAL] = lagged
     tracks.signals[RATE_SIGNAL] = rate30
+    tracks.signals[HEIGHT_SIGNAL] = height
     if flow is not None:
         tracks.signals[FLOW_SIGNAL] = flow
     tracks.attrs["repeated_frames"] = int(repeats)
     found = tracks.state == FrameState.GOOD
-    tracks.attrs["trial_starts_s"] = trial_starts(found, tracks.time_s, params.start_hold_s)
+    presence = trial_starts(found, tracks.time_s, params.start_hold_s)
+    tracks.attrs["presence_starts_s"] = presence
+    released = [None if s is None or not params.start_at_release else
+                release_time(tracks.time_s, tracks.position[:, k, 0, 1], tracks.area[:, k], found[:, k], s)
+                for k, s in enumerate(presence)]
+    tracks.attrs["released_s"] = released
+    tracks.attrs["trial_starts_s"] = [r if r is not None else s for s, r in zip(presence, released, strict=True)]
     return tracks
 
 

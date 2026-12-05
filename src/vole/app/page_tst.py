@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from vole.measures.immobility import signal_words
+from vole.measures.immobility import BORDER_SHARE, borderline, signal_words
 
 from . import theme
 from .page_arena import VideoChooser
@@ -263,6 +263,11 @@ class TstReviewPage(Page):
         ml.addWidget(self.quality)
         self.rate_words = label("", "muted")
         ml.addWidget(self.rate_words)
+        self.border_words = label("", "muted")
+        self.border_words.setToolTip("Time on which the movement was close to the threshold: a small change of the "
+                                     "threshold moves it between still and moving. Mice with much of it are the "
+                                     "ones to check by hand on Validate.")
+        ml.addWidget(self.border_words)
         side.addWidget(mouse)
         self.warning = label("", "warning")
         self.warning.setVisible(False)
@@ -367,6 +372,18 @@ class TstReviewPage(Page):
             + f"{self.session.assay.still.capitalize()} for {100 * immobile_share:.0f}% of the window, in {len(imm.bouts)} stretches.")
         self.rate_words.setText(f"The line shows {signal_words(imm.rule.signal)[2]}; below the dashed "
                                 f"line ({imm.rule.threshold:g}) counts as still.")
+        b = borderline(tracks, imm.rule, k, w0, w1)
+        still = self.session.assay.still
+        self.border_words.setText(f"{b['near_s']:.0f} s of the window were close to the threshold (within "
+                                  f"{100 * BORDER_SHARE:.0f}%): with {b['low']:.3g} instead the mouse would be {still} "
+                                  f"for {b['low_s']:.0f} s, with {b['high']:.3g} for {b['high_s']:.0f} s (now "
+                                  f"{result.values.get('immobile_time', float('nan')):.0f} s).")
+        released = (tracks.attrs.get("released_s") or [None] * tracks.n_individuals)[k]
+        presence = (tracks.attrs.get("presence_starts_s") or [None] * tracks.n_individuals)[k]
+        if released is not None and presence is not None and result.window_s[0] == released:
+            self.window_words.setText(f"Measured from {format_duration(w0)} to {format_duration(w1)} of the video "
+                                      f"({w1 - w0:.0f} s), from the moment {name} was let go: it was in view from "
+                                      f"{format_duration(presence)}, held by a hand or a shelf until then.")
         warnings = plain_warnings(result)
         if found is not None and found < 0.95:
             warnings.append(f"{name} was not found in {(1 - found) * 100:.1f}% of its window. Look at the red "

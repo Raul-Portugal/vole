@@ -189,6 +189,9 @@ def compartment_validate_screens(validate, s, key: str, grab, out: Path, prefix:
                            label=labels, individual=[""] * len(labels))
     s.set_mouse_score(key, 0, manual)
     grab("7_validate_scored")
+    validate.suggest_threshold()
+    validate.side_scroll.verticalScrollBar().setValue(validate.side_scroll.verticalScrollBar().maximum())
+    grab("7_validate_suggest")
     validate.watch()
     first = int(validate.timeline.frame[0])
     validate.watch_frame(first)
@@ -196,7 +199,7 @@ def compartment_validate_screens(validate, s, key: str, grab, out: Path, prefix:
     validate.jump_difference(1)
     diffs = validate.timeline.differences(1.0)
     if diffs:
-        wait_until(lambda: validate.shown_frame == diffs[0]["frame"], 30, "the first difference")
+        wait_until(lambda: validate.shown_frame == validate._wanted, 30, "the first difference")  # (from a second before)
     validate.watch_frame((validate._wanted or 0) + 25)
     wait_until(lambda: validate.shown_frame == validate._wanted, 30, "a frame inside the difference")
     grab("7_validate_watch_scored")

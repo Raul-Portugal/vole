@@ -483,7 +483,8 @@ def analyse_video(
         from vole.tracking.compartments import FLOW_SIGNAL, CompartmentParams, track_compartments
 
         rule = definition.immobility_rule
-        params = CompartmentParams(polarity=polarity, flow=rule is not None and rule.signal == FLOW_SIGNAL)
+        params = CompartmentParams(polarity=polarity, flow=rule is not None and rule.signal == FLOW_SIGNAL,
+                                   start_at_release=definition.id == "tail_suspension")  # checked there only
         tracks = track_compartments(video, arena, params, progress=progress)
         return measure(video, tracks, arena, definition, start_s, duration_s)
     tracks = _track_then_pose(video, arena, polarity, animal_length_cm, params, progress, n_animals, pose_model)
@@ -520,8 +521,8 @@ def _reproduce_compartments(video: str | Path, record: dict[str, Any],
                              "tracker setting, so it cannot be run again exactly")
     arena = Arena.from_dict(record["arena"])
     definition = AssayDefinition.from_dict(record["assay"])
-    # records before session 33: specks not scaled to the picture, no flow
-    params = {"speck_height": None, "flow": False, **params}
+    # records before session 33: specks not scaled to the picture, no flow, starts not moved to the release
+    params = {"speck_height": None, "flow": False, "start_at_release": False, **params}
     tracks = track_compartments(video, arena, CompartmentParams(**params), progress=progress)
     starts = [None if a.get("start_source") in ("found by the software", "start of the video") else a["window_s"][0]
               for a in animals]

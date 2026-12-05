@@ -164,3 +164,30 @@ def test_forced_swim_uses_its_own_word_and_key(qapp, tst_drawn_video, tmp_path):
     finally:
         p.shutdown()
         p.close()
+
+
+def test_a_threshold_is_suggested_from_the_scoring_and_used_on_request(page, monkeypatch):
+    from vole.calibration import ThresholdSuggestion
+
+    p, s, key = page
+    assert not p.suggest_button.isVisibleTo(p)  # nothing scored yet
+    _score(p, [(0.0, Qt.Key.Key_M), (1.0, Qt.Key.Key_I)])
+    assert p.suggest_button.isVisibleTo(p)
+    p.suggest_button.click()  # the drawn video is 6 s long: too little to go on
+    assert "Not enough to go on" in p.suggest_words.text() and not p.use_button.isVisibleTo(p)
+    made = ThresholdSuggestion(threshold=0.24, current=s.immobility_rule.threshold, agree=0.95, agree_current=0.9,
+                               n_mice=2, scored_s=240.0, left_out_s=20.0,
+                               held_out=[{"name": "left", "threshold": 0.24, "agree": 0.94, "person_s": 50.0,
+                                          "software_s": 53.0},
+                                         {"name": "right", "threshold": 0.26, "agree": 0.92, "person_s": 70.0,
+                                          "software_s": 66.0}])
+    monkeypatch.setattr(s, "threshold_suggestion", lambda: made)
+    p.suggest_button.click()
+    text = p.suggest_words.text()
+    assert "2 mice" in text and "0.24" in text and "94%, 92%" in text and "+3 s, -4 s" in text
+    assert p.use_button.isVisibleTo(p) and p.use_button.text() == "Use 0.24"
+    p.use_button.click()
+    assert s.immobility_rule.threshold == 0.24 and "Now using 0.24" in p.suggest_words.text()
+    assert not p.use_button.isVisibleTo(p)
+    _score(p, [(0.0, Qt.Key.Key_I)])  # scoring again: the old suggestion goes
+    assert not p.suggest_words.isVisibleTo(p)

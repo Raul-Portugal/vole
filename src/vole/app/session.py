@@ -1456,6 +1456,25 @@ class Session(BehavioursMixin, QObject):
         return immobility_timeline(tracks.time_s, tracks.frame, imm.known, imm.immobile, window,
                                    r.mouse_scores.get(animal))
 
+    def threshold_suggestion(self):  # noqa: ANN201
+        """The still / moving threshold that best matches every mouse scored by hand, in all videos
+        (:class:`vole.calibration.ThresholdSuggestion`); None if no mouse is scored, the scored time is too short,
+        or the tracks were made before the test's movement measure existed."""
+        from vole.calibration import ScoredMouse, suggest_threshold
+        from vole.scoring import scored_stretch
+
+        mice = []
+        for v, r in self.done_results():
+            by_animal = r.analysis.results_by_animal
+            for animal, layer in sorted(r.mouse_scores.items()):
+                window = self._mouse_window(r, animal)
+                stretch = scored_stretch(layer, window) if window is not None else None
+                if stretch is None or animal >= r.analysis.tracks.n_individuals:
+                    continue
+                name = by_animal[animal][0] if animal < len(by_animal) else str(animal + 1)
+                mice.append(ScoredMouse(f"{name} ({v.name})", r.analysis.tracks, animal, layer, stretch))
+        return suggest_threshold(mice, self.immobility_rule) if mice else None
+
     def mouse_score_agreement(self) -> dict[str, Any] | None:
         """Agreement between hand scoring and the software across every mouse scored by hand, in all
         videos (``vole.scoring.agreement_across``); None if no mouse has been scored."""

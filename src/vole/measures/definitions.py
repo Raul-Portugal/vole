@@ -222,12 +222,18 @@ def tail_suspension() -> AssayDefinition:
         MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s",
                     "Seconds in the window when the animal was not found for longer than the allowed "
                     "gap (for example hidden by the experimenter's hand)."),
+        MeasureSpec("shortened_time", "Time shortened (possible tail climbing)", "shortened_time", "s",
+                    "Seconds in the window the body was under half its usual height for more than 2 s at a time: "
+                    "a mouse that has climbed its tail (or curls up and stays so). Such a mouse holding on reads "
+                    "as immobile; labs usually leave mice that climb out, or prevent it with a tube over the "
+                    "tail. Over 10 s gives a warning. Empty for videos analysed before this measure existed."),
     ]
     return AssayDefinition(
         id="tail_suspension",
         name="Tail suspension",
-        version=4,  # 2: the last 4 minutes added; 3: frames about 1/30 s apart, repeated frames left out;
-        # 4: movement inside the mouse with its swing taken out (flow_residual), threshold 0.30
+        version=5,  # 2: the last 4 minutes added; 3: frames about 1/30 s apart, repeated frames left out;
+        # 4: movement inside the mouse with its swing taken out (flow_residual), threshold 0.30;
+        # 5: each mouse's window starts when a hand or shelf lets it go; time shortened (climbing) reported
         arena_kind="compartments",
         duration_s=360.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),
@@ -240,17 +246,19 @@ def tail_suspension() -> AssayDefinition:
     )
 
 
-FST_THRESHOLD = 1.75  # chosen on the 10 Sturman et al. (2020) videos against four people's floating labels
+FST_THRESHOLD = 0.225  # flow_residual; chosen on the 10 Sturman et al. (2020) videos against four people's floating
+# labels (the same with each video held out); version 2 used the outline at 1.75
 
 
 def forced_swim() -> AssayDefinition:
     """Forced swim, filmed from above: one mouse per cylinder (one compartment each); the whole
     6 minutes from when the mouse is in the water are scored, as by the four scorers of Sturman
     et al. (2020). Many labs score only the last 4 minutes: exported as well."""
-    rule = ("Immobile (floating): less than the threshold share of the body outline changes per second, "
-            "averaged over 1 s; stretches shorter than 1 s count as movement. The threshold (1.75) was "
-            "chosen on 10 videos against four people's floating labels (Sturman et al. 2020); another "
-            "set-up may need its own.")
+    rule = ("Immobile (floating): the body moves less than the threshold per second once its drift as a whole is "
+            "taken out (optical flow inside the mouse minus its best rigid move, in body sizes, frames about "
+            "1/30 s apart), averaged over 1 s; stretches shorter than 1 s count as movement. The threshold "
+            "(0.225) was chosen on 10 videos against four people's floating labels (Sturman et al. 2020); "
+            "another set-up may need its own.")
     measures = [
         MeasureSpec("immobile_time", "Time floating", "immobile_time", "s",
                     "Seconds the animal floated (was immobile) during the window. " + rule, citation=STURMAN_2020),
@@ -277,13 +285,14 @@ def forced_swim() -> AssayDefinition:
     return AssayDefinition(
         id="forced_swim",
         name="Forced swim",
-        version=2,  # 2: the last 4 minutes added
+        version=3,  # 2: the last 4 minutes added; 3: movement inside the mouse with its drift taken out
+        # (flow_residual), threshold 0.225
         arena_kind="compartments",
         duration_s=360.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),
         motion_rule=MotionRule(),
         measures=measures,
-        immobility_rule=ImmobilityRule(threshold=FST_THRESHOLD),
+        immobility_rule=ImmobilityRule(signal="flow_residual", threshold=FST_THRESHOLD),
         notes="One animal per cylinder, filmed from above; the window starts when the mouse is in the water "
               "(present for 5 s without a break). Checked against people on one set-up only.",
     )

@@ -19,3 +19,7 @@ What this does not show: the labels are an AI model's judgement of still picture
 Known limit of the movement measure: a passive pendulum swing moves the whole outline and counts as movement; scorers by hand do not count it (Can et al. 2012). The threshold of 3.5 sits above most swinging, which is why it is so much higher than the level of a truly still mouse.
 
 Speed: about 130 s per 6-minute video for four compartments at 1280x720 (2.8x real time), measured once with other work running. That is about 12 ms per frame including decoding, against 22 ms measured on a short stretch before comparing whole-number brightness with a precomputed limit (the masks are identical).
+
+**Since tail suspension version 5 (session 33)** the start is moved to when the gloved hand lets the mouse go (2.3-4.0 s
+after it appears, 17 s for MIR360 whose start an arm had triggered): see
+`tail-suspension-against-a-person-and-a-sensor.md`. The threshold is now 0.30 on the flow signal (version 4).

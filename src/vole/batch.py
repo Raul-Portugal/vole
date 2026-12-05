@@ -92,7 +92,9 @@ def tracking_key(record: dict[str, Any]) -> dict[str, Any]:
             "version": record.get("version"), "points": record.get("points"),
             "n_animals": record.get("n_animals", 1),
             # the compartment tracker computes the flow signal only for a test that uses it
-            "flow": ((definition.get("immobility_rule") or {}).get("signal") == "flow_residual")}
+            "flow": ((definition.get("immobility_rule") or {}).get("signal") == "flow_residual"),
+            # ... and moves the starts to the release only for tail suspension
+            "release": definition.get("id") == "tail_suspension"}
 
 
 def request(project: Project, video: str | Path, arena: Arena, definition: AssayDefinition,

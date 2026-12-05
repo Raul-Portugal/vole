@@ -29,7 +29,14 @@ from vole.arena import Arena
 from vole.tracks import Tracks
 
 from .exploration import ExplorationRule, exploration_measures, exploring
-from .immobility import LOW_FRAME_RATE, ImmobilityRule, immobility, immobility_measures
+from .immobility import (
+    LOW_FRAME_RATE,
+    SHORT_WARN_S,
+    ImmobilityRule,
+    immobility,
+    immobility_measures,
+    shortened,
+)
 from .kinematics import Motion, MotionRule, motion
 from .social import SOCIAL_KINDS, SocialRule, social_frames, social_measures
 from .zones import UNKNOWN, ZoneOccupancy, ZoneRule, assign_zones
@@ -39,6 +46,7 @@ SEQUENCE_KINDS = ("sequence", "sequence_length", "alternations", "alternation_pc
                   "alternate_returns", "start_zone", "first_entry")
 TEXT_KINDS = ("sequence", "start_zone", "first_entry")  # their value is text, kept in ``AssayResult.texts``
 IMMOBILITY_KINDS = ("immobile_time", "mobile_time", "immobile_latency", "immobile_longest", "immobile_bouts")
+SHORT_KINDS = ("shortened_time",)  # a hanging mouse's body under half its height for over 2 s (climbing its tail)
 # distance from the animal to the middle of a zone (a water maze's platform): the time-weighted mean
 # over the window (Gallagher's proximity), and its sum over time (cumulative search error, cm x s)
 PLACE_KINDS = ("mean_distance", "cumulative_distance")
@@ -56,7 +64,7 @@ HOLE_KINDS = ("primary_errors", "wrong_hole_visits", "primary_hole_distance", "f
 ON_KINDS = ("time_on",)
 KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", "path_to_entry", *ON_KINDS,
          *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS, *EXPLORE_KINDS, *HOLE_KINDS,
-         *SOCIAL_KINDS)
+         *SOCIAL_KINDS, *SHORT_KINDS)
 # options of the sequence kinds
 WITH_START = "with_start"  # the zone the animal was in when the window opened counts as the first entry
 NO_REPEATS = "no_repeats"  # leaving a zone and coming back into it is not a new entry
@@ -438,6 +446,14 @@ def compute_assay(
                     if msg and msg not in warnings:
                         warnings.append(msg)
             values[m.id] = explore_cache[key][m.kind]
+            continue
+        if m.kind in SHORT_KINDS:
+            short = shortened(tracks, individual)
+            values[m.id] = math.nan if short is None else float(inside[short].sum())
+            if short is not None and values[m.id] > SHORT_WARN_S:
+                warnings.append(f"The body was under half its usual height for {values[m.id]:.0f} s (over "
+                                f"{SHORT_WARN_S:g} s): the mouse may have climbed its tail. A mouse holding on "
+                                "up there reads as immobile; look at it on Review, and leave it out if it climbed.")
             continue
         if m.kind in IMMOBILITY_KINDS:
             values[m.id] = values[f"{m.kind}{_part_suffix(m.from_s, m.to_s)}" if (m.from_s or m.to_s) else m.kind]

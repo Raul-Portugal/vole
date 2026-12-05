@@ -110,6 +110,7 @@ def main() -> None:
             share = tracks.signals[rule.signal][:, i]
             per[name] = {
                 "start_s": tracks.attrs["trial_starts_s"][i],
+                "presence_start_s": (tracks.attrs.get("presence_starts_s") or tracks.attrs["trial_starts_s"])[i],
                 "window_s": [round(v, 2) for v in r.window_s],
                 "found_in_window": round(float(tracks.found(i)[(tracks.time_s >= r.window_s[0])
                                                               & (tracks.time_s < r.window_s[1])].mean()), 4),

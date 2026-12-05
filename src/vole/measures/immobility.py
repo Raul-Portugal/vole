@@ -47,6 +47,32 @@ SIGNAL_WORDS = {
 OUTLINE_WORDS = ("body areas per second", (0.5, 10.0, 0.25, 2), "how much of the body outline changed per second")
 
 
+HEIGHT_SIGNAL = "body_height"  # (vole.tracking.compartments.HEIGHT_SIGNAL)
+SHORT_SHARE = 0.5  # the body under half its usual height ...
+SHORT_HOLD_S = 2.0  # ... for longer than this: shortened (possibly climbing its tail)
+SHORT_WARN_S = 10.0  # more than this many seconds shortened in the window gives a warning
+
+
+def shortened(tracks: Tracks, individual: int = 0) -> np.ndarray | None:
+    """Frames in stretches longer than ``SHORT_HOLD_S`` where the outline is under ``SHORT_SHARE`` of its usual
+    height (the median over the frames it was found): a mouse that has climbed its tail, or curls up and holds
+    there. None for tracks made without the height."""
+    if HEIGHT_SIGNAL not in tracks.signals:
+        return None
+    h = tracks.signals[HEIGHT_SIGNAL][:, individual].astype(float)
+    out = np.zeros(len(h), bool)
+    if not np.isfinite(h).any():
+        return out
+    short = np.nan_to_num(h, nan=np.inf) < SHORT_SHARE * float(np.nanmedian(h))
+    t = tracks.time_s
+    dt = frame_durations(t)
+    edges = np.flatnonzero(np.diff(np.r_[0, short.astype(np.int8), 0]))
+    for a, b in zip(edges[::2], edges[1::2], strict=True):
+        if t[b - 1] + dt[b - 1] - t[a] > SHORT_HOLD_S:
+            out[a:b] = True
+    return out
+
+
 def signal_words(signal: str) -> tuple[str, tuple[float, float, float, int], str]:
     """(unit, threshold range, what the line shows) for an immobility signal."""
     return SIGNAL_WORDS.get(signal, OUTLINE_WORDS)
@@ -148,3 +174,27 @@ def immobility_measures(imm: Immobility, time_s: np.ndarray, start_s: float, end
         "immobile_longest": max((b - a for a, b in cut), default=0.0),
         "immobile_bouts": float(len(cut)),
     }
+
+
+BORDER_SHARE = 0.2  # "close to the threshold": within this share of it, either side
+
+
+def borderline(tracks: Tracks, rule: ImmobilityRule, individual: int, start_s: float, end_s: float,
+               share: float = BORDER_SHARE) -> dict[str, float]:
+    """How sure one animal's result is: the seconds of ``[start_s, end_s)`` on which its (smoothed) movement was
+    within ``share`` of the threshold either side (``near_s``), and its immobile time with the threshold that much
+    lower and higher (``low_s`` at ``low``, ``high_s`` at ``high``). A mouse with much time near the threshold
+    is the one to check by hand."""
+    t = tracks.time_s
+    dt = frame_durations(t)
+    inside = np.clip(np.minimum(t + dt, end_s) - np.maximum(t, start_s), 0.0, None)
+    imm = immobility(tracks, rule, individual)
+    thr = imm.rule.threshold  # (the rule actually used: older tracks fall back to an older one)
+    lo, hi = thr * (1 - share), thr * (1 + share)
+    near = imm.known & (imm.rate >= lo) & (imm.rate <= hi)
+    out = {"near_s": float(inside[near].sum()), "low": lo, "high": hi}
+    for name, value in (("low_s", lo), ("high_s", hi)):
+        other = immobility(tracks, replace(imm.rule, threshold=value), individual)
+        out[name] = float(inside[other.immobile].sum())
+    return out
+

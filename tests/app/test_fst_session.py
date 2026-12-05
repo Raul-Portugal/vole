@@ -22,13 +22,14 @@ def test_forced_swim_is_offered_with_compartments():
 def test_each_test_brings_its_own_threshold(qapp):
     s = Session()
     s.set_assay_choice("forced_swim")
-    assert s.has_compartments and s.immobility_rule.threshold == FST_THRESHOLD == 1.75
+    assert s.has_compartments and s.immobility_rule.threshold == FST_THRESHOLD == 0.225
     d = s.definition()
-    assert d.id == "forced_swim" and d.immobility_rule.threshold == 1.75 and d.duration_s == 360.0
+    assert d.id == "forced_swim" and d.immobility_rule == ImmobilityRule(signal="flow_residual", threshold=0.225)
+    assert d.duration_s == 360.0 and d.version == 3
     s.set_assay_choice("tail_suspension")  # never inherits forced swim's threshold, nor the other way round
     assert s.immobility_rule == BUILT_IN["tail_suspension"]().immobility_rule == ImmobilityRule(signal="flow_residual", threshold=0.30)
     s.set_assay_choice("forced_swim")
-    assert s.immobility_rule.threshold == 1.75
+    assert s.immobility_rule.threshold == 0.225
 
 
 def test_a_threshold_set_by_hand_is_kept_and_saved(qapp, tmp_path):
@@ -64,5 +65,5 @@ def test_one_compartment_still_gets_its_own_mouse_record_and_methods(tst_drawn_v
     assert len(animals) == 1 and animals[0]["quality"]["found_share"] is not None
     assert len(a.results_by_animal) == 1
     text = methods_text(a.record)
-    assert "cylinders of water" in text and "put in the water" in text and "92.6%" in text
+    assert "cylinders of water" in text and "put in the water" in text and "93.8%" in text
     assert "hung" not in text and "zone" not in text.lower()

@@ -331,7 +331,7 @@ def test_tail_suspension_uses_the_flow_signal_and_old_tracks_still_work():
     from vole.measures import tail_suspension
 
     rule = tail_suspension().immobility_rule
-    assert rule.signal == "flow_residual" and rule.threshold == 0.30 and tail_suspension().version == 4
+    assert rule.signal == "flow_residual" and rule.threshold == 0.30 and tail_suspension().version == 5
     old = scripted([1.0] * 20 + [6.0] * 20)  # tracks from before either signal existed
     imm = immobility(old, rule)
     assert imm.rule.signal == "changed_share" and imm.rule.threshold == 3.5
@@ -454,3 +454,74 @@ def test_old_tracks_without_flow_use_the_rule_before_it(tmp_path):
     del t.signals["flow_residual"]
     imm = immobility(t, ImmobilityRule(signal="flow_residual", threshold=0.12), 0)
     assert imm.rule.signal == "changed_share_30" and imm.rule.threshold == 3.5
+
+
+def _held(tmp_path, name, held_by):
+    """A dark 'mouse' (16 x 50 px) in one compartment from frame 130 (10 frames per second, 24 s; the empty
+    frames first, so that the still mouse is not learned as part of the background). Until frame 180
+    either a dark hand (30 x 30 px) holds it from above, joined to it ("hand"), or the mouse is curled up, the same
+    area but half as tall and twice as wide ("curl"); then it hangs freely."""
+    frames = []
+    for k in range(240):
+        img = np.full((160, 120, 3), (190, 215, 225), np.uint8)
+        if k >= 130:
+            if k < 180 and held_by == "curl":
+                img[50:75, 44:76] = (25, 25, 25)
+            else:
+                img[50:100, 52:68] = (25, 25, 25)
+            if k < 180 and held_by == "hand":
+                img[20:50, 45:75] = (40, 40, 40)
+        frames.append(img)
+    video = tmp_path / name
+    _write_video(video, frames)
+    return video, even_compartments(1, 1, 118, 158, 1, gap=4)
+
+
+def test_the_start_moves_to_when_the_hand_lets_go(tmp_path):
+    from vole.tracking.compartments import CompartmentParams
+
+    video, arena = _held(tmp_path, "hand.mp4", "hand")
+    tracks = track_compartments(video, arena)
+    assert tracks.attrs["presence_starts_s"] == [pytest.approx(13.0)]
+    assert tracks.attrs["trial_starts_s"] == [pytest.approx(18.0, abs=0.15)]
+    assert tracks.attrs["released_s"] == tracks.attrs["trial_starts_s"]
+    kept = track_compartments(video, arena, CompartmentParams(start_at_release=False))  # old records
+    assert kept.attrs["trial_starts_s"] == [pytest.approx(13.0)] and kept.attrs["released_s"] == [None]
+
+
+def test_a_mouse_dropping_back_after_curling_up_does_not_move_the_start(tmp_path):
+    video, arena = _held(tmp_path, "curl.mp4", "curl")
+    tracks = track_compartments(video, arena)
+    assert tracks.attrs["released_s"] == [None]
+    assert tracks.attrs["trial_starts_s"] == [pytest.approx(13.0)]
+
+
+def test_a_body_under_half_its_height_for_over_two_seconds_is_flagged():
+    from vole.measures.immobility import shortened
+
+    t = scripted([1.0] * 600)  # 10 frames per second, 60 s
+    h = np.full((600, 1), 50.0, np.float32)
+    h[20:50] = 20.0  # 3 s shortened: possibly climbing
+    h[60:70] = 20.0  # 1 s: curled up in a struggle, not flagged
+    h[100:250] = 20.0  # 15 s: climbed and holding on
+    assert shortened(t, 0) is None  # tracks from before the height was kept
+    t.signals["body_height"] = h
+    s = shortened(t, 0)
+    assert s[20:50].all() and not s[60:70].any() and s[100:250].all() and s.sum() == 180
+    r = compute_assay(t, even_compartments(0, 0, 10, 10, 1), tail_suspension(), start_s=0.0)
+    assert r.values["shortened_time"] == pytest.approx(18.0)
+    assert any("climbed its tail" in w for w in r.warnings)
+    del t.signals["body_height"]
+    r = compute_assay(t, even_compartments(0, 0, 10, 10, 1), tail_suspension(), start_s=0.0)
+    assert math.isnan(r.values["shortened_time"]) and not any("climbed" in w for w in r.warnings)
+
+
+
+def test_time_near_the_threshold_and_the_result_at_either_end():
+    from vole.measures.immobility import borderline
+
+    t = scripted([0.2] * 100 + [0.45] * 100 + [2.0] * 100)  # still, close to the threshold (0.5), moving
+    b = borderline(t, RULE, 0, 0.0, 30.0)
+    assert b["low"] == pytest.approx(0.4) and b["high"] == pytest.approx(0.6)
+    assert b["near_s"] == pytest.approx(10.0, abs=0.3)
+    assert b["low_s"] == pytest.approx(10.0, abs=0.3) and b["high_s"] == pytest.approx(20.0, abs=0.3)

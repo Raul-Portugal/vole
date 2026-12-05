@@ -174,7 +174,8 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
         if flow:
             how = ("the motion inside the mouse between frames about 1/30 s apart: dense optical flow (OpenCV's DIS "
                    "method, at half size, inside the mouse's outline), minus the best rigid move of the whole mouse "
-                   "(a shift and a turn, so that a passive swing does not count), averaged over the mouse and "
+                   "(a shift and a turn, so that " + ("drifting in the water" if swim else "a passive swing")
+                   + " does not count), averaged over the mouse and "
                    "divided by its size (the square root of its area); frames repeating the previous one left out")
         elif rule.get("signal") == "changed_share_lagged":
             how = ("the share of the mouse's pixels that changed between frames 0.2 s apart (pixels that belonged "
@@ -205,6 +206,10 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
     sources = {a.get("start_source") for a in animals}
     window = (f"Each mouse was scored from the moment it had been {placed}, taken as the first moment from which it "
               f"was in view for {hold:g} s without a break")
+    if isinstance(params, dict) and params.get("start_at_release") and not swim and not freeze:
+        window += (", or, where a hand or a shelf held it at first, the moment it was let go (its centre dropping by "
+                   "at least 0.3 of its size within the first minute while the dark area shrank to under 1/1.2 of "
+                   "what it was)")
     if sources and sources != {"found by the software"}:
         window += " (moved by the experimenter where the run records say so)"
     if all(d is not None for d in durations):
@@ -238,11 +243,13 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
                      "person on 88% and 85% of seconds.")
     elif swim:
         parts.append("The tracking could not be corrected by hand in this version, and the rule was not checked "
-                     "against scoring by hand in this study. The threshold of 1.75 was chosen on 10 videos of another "
-                     "laboratory scored for floating by four people (Sturman et al. 2020); judged on each video with "
-                     "the threshold chosen on the other nine, it agreed with the people's majority on 92.6% of "
-                     "1-second moments (each person agreed with the other three on 89.2%); another "
-                     "set-up (camera, cylinder, water, frame rate) may need another threshold.")
+                     "against scoring by hand in this study. Vole's default threshold (0.225 body sizes per second on the motion "
+                     "inside the mouse; 1.75 of its area per second on the outline before version 3) was chosen on 10 "
+                     "videos of another laboratory scored for floating by four people (Sturman et al. 2020); judged on "
+                     "each video with the threshold chosen on the other nine, its floating time was within 10 s of "
+                     "the people's mean on average and it agreed with the people's majority on 93.8% of 1-second "
+                     "moments (each person agreed with the other three on 89.2%); another set-up (camera, cylinder, "
+                     "water, frame rate) may need another threshold.")
     else:
         parts.append("The tracking could not be corrected by hand in this version, and the immobility rule was not "
                      "checked against scoring by hand in this study. On three videos of our own, with the rule set "
