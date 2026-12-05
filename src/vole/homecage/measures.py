@@ -214,6 +214,7 @@ def _summary(sec: Seconds, sel: np.ndarray, a: int, zone_names: list[str]) -> di
     out["moving_s"] = float(sec.moving[sel, a].sum())
     mv = sec.moving[sel, a]
     out["speed_moving_cm_s"] = float(np.nanmean(sec.step_cm[sel, a][mv])) if mv.any() else float("nan")
+    out["moving_distance_cm"] = float(np.nansum(sec.step_cm[sel, a][mv]))
     asl = sec.asleep[sel, a]
     out["asleep_s"] = float(asl.sum())
     out["asleep_in_heap_s"] = float((asl & heap).sum())
@@ -222,6 +223,7 @@ def _summary(sec: Seconds, sel: np.ndarray, a: int, zone_names: list[str]) -> di
     out["sleep_bouts"] = float(starts.sum())  # bouts that start in these seconds
     lengths = [int((sec.bout_id[:, a] == b).sum()) for b in np.unique(sec.bout_id[starts, a])]
     out["sleep_bout_mean_s"] = float(np.mean(lengths)) if lengths else float("nan")
+    out["sleep_bout_total_s"] = float(np.sum(lengths)) if lengths else 0.0
     out["sleep_bouts_per_h_asleep"] = (out["sleep_bouts"] / (out["asleep_s"] / 3600.0)
                                        if out["asleep_s"] > 0 else float("nan"))
     z = sec.zone[sel, a]
@@ -268,17 +270,57 @@ def settings_record(settings: CageMeasureSettings | None = None) -> dict:
     return asdict(settings or CageMeasureSettings())
 
 
+MEANS = {  # measures that are ratios: summed over files (and mice) by their parts, then divided
+    "speed_moving_cm_s": ("moving_distance_cm", "moving_s", 1.0),
+    "sleep_bout_mean_s": ("sleep_bout_total_s", "sleep_bouts", 1.0),
+    "sleep_bouts_per_h_asleep": ("sleep_bouts", "asleep_s", 3600.0),
+}
+
+
 def long_table(rows: list[dict]):  # noqa: ANN201
-    """The rows as a pandas DataFrame (cage, mouse, day, ZT bin, measure, value; one file's bins summed when a
-    bin spans two files)."""
+    """The rows as a pandas DataFrame (cage, mouse, day, ZT bin, measure, value). Rows of one bin from two files
+    (or, for "all mice", from several mice) are summed; the ratio measures (``MEANS``: speed while moving, mean
+    sleep bout, bouts per hour asleep) are computed again from their summed parts, which stay in the table. A
+    sleep bout that runs over the end of one file into the next counts as two (files are measured one by one)."""
     import pandas as pd
 
     df = pd.DataFrame(rows)
     if df.empty:
         return df
     keys = ["cage", "mouse", "day", "zt_bin_h", "measure"]
-    sums = df[~df.measure.isin(["speed_moving_cm_s", "sleep_bout_mean_s", "sleep_bouts_per_h_asleep"])]
-    return sums.groupby(keys, as_index=False)["value"].sum()
+    sums = df[~df.measure.isin(list(MEANS))].groupby(keys, as_index=False)["value"].sum()
+    wide = sums.pivot_table(index=keys[:-1], columns="measure", values="value", aggfunc="sum")
+    extra = []
+    for m, (num, den, scale) in MEANS.items():
+        if num in wide and den in wide:
+            with np.errstate(invalid="ignore", divide="ignore"):
+                v = scale * wide[num] / wide[den].where(wide[den] > 0)
+            extra.append(v.rename("value").reset_index().assign(measure=m))
+    out = pd.concat([sums, *extra], ignore_index=True) if extra else sums
+    return out.sort_values(keys, kind="stable").reset_index(drop=True)
+
+
+def hourly_series(table, cage: str, mouse: str, measure: str = "distance_cm"):  # noqa: ANN001, ANN201
+    """One mouse's measure per recorded hour, from ZT0 of its first day to the end of its last, per hour of
+    recording (the hour's sum divided by its recorded hours; NaN where nothing was recorded): the series
+    ``circadian`` takes."""
+    import datetime as _dt
+
+    t = table[(table.cage == cage) & (table.mouse == mouse)]
+    if not len(t):
+        return np.zeros(0)
+    t = t.assign(hour=np.floor(t.zt_bin_h).astype(int))
+    v = t[t.measure == measure].groupby(["day", "hour"])["value"].sum()
+    rec = t[t.measure == "recorded_s"].groupby(["day", "hour"])["value"].sum() / 3600.0
+    days = sorted(t.day.unique())
+    d0 = _dt.date.fromisoformat(days[0])
+    n_days = (_dt.date.fromisoformat(days[-1]) - d0).days + 1
+    out = np.full(24 * n_days, np.nan)
+    for (day, hour), x in v.items():
+        r = rec.get((day, hour), 0.0)
+        if r > 0:
+            out[24 * (_dt.date.fromisoformat(day) - d0).days + hour] = x / r
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ circadian

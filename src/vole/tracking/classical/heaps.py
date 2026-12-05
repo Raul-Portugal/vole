@@ -7,7 +7,10 @@ least ``heap_min`` animals is a heap where it stays put: its middle stays within
 ``HEAP_STILL_SHARE`` of the frames within ``HEAP_WINDOW_S`` either side. Awake mice bunched together move on
 within seconds, and their split positions stay reported (as for every test, with the contact listed where names
 may have been exchanged). An animal found nowhere and last seen within ``HEAP_PRESUME`` body lengths of the heap
-(or not seen yet in the file) is counted in it: a heap of four often has the size of three.
+is counted in it: a heap of four often has the size of three. An animal not seen yet in the file is counted in it
+only when a heap was there within ``HEAP_START_S`` of the file's first analysed frame (mice asleep in a heap when the
+recording starts; the heap may break for a while and come back), until the animal is first seen; a heap that forms
+later does not take a mouse that was out of sight before it formed (in a shelter, say).
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ HEAP_WINDOW_S = 30.0
 HEAP_STILL = 0.05
 HEAP_STILL_SHARE = 0.8
 HEAP_PRESUME = 1.5
+HEAP_START_S = 10.0
 
 
 def mark_heaps(size: np.ndarray, gx: np.ndarray, gy: np.ndarray, time_s: np.ndarray, analysed: np.ndarray,
@@ -46,6 +50,10 @@ def mark_heaps(size: np.ndarray, gx: np.ndarray, gy: np.ndarray, time_s: np.ndar
     heap_frame = has & (near >= HEAP_STILL_SHARE * np.maximum(count, 1))
     heap = np.zeros((T, n), np.float32)
     last = np.full((n, 2), np.nan)  # where each animal was last found
+    ok = np.flatnonzero(analysed)
+    first = (ok[0] if len(ok) else 0)
+    early = ok[(time_s[ok] - time_s[first]) <= HEAP_START_S] if len(ok) else ok
+    from_start = bool(heap_frame[early].any())  # a heap when the recording began
     for f in range(T):
         if not analysed[f]:
             continue
@@ -54,8 +62,9 @@ def mark_heaps(size: np.ndarray, gx: np.ndarray, gy: np.ndarray, time_s: np.ndar
             inside = [a for a in range(n) if size[f, a] >= heap_min
                       and abs(gx[f, a] - c[0]) < 1e-3 and abs(gy[f, a] - c[1]) < 1e-3]
             for a in range(n):
-                if size[f, a] == 0 and (not np.isfinite(last[a, 0])
-                                        or np.hypot(*(last[a] - c)) <= HEAP_PRESUME * body_px):
+                seen = np.isfinite(last[a, 0])
+                if size[f, a] == 0 and ((not seen and from_start)
+                                        or (seen and np.hypot(*(last[a] - c)) <= HEAP_PRESUME * body_px)):
                     inside.append(a)
                     gx[f, a], gy[f, a] = c
             heap[f, inside] = len(inside)

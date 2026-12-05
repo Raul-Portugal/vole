@@ -151,7 +151,7 @@ class CageDialog(QDialog):
         frow.addWidget(choose)
         form.addRow("Camera files", frow)
         lay.addLayout(form)
-        lay.addWidget(label("The mice (up to four): a name for each, and its mark as you would describe it "
+        lay.addWidget(label("The mice (two to four): a name for each, and its mark as you would describe it "
                             "(“shoulder patch”, “tail stripes”, “unmarked”).", "muted"))
         grid = QGridLayout()
         grid.addWidget(label("Name", "muted", wrap=False), 0, 1)
@@ -193,8 +193,10 @@ class CageDialog(QDialog):
             raise ValueError("Choose the folder of the cage's camera files.")
         mice = [Mouse(name=n.text().strip(), mark=m.text().strip())
                 for n, m in zip(self.mouse_names, self.mouse_marks, strict=True) if n.text().strip()]
-        if not mice:
-            raise ValueError("Name at least one mouse.")
+        if len(mice) < 2:
+            raise ValueError("Name the cage's mice: two to four (one mouse alone is tracked as any other test).")
+        if len({m.name for m in mice}) != len(mice):
+            raise ValueError("Give each mouse its own name.")
         return Cage(name=name, folder=folder, group=self.group.text().strip(), mice=mice)
 
     def _accept(self) -> None:
@@ -1138,10 +1140,10 @@ class HomeCageWindow(QWidget):
             self._set_busy("")
             self.naming = rows
             self._rows_cache.pop(cage, None)
-            again = sum(r["name_again"] for r in rows)
+            failed = sum(not r.get("passed") for r in rows)
             self.say(f"Cage {cage}: {len(rows)} file{'s' if len(rows) != 1 else ''} named"
-                     + (f"; in {again} of them the marks no longer match what was learned: name the cage again."
-                        if again else "."))
+                     + (f"; in {failed} the look did not pass its check, so their mice are counted together only."
+                        if failed else "."))
             self.refresh_names()
 
         run_in_thread(lambda: self.ws.name_files(cage), done, self._failed("Naming"))
@@ -1154,7 +1156,7 @@ class HomeCageWindow(QWidget):
             i = t.rowCount()
             t.insertRow(i)
             sure = r.get("names_sure")
-            note = ("the marks no longer match what was learned: name the cage again" if r.get("name_again") else "")
+            note = "" if r.get("passed") else "mice counted together only (no names)"
             for col, text in enumerate((r["file"], "passed" if r.get("passed") else "did not pass",
                                         "–" if sure is None or not np.isfinite(sure) else f"{100 * sure:.0f}%", note)):
                 t.setItem(i, col, _item(text))

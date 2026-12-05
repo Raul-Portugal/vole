@@ -914,14 +914,19 @@ each, a person's names on every frame) gave the same results with home-cage trac
 
 | What (drawn) | Result | Bar |
 |---|---|---|
-| An hour asleep in one heap: mice found or reported in the heap | 98.5-99.7% (0% before home-cage tracking) | 99%: met on two of three runs |
+| An hour asleep in one heap: mice found or reported in the heap | 98.5% and 99.4% (two hours; 0% before home-cage tracking); 99.6-99.7% tracking every 2nd or 3rd frame | 99%: met on one of the two full-rate hours |
+| A busy hour after lights-off: mice found | 92.7% (as before; mice under the shelter 79%) | 99%: **not met** |
+| An hour with a cage change: mice found | 79.4% (78.7% before) | 99%: **not met** |
+| No position reported for a mouse inside a heap | 2.9-3.8% of heap frames still get one (at the heap's edge, or when it breaks into parts) | none: **not met** |
 | A cage change inside a file: name changes not listed | 0 (9 before) | 0: met |
-| Names across 14 files over a week, marks fading: best guess right on later files | 96.7% | 99.5%: **not met** |
-| Names across files: sure names that were wrong | 0 of 25.6% of frames sure | 0: met |
-| Sleep in a heap / nest time / time near each other, against the drawn truth | 95-98% / 97-99% / 90-100% | like with like, reported |
-| Sleep alone / distance, against the drawn truth | 56-65% / 1.3-1.5x | reported (limited by mice under the shelter and position jitter) |
-| Every 3rd frame instead of every frame | as many mice found; no unlisted name change | reported |
-| One cage-day at 5 tracked frames a second | 4.4 h in one process; 70 min with four processes | 3 h in one process: **not met** |
+| Names across 14 files over a week, marks fading: best guess right on later files | 95.9% (61.9% of frames sure) | 99.5%: **not met** |
+| Names across files: sure names that were wrong, in the names and in the file the measures read | 0 and 0 | 0: met |
+| Sleep in a heap / nest time / time near each other, against the drawn truth | asleep and busy hours: 95-98% / 97-105% / 87-100%; the cage-change hour: 0% / 26% / 62% (the heap before the change is not repaired: that file has no neighbouring hours) | like with like, reported |
+| Sleep alone, against the drawn truth | 0.54-3.7x (asleep hour: 667 s tracked against 181 s at full rate, 98 s every 3rd frame; busy and cage-change hours 0.56-0.65x) | reported (limited by mice under the shelter and position jitter) |
+| Distance and time moving, against the drawn truth | 1.3-1.6x at full rate (busy hour 1.42x every 3rd frame); on the asleep hour tracking every 3rd frame, 274 cm against 100 and 39 s moving against 13 (162 cm and 17 s at full rate) | reported: **worse every 3rd frame on a sleeping cage** |
+| Every 3rd frame instead of every frame (15 fps drawn) | as many mice found (busy hour 91.9% against 92.7%); no unlisted name change | reported |
+| One cage-day at 5 tracked frames a second | 4.4 h in one process; 70 min with four processes | 3 h in one process: **not met**. The study screen tracks one file after another in one process, at about 5 tracked frames a second whatever the camera's rate |
+| Infrared home-cage video | not done (no real infrared four-mouse footage) | not done |
 
 Source: `eval/results/homecage/` (`h2_cage*.json`, `h3_names.json`, `h4_measures*.json`, `h5_speed.json`),
 `eval/results/damm/*_off_cage.json`; method and lessons in `docs/HOMECAGE.md` section 10 and

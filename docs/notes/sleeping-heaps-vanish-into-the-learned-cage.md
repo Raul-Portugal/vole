@@ -16,3 +16,4 @@ Found 2026-12-05 (session 34, `docs/HOMECAGE.md` H0-H2) on drawn home-cage hours
   awake mice at the food a heap. Set on drawn mice only: check on real infrared video before trusting.
 - A cage change inside a file needs its own empty cage for each side, and the change is a moment when names may
   have been exchanged (all mice out of the cage): list it for review. Without that, 9 name changes went unlisted.
+- **A mouse not seen yet is counted in a heap only if the heap was there from the start of the file.** At first any mouse never seen in the file was counted in any heap. A heap that formed later then took a mouse that had been out of sight all along (in the shelter, say), and the mouse's sleep and zone were credited to the heap. Mice asleep together when the recording starts are the case the rule is for. A mouse that has been seen is counted only if it was last seen near the heap. Found by the independent review (H8); `tests/test_heaps.py`.

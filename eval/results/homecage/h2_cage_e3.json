@@ -11,8 +11,8 @@
   "accounted": {
    "mouse_frames": 71960,
    "found": 0.03368538076709283,
-   "in_heap_reported": 0.963674263479711,
-   "accounted": 0.9973596442468038,
+   "in_heap_reported": 0.9636881600889383,
+   "accounted": 0.9973735408560311,
    "positions_for_mice_in_heaps": 1183,
    "stray_positions": 3,
    "stray_per_hour": 9.005002779321845,
@@ -31,7 +31,7 @@
     "shelter": {
      "mouse_frames": 999,
      "found": 0.7207207207207207,
-     "accounted": 0.9209209209209209
+     "accounted": 0.9219219219219219
     }
    }
   },

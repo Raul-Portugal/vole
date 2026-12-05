@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-05, thirty-fourth working session (home-cage deep phenotyping: plan `docs/HOMECAGE.md` approved, H0-H2 built, progress in its section 10; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.1, 2026-12-03). Read this first when resuming.
+Last updated: 2026-12-05, thirty-fourth working session (home-cage deep phenotyping: plan `docs/HOMECAGE.md` approved, H0-H5, H7 built and reviewed (H8), progress in its section 10; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.1, 2026-12-03). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -447,6 +447,8 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 34, continued (2026-12-05): home-cage H8, independent review acted on** (`docs/HOMECAGE.md` section 10). Pass with fixes. Fixed: sure names could sit on another mouse's track in the cage-names file (`names.cage_tracks` now maps name by name; scored as written: 0 wrong); nested cuts merged; a never-seen mouse counted in a heap only if the heap was there from the file's start; export per mouse only from files whose names passed, plus "all mice", day quality columns, ratio measures recomputed, circadian CSV, run record; the screen tracks at about 5 tracked frames/s, drops the meaningless "name again", caches scans and the model, needs 2-4 mice. Drawn hours unchanged; drawn week 95.9% right, 61.9% sure, none sure and wrong (bar 99.5% missed). Reports now state every missed bar (VALIDATION 18e). Left: a person's check on real marked cages (the pilot), H6, the batch queue with several processes.
 
 **Session 34, continued (2026-12-05): home-cage H7, the study screen** (`docs/HOMECAGE.md` section 10). "Home-cage study…" on the first page opens `app/homecage_window.py` over `vole.homecage.workspace` (headless, tested from folder to tables): study and events, files (floor and zones clicked, tracking in the background every 3rd frame), names (learn, name the groups from picture strips, name every file), quality calendar, actogram, export of the long table and the daily lines. Not done: batch queue with several processes, per-mouse page, the dark theme.
 

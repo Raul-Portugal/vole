@@ -1,8 +1,8 @@
 {
  "asleep": {
   "frames": 53970,
-  "seconds_to_track": 2191.3841915999074,
-  "frames_per_s": 24.62826929521521,
+  "seconds_to_track": 1986.8673078001011,
+  "frames_per_s": 27.163364049588523,
   "truth": {
    "share_in_heap_3plus": 0.9787845099129145,
    "share_in_shelter": 0.013891977024272743,
@@ -11,8 +11,8 @@
   "accounted": {
    "mouse_frames": 215880,
    "found": 0.056197887715397445,
-   "in_heap_reported": 0.9286223828052622,
-   "accounted": 0.9848202705206597,
+   "in_heap_reported": 0.9286316472114138,
+   "accounted": 0.9848295349268112,
    "positions_for_mice_in_heaps": 8138,
    "stray_positions": 2445,
    "stray_per_hour": 2446.3590883824345,
@@ -31,7 +31,7 @@
     "shelter": {
      "mouse_frames": 2999,
      "found": 0.8139379793264422,
-     "accounted": 0.9199733244414805
+     "accounted": 0.9206402134044681
     }
    }
   },
@@ -72,17 +72,18 @@
     "patches": 1,
     "repaired_px": 1650
    },
+   "every": 1,
    "heap_min": 3,
    "partial_start": true,
    "scene_changes_s": [],
-   "share_in_heap": 0.9286455438206411
+   "share_in_heap": 0.9286826014452474
   },
   "finder": "brightness"
  },
  "asleep_moved": {
   "frames": 53970,
-  "seconds_to_track": 1733.9098329001572,
-  "frames_per_s": 31.12618601956318,
+  "seconds_to_track": 1577.7607019999996,
+  "frames_per_s": 34.20670823629122,
   "truth": {
    "share_in_heap_3plus": 0.9918890124143043,
    "share_in_shelter": 0.0,
@@ -152,6 +153,7 @@
     "patches": 2,
     "repaired_px": 1527
    },
+   "every": 1,
    "heap_min": 3,
    "partial_start": true,
    "scene_changes_s": [],
@@ -161,8 +163,8 @@
  },
  "night": {
   "frames": 18000,
-  "seconds_to_track": 656.1746653001755,
-  "frames_per_s": 27.43172047303239,
+  "seconds_to_track": 649.7335382001474,
+  "frames_per_s": 27.70366456665068,
   "truth": {
    "share_in_heap_3plus": 0.0,
    "share_in_shelter": 0.2680138888888889,
@@ -228,6 +230,7 @@
   },
   "home_cage": {
    "absorbed": null,
+   "every": 1,
    "heap_min": 3,
    "partial_start": true,
    "scene_changes_s": [],
@@ -237,8 +240,8 @@
  },
  "change": {
   "frames": 18000,
-  "seconds_to_track": 475.95769339986145,
-  "frames_per_s": 37.81848733533937,
+  "seconds_to_track": 480.6916489000432,
+  "frames_per_s": 37.44604267868815,
   "truth": {
    "share_in_heap_3plus": 0.2413611111111111,
    "share_in_shelter": 0.223625,
@@ -304,6 +307,7 @@
   },
   "home_cage": {
    "absorbed": null,
+   "every": 1,
    "heap_min": 3,
    "partial_start": true,
    "scene_changes_s": [

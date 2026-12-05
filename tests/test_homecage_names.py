@@ -74,9 +74,10 @@ def test_names_follow_the_mice_across_a_listed_exchange(monkeypatch):
     res = hn.name_file(model, fp, hn.file_fragments(fp, tr), tr, file="f")
     assert res.passed
     t = tr.time_s
-    outside = ~((t >= 20.0) & (t <= 21.0))
+    outside = ~((t >= 19.9) & (t <= 21.1))  # the listed contact and the frames bordering it
     assert np.array_equal(res.name[outside], who[outside])  # the listed exchange put right by the look
     assert (res.how[outside] > 0).mean() > 0.95
+    assert (res.name[res.how > 0] == who[res.how > 0]).all()  # no sure name wrong, contact frames included
     shown = hn.cage_tracks(tr, res, model)
     assert shown.individuals == ["a", "b", "c", "d"]
     apart = outside.copy()
@@ -122,3 +123,26 @@ def test_cage_model_needs_distinct_names():
     assert m.named({1: "rump", 0: "unmarked"}).names == ["rump", "unmarked"]
     with pytest.raises(ValueError):
         m.named(["x", "x"])
+
+
+def test_a_name_no_animal_carries_leaves_that_mouse_unfound(monkeypatch):
+    """When the names on a frame are not all known, each cage mouse still shows only the animal named as it
+    (review H8: a kept permutation once put a sure name on another mouse's track)."""
+    tr, fp, who = _file(exchanged_at=None)
+    model = _model(0.05, monkeypatch)
+    name = np.tile(TRUE, (T, 1))
+    how = np.ones((T, 4), np.int8)
+    name[300:, 0], how[300:, 0] = -1, 0  # animal 0 (mouse c) not named in the second half
+    name[300:, 1], how[300:, 1] = 2, 0  # animal 1 (mouse a) guessed as mouse c, not sure
+    res = hn.FileNames(file="f", name=name, how=how, passed=True, exam={}, drift=0.0, sure_share=0.0,
+                       sure_means=None, record={})
+    shown = hn.cage_tracks(tr, res, model)
+    a, b, c, d = range(4)
+    assert np.allclose(shown.position[:300, c, 0, 0], tr.position[:300, 0, 0, 0])  # first half: animal 0 is c
+    assert np.allclose(shown.position[300:, c, 0, 0], tr.position[300:, 1, 0, 0])  # then the guess, not sure
+    assert (shown.signals["name_sure"][300:, c] == 0).all()
+    assert np.isnan(shown.position[300:, a, 0, 0]).all() and (shown.state[300:, a] == FrameState.NOT_FOUND).all()
+    assert (shown.signals["name_sure"][300:, a] == 0).all()
+    for k, animal in ((b, 3), (d, 2)):  # the sure ones keep their own tracks
+        assert np.allclose(shown.position[:, k, 0, 0], tr.position[:, animal, 0, 0])
+        assert (shown.signals["name_sure"][:, k] == 1).all()

@@ -49,16 +49,34 @@ def test_a_study_from_folder_to_tables(drawn, tmp_path):  # noqa: ANN001
     table = pd.read_csv(paths["measures"])
     assert set(table.columns) >= {"cage", "group", "mouse", "day", "zt_bin_h", "measure", "value"}
     assert (table.group == "control").all() and "zone_shelter_s" in set(table.measure)
-    rec = table[(table.measure == "recorded_s") & (table.mouse == "animal_1")].value.sum()  # not named yet
-    assert rec == pytest.approx(40, abs=4)
+    assert set(table.mouse) == {"all mice"}  # not named yet: no per-mouse rows (an animal is not a mouse yet)
+    rec = table[(table.measure == "recorded_s")].value.sum()  # four mice, two files of 20 s
+    assert rec == pytest.approx(4 * 40, abs=8)
+    assert table.day_recorded_h.notna().all() and table.day_mice_accounted.between(0, 1).all()
+    circ = pd.read_csv(paths["circadian"])
+    assert set(circ.mouse) == {"all mice"} and (circ.hours_recorded == 2).all()  # too few hours: NaN measures
+    rr = json.loads(paths["run_record"].read_text())
+    assert rr["version"] and len(rr["cages"]["A"]["files"]) == 2
+    assert rr["cages"]["A"]["files"][0]["frame_step"] == 3 and rr["cages"]["A"]["files"][0]["names"] is None
     cached = {k: v[1] for k, v in ws._cache.items() if k[0] == "rows"}
     assert len(cached) == 2  # one per tracked file, kept until its tracks change
     ws.measure_rows("A")
     assert all(ws._cache[k][1] is v for k, v in cached.items())  # not computed again
-    days_, grid = ws.actogram("A", "animal_1")
+    days_, grid = ws.actogram("A", "all mice")
     assert grid.shape == (1, 24) and np.isfinite(grid).sum() == 2  # 20:00 and 21:00 (ZT13, ZT14)
     with pytest.raises(ValueError):
         ws.name_mice("A", {0: "not a mouse of this cage"})
+    from vole.tracks import load_tracks, save_tracks
+
+    stem = files[0].name.rsplit(".", 1)[0]
+    every = {"all mice", "animal_1", "animal_2", "animal_3", "animal_4"}
+    for passed, mice in ((False, {"all mice"}), (True, every)):  # names given, exam failed/passed
+        tr = load_tracks(ws.cage_dir("A") / f"{stem}_tracked.h5")
+        tr.attrs["cage_names"] = {"file": files[0].name, "passed": passed}
+        save_tracks(tr, ws.cage_dir("A") / f"{stem}_names.h5")
+        rows = [r for r in ws.measure_rows("A") if r["file"] == files[0].name]
+        assert {r["mouse"] for r in rows if "+" not in r["mouse"]} == mice
+        assert {r["names"] for r in rows} == {"named" if passed else "exam failed"}
 
 
 def test_strips_are_kept_and_measures_cached(drawn, tmp_path):  # noqa: ANN001

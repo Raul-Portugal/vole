@@ -16,7 +16,8 @@ each group the drawn mouse most of its pictures belong to (recorded as such). Ev
 
 Scored per file against the drawn truth, on frames where a mouse is apart (not in a heap, nearest other mouse more
 than a body length away) and found: names right (best guess), names sure, sure names wrong (the unlisted errors:
-must be none), and whether the cage asked to be named again. Results in ``eval/results/homecage/h3_names.json``.
+must be none), the same in the file under the cage's names (``cage_tracks``: a sure cage mouse more than half a body
+length from its drawn mouse is wrong), and whether the cage asked to be named again. Results in ``eval/results/homecage/h3_names.json``.
 Large files in ``--data`` (default ``$VOLE_DATA/homecage/h3``).
 """
 
@@ -208,10 +209,23 @@ def name(d: Path, learn: int) -> None:
                 if res.how[f, a] > 0:
                     sure += 1
                     wrong_sure += not ok
+        # the file under the cage's names (what the measures read): a sure name must sit on its own mouse
+        shown = cage_tracks(pred, res, model)
+        sc = np.stack([shown.point("body_centre", k)[:T] for k in range(model.n)], 1)
+        tc = np.stack([truth.point("body_centre", b)[:T] for b in range(truth.n_individuals)], 1)
+        ns = shown.signals["name_sure"][:T]
+        shown_sure = shown_wrong = 0
+        for k in range(model.n):
+            b = to_truth[k]
+            m = (ns[:, k] > 0) & np.isfinite(sc[:, k]).all(1) & apart[:T, b]
+            shown_sure += int(m.sum())
+            dd = np.hypot(*(sc[m, k] - tc[m, b]).T)
+            shown_wrong += int(np.sum(~(dd <= 0.5 * body_px)))
         hist = model.history[-1] if i >= learn and model.history else {}
         row = {"file": stem, "learned_from": i < learn, "mice_apart_frames": total,
                "names_right": right / total if total else None, "names_sure": sure / total if total else None,
-               "sure_wrong": wrong_sure, "exam": res.exam, "passed": res.passed, "drift": res.drift,
+               "sure_wrong": wrong_sure, "shown_sure": shown_sure, "shown_sure_wrong": shown_wrong,
+               "exam": res.exam, "passed": res.passed, "drift": res.drift,
                "name_again": hist.get("name_again"), "sure_share_found": res.sure_share,
                "seconds_to_name": round(sec, 1), "identity_in_file": (pred.attrs.get("learned_identity") or {}).get(
                    "mode", (pred.attrs.get("learned_identity") or {}).get("why")), **res.record}
@@ -219,7 +233,7 @@ def name(d: Path, learn: int) -> None:
         print(f"{stem}: right {row['names_right']}, sure {row['names_sure']}, sure but wrong {wrong_sure}, "
               f"exam {res.exam}, drift {res.drift:.2f}, again {row['name_again']}", flush=True)
         if i == len(files) - 1:
-            save_tracks(cage_tracks(pred, res, model), d / f"{stem}_cage_names.h5")
+            save_tracks(shown, d / f"{stem}_cage_names.h5")
     later = [r for r in out_files if not r["learned_from"] and r["mice_apart_frames"]]
     tot = sum(r["mice_apart_frames"] for r in later)
     summary = {
@@ -227,6 +241,7 @@ def name(d: Path, learn: int) -> None:
         "names_right": sum(r["names_right"] * r["mice_apart_frames"] for r in later) / tot if tot else None,
         "names_sure": sum(r["names_sure"] * r["mice_apart_frames"] for r in later) / tot if tot else None,
         "sure_wrong_frames": sum(r["sure_wrong"] for r in later),
+        "shown_sure_wrong_frames": sum(r["shown_sure_wrong"] for r in later),
         "files_failed_exam": sum(not r["passed"] for r in later),
         "files_name_again": sum(bool(r["name_again"]) for r in later),
     }

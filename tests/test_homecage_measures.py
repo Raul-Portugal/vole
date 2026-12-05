@@ -117,4 +117,9 @@ def test_long_table_sums_a_bin_over_files():
     df = hm.long_table(rows)
     rec = df[(df.measure == "recorded_s") & (df.mouse == "m0")]
     assert len(rec) == 1 and rec.value.iloc[0] == 1200 and rec.zt_bin_h.iloc[0] == 12.0
-    assert "speed_moving_cm_s" not in set(df.measure)  # means are not summed across files
+    one = df[df.mouse == "m0"].set_index("measure").value
+    assert np.isnan(one["speed_moving_cm_s"])  # never moving: no speed, not a sum of two files' means
+    assert one["sleep_bouts"] == 2 and one["sleep_bout_mean_s"] == pytest.approx(one["sleep_bout_total_s"] / 2)
+    assert one["sleep_bout_mean_s"] > 500  # each file one bout (a bout over a file's end counts twice)
+    hourly = hm.hourly_series(df, "A", "m0", "recorded_s")
+    assert len(hourly) == 24 and hourly[12] == pytest.approx(3600.0) and np.isnan(hourly[:12]).all()

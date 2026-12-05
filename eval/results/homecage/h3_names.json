@@ -49,13 +49,13 @@
   "quality": 4
  },
  "learn_files": 5,
- "seconds_learn": 444.6,
+ "seconds_learn": 442.2,
  "learn_record": {
   "pictures": 3758,
   "stretches": 132,
-  "silhouette": 0.8810652873312103,
-  "batches": 4000,
-  "seconds": 439.0,
+  "silhouette": 0.8953758274908112,
+  "batches": 3000,
+  "seconds": 437.9,
   "device": "GPU (NVIDIA GeForce RTX 4060 Laptop GPU)",
   "stopped": "most batches",
   "settings": {
@@ -71,7 +71,7 @@
    "device": "auto",
    "seed": 0
   },
-  "fragment_silhouette": 0.8803858623595205,
+  "fragment_silhouette": 0.8965700754883301,
   "collisions": 0.0,
   "files": [
    {
@@ -129,7 +129,7 @@
     243,
     2,
     0,
-    915
+    904
    ],
    [
     5,
@@ -138,19 +138,19 @@
     0
    ],
    [
-    7,
-    1428,
+    0,
+    1382,
     0,
     0
    ],
    [
-    258,
+    265,
+    46,
     0,
-    0,
-    0
+    11
    ]
   ],
-  "agreement": 0.9262130347401665
+  "agreement": 0.9118575940281367
  },
  "model": {
   "names": [
@@ -159,7 +159,7 @@
    "rump",
    "shoulders"
   ],
-  "baseline": 1.008399296115532,
+  "baseline": 1.023890022575704,
   "network": "deep"
  },
  "order": {
@@ -173,9 +173,11 @@
    "file": "week_20261201_200000",
    "learned_from": true,
    "mice_apart_frames": 1426,
-   "names_right": 0.39901823281907434,
+   "names_right": 0.3976157082748948,
    "names_sure": 0.3906030855539972,
    "sure_wrong": 0,
+   "shown_sure": 557,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
@@ -183,14 +185,14 @@
     "far_agreed": 0,
     "collisions": 0.0,
     "shared_s": 26.5,
-    "drift": 3.588,
+    "drift": 2.65,
     "passed": true
    },
    "passed": true,
-   "drift": 3.5883490976174444,
+   "drift": 2.649975464901429,
    "name_again": null,
-   "sure_share_found": 0.1355064168223173,
-   "seconds_to_name": 0.5,
+   "sure_share_found": 0.12556486111947943,
+   "seconds_to_name": 0.4,
    "identity_in_file": "too few stretches with the animals apart",
    "pictures": 767,
    "stretches": 22,
@@ -199,7 +201,7 @@
     "pooled_fragments": 0,
     "dissolved": 0
    },
-   "segments": 139,
+   "segments": 85,
    "segments_sure": 10
   },
   {
@@ -209,6 +211,8 @@
    "names_right": null,
    "names_sure": null,
    "sure_wrong": 0,
+   "shown_sure": 0,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
@@ -239,9 +243,11 @@
    "file": "week_20261202_200000",
    "learned_from": true,
    "mice_apart_frames": 4779,
-   "names_right": 0.9401548441096463,
+   "names_right": 0.897468089558485,
    "names_sure": 0.0,
    "sure_wrong": 0,
+   "shown_sure": 0,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
@@ -249,14 +255,14 @@
     "far_agreed": 0,
     "collisions": 0.0,
     "shared_s": 0.4,
-    "drift": 0.665,
+    "drift": 0.519,
     "passed": false
    },
    "passed": false,
-   "drift": 0.6652582344749651,
+   "drift": 0.5190125739649264,
    "name_again": null,
    "sure_share_found": 0.0,
-   "seconds_to_name": 0.7,
+   "seconds_to_name": 0.6,
    "identity_in_file": "what it learned agreed with 0 of the 0 contacts the tracking was certain of; at least 8 and 95% are needed",
    "pictures": 1091,
    "stretches": 75,
@@ -265,7 +271,7 @@
     "pooled_fragments": 0,
     "dissolved": 0
    },
-   "segments": 229,
+   "segments": 214,
    "segments_sure": 0
   },
   {
@@ -275,6 +281,8 @@
    "names_right": 1.0,
    "names_sure": 0.0,
    "sure_wrong": 0,
+   "shown_sure": 0,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
@@ -282,11 +290,11 @@
     "far_agreed": 0,
     "collisions": 0.0,
     "shared_s": 0.0,
-    "drift": 1.242,
+    "drift": 1.047,
     "passed": false
    },
    "passed": false,
-   "drift": 1.2421556300648302,
+   "drift": 1.0470349746802545,
    "name_again": null,
    "sure_share_found": 0.0,
    "seconds_to_name": 0.3,
@@ -305,9 +313,11 @@
    "file": "week_20261203_200000",
    "learned_from": true,
    "mice_apart_frames": 3284,
-   "names_right": 0.9418392204628502,
-   "names_sure": 0.8985992691839221,
+   "names_right": 0.9427527405602923,
+   "names_sure": 0.8995127892813642,
    "sure_wrong": 0,
+   "shown_sure": 2954,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 2,
     "near_agreed": 2,
@@ -315,13 +325,13 @@
     "far_agreed": 3,
     "collisions": 0.0,
     "shared_s": 54.7,
-    "drift": 0.991,
+    "drift": 1.054,
     "passed": true
    },
    "passed": true,
-   "drift": 0.9913496381678045,
+   "drift": 1.0544708946774723,
    "name_again": null,
-   "sure_share_found": 0.25943661971830984,
+   "sure_share_found": 0.2547042253521127,
    "seconds_to_name": 0.8,
    "identity_in_file": "full",
    "pictures": 1349,
@@ -331,8 +341,8 @@
     "pooled_fragments": 13,
     "dissolved": 0
    },
-   "segments": 89,
-   "segments_sure": 24
+   "segments": 69,
+   "segments_sure": 25
   },
   {
    "file": "week_20261204_080000",
@@ -341,6 +351,8 @@
    "names_right": null,
    "names_sure": null,
    "sure_wrong": 0,
+   "shown_sure": 0,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
@@ -372,22 +384,24 @@
    "learned_from": false,
    "mice_apart_frames": 595,
    "names_right": 0.8739495798319328,
-   "names_sure": 0.0,
+   "names_sure": 0.6991596638655462,
    "sure_wrong": 0,
+   "shown_sure": 416,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
     "far": 0,
     "far_agreed": 0,
-    "collisions": 0.8553,
+    "collisions": 0.0,
     "shared_s": 15.7,
-    "drift": 1.857,
-    "passed": false
+    "drift": 1.633,
+    "passed": true
    },
-   "passed": false,
-   "drift": 1.8568949695246326,
+   "passed": true,
+   "drift": 1.6327346002325245,
    "name_again": true,
-   "sure_share_found": 0.0,
+   "sure_share_found": 0.06573776348695963,
    "seconds_to_name": 0.2,
    "identity_in_file": "what it learned agreed with 0 of the 0 contacts the tracking was certain of; at least 8 and 95% are needed",
    "pictures": 364,
@@ -397,8 +411,8 @@
     "pooled_fragments": 0,
     "dissolved": 0
    },
-   "segments": 54,
-   "segments_sure": 0
+   "segments": 26,
+   "segments_sure": 6
   },
   {
    "file": "week_20261205_080000",
@@ -407,6 +421,8 @@
    "names_right": null,
    "names_sure": null,
    "sure_wrong": 0,
+   "shown_sure": 0,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
@@ -430,16 +446,18 @@
     "pooled_fragments": 0,
     "dissolved": 0
    },
-   "segments": 2,
+   "segments": 1,
    "segments_sure": 0
   },
   {
    "file": "week_20261205_200000",
    "learned_from": false,
    "mice_apart_frames": 1320,
-   "names_right": 0.9878787878787879,
-   "names_sure": 0.8651515151515151,
+   "names_right": 0.9833333333333333,
+   "names_sure": 0.8643939393939394,
    "sure_wrong": 0,
+   "shown_sure": 1141,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 2,
     "near_agreed": 2,
@@ -447,13 +465,13 @@
     "far_agreed": 0,
     "collisions": 0.0,
     "shared_s": 27.3,
-    "drift": 3.076,
+    "drift": 2.276,
     "passed": true
    },
    "passed": true,
-   "drift": 3.0757297890480295,
+   "drift": 2.276083637169246,
    "name_again": true,
-   "sure_share_found": 0.10378430083099181,
+   "sure_share_found": 0.10874633825551504,
    "seconds_to_name": 0.5,
    "identity_in_file": "what it learned agreed with 3 of the 3 contacts the tracking was certain of; at least 8 and 95% are needed",
    "pictures": 766,
@@ -463,8 +481,8 @@
     "pooled_fragments": 9,
     "dissolved": 0
    },
-   "segments": 148,
-   "segments_sure": 15
+   "segments": 86,
+   "segments_sure": 16
   },
   {
    "file": "week_20261206_080000",
@@ -473,6 +491,8 @@
    "names_right": null,
    "names_sure": null,
    "sure_wrong": 0,
+   "shown_sure": 0,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
@@ -503,9 +523,11 @@
    "file": "week_20261206_200000",
    "learned_from": false,
    "mice_apart_frames": 1156,
-   "names_right": 0.9878892733564014,
+   "names_right": 0.9870242214532872,
    "names_sure": 0.0,
    "sure_wrong": 0,
+   "shown_sure": 0,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
@@ -513,14 +535,14 @@
     "far_agreed": 0,
     "collisions": 0.0,
     "shared_s": 0.2,
-    "drift": 4.351,
+    "drift": 3.446,
     "passed": false
    },
    "passed": false,
-   "drift": 4.351442813243953,
+   "drift": 3.4463629934708373,
    "name_again": true,
    "sure_share_found": 0.0,
-   "seconds_to_name": 0.3,
+   "seconds_to_name": 0.2,
    "identity_in_file": "what it learned agreed with 0 of the 0 contacts the tracking was certain of; at least 8 and 95% are needed",
    "pictures": 463,
    "stretches": 17,
@@ -529,7 +551,7 @@
     "pooled_fragments": 0,
     "dissolved": 0
    },
-   "segments": 116,
+   "segments": 89,
    "segments_sure": 0
   },
   {
@@ -539,6 +561,8 @@
    "names_right": null,
    "names_sure": null,
    "sure_wrong": 0,
+   "shown_sure": 0,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
@@ -569,24 +593,26 @@
    "file": "week_20261207_200000",
    "learned_from": false,
    "mice_apart_frames": 1392,
-   "names_right": 0.9698275862068966,
-   "names_sure": 0.0,
+   "names_right": 0.9482758620689655,
+   "names_sure": 0.8656609195402298,
    "sure_wrong": 0,
+   "shown_sure": 1205,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
     "far": 0,
     "far_agreed": 0,
-    "collisions": 0.2425,
+    "collisions": 0.0,
     "shared_s": 37.7,
-    "drift": 6.282,
-    "passed": false
+    "drift": 4.705,
+    "passed": true
    },
-   "passed": false,
-   "drift": 6.282040305389863,
+   "passed": true,
+   "drift": 4.705440895057128,
    "name_again": true,
-   "sure_share_found": 0.0,
-   "seconds_to_name": 0.6,
+   "sure_share_found": 0.12330272856588646,
+   "seconds_to_name": 0.5,
    "identity_in_file": "what it learned agreed with 0 of the 1 contacts the tracking was certain of; at least 8 and 95% are needed",
    "pictures": 936,
    "stretches": 12,
@@ -595,8 +621,8 @@
     "pooled_fragments": 0,
     "dissolved": 0
    },
-   "segments": 43,
-   "segments_sure": 0
+   "segments": 31,
+   "segments_sure": 10
   },
   {
    "file": "week_20261208_080000",
@@ -605,6 +631,8 @@
    "names_right": null,
    "names_sure": null,
    "sure_wrong": 0,
+   "shown_sure": 0,
+   "shown_sure_wrong": 0,
    "exam": {
     "near": 0,
     "near_agreed": 0,
@@ -634,10 +662,11 @@
  ],
  "summary": {
   "files_named": 4,
-  "names_right": 0.9670625140040332,
-  "names_sure": 0.2558816939278512,
+  "names_right": 0.9587721263723953,
+  "names_sure": 0.6188662334752408,
   "sure_wrong_frames": 0,
-  "files_failed_exam": 3,
+  "shown_sure_wrong_frames": 0,
+  "files_failed_exam": 1,
   "files_name_again": 4
  }
 }

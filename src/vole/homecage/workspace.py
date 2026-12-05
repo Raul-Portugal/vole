@@ -11,7 +11,10 @@ The study lives in a results folder: ``vole_homecage.json`` (``study.HomeCageStu
   (``group_strips.npz``, kept so that naming can wait for another day);
 - ``<file stem>_names.h5``: the file's tracks under the cage's names (``names.cage_tracks``).
 
-Exports go to ``homecage_measures.csv`` (the long table, H4) and ``homecage_quality.csv`` (the daily lines, H5).
+Exports go to ``homecage_measures.csv`` (the long table, H4; per mouse only from files whose names passed their
+exam, "all mice" from every tracked file; each row with its day's recorded hours and share of mice accounted for),
+``homecage_circadian.csv`` (Van Someren's measures per mouse), ``homecage_quality.csv`` (the daily lines, H5) and
+``homecage_run_record.json`` (version, revision, settings, arenas, files and how each was tracked and named).
 """
 
 from __future__ import annotations
@@ -28,7 +31,8 @@ from .study import Cage, HomeCageStudy
 
 CAGES_DIR = "cages"
 LEARN_FILES = 5  # the naming period: the first files of a cage with mice apart
-EVERY = 3  # every-hour tier: every third frame
+TRACKED_FPS = 5.0  # every-hour tier: about five tracked frames a second (H5: every third frame of 15 fps)
+ALL_MICE = "all mice"  # the cage's mice together (rows from every file, named or not)
 
 
 @dataclass
@@ -72,6 +76,8 @@ class HomeCageWorkspace:
             self.study = HomeCageStudy()
             self.save()
         self._cache: dict = {}  # (kind, cage, file stem) -> (the file's modification time and settings, result)
+        self._known: dict = {}  # cage -> {path text: RecordingFile}, files already read (scan_folder known=)
+        self._models: dict = {}  # cage -> (model files' modification times, CageModel)
 
     # ------------------------------------------------------------------ study and cages
     def save(self) -> None:
@@ -94,8 +100,15 @@ class HomeCageWorkspace:
         return CageArena(**json.loads(p.read_text(encoding="utf-8"))) if p.exists() else None
 
     def timeline(self, cage: str) -> CageTimeline:
+        """The cage folder's files on the clock; files unchanged since the last look are not read again."""
         c = self.study.cage(cage)
-        return scan_folder(c.folder, c.file_pattern) if c.folder else CageTimeline(files=[])
+        if not c.folder:
+            return CageTimeline(files=[])
+        known = self._known.setdefault(cage, {})
+        tl = scan_folder(c.folder, c.file_pattern, known=known)
+        known.clear()
+        known.update({str(f.path): f for f in tl.files})
+        return tl
 
     def files(self, cage: str) -> list[FileStatus]:
         d = self.cage_dir(cage)
@@ -109,9 +122,11 @@ class HomeCageWorkspace:
         return out
 
     # ------------------------------------------------------------------ tracking (H2, H5)
-    def track_file(self, cage: str, file_name: str, every: int = EVERY, progress=None) -> dict:  # noqa: ANN001
-        """Track one file of a cage as a home cage and keep its pictures for naming. Returns its quality
-        (``quality.file_quality``)."""
+    def track_file(self, cage: str, file_name: str, every: int | None = None,  # noqa: ANN001
+                   progress=None) -> dict:
+        """Track one file of a cage as a home cage and keep its pictures for naming. ``every``: track every n-th
+        frame (default: about ``TRACKED_FPS`` tracked frames a second whatever the camera's rate, the rate the
+        accuracy and speed of H5 were measured at). Returns its quality (``quality.file_quality``)."""
         from vole.tracking.classical.multi import CageOptions, track_video_multi
         from vole.tracking.context import TrackerContext
         from vole.tracks import save_tracks
@@ -129,6 +144,9 @@ class HomeCageWorkspace:
         path = Path(c.folder) / file_name
         with VideoReader(path) as r:
             w, h = r.index.width, r.index.height
+            fps = float(r.index.nominal_fps or 0.0)
+        if every is None:
+            every = max(1, int(round(fps / TRACKED_FPS))) if fps > 0 else 3
         ctx = TrackerContext(arena_mask=arena.mask(w, h), px_per_cm=arena.px_per_cm, polarity=arena.polarity,
                              n_animals=len(c.mice), animal_length_cm=arena.animal_length_cm)
         d = self.cage_dir(cage)
@@ -186,10 +204,18 @@ class HomeCageWorkspace:
         return [d[f"group_{k}"] for k in range(len(d.files))]
 
     def model(self, cage: str):  # noqa: ANN201
+        """The cage's learned model, read again only when its files change."""
         from .names import CageModel
 
         p = self.cage_dir(cage) / "cage_model.json"
-        return CageModel.load(p) if p.exists() else None
+        if not p.exists():
+            return None
+        pt = p.with_suffix(".pt")
+        stamp = (p.stat().st_mtime_ns, pt.stat().st_mtime_ns if pt.exists() else 0)
+        hit = self._models.get(cage)
+        if hit is None or hit[0] != stamp:
+            hit = self._models[cage] = (stamp, CageModel.load(p))
+        return hit[1]
 
     def name_mice(self, cage: str, names: dict[int, str]) -> None:
         """The person's names for the groups (group number -> mouse name of the study)."""
@@ -257,7 +283,11 @@ class HomeCageWorkspace:
         return day_quality(self.timeline(cage), qs, self.study.lights, cage=cage)
 
     def measure_rows(self, cage: str) -> list[dict]:
-        from .measures import CageMeasureSettings, file_rows
+        """The long table's rows of every tracked file of a cage. Per-mouse (and per-pair) rows only from files
+        whose names passed their exam (a tracked animal is not the same mouse from one file to the next until
+        named); every file's mice also summed as "all mice". Each row says how its file was named (``names``:
+        "named", "exam failed" or "not named")."""
+        from .measures import CageMeasureSettings
 
         arena = self.arena(cage)
         st = CageMeasureSettings(bin_h=self.study.bin_minutes / 60.0)
@@ -267,17 +297,63 @@ class HomeCageWorkspace:
             if rf.start is None or not (self.cage_dir(cage) / f"{stem}_tracked.h5").exists():
                 continue
             key = (rf.start, self.study.lights, arena.px_per_cm, json.dumps(arena.zones, sort_keys=True), st)
-            rows += self._cached("rows", cage, stem, key, lambda stem=stem, rf=rf: file_rows(
-                self._shown(cage, stem), rf.start, self.study.lights, arena.px_per_cm, arena.zones, st, cage=cage,
-                file=rf.path.name))
+            rows += self._cached("rows", cage, stem, key, lambda stem=stem, rf=rf: self._file_rows(
+                cage, stem, rf, arena, st))
         group = self.study.cage(cage).group
         return [{**r, "group": group} for r in rows]
 
+    def _file_rows(self, cage: str, stem: str, rf, arena: CageArena, st) -> list[dict]:  # noqa: ANN001
+        from .measures import file_rows
+
+        tracks = self._shown(cage, stem)
+        names = tracks.attrs.get("cage_names")
+        status = "not named" if not names else ("named" if names.get("passed") else "exam failed")
+        rows = file_rows(tracks, rf.start, self.study.lights, arena.px_per_cm, arena.zones, st, cage=cage,
+                         file=rf.path.name)
+        together = [{**r, "mouse": ALL_MICE} for r in rows if "+" not in r["mouse"]]
+        mine = rows if status == "named" else []
+        return [{**r, "names": status} for r in mine + together]
+
+    def run_record(self) -> dict:
+        """What the export was made from: Vole's version and revision, the study, the measure settings, and per
+        cage its arena and every tracked file with how it was tracked and named."""
+        from vole import __version__
+        from vole.pipeline import code_revision
+
+        from .measures import CageMeasureSettings, settings_record
+
+        cages = {}
+        for c in self.study.cages:
+            arena = self.arena(c.name)
+            files = []
+            for f in self.files(c.name):
+                if not f.tracked:
+                    continue
+                tr = self._shown(c.name, Path(f.name).stem)
+                hc = tr.attrs.get("home_cage", {})
+                files.append({"file": f.name, "start": f.start, "frame_step": int(tr.attrs.get("frame_step", 1)),
+                              "home_cage": hc, "names": tr.attrs.get("cage_names"),
+                              "video": tr.attrs.get("video"), "tracker": tr.attrs.get("tracker"),
+                              "tracker_version": tr.attrs.get("version"), "params": tr.attrs.get("params")})
+            model = self.cage_dir(c.name) / "cage_model.json"
+            cages[c.name] = {"arena": asdict(arena) if arena else None, "files": files,
+                             "cage_model": json.loads(model.read_text(encoding="utf-8")) if model.exists() else None}
+        return {"what": "Vole home-cage study export", "version": __version__, "code_revision": code_revision(),
+                "made": time.strftime("%Y-%m-%d %H:%M:%S"), "study": asdict(self.study),
+                "measure_settings": settings_record(CageMeasureSettings(bin_h=self.study.bin_minutes / 60.0)),
+                "notes": ["Per-mouse rows come only from files whose names passed their exam; 'all mice' rows "
+                          "from every tracked file.",
+                          "Files are measured one by one: a sleep bout running from one file into the next "
+                          "counts as two, and a run of still seconds cut by a file's end may fall short of 40 s.",
+                          "Circadian measures use each hour's activity per hour recorded."],
+                "cages": cages}
+
     def export(self) -> dict[str, Path]:
-        """The long table of every cage's measures and the daily quality lines, as CSV in the results folder."""
+        """The long table, the circadian measures, the daily quality lines and the run record, in the results
+        folder."""
         import pandas as pd
 
-        from .measures import long_table
+        from .measures import circadian, hourly_series, long_table
 
         rows, days = [], []
         for c in self.study.cages:
@@ -286,12 +362,27 @@ class HomeCageWorkspace:
             rows += self.measure_rows(c.name)
             days += [{k: v for k, v in r.items() if k != "hours"} for r in self.quality(c.name)]
         table = long_table(rows)
+        circ = []
         if len(table):
             groups = {c.name: c.group for c in self.study.cages}
             table.insert(1, "group", table["cage"].map(groups))
-        paths = {"measures": self.folder / "homecage_measures.csv", "quality": self.folder / "homecage_quality.csv"}
+            q = pd.DataFrame(days)
+            if len(q):
+                q = q.rename(columns={"recorded_h": "day_recorded_h", "accounted": "day_mice_accounted"})
+                table = table.merge(q[["cage", "day", "day_recorded_h", "day_mice_accounted"]], on=["cage", "day"],
+                                    how="left")
+            for (cage, mouse), _ in table[~table.mouse.str.contains("+", regex=False)].groupby(["cage", "mouse"]):
+                for measure in ("distance_cm", "moving_s"):
+                    x = hourly_series(table, cage, mouse, measure)
+                    circ.append({"cage": cage, "group": groups.get(cage), "mouse": mouse, "activity": measure,
+                                 "hours_recorded": int(np.isfinite(x).sum()), **circadian(x)})
+        paths = {"measures": self.folder / "homecage_measures.csv", "quality": self.folder / "homecage_quality.csv",
+                 "circadian": self.folder / "homecage_circadian.csv",
+                 "run_record": self.folder / "homecage_run_record.json"}
         table.to_csv(paths["measures"], index=False)
         pd.DataFrame(days).to_csv(paths["quality"], index=False)
+        pd.DataFrame(circ).to_csv(paths["circadian"], index=False)
+        paths["run_record"].write_text(json.dumps(self.run_record(), indent=1, default=str), encoding="utf-8")
         return paths
 
     def actogram(self, cage: str, mouse: str, measure: str = "distance_cm") -> tuple[list[str], np.ndarray]:

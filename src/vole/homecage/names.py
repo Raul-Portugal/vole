@@ -551,7 +551,12 @@ def name_file(model: CageModel, fp: FilePictures, frags: Fragments, tracks, devi
     how = np.zeros((T, n), np.int8)
     segs = []  # (animal, first frame, last frame, name, sure)
     for a in range(n):
-        cuts = sorted((s, e) for s, e, who in contacts if a in who)
+        cuts = []  # this animal's contacts, overlapping or nested ones merged
+        for s, e in sorted((s, e) for s, e, who in contacts if a in who):
+            if cuts and s <= cuts[-1][1]:
+                cuts[-1][1] = max(cuts[-1][1], e)
+            else:
+                cuts.append([s, e])
         edges = [-np.inf] + [x for s, e in cuts for x in (s, e)] + [np.inf]
         for lo, hi in zip(edges[0::2], edges[1::2], strict=True):  # between one contact's end and the next's start
             fs = np.flatnonzero((frags.label == a) & (frags.start_s >= lo) & (frags.stop_s <= hi))
@@ -583,12 +588,7 @@ def name_file(model: CageModel, fp: FilePictures, frags: Fragments, tracks, devi
             idx = np.maximum.accumulate(np.where(col >= 0, np.arange(T), -1))
             col[idx >= 0] = col[idx[idx >= 0]]
             col[:known[0]] = col[known[0]]
-    # two animals with one sure name at once: neither is sure
-    for f in range(T):
-        s = name[f][how[f] > 0]
-        if len(s) != len(set(s.tolist())):
-            dup = [a for a in range(n) if how[f, a] > 0 and np.sum(name[f][how[f] > 0] == name[f, a]) > 1]
-            how[f, dup] = 0
+    _drop_duplicates(name, how)
     # by elimination: a stretch beside n - 1 sure names takes the one left
     if n == model.n and passed:
         for seg in segs:
@@ -607,6 +607,7 @@ def name_file(model: CageModel, fp: FilePictures, frags: Fragments, tracks, devi
                     name[f0:f1 + 1, a] = k
                     how[f0:f1 + 1, a] = 2
                     seg[3], seg[4] = k, True
+        _drop_duplicates(name, how)
     found = np.stack([tracks.found(a) for a in range(n)], 1)
     sure_share = float((how > 0)[found].mean()) if found.any() else 0.0
     rec = {"pictures": int(len(fp)), "stretches": int(len(frags)), "pooled": pool,
@@ -615,38 +616,60 @@ def name_file(model: CageModel, fp: FilePictures, frags: Fragments, tracks, devi
                      sure_means=means, record=rec)
 
 
+def _drop_duplicates(name: np.ndarray, how: np.ndarray) -> None:
+    """Two animals with one sure name at once: neither is sure (in place)."""
+    for f in np.flatnonzero((how > 0).sum(1) > 1):
+        sure = how[f] > 0
+        vals, counts = np.unique(name[f][sure], return_counts=True)
+        if (counts > 1).any():
+            how[f, sure & np.isin(name[f], vals[counts > 1])] = 0
+
+
 def cage_tracks(tracks, result: FileNames, model: CageModel):  # noqa: ANN001, ANN201
-    """A copy of the file's tracks with one animal per cage mouse (the cage's names), positions moved to the
-    mouse each tracked animal was named as, and a ``name_sure`` signal (0 not sure, 1 by its look, 2 by
-    elimination). The tracker's own tracks are not changed."""
+    """A copy of the file's tracks with one animal per cage mouse (the cage's names) and a ``name_sure`` signal
+    (0 not sure, 1 by its look, 2 by elimination). On each frame cage mouse k shows the tracked animal named k
+    (a sure one first); when no tracked animal carries name k, mouse k is not found on that frame (and not sure).
+    The tracker's own tracks are not changed."""
     import copy
 
+    from vole.tracks.model import FrameState
+
     T, n = tracks.n_frames, tracks.n_individuals
+    m = model.n
     out = copy.deepcopy(tracks)
-    perm = np.tile(np.arange(n), (T, 1))  # perm[f, k]: the tracked animal shown as cage mouse k
-    last = np.arange(n)
+    perm = np.full((T, m), -1)  # perm[f, k]: the tracked animal shown as cage mouse k, -1 none
     for f in range(T):
-        g = result.name[f]
-        if (g >= 0).all() and len(set(g.tolist())) == n and n == model.n:
-            p = np.empty(n, int)
-            p[g] = np.arange(n)
-            last = p
-        perm[f] = last
+        for k in range(m):
+            cands = np.flatnonzero(result.name[f] == k)
+            if len(cands):
+                sure = cands[result.how[f, cands] > 0]
+                perm[f, k] = int(sure[0] if len(sure) else cands[0])
     rows = np.arange(T)[:, None]
-    for attr in ("position", "confidence", "state", "area", "orientation", "length", "width", "frame_confidence"):
-        arr = getattr(out, attr, None)
+    have = perm >= 0
+    idx = np.where(have, perm, 0)
+
+    def pick(arr: np.ndarray, blank) -> np.ndarray:  # noqa: ANN001
+        v = arr[rows, idx].copy()
+        v[~have] = blank
+        return v
+
+    blanks = {"position": np.nan, "confidence": 0.0, "state": int(FrameState.NOT_FOUND), "area": np.nan,
+              "orientation": np.nan, "length": np.nan, "width": np.nan, "frame_confidence": 0.0}
+    for attr, blank in blanks.items():
+        arr = getattr(tracks, attr, None)
         if isinstance(arr, np.ndarray) and arr.ndim >= 2 and arr.shape[:2] == (T, n):
-            setattr(out, attr, getattr(tracks, attr)[rows, perm])
-    for k, v in list(out.signals.items()):
+            setattr(out, attr, pick(arr, blank))
+    for k, v in list(tracks.signals.items()):
         if isinstance(v, np.ndarray) and v.shape[:2] == (T, n):
-            out.signals[k] = tracks.signals[k][rows, perm]
-    out.signals["name_sure"] = result.how[rows, perm].astype(np.float32)
+            out.signals[k] = pick(v.astype(np.float32), np.nan)
+    out.signals["name_sure"] = pick(result.how.astype(np.float32), 0.0)
     if tracks.outlines is not None:
         from vole.tracks import Outlines
 
-        out.outlines = Outlines.from_polygons([[tracks.outlines.get(f, int(perm[f, k])) for k in range(n)]
-                                               for f in range(T)])
+        out.outlines = Outlines.from_polygons([[tracks.outlines.get(f, int(perm[f, k])) if perm[f, k] >= 0 else None
+                                                for k in range(m)] for f in range(T)])
     out.individuals = list(model.names)
     out.attrs["cage_names"] = {"file": result.file, "passed": result.passed, "exam": result.exam,
-                               "sure_share": result.sure_share, "drift": result.drift}
+                               "sure_share": result.sure_share, "drift": result.drift,
+                               "contacts_refer_to": "the tracker's animals (animal_1...), not the cage's names"}
     return out

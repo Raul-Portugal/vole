@@ -77,7 +77,13 @@ def test_opens_empty_and_adds_a_cage(qapp, drawn, tmp_path):  # noqa: ANN001, AR
     dlg.folder.setText(str(d))
     dlg.mouse_names[0].setText("m1")
     dlg.mouse_marks[0].setText("unmarked")
-    assert dlg.cage().mice[0].mark == "unmarked"
+    with pytest.raises(ValueError):
+        dlg.cage()  # one mouse alone is not a home-cage group
+    dlg.mouse_names[1].setText("m1")
+    with pytest.raises(ValueError):
+        dlg.cage()  # two mice of one name
+    dlg.mouse_names[1].setText("m2")
+    assert dlg.cage().mice[0].mark == "unmarked" and len(dlg.cage().mice) == 2
     w.add_cage(_cage(d, spec))
     assert w.cage_list.count() == 1 and w.cage == "A" and w.tabs.isTabEnabled(1)
     assert HomeCageWorkspace(tmp_path / "study").study.cage("A").group == "control"  # saved

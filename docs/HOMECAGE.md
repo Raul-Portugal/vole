@@ -323,7 +323,8 @@ default none): every other test runs the same code path as before (checked: test
 - *Heaps reported as heaps* (`tracking/classical/heaps.py`): a shape of at least three mice whose middle stays within
   0.05 body lengths on 80% of the frames 30 s either side. Its members get no position, the track signals
   `heap_size`, `group_x`, `group_y` say which heap they are in; an unfound mouse last seen near the heap is counted
-  in it (a heap of four often looks like three). Awake mice bunched at the food move on and keep their positions
+  in it (a heap of four often looks like three); a mouse not seen yet only if a heap was there in the file's first
+  10 s (after the review, H8). Awake mice bunched at the food move on and keep their positions
   (on the drawn hour: 0% of awake bunched frames called a heap, 94.7% of sleeping-heap frames).
 - *A cage change inside a file* (`vole.homecage.scenes.scene_changes`, about 0.3 s per hour file): found to the
   frame on the drawn change (frame 4501, 30% of the floor changed; none in the busy hour); each side gets its own
@@ -340,9 +341,10 @@ Measured on drawn hour-long videos (`eval/tools/homecage_find.py`, `eval/results
 | Busy hour after lights-off | 92.7% | 92.7% | shelter 79% (unchanged) |
 | Cage change in the hour | 78.7%, 7,600 stray, 9 unlisted | 79.4%, 901 stray, **0 unlisted** | the heap before the change is not repaired: this single file has no neighbouring hours |
 
-Against the bars: 99% accounted met on one asleep hour, 98.5% on the other; "no position reported inside a heap"
-missed (2.9-3.8% of heap frames, at the heap's edge or when the heap breaks into parts); no unlisted name change
-on all four. Not done: the learned finder on infrared home-cage pictures (no real infrared four-mouse footage yet;
+Against the bars (99% of mice found or accounted for on every hour, no position inside a heap, no unlisted name
+change): 99% met on one asleep hour, **missed** on the other (98.5%), on the busy hour (92.7%) and on the cage-change
+hour (79.4%); "no position reported inside a heap" **missed** (2.9-3.8% of heap frames, at the heap's edge or when
+the heap breaks into parts); no unlisted name change on all four (met). Not done: the learned finder on infrared home-cage pictures (no real infrared four-mouse footage yet;
 the heap rule's 30 s / 0.05 body lengths was set on drawn mice and must be checked on real infrared video); the
 shelter as a zone where a dimmer mouse is expected. Speed: 25-31 frames/s on the processor with other jobs
 running.
@@ -369,17 +371,22 @@ learned from the first five files; scored where a mouse is apart from the others
 
 | File (day, time) | Frames apart | Best guess right | Sure | Sure but wrong | Exam |
 |---|---|---|---|---|---|
-| day 3, 20:00 | 595 | 87.4% | 0% | 0 | failed (two stretches at one moment took one name) |
-| day 4, 20:00 | 1,320 | 98.8% | 86.5% | 0 | passed |
-| day 5, 20:00 | 1,156 | 98.9% | 0% | 0 | no evidence (0.2 s of mice apart together) |
-| day 6, 20:00 | 1,392 | 97.0% | 0% | 0 | failed (24% shared time on one name) |
-| **later files** | 4,463 | **96.7%** | **25.6%** | **0** | 1 of 4 passed |
+| day 3, 20:00 | 595 | 87.4% | 69.9% | 0 | passed (no collision in 15.7 s of mice apart together) |
+| day 4, 20:00 | 1,320 | 98.3% | 86.4% | 0 | passed |
+| day 5, 20:00 | 1,156 | 98.7% | 0% | 0 | no evidence (0.2 s of mice apart together) |
+| day 6, 20:00 | 1,392 | 94.8% | 86.6% | 0 | passed |
+| **later files** | 4,463 | **95.9%** | **61.9%** | **0** | 3 of 4 passed |
+
+After the independent review (H8): each mouse's cuts merged before its stretches are read, and a file's duplicate
+sure names checked again after naming by elimination; the file under the cage's names is now scored as written too
+(`shown_sure_wrong`: 0 of 2,762 sure cage-mouse frames off their mouse). Before these fixes the same week gave 96.7%
+right, 25.6% sure, 1 of 4 passed (GPU learning is not repeatable to the digit, so part of the change is the run).
 
 The 08:00 files hold no mouse apart (asleep). Against the bars: no sure name wrong, met; best guess right on 99.5%
-of frames apart, **missed** (96.7%). A classifier taught with the true names, on the same pictures, reaches 89-99%
+of frames apart, **missed** (95.9%). A classifier taught with the true names, on the same pictures, reaches 89-99%
 per later file: the drawn pictures, not only the learning, set the limit. The share of sure time per day is
 reported. The "name again" warning fires on every later file: its yardstick is the naming files' own pictures, so
-it needs a held-out one before it means anything. Not done: picture strips in the application for the naming; a
+it needs a held-out one before it means anything (the study screen no longer shows it). Not done: picture strips in the application for the naming; a
 real marked cage (no open top-down marked-cage video exists; the pilot).
 
 **Real top-down check of cage mode (2026-12-05).** DAMM's two overhead home-cage clips (CC BY 4.0, a person's names
@@ -430,12 +437,17 @@ These are tracking limits, not definitions. The measures are right on the truth 
 - *Every n-th frame* (`CageOptions(every=N)`; lessons in
   `docs/notes/home-cage-hours-need-a-frame-step-and-several-processes.md`). On the drawn hours at 15 fps, every
   3rd frame (5 a second) found as many mice as every frame: busy hour 91.9% against 92.7%, asleep hour 99.7%
-  accounted against 98.5%, no unlisted name change (`eval/results/homecage/h2_cage_e3.json`). The H4 measures were
-  as close to the truth as at full rate (`h4_measures_e3.json`).
+  accounted against 98.5%, no unlisted name change (`eval/results/homecage/h2_cage_e3.json`). The H4 measures
+  (`h4_measures_e3.json`) were as close on the busy hour, but **worse on the asleep hour**: distance 274 cm against
+  the truth's 100 (162 at full rate) and 39 s moving against 13 (17): a resting mouse's jitter between tracked
+  frames 0.2 s apart reads as steps. Sleep alone moved the other way (98 s against 181; 667 at full rate).
 - *Speed* (`eval/results/homecage/h5_speed.json`): 27 tracked frames a second per process. A cage-day at 5 tracked
-  frames a second takes 4.4 h in one process (bar 3 h, **missed**). Processes scale almost perfectly (4 give 103
-  frames/s, 8 give 143), so one cage-day takes 70 minutes on four processes and ten cages' day about 8.4 h on
-  eight: within the next day on the laptop (the desktop bar met on the laptop).
+  frames a second takes 4.4 h in one process (bar 3 h, **missed**); the time scales with tracked frames, so a 30 fps
+  camera at every 3rd frame would take twice that (the study screen therefore picks the step for about 5 tracked
+  frames a second). Processes scale almost perfectly (4 give 103 frames/s, 8 give 143): one cage-day would take 70
+  minutes on four processes and ten cages' day about 8.4 h on eight, but only with several processes, which the
+  study screen does not run yet (it tracks one file after another); the desktop bar is met by the tool, not by the
+  screen.
 - *Memory* flat over a run of files: 156 MB after the first of fourteen, 166 MB after the last, peak 248 MB
   (**met**).
 - *The daily quality line* (`vole.homecage.quality`; `eval/tools/homecage_quality.py`, `h5_quality.json`): per
@@ -453,15 +465,49 @@ headless and tested on two drawn files from folder to tables (`tests/test_homeca
 `tests/test_app_homecage.py`). On the left, the cages; on the right, five tabs and an export:
 - *Study*: name, lights, time bin, events typed or read from CSV.
 - *Files*: each file's start, length, tracked, named. The cage floor and zones are clicked on a frame. "Track" runs
-  in the background, every 3rd frame, and can be stopped between files.
+  in the background, about 5 tracked frames a second whatever the camera's rate (every 3rd frame at 15 fps), and
+  can be stopped between files.
 - *Names*: learn the cage, name each group from its picture strip (strips kept, so naming can wait), name every
-  file; per file, passed, names sure and the "name again" warning.
+  file; per file, passed and names sure (a file that did not pass counts its mice together only).
 - *Quality*: the daily lines and a calendar of recorded hours.
 - *Activity*: an actogram per mouse and measure, with dark hours shaded.
-- *Export*: `homecage_measures.csv` (the long table with cage and group) and `homecage_quality.csv`.
+- *Export*: `homecage_measures.csv` (the long table with cage, group and each day's recorded hours and share of
+  mice accounted for; per mouse only from files whose names passed, "all mice" from every file),
+  `homecage_circadian.csv`, `homecage_quality.csv` and `homecage_run_record.json` (after the review, H8).
 
 Per-file measures are kept until a file's tracks change. Screens looked at (drawn cage, light theme). Not done:
 - pixels per cm measured by two clicks (typed now);
 - tracking through `vole.batch`'s queue with several processes (the window tracks one file after another);
 - the per-mouse page and the check for several animals across the study;
 - the dark theme looked at.
+
+**H8, review part (2026-12-05): independent fresh-context review, "pass with fixes"; acted on.** The reviewer
+confirmed that every other test runs the same code as before (`CageOptions` off by default). Fixed:
+- *A sure name on the wrong mouse* in the file under the cage's names (`names.cage_tracks`): it kept the last frame
+  on which all names were known. Now each cage mouse shows the tracked animal named as it (a sure one first), or is
+  not found; test `test_a_name_no_animal_carries_leaves_that_mouse_unfound`, and the drawn week is scored on the
+  written file too (0 sure frames off their mouse).
+- *Cuts nested inside each other* started a stretch inside a contact: each mouse's cuts are merged first; duplicate
+  sure names are checked again after naming by elimination.
+- *A mouse never seen counted in any heap*: now only in a heap there in the file's first 10 s (`heaps.py`, test
+  `tests/test_heaps.py`). The drawn hours' results are identical (re-marked on the stored tracks, which is exact:
+  the marking runs after tracking); one file of the drawn week had a later heap that had taken a mouse never seen.
+- *Export*: per-mouse rows only from files whose names passed their exam ("all mice" from every file; each row says
+  how its file was named); each day's recorded hours and share of mice accounted for beside every row; speed while
+  moving, mean sleep bout and bouts per hour asleep computed again from summed parts (they were dropped);
+  `homecage_circadian.csv` (IS, IV, M10, L5, RA per mouse, from activity per recorded hour);
+  `homecage_run_record.json` (version, revision, study, settings, arena, per file its tracker, frame step and
+  names). A sleep bout running from one file into the next still counts as two (said in the run record).
+- *The study screen*: tracks at about 5 tracked frames a second whatever the camera's rate; the "name again" warning
+  no longer shown (it fired on every file); names sure is the share of mice seen on both the Names tab and the daily
+  line; folder scans and the cage model are not read again when unchanged; a cage needs two to four mice of
+  distinct names.
+- *Smaller*: a cage change between tracked frames goes to the first tracked frame after it; overlapping files are
+  counted once in a day's recorded hours; the names file says its contacts refer to the tracker's animals.
+- *Reports*: every missed bar now stated (H2's 99% on the busy and cage-change hours, positions inside heaps; the
+  asleep hour's distance and moving time worse every 3rd frame; speed tied to tracked frames a second and to
+  several processes the screen does not run), in this section and `docs/VALIDATION.md` 18e.
+
+Not done in H8: the check by a person (names on random frames, sleep strips in 10 s epochs, feeding and drinking
+against a sensor): it needs real top-down home-cage video of marked mice, which does not exist openly (the pilot).
+H6 (pose and behaviour on chosen windows, infrared) is not built.

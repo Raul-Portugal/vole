@@ -431,7 +431,8 @@ def track_video_multi(
         dets: list[list[_Detection | None]] = [[None] * n for _ in range(T)]
         # a home cage changed during the file: the empty cage of each stretch, from that stretch's frames
         stretches: dict[int, object] = {}
-        cuts = sorted({int(c) // step for c in (cage.scene_changes if cage is not None else ()) if 0 < int(c) // step < T})
+        # a cage change at video frame c: the first tracked row at or after it (row i is video frame i * step)
+        cuts = sorted({-(-int(c) // step) for c in (cage.scene_changes if cage is not None else ()) if 0 < -(-int(c) // step) < T})
         if cuts:
             bounds = [0, *cuts, T]
             for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):

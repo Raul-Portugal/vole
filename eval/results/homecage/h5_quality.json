@@ -4,7 +4,7 @@
    "seconds": 299.93333333333334,
    "accounted": 0.9220555555555555,
    "in_heap": 0.0,
-   "names_sure": 0.1355064168223173,
+   "names_sure": 0.12556486111947943,
    "contacts_listed": 1,
    "cage_changes": 0,
    "refused_s": 0.0,
@@ -48,7 +48,7 @@
    "seconds": 299.93333333333334,
    "accounted": 0.9861111111111112,
    "in_heap": 0.0,
-   "names_sure": 0.25943661971830984,
+   "names_sure": 0.2547042253521127,
    "contacts_listed": 8,
    "cage_changes": 0,
    "refused_s": 0.0,
@@ -69,8 +69,8 @@
   "week_20261204_200000.mp4": {
    "seconds": 299.93333333333334,
    "accounted": 0.8923888888888889,
-   "in_heap": 0.11488888888888889,
-   "names_sure": 0.0,
+   "in_heap": 0.11577777777777777,
+   "names_sure": 0.06573776348695963,
    "contacts_listed": 3,
    "cage_changes": 0,
    "refused_s": 0.0,
@@ -79,8 +79,8 @@
   },
   "week_20261205_080000.mp4": {
    "seconds": 299.93333333333334,
-   "accounted": 0.9629444444444445,
-   "in_heap": 0.8517777777777777,
+   "accounted": 0.75,
+   "in_heap": 0.6388333333333334,
    "names_sure": 0.0,
    "contacts_listed": 1,
    "cage_changes": 0,
@@ -92,7 +92,7 @@
    "seconds": 299.93333333333334,
    "accounted": 0.9817777777777777,
    "in_heap": 0.0525,
-   "names_sure": 0.10378430083099181,
+   "names_sure": 0.10874633825551504,
    "contacts_listed": 5,
    "cage_changes": 0,
    "refused_s": 0.0,
@@ -136,7 +136,7 @@
    "seconds": 299.93333333333334,
    "accounted": 0.9896666666666667,
    "in_heap": 0.13044444444444445,
-   "names_sure": 0.0,
+   "names_sure": 0.12330272856588646,
    "contacts_listed": 4,
    "cage_changes": 0,
    "refused_s": 0.0,
@@ -189,10 +189,10 @@
    ],
    "accounted": 0.9220555555555556,
    "in_heap": 0.0,
-   "names_sure": 0.1355064168223173,
+   "names_sure": 0.12556486111947943,
    "contacts_to_check": 1,
    "cage_changes": 0,
-   "line": "2026-12-01: 0.1 of 24 h recorded, mice accounted for 92% of the time, names sure 14%, 1 contact to check"
+   "line": "2026-12-01: 0.1 of 24 h recorded, mice accounted for 92% of the time, names sure on 13% of the mice seen, 1 contact to check"
   },
   {
    "cage": "week",
@@ -230,7 +230,7 @@
    "names_sure": 0.0,
    "contacts_to_check": 4,
    "cage_changes": 0,
-   "line": "2026-12-02: 0.2 of 24 h recorded, mice accounted for 93% of the time, names sure 0%, 4 contacts to check"
+   "line": "2026-12-02: 0.2 of 24 h recorded, mice accounted for 93% of the time, names sure on 0% of the mice seen, 4 contacts to check"
   },
   {
    "cage": "week",
@@ -265,10 +265,10 @@
    ],
    "accounted": 0.9654999999999999,
    "in_heap": 0.26719444444444446,
-   "names_sure": 0.12971830985915492,
+   "names_sure": 0.12735211267605634,
    "contacts_to_check": 9,
    "cage_changes": 0,
-   "line": "2026-12-03: 0.2 of 24 h recorded, mice accounted for 97% of the time, names sure 13%, 9 contacts to check"
+   "line": "2026-12-03: 0.2 of 24 h recorded, mice accounted for 97% of the time, names sure on 13% of the mice seen, 9 contacts to check"
   },
   {
    "cage": "week",
@@ -302,11 +302,11 @@
     0.0
    ],
    "accounted": 0.9461111111111112,
-   "in_heap": 0.5571111111111111,
-   "names_sure": 0.0,
+   "in_heap": 0.5575555555555556,
+   "names_sure": 0.032868881743479815,
    "contacts_to_check": 4,
    "cage_changes": 0,
-   "line": "2026-12-04: 0.2 of 24 h recorded, mice accounted for 95% of the time, names sure 0%, 4 contacts to check"
+   "line": "2026-12-04: 0.2 of 24 h recorded, mice accounted for 95% of the time, names sure on 3% of the mice seen, 4 contacts to check"
   },
   {
    "cage": "week",
@@ -339,12 +339,12 @@
     0.0,
     0.0
    ],
-   "accounted": 0.972361111111111,
-   "in_heap": 0.4521388888888888,
-   "names_sure": 0.051892150415495907,
+   "accounted": 0.8658888888888888,
+   "in_heap": 0.3456666666666667,
+   "names_sure": 0.05437316912775752,
    "contacts_to_check": 6,
    "cage_changes": 0,
-   "line": "2026-12-05: 0.2 of 24 h recorded, mice accounted for 97% of the time, names sure 5%, 6 contacts to check"
+   "line": "2026-12-05: 0.2 of 24 h recorded, mice accounted for 87% of the time, names sure on 5% of the mice seen, 6 contacts to check"
   },
   {
    "cage": "week",
@@ -382,7 +382,7 @@
    "names_sure": 0.0,
    "contacts_to_check": 6,
    "cage_changes": 0,
-   "line": "2026-12-06: 0.2 of 24 h recorded, mice accounted for 99% of the time, names sure 0%, 6 contacts to check"
+   "line": "2026-12-06: 0.2 of 24 h recorded, mice accounted for 99% of the time, names sure on 0% of the mice seen, 6 contacts to check"
   },
   {
    "cage": "week",
@@ -417,10 +417,10 @@
    ],
    "accounted": 0.9948333333333335,
    "in_heap": 0.5652222222222222,
-   "names_sure": 0.0,
+   "names_sure": 0.06165136428294324,
    "contacts_to_check": 5,
    "cage_changes": 0,
-   "line": "2026-12-07: 0.2 of 24 h recorded, mice accounted for 99% of the time, names sure 0%, 5 contacts to check"
+   "line": "2026-12-07: 0.2 of 24 h recorded, mice accounted for 99% of the time, names sure on 6% of the mice seen, 5 contacts to check"
   },
   {
    "cage": "week",
@@ -458,7 +458,7 @@
    "names_sure": 0.0,
    "contacts_to_check": 1,
    "cage_changes": 0,
-   "line": "2026-12-08: 0.1 of 24 h recorded, mice accounted for 100% of the time, names sure 0%, 1 contact to check"
+   "line": "2026-12-08: 0.1 of 24 h recorded, mice accounted for 100% of the time, names sure on 0% of the mice seen, 1 contact to check"
   }
  ]
 }
