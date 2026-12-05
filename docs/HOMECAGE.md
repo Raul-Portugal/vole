@@ -1,0 +1,297 @@
+# Home-cage deep phenotyping: can Vole do it, and the plan (session 34, 2026-12-05; waits for the owner's approval)
+
+The owner's question: four group-housed black C57BL/6J mice per cage, a top-down 850 nm infrared camera, recorded
+day and night for about eight weeks of chronic unpredictable stress (CUS); identity from bleached fur marks, no RFID;
+an IR-transparent red shelter; food and water in a side bay. Would Vole be capable of the analysis, perhaps better
+than other tools, and what must change? Inputs read: the Raspberry Pi pilot-rig build guide, an outside plan for the
+recordings, and an earlier conversation about the set-up (all in the owner's own folder, not in git).
+
+Evidence for this document: `docs/research/home-cage-survey.md` (tools, measures, data, checked 2026-12-05) and
+the measurements named in each section.
+
+## 1. The answer in short
+
+**Partly today, fully after a focused milestone.** Vole already has most of the hard parts, measured: up to four
+mice in one arena with every possible name change listed rather than hidden, learned identity that must pass an
+exam before it may decide anything, a learned body finder that does not depend on the floor, a learned splitter
+for touching mice, a pose model that beat SLEAP and DeepLabCut on the owner's own two-mouse videos, behaviour
+classifiers, movement syllables, social measures, batch runs that survive crashes and sleep, exact frame times and a
+full run record for every result.
+
+What it lacks is the home cage itself. Vole thinks in **videos of minutes**; the study is **a cage over eight weeks**
+(about 1,350 hourly files per cage). Five things follow, in order of how much they matter:
+
+1. **One timeline per cage across files**, on the room's clock (lights-off, stressors, cage changes), instead of
+   one result per video. Names, places and measures must carry from one hourly file to the next.
+2. **Names that mean the same mouse for weeks.** Today learned identity names groups "1-4" afresh in every video.
+   With bleach marks the person should name the four mice once per marking period, and every file after that
+   should be named automatically, with an exam per file and a warning when the marks fade.
+3. **Finding mice that sleep in a heap for hours** in a cage whose floor changes (nest moved, bedding dug, a
+   fresh cage every week). The fast tracker learns the empty floor from the video; four mice asleep in one corner
+   for a whole hour become "floor" (known gap 9). The learned finder, trained on infrared home-cage frames, must
+   become the default here, and a heap must be reported as a heap with its members, not as four invented points.
+4. **Home-cage measures**: activity, sleep and circadian rhythm per mouse, feeding and drinking visits, shelter and
+   nest use, who huddles with whom, social events of four mice, all per hour of the room's clock and relative to
+   each stressor.
+5. **Throughput and quality control at scale**: ten cages for eight weeks is about 13,000 hours of video. Positions
+   and names for all of it, pose and syllables only for chosen windows, and a daily quality report per cage
+   instead of a person reviewing contacts.
+
+**Would it be better than the alternatives?** For this exact study (marked black mice, video only, weeks, a
+biologist running it), there is no open tool that does the whole chain today; see section 3. Live Mouse Tracker is
+the closest in purpose but needs RFID chips and a depth camera. idtracker.ai and TRex keep names over long videos
+but give no pose, behaviour or home-cage measures. SLEAP and DeepLabCut give pose but leave identity over hours,
+huddles and everything downstream to the user's own code. Vole's advantages would be the whole chain in one
+program, honest uncertainty (it says where names could be wrong and how often), and measured accuracy on the
+owner's kind of video. Its disadvantages: throughput (TRex is faster), a young home-cage measure catalogue (Live
+Mouse Tracker's is mature and published), and no RFID-grade identity guarantee.
+
+## 2. What Vole already has, measured, and how each part fares in a home cage
+
+| Part | Measured so far | Home-cage outlook |
+|---|---|---|
+| Several mice in one arena (2-4) | UDMT three black mice, 7 min, a person's names: no unlisted name change, found 99.9-100%, with learned identity and pooling 0 of 117 contacts left to check, names right on all 94 judged frames (tuned on that video). Drawn four mice: 58% of contacts listed without identity. | Four is the limit, which is exactly the study. Look-alike mice need the learned look; **bleach marks make this the easy case** (drawn mice with two faint marks: pairs 0 contacts listed, every verdict right). |
+| Learned identity with an exam | Passes on UDMT three mice; fails safely on identical drawn mice and on five mice. | Works within one video. **Gap: no names across files, no "these are the mice I marked".** |
+| Learned body finder | White mice on white bedding 84% found (brightness 0%); DAMM infrared pair 80% (brightness 75%). | The right base for a changing floor and sleeping heaps; **not trained on infrared home cages, not yet the default anywhere**. |
+| Learned splitter of touching mice | Held-out touching pairs: outline overlap 0.987. | Pairs fine; heaps of 3-4 asleep are beyond it and should not be split at all. |
+| Pose (general model, few labels, adapting without labels) | Owner's social videos, 20 held-out frames: Vole taught 1.8 px, general 2.5, SLEAP 2.5, SuperAnimal 2.9, DeepLabCut trained 3.9 median. | Never seen infrared fur or bleach marks; adapting and 50-100 labels from the pilot should cover it (the few-label curve: ahead of DLC and SLEAP at 10-100 frames). |
+| Behaviour: rules, classifiers, syllables, pair motifs | Rearing in the human range (Sturman); pair classifiers on CalMS21 (investigation F1 0.85); syllables found a diazepam effect with no false alarms. | Per mouse on chosen windows; heaps left out. Classifiers must be trained on the user's own home-cage videos (transfer between set-ups failed). |
+| Social measures | Contact, distance, nose-nose, nose-tail, approaches; per pair. | Needs a four-mouse matrix, huddle membership and longer-time events. |
+| Zones | Any zones drawn without code; layers that overlap. | Feeding window, spout, shelter, fixed; **the nest moves** and needs a zone found from the video. |
+| Batch, crash recovery, exact frame times, run records | One hour at 1080p: memory 488 MB, flat with length. | Hourly files suit this. **Gap: no clock time of day, no gaps between files, no "watch this folder" for files still arriving.** |
+| Validation tools | The check, scoring by hand, agreement statistics. | **Gap: no check by hand for several animals** (naming mice on random frames across the study). |
+
+Speed, measured this session on UDMT's three mice (7 min, 652 x 636, 67 fps), tracker alone without learned
+identity: about 39 frames per second on the processor, half of it in one outline step (section 6).
+
+## 3. What exists elsewhere
+
+Details, licences and how each was checked: `docs/research/home-cage-survey.md`. In short:
+
+- **No open, video-only tool tracks four same-coloured mice by fur marks for weeks.** Every long-term group system
+  found keeps names with hardware: RFID (Live Mouse Tracker, IntelliCage, Project Aeon, Actual HCA) or ear tags read
+  by a network (Smart Lids 2025, about 98% per mouse; JAX Envision, 95.3%). Bleach or dye marks are used in papers
+  (Sotelo et al. 2023, dyed triplets with DeepLabCut, 24 h) but no packaged tool supports them.
+- **Closest in purpose:** Smart Lids (near-infrared home-cage lid, 2-5 mice, 21 outputs incl. sleep, eating,
+  drinking, aggression; proprietary cloud service) and Live Mouse Tracker (four mice, about 35 social events; GPL;
+  needs its depth camera and RFID). LMT's event list is the catalogue Vole's four-mouse events should match.
+- **Identity over long videos:** idtracker.ai 6 (contrastive; Vole already reimplements it) and TRex (fast,
+  real time; AGPL, ideas only). Neither gives pose, behaviour or home-cage measures.
+- **Pose tools** (SLEAP, DeepLabCut) lose names over hours: in a JAX-linked evaluation SuperAnimal + DeepLabCut on
+  three mice switched identities 24.5 times a minute. Downstream packages (DeepOF, keypoint-MoSeq, SimBA) assume
+  the names are right.
+- **Sleep from video** (still at least 40 s) agrees with EEG on about 92% of 10 s epochs, but only in single-housed
+  mice (Pack 2007; Fisher 2012, J Biol Rhythms). Nothing validated for huddled mice; groups with EEG show sleep
+  synchrony and dominance effects (Karamihalev 2019; Sotelo 2023).
+- **The study itself is new ground:** no paper was found that combines unpredictable chronic stress, group housing
+  and continuous video with circadian measures, nest or feeding patterns. Each measure therefore needs its own check.
+- **No open dataset** has a long recording of four or more black mice from above in infrared with true names. The
+  whole chain can only be tested on drawn videos and on the owner's pilot, if offered.
+
+So the honest comparison: for this study Vole would not be replacing a tool that does the job; it would be the
+first open program to attempt the whole chain from plain video. The gap in the field is exactly identity from
+video over weeks plus measures downstream of it, and that is where Vole's identity exam and listed uncertainty are
+the right design.
+
+## 4. Design decisions
+
+1. **A cage study, not a video list.** A new kind of study: cages, the mice in each (name, mark, group), the
+   folder each cage's camera writes to, the room's light schedule, and an events table (stressors, cage changes,
+   marking, weighing, room entries; typed in or imported as CSV). Every hourly file is placed on the room's clock
+   from its file name (the Pi writes `rig01_YYYYMMDD_HHMMSS`) or its container's start time, and its own frame
+   timestamps; gaps between files are kept as gaps, never as stillness. Results are per mouse per time bin
+   (default 1 h, and 10 min for circadian work), in Zeitgeber time (ZT0 = lights on).
+2. **Two tiers of analysis.** *Every hour*: positions, outlines, names, heaps, zones, activity, sleep, at a
+   reduced rate (tracking every second or third frame may be enough for these; to be measured, not assumed).
+   *Chosen windows* (for example ZT12-ZT16 on checkpoint nights, chosen before looking at results): full frame
+   rate, pose, syllables, classifiers and social events. Both tiers run from the same files; a window can be
+   added later without tracking again.
+3. **Names: the person names the mice once; Vole names every file.** After the first hours of a marking period,
+   Vole shows each learned group as a strip of its clearest pictures and the person says which mouse it is
+   ("shoulder stripe", "unmarked"). From then on every file is named by a per-cage identity model (the learned
+   look, refreshed as the marks change), under an exam in every file as today: the certain contacts must agree.
+   A mouse no longer seen apart (in a heap or the shelter) keeps its name until it leaves, and when three are
+   named outside, the fourth is named by elimination. **No solo calibration clips are needed** (the outside plan
+   asks for them; they add handling and an unfamiliar box, and Vole learns the look from the home cage itself).
+4. **A heap is reported as a heap.** When two or more mice lie together and cannot be told apart, Vole records
+   the heap (outline, place, how many mice, which names entered it) instead of guessing a point for each. Places
+   and kinematics are not reported for mice inside a heap; time in a heap and its members are measures. This
+   follows the convention that a tracker may say "not found" but never invents a position.
+5. **The floor is learned as it changes.** In home-cage mode the learned finder decides what is a mouse; the
+   brightness model is kept per short stretch (minutes, not the whole file) for outlines and contrast, and is
+   never learned while every mouse is in one heap. The nest and bedding layout are found from a picture of each
+   stretch with the mice removed (the median of frames in which the mice moved), which also gives the nest's
+   place and size over time and detects a moved cage.
+6. **Quality is reported, not reviewed by hand.** 13,000 hours cannot be checked contact by contact. Each cage-day
+   gets a quality line: share of frames with all four mice found or accounted for (in a heap or the shelter),
+   share of time each mouse's name is sure, contacts left undecided, dropped frames, gaps, camera or cage moved,
+   picture contrast (lid fogging). The person sets cut-offs before looking at results; days that fail are marked
+   and left out of the group tables unless the person decides otherwise. Spot checks (below) measure the error.
+7. **Everything stays checkable.** The existing check, extended to several animals: random frames from across the
+   study, shown without marks, the person names each mouse (or "can't tell"), and Vole reports names right per
+   mouse and per condition (apart, touching, near the shelter). Plus short scoring-by-hand clips for sleep,
+   feeding and drinking, with the existing agreement statistics.
+
+## 5. Steps, in order (each ends with numbers, as every milestone has)
+
+**H0. Data and a first look (no product code).** Build drawn home-cage videos with known answers: a cage with a
+side-bay window, a shelter, a moving nest, four mice that sleep in a heap for long stretches and wake at
+"lights-off", optional faint marks, one hour long (the synthetic generator already simulates groups and marks).
+No open long recording of four marked mice exists (section 3); run today's Vole as is on the short real clips that
+do (UDMT's black mice, DAMM's home-cage and infrared clips, ADPT's home-cage video once opened and its licence and
+contents checked). If the owner's pilot
+rig produces video, a week of it is the real test bed (asked, not assumed). Bar: the baseline numbers recorded
+before anything changes.
+
+**H1. The cage study and its clock.** Study type, cages, mice and marks, light schedule, events table; files placed
+on the room's clock with gaps; a folder watched for new hourly files (the batch queue already resumes and reuses
+finished work); the arena (cage floor, side-bay window, spout, shelter) fitted once per cage and re-found per file
+(the camera-moved check, per file, with a warning when the cage sits elsewhere after a cage change). Bar: a week of
+drawn hourly files with gaps, a cage change and a clock change placed exactly; no file analysed twice.
+
+**H2. Finding mice in a home cage.** Learned finder trained on infrared home-cage pictures (DAMM's infrared and
+home-cage sets, drawn heaps, and, if the owner agrees, 200-300 outlined frames from the pilot); brightness model per
+stretch; heaps as heaps; the shelter as a zone where a dimmer mouse is expected. Bars: on drawn hour-long videos
+every mouse found or accounted for in at least 99% of frames, including an hour of sleep in one heap; no position
+reported inside a heap; on real held-out infrared frames found as well as or better than brightness.
+
+**H3. Names across files and weeks.** Per-cage identity model; naming once from picture strips; exam per file;
+names by elimination; a warning when the look drifts (marks growing out) and a prompt to name again after
+re-marking. Bars: no unlisted name change on drawn videos (as always); drawn marked mice over a simulated week of
+files, names right on at least 99.5% of frames where a mouse is apart; the share of time each mouse's name is sure
+reported per day; on real marked mice (pilot or public), measured by the check and reported as it comes out.
+
+**H4. Home-cage measures.** Per mouse and per bin of the room's clock:
+- *Activity*: distance, time moving, speed; whole-cage motion that needs no names.
+- *Sleep* (behavioural): still for at least 40 s counts as asleep, the rule checked against EEG in single-housed
+  mice (Pack et al. 2007; Fisher et al. 2012). In a heap a mouse inherits the heap's stillness; reported separately
+  as "asleep in a heap", because huddled sleep has not been checked against EEG. Bouts, their lengths, and
+  fragmentation (bouts per hour of sleep).
+- *Circadian*: actograms; interdaily stability, intradaily variability, relative amplitude, the most active 10 h
+  and least active 5 h (Van Someren et al. 1999); activity onset relative to lights-off; change from each mouse's
+  own baseline weeks.
+- *Feeding and drinking*: visits to the side-bay window and the spout (nose within a set distance from the pose
+  model, head towards it), counts, durations, time of day; checked against the weighed food and water per cage-day,
+  and against a lick sensor if one is fitted (section 7).
+- *Shelter and nest*: time in the shelter, time in the nest, nest place and area over time (from the mice-removed
+  picture of H2), who is in the nest with whom.
+- *Social, four mice*: time within one body length for every pair (a 4 x 4 matrix per bin), heap membership and
+  size, contacts, nose-to-nose and nose-to-anogenital, approaches and who retreats, following. Each event uses
+  names only where names are sure; the share left out is reported. Rank-like measures (approach-retreat) are
+  reported as unvalidated until checked against a tube test the lab runs anyway.
+- *Windows relative to events*: measures from N h after each stressor or cage change, with the hours after a cage
+  change marked by default.
+- *Export*: one long table (cage, mouse, group, day, ZT bin, measure, value, quality) ready for a mixed model with
+  cage and mouse as random effects; the methods text says that cage-mates are not independent.
+Bars: every measure on worked examples from its cited definition; on drawn videos the measure from tracking
+against the measure from the truth (as for every assay).
+
+**H5. Throughput and the daily quality report.** Reduced-rate tracking for all hours; full tracking, pose and
+behaviour only on chosen windows; several cages at once on one machine; the quality line per cage-day and a calendar
+of it. Bars (proposed, to be measured): one cage-day of the every-hour tier in at most 3 hours on the reference
+laptop's processor; with a desktop NVIDIA card, ten cages' day finished within the next day; memory flat over a
+week of files.
+
+**H6. Behaviour on the chosen windows.** Pose adapted to infrared fur (adapting without labels first, then the
+pilot's labels); syllables pooled over cages and weeks (heaps and unsure frames left out; frames with a sure name
+only); classifiers the user trains for grooming, rearing, digging and nest building on their own home-cage clips;
+pair motifs for each pair of the four. Bars: pose error on held-out pilot frames at most 1.5 times the error on the
+owner's social videos; classifiers against the user's held-out clips (as in the Behaviours window today).
+
+**H7. The application.** A home-cage study screen: cages and mice, naming the mice from picture strips, the
+quality calendar, per-cage timeline (actogram with events), per-mouse page, the check for several animals across
+the study, and Results/Export per bin. Screens looked at on drawn and real video, both themes. No tutorials or help
+screens (the owner's standing instruction).
+
+**H8. Validation and independent review.** The check (names on random frames, a person), sleep strips scored by a
+person (10 s epochs), feeding and drinking against a lick sensor or a person's scoring, an independent fresh-context
+review against this plan. `docs/VALIDATION.md` updated with every measured number.
+
+Order of value if time runs short: H1, H2, H3 and the activity, sleep, zone and pair-matrix parts of H4 give a
+usable 24/7 study; H6 and the rest of H4 can follow.
+
+## 6. Speed and size, as far as measured
+
+Measured this session (2026-12-05) on the reference laptop's processor, one process, learned identity off, UDMT's
+three black mice (652 x 636, 67 fps):
+- Whole 7-minute video (27,980 frames): 11 min 55 s, about **39 frames tracked per second** (0.58 times real time at
+  67 fps; 1.3 times real time for a 30 fps video). Results as recorded before (117 contacts, 51 listed, no unlisted
+  name change).
+- Profile of its first minute (4,020 frames, 98 s): **outline analysis 50% of the time** (mostly the distance
+  inside the body, grown one pixel ring at a time: 2 million small image operations a minute), finding the regions
+  25%, the learned splitter of touching mice 14%, decoding the video under 2%.
+
+What this means for 24/7 recording at 30 fps (estimates from the measurement above, not measured on home-cage video):
+- Full frame rate: one cage-day takes about 18 hours of one process. Not workable for ten cages.
+- Every third frame (10 frames a second) for the every-hour tier: about 6 hours per cage-day per process; four
+  processes at once (scaling not measured for several mice) about 1.5 hours per cage-day, so ten cages about 15 hours
+  of each day on the laptop. Whether tracking every third frame keeps names as well must be measured (a running mouse
+  moves half a body length in 0.1 s).
+- The outline step is an obvious target: computing that distance in one pass instead of ring by ring should roughly
+  halve the time. Any change there needs the full regression set in CLAUDE.md.
+- Pose with the general model on the graphics card was about 60 times faster than the processor (session 30), so the
+  chosen-window tier is limited by tracking, not by pose; learned identity takes minutes per file on the card.
+- Track files: about 100 bytes per mouse per frame, so about 15 MB per cage-hour at 10 frames a second for four mice,
+  about 20 GB per cage for eight weeks; the video itself about 24 TB for ten cages.
+
+Bar proposed for H5: one cage-day of the every-hour tier in at most 3 hours of one process on the laptop (twice
+today's estimate), and ten cages' day done within the following day on a desktop with an NVIDIA card.
+
+## 7. Ideas for the recording side (from what the analysis needs)
+
+These are suggestions for the owner's rig and protocol; none is needed for Vole to work, each makes a result
+stronger or a check possible.
+
+1. **A clean picture of every fresh cage.** At each cage change, set the fresh, furnished cage on its taped spot
+   for 30 seconds before the mice go in. Vole then has the exact empty floor for that week (the hardest thing to
+   learn when four mice sleep in one place for hours) and a reference for "cage moved". Costs nothing.
+2. **A light and climate logger on the Pi.** The 850 nm filter makes room lights invisible to the camera, so the
+   video cannot say when the lights changed or someone entered in the dark phase. A small light sensor (for example
+   a BH1750 on the Pi's I2C pins) and a temperature and humidity sensor (BME280), logged every few seconds with the
+   same clock, give exact lights-on and lights-off, room entries with lights, and the cage climate the pilot must
+   check anyway. Vole would read the log as events.
+3. **A lick sensor on the spout** (a capacitive touch board such as the MPR121, wired to the sipper tube and read by
+   the Pi): a true record of every drinking bout to check Vole's drinking visits against, for a few euros. A beam
+   across the side-bay window does the same for feeding visits. Either can stay on one cage only, as a check.
+4. **Marks that differ from every angle under infrared.** Check the bleach contrast at 850 nm in the pilot (near
+   infrared is reflected differently by melanin than visible light; marks may look weaker). Prefer marks that
+   differ in size and place along the body (one large patch at the shoulders, one at the rump, two spots, none)
+   over thin stripes, and away from the tail base, which the shelter and the heap hide first. Note each marking
+   date in the events table; Vole would ask to name the mice again after it.
+5. **No solo calibration clips.** Vole learns each mouse's look from the home cage itself; the person names four
+   picture strips once per marking period. Less handling during a stress study.
+6. **Keep the camera's own timestamps** and the file-name start times (the guide already does both), and keep the
+   Pi's clock synchronised; Vole places files on the room's clock from them.
+7. **Resolution is ample; bitrate matters more.** Vole tracks on a picture where a mouse is about 40 px long and
+   crops pose at about 128 px per body length, so 3.5-5 px/mm (a mouse 300-450 px long) is more than enough. What
+   could hurt is compression smearing the bleach marks at 4 Mbit/s when four mice move at once; check a frame from a
+   busy moment at full size in the pilot.
+8. **The pilot week with mice is also Vole's first real test bed** (only if the owner wants it used): about 200
+   frames outlined and named by a person, 20 random frames per day named for the check, and ten 2-minute clips
+   scored for sleeping, feeding and drinking. The guide's "label 200 frames in SLEAP" step can be done in Vole's
+   own labelling window instead.
+9. **Compute.** Ten cages for eight weeks is about 13,000 hours of video and about 24 TB at 4 Mbit/s. The every-hour
+   tier should keep up on a desktop with an NVIDIA card; a laptop can do a pilot cage. Numbers in section 6.
+
+## 8. On the attached documents, from the analysis side
+
+- **The build guide** suits Vole: global-shutter mono camera, 850 nm bandpass, off-axis diffuse light, fixed
+  exposure, hourly files with per-frame timestamps, synchronised clock. Two additions: the empty-cage picture at
+  each cage change and the light/climate log (section 7). Its "label 200 frames in SLEAP" step can be done in Vole.
+- **The outside plan** is right that occlusion and contrast decide most of the outcome, but: its solo calibration
+  clips are unnecessary for Vole and add handling; its 300-500 labelled frames for SLEAP are more than Vole's
+  few-label results needed (10-100 frames were ahead of SLEAP and DeepLabCut), though the home cage's heaps will
+  need labels from heaps; and keeping a pose tracker's names "through" huddles is the wrong goal: report heaps,
+  rename at exit (decision 4). The earlier conversation's correction already caught its factual slips (the HQ camera
+  is rolling shutter; flip augmentation needs left/right pairs; figures that do not exist).
+- **The earlier conversation's answers** (permanent recording cages, nothing changed during the study, analyse
+  selectively, treat huddles as a state, measure identity error by spot checks, cage as a random effect) match this
+  plan; the plan adds how Vole would do each. Two corrections from the research: Fisher et al. 2012 is in J Biol
+  Rhythms, and Geuther et al. 2022 in Sleep.
+
+## 9. What this plan does not do
+
+- RFID, depth cameras, ultrasonic vocalisations, 3-D, rats, live (real-time) analysis.
+- Sleep stages (REM and non-REM) from video: published for single mice with EEG (section 3); not attempted
+  without EEG data to check against.
+- Statistics beyond the group table and the export for mixed models.

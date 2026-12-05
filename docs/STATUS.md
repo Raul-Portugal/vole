@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-03, thirty-second working session (Vole, DeepLabCut and SLEAP compared on the owner's social videos; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.1, 2026-12-03). Read this first when resuming.
+Last updated: 2026-12-05, thirty-fourth working session (home-cage deep phenotyping reviewed and planned, not built: `docs/HOMECAGE.md`; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.1, 2026-12-03). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -447,6 +447,18 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 34 (2026-12-05): home-cage deep phenotyping reviewed, plan written, not built** (owner's request: four
+group-housed black mice, top-down 850 nm infrared, 24/7 for about eight weeks of CUS, bleach marks, no RFID; the
+owner's Raspberry Pi rig guide and two outside texts read). Plan `docs/HOMECAGE.md` (waits for the owner's approval),
+evidence `docs/research/home-cage-survey.md`. Verdict: the building blocks exist (four mice, identity with an exam,
+learned finder and splitter, pose, behaviour, batch); missing are a cage timeline across hourly files on the room's
+clock, names that persist for weeks (name the marked mice once), heaps reported as heaps and a finder for sleeping
+heaps on a changing floor, home-cage measures (activity, sleep, circadian, feeding/drinking, shelter/nest, 4 x 4
+social), throughput tiers and a daily quality report. No open video-only tool or open long four-mouse dataset does
+this (all long-term systems use RFID, ear tags or depth). Measured: the several-mouse tracker runs at about 39
+frames/s on the processor (UDMT three mice), half of it in the outline's ring-by-ring distance
+(`docs/notes/several-mice-tracking-speed.md`). Steps H0-H8 in the plan; nothing built.
 
 **Session 33 (2026-12-04): tail suspension reviewed, plan written, not built** (owner's request): `docs/TST-PLAN.md`
 (waits for the owner's approval), evidence `docs/research/tst-immobility-survey.md`. Findings: never measured against a
