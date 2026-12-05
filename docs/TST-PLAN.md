@@ -262,3 +262,12 @@ decaying), not in shape: a period detector is the one T2 idea left, worth a day 
 Next, in order: T4 (start at release: iMOSS's shelf; flags for climbing and a hand in view), T3 (threshold suggested
 from the user's own scored strips on Validate: the honest answer to a swing that differs between rigs), T6 forced swim
 re-measured with the frame-rate signal, then the period detector if time allows.
+
+**Outside review (session 33, day 2).** Fixed: clock jumps left out, a warning under 12 fps, specks scaled to the
+picture (all tested; the owner's results unchanged). Tried: pendulum rhythm, no gain. **Found: optical flow inside the
+mouse with its rigid swing subtracted (`flow_res`) is the T2 answer**: iMOSS held out 10.9 s per mouse (outline 14.4 s
+on the same frames), r 0.976, limits -31 to +29 s, 96.5% of seconds with the person; owner's blind strips held out
+89.8-95.0% (shipped 86.7-90.0%). Next: T2b, put it in the compartment tracker as the tail-suspension signal
+(definition version 4), with a frame-rate correction (15 fps reads 6 s more immobile), the flow cropped to the mouse
+for speed, and the bars re-measured (iMOSS, owner's blind strips, the forced swim of T6 as a separate check). Then T4
+and T3.

@@ -1,0 +1,269 @@
+{
+ "about": "Session 33 (2026-12-05), after an outside review: three fixes and two tries on iMOSS (16 mice, one person, a load cell). Tools: eval/tools/tst_features.py flow|rhythm|flow-owner; blind_immobility.py score --tracks eval/out/tst_flow. Errors are immobile seconds per mouse against the person, 360 s windows, settings chosen on the other three videos.",
+ "fixes": {
+  "clock_jumps": "a comparison spanning more than 2.5 usual spans is left out (changed_share_30, changed_share per second, changed_share_lagged); the owner's videos have none (largest gap two frame times)",
+  "low_frame_rate_warning": "under 12 fps; changed_share_30 on iMOSS with frames dropped, change per mouse against 30 fps: 15 fps mean abs 3.5 s (max 13, 2 of 16 over 2 points), 10 fps 6.5 s (24, 6), 7.5 fps 9.1 s (37, 7), 5 fps +15.0 s mean (53, 12)",
+  "speck_scaled_by_area": {
+   "iMOSS 1080 rows (40 -> 90 px), threshold 3.5": {
+    "before": {
+     "r": 0.942,
+     "mae_s": 15.9
+    },
+    "after": {
+     "r": 0.941,
+     "mae_s": 16.1
+    }
+   },
+   "held_out": {
+    "before_mae_s": 17.5,
+    "after_mae_s": 17.6
+   },
+   "owner_videos": "720 rows: unchanged"
+  }
+ },
+ "held_out_iMOSS": {
+  "outline (as shipped)": {
+   "r": 0.94,
+   "bias": 0.9,
+   "loa": [
+    -46.3,
+    48.2
+   ],
+   "mae": 14.4,
+   "max": 72.1
+  },
+  "outline, more allowed when the centre swings like a pendulum": {
+   "r": 0.93,
+   "bias": -1.1,
+   "loa": [
+    -51.7,
+    49.6
+   ],
+   "mae": 15.7,
+   "max": 72.1
+  },
+  "outline, more allowed when the angle swings like a pendulum": {
+   "r": 0.939,
+   "bias": -0.2,
+   "loa": [
+    -47.8,
+    47.5
+   ],
+   "mae": 14.4,
+   "max": 73.6
+  },
+  "flow_all": {
+   "r": 0.889,
+   "bias": -0.0,
+   "loa": [
+    -63.2,
+    63.2
+   ],
+   "mae": 20.5,
+   "max": 87.3
+  },
+  "flow_res": {
+   "r": 0.976,
+   "bias": -1.1,
+   "loa": [
+    -31.0,
+    28.8
+   ],
+   "mae": 10.9,
+   "max": 38.1
+  }
+ },
+ "chosen": {
+  "outline (as shipped)": {
+   "TST1": [
+    3.75,
+    null,
+    null,
+    null
+   ],
+   "TST2": [
+    3.75,
+    null,
+    null,
+    null
+   ],
+   "TST3": [
+    3.75,
+    null,
+    null,
+    null
+   ],
+   "TST4": [
+    3.75,
+    null,
+    null,
+    null
+   ]
+  },
+  "outline, more allowed when the centre swings like a pendulum": {
+   "TST1": [
+    3.75,
+    null,
+    null,
+    null
+   ],
+   "TST2": [
+    3.75,
+    null,
+    null,
+    null
+   ],
+   "TST3": [
+    3.25,
+    "centre",
+    4.5,
+    1.46
+   ],
+   "TST4": [
+    3.75,
+    null,
+    null,
+    null
+   ]
+  },
+  "outline, more allowed when the angle swings like a pendulum": {
+   "TST1": [
+    3.0,
+    "angle",
+    7.0,
+    3.24
+   ],
+   "TST2": [
+    3.75,
+    "angle",
+    5.0,
+    3.24
+   ],
+   "TST3": [
+    3.25,
+    "angle",
+    8.0,
+    3.24
+   ],
+   "TST4": [
+    3.0,
+    "angle",
+    7.0,
+    3.24
+   ]
+  },
+  "flow_all": {
+   "TST1": 0.316,
+   "TST2": 0.361,
+   "TST3": 0.361,
+   "TST4": 0.316
+  },
+  "flow_res": {
+   "TST1": 0.113,
+   "TST2": 0.141,
+   "TST3": 0.113,
+   "TST4": 0.113
+  }
+ },
+ "flow_res_detail": {
+  "threshold_0_113_seconds": {
+   "person_agree": 0.965,
+   "person_kappa": 0.9,
+   "sensor_agree": 0.963,
+   "sensor_kappa": 0.895
+  },
+  "outline_3_5_seconds": {
+   "person_agree": 0.917,
+   "person_kappa": 0.772,
+   "sensor_agree": 0.934,
+   "sensor_kappa": 0.812
+  },
+  "per_mouse_s_flow_0_113": {
+   "M01": -20.1,
+   "M02": -10.2,
+   "M03": 10.1,
+   "M04": -4.1,
+   "M05": 1.9,
+   "M06": 5.4,
+   "M07": 4.9,
+   "M08": -0.5,
+   "M09": 12.0,
+   "M10": -1.0,
+   "M11": -26.0,
+   "M12": 0.0,
+   "M13": -15.1,
+   "M14": -13.1,
+   "M15": -6.3,
+   "M16": 0.0
+  },
+  "per_mouse_s_outline_3_5": {
+   "M01": -54.4,
+   "M02": -16.6,
+   "M03": 8.9,
+   "M04": -6.8,
+   "M05": -8.4,
+   "M06": 1.5,
+   "M07": 59.2,
+   "M08": -4.8,
+   "M09": 14.1,
+   "M10": 2.5,
+   "M11": -33.3,
+   "M12": 0.0,
+   "M13": -20.5,
+   "M14": -17.9,
+   "M15": -4.8,
+   "M16": 1.0
+  },
+  "frame_auc": {
+   "against_sensor": {
+    "outline": 0.976,
+    "flow_res": 0.989
+   },
+   "against_person_4_mice": {
+    "outline": 0.977,
+    "flow_res": 0.992
+   }
+  },
+  "at_15_fps_threshold_0_113": {
+   "change_vs_30_fps": {
+    "mean_s": 6.0,
+    "mean_abs_s": 6.0,
+    "max_s": 33.5,
+    "mice_over_2_points": 4
+   },
+   "mae_vs_person_s": 9.6
+  },
+  "time_s_per_video": "flow alone 150-490 s per 6-minute video (processor, other jobs running); tracking about 210 s at 1080 rows"
+ },
+ "owner_blind_strips_held_out": {
+  "flow_res": {
+   "agreement": [
+    0.898,
+    0.933,
+    0.95
+   ],
+   "kappa": [
+    0.8,
+    0.87,
+    0.9
+   ],
+   "chosen": [
+    0.09,
+    0.12,
+    0.1
+   ]
+  },
+  "changed_share_30": {
+   "agreement": [
+    0.881,
+    0.9,
+    0.867
+   ],
+   "kappa": [
+    0.76,
+    0.8,
+    0.74
+   ]
+  }
+ }
+}

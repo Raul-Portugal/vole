@@ -29,7 +29,7 @@ from vole.arena import Arena
 from vole.tracks import Tracks
 
 from .exploration import ExplorationRule, exploration_measures, exploring
-from .immobility import ImmobilityRule, immobility, immobility_measures
+from .immobility import LOW_FRAME_RATE, ImmobilityRule, immobility, immobility_measures
 from .kinematics import Motion, MotionRule, motion
 from .social import SOCIAL_KINDS, SocialRule, social_frames, social_measures
 from .zones import UNKNOWN, ZoneOccupancy, ZoneRule, assign_zones
@@ -353,6 +353,12 @@ def compute_assay(
     scale = 1.0 / arena.px_per_cm if arena.px_per_cm else None
     if scale is None and any(m.kind in ("distance", "speed") for m in definition.measures):
         warnings.append("The arena has no scale, so distances and speeds are in pixels.")
+    if definition.immobility_rule is not None and len(time_s) > 1:
+        fps = 1.0 / float(np.median(np.diff(time_s)))
+        if fps < LOW_FRAME_RATE:
+            warnings.append(f"The video has {fps:.0f} frames per second; under {LOW_FRAME_RATE:.0f}, immobility reads "
+                            "differently from 30 frames per second (slower videos read as more immobile), so compare "
+                            "it only with videos of the same frame rate.")
 
     def to_len(px: float) -> float:
         return px * scale if scale is not None else px

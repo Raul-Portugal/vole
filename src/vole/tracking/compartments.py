@@ -56,7 +56,7 @@ from __future__ import annotations
 import math
 from collections import deque
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import cv2
@@ -74,6 +74,8 @@ RATE_SIGNAL = "changed_share_30"  # already per second, the same at any frame ra
 REFERENCE_S = 1.0 / 30.0
 FRAME_RATE_EXPONENT = 0.32  # comparisons further apart than 1/30 s, scaled up by (gap * 30) ** this:
 # measured on iMOSS's 16 mice (30 fps) against the same videos at 15 fps (docs/notes/tail-suspension-against-a-person-and-a-sensor.md)
+GAP_LIMIT = 2.5  # a comparison spanning more than this many usual spans (a jump in the video's clock) is left out:
+# the outline's change is bounded, so dividing it by a long time would read a moving animal as still
 
 
 @dataclass(frozen=True)
@@ -84,7 +86,9 @@ class CompartmentParams:
     # find a mouse that never leaves its place, but agreed less with the blind labels: 80-85% against 85-90%)
     dark_fraction: float = 0.5  # animal: brightness under this share of the background's (dark animal)
     min_area_share: float = 0.004  # of the compartment's area: less than this is "no animal"
-    speck_px: int = 40  # dark blobs smaller than this many pixels are ignored
+    speck_px: int = 40  # dark blobs smaller than this many pixels are ignored (at a picture speck_height tall)
+    speck_height: int | None = 720  # speck_px is for a picture this tall, scaled by the area for others (None: not
+    # scaled, as before session 33; the owner's videos are 720 tall, iMOSS's 1080)
     start_hold_s: float = 5.0  # present this long without a break: the test has started
 
     def to_dict(self) -> dict:
@@ -131,6 +135,13 @@ def learn_background(reader: VideoReader, params: CompartmentParams) -> np.ndarr
     stack = [_brightness(reader.read(int(i), fmt="bgr"), params.polarity) for i in picks]
     q = params.background_percentile if params.polarity == "dark" else 100.0 - params.background_percentile
     return np.percentile(np.stack(stack), q, axis=0).astype(np.float32)
+
+
+def for_size(params: CompartmentParams, height: int) -> CompartmentParams:
+    """The settings for a picture ``height`` pixels tall: the speck size scaled by the area."""
+    if not params.speck_height or height == params.speck_height:
+        return params
+    return replace(params, speck_px=max(1, round(params.speck_px * (height / params.speck_height) ** 2)))
 
 
 def animal_limit(background: np.ndarray, params: CompartmentParams) -> np.ndarray:
@@ -211,6 +222,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
                                                "height": index.height, "n_frames": index.n_frames}})
         tracks.state[:] = FrameState.NOT_ANALYSED
         limit = animal_limit(learn_background(reader, params), params)
+        sized = for_size(params, index.height)
         boxes = _boxes(arena, index.width, index.height)
         min_area = [params.min_area_share * float(m.sum()) for *_, m in boxes]
         changed = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
@@ -237,7 +249,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
             pending = []  # (compartment, mask, area, unchanged since the previous frame) of the animals found
             for k, (x0, y0, x1, y1, region) in enumerate(boxes):
                 bright = _brightness_u8(frame[y0:y1, x0:x1], params.polarity)
-                mask = animal_mask(bright, limit[y0:y1, x0:x1], region, params)
+                mask = animal_mask(bright, limit[y0:y1, x0:x1], region, sized)
                 area = int(mask.sum())
                 if area < min_area[k]:
                     tracks.state[r, k] = FrameState.NOT_FOUND
@@ -266,7 +278,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
                 now = float(tracks.time_s[r])
                 pending.append((k, mask, area, unchanged))
                 earlier = [(t, m) for t, m in recent[k] if now - t >= LAG_S - 0.25 * typical]
-                if earlier:
+                if earlier and now - earlier[-1][0] <= LAG_S + GAP_LIMIT * typical:
                     t0, m0 = earlier[-1]
                     lagged[r, k] = np.count_nonzero(mask ^ m0) / max(area, int(m0.sum())) / (now - t0)
                 recent[k].append((now, mask))
@@ -282,7 +294,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
             now = float(tracks.time_s[r])
             for k, mask, area, _ in pending if not repeated else ():
                 back = [(t, m) for t, m in distinct[k] if now - t >= REFERENCE_S - 0.25 * min(typical, REFERENCE_S)]
-                if back:
+                if back and now - back[-1][0] <= GAP_LIMIT * max(typical, REFERENCE_S):
                     t0, m0 = back[-1]
                     gap = now - t0
                     rate30[r, k] = (np.count_nonzero(mask ^ m0) / max(area, int(m0.sum())) / gap
@@ -323,13 +335,14 @@ def preview(video: str | Path, arena: Arena, frame_numbers: list[int], params: C
     out = []
     with VideoReader(video) as reader:
         limit = animal_limit(learn_background(reader, params), params)
+        sized = for_size(params, reader.index.height)
         boxes = _boxes(arena, reader.index.width, reader.index.height)
         for f in frame_numbers:
             frame = reader.read(int(f), fmt="bgr")
             outlines, areas = [], []
             for x0, y0, x1, y1, region in boxes:
                 mask = animal_mask(_brightness_u8(frame[y0:y1, x0:x1], params.polarity), limit[y0:y1, x0:x1],
-                                   region, params)
+                                   region, sized)
                 area = int(mask.sum())
                 areas.append(area)
                 if area < params.min_area_share * float(region.sum()):
@@ -360,5 +373,7 @@ def changed_share_per_second(tracks: Tracks, individual: int) -> np.ndarray:
     frame rate (NaN where unknown)."""
     s = tracks.signals[SIGNAL][:, individual].astype(float)
     dt = np.diff(tracks.time_s, prepend=math.nan)
+    if len(dt) > 1:
+        dt[dt > GAP_LIMIT * float(np.nanmedian(dt))] = math.nan  # a jump in the clock: no comparison
     with np.errstate(invalid="ignore", divide="ignore"):
         return s / dt

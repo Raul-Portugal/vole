@@ -1,4 +1,4 @@
-Summary: against a person on iMOSS's 16 mice (another lab, never used to choose anything), tail-suspension immobility with the shipped threshold 3.5 gives r 0.94 and a mean error of 16 s per mouse (17.5 s held out), but a force sensor gets 3.4 s; the errors come from the passive swing reading higher than small real movements, so no single threshold on the outline signal can fix them; lining the swing up, filling holes or cutting the tail off does not either (session 33, T2), and a person differs from another person by about two thirds as much.
+Summary: against a person on iMOSS's 16 mice (another lab, never used to choose anything), tail-suspension immobility with the shipped threshold 3.5 gives r 0.94 and a mean error of 16 s per mouse (17.5 s held out), but a force sensor gets 3.4 s; the errors come from the passive swing reading higher than small real movements, so no single threshold on the outline signal can fix them; lining the swing up, filling holes or cutting the tail off does not either (session 33, T2), and a person differs from another person by about two thirds as much. What does separate them is the motion inside the mouse once its rigid swing is taken out (optical flow): 10.9 s held out, and 96.5% of seconds.
 
 **Data** (`eval/tools/tst_imoss.py`, `eval/data/imoss/`, results `eval/results/tst_imoss/`): iMOSS release V1.0.0
 (MIT), 4 videos 1920x1080 at 30 fps, 4 black mice each on a white background, yellow tape, tails in a climbing tube.
@@ -67,3 +67,27 @@ two trials (`eval/data/tstscorehelper/`): 91.9% and 93.9% of seconds agree (kapp
 apart; on 109 trials two scorers differ with limits -30 to +39 s. Vole against the iMOSS person: 91.7% of seconds,
 limits -60 to +55 s: seconds as close as two people, totals about 1.6 times as wide. Their rule counts "pendulum
 swinging from momentum" as immobile too. Their two movies are streamed only; not fetched.
+
+**Outside review, acted on (session 33, day 2).** Three fixes: a comparison across a jump in the video's clock (more
+than 2.5 usual frame times) is left out (it would divide a bounded change by a long time and read a moving mouse as
+still; the owner's videos have none); a warning under 12 fps (`changed_share_30` on iMOSS with frames dropped: 15 fps
+3.5 s per mouse from 30 fps, 10 fps 6.5 s, 7.5 fps 9.1 s, 5 fps 15 s too immobile); the speck size (40 px) now for a
+picture 720 rows tall and scaled by area (iMOSS 1080 rows: 90 px; 15.9 -> 16.1 s, nothing else moved; old records keep
+40). Pendulum rhythm (`tst_features.py rhythm`: the acceleration of the centre or the body's angle fitted as a
+pendulum over 1 s, more outline change allowed when the rest is small): no gain (held out 14.4 s with the angle, 15.7
+s with the centre, against 14.4 s for the outline on the same grid).
+
+**Optical flow inside the mouse works** (`tst_features.py flow`, `flow-owner`; results
+`eval/results/tst_imoss/outside_review.json`). Dense flow (OpenCV DIS, fast preset, compartment at half size) from
+the previous frame, inside the previous outline; the best rigid move of the whole mouse (shift and turn) fitted and
+subtracted; the mean of what is left, in body sizes, per second, 1 s mean (`flow_res`). Held out by video on iMOSS:
+r 0.976, mean abs. error 10.9 s, limits -31 to +29 s (outline 0.94, 14.4 s, -46 to +48 on the same frames); seconds
+96.5% with the person (kappa 0.90; outline 91.7%, 0.77) and 96.3% with the sensor; M07 +5 s (was +59), worst M01 -20
+s (was -54). Thresholds chosen 0.113-0.141. On the owner's blind strips, chosen on the other two videos: 89.8, 93.3,
+95.0% (kappa 0.80, 0.87, 0.90; shipped 88.1, 90.0, 86.7), thresholds 0.09-0.12: one default looks possible across
+the two labs. Why: the outline sees a swing as a big change and a paw under the body as a small one; flow sees the
+paw as motion that the rigid fit cannot explain, and the swing as motion it can. Flow of the whole mouse without the
+rigid fit is worse than the outline (20.5 s): the subtraction is what matters. At 15 fps: 9.6 s against the person,
+but 6 s more immobile than at 30 fps on average (4 of 16 mice over 2 points, largest 34 s): needs its own frame-rate
+check before shipping. Cost: 150-490 s per 6-minute video on the processor for the flow alone (other jobs running);
+cropping to the mouse would cut it. Not yet in the application.

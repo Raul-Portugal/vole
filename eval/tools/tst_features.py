@@ -15,6 +15,19 @@ of the 30 fps video), to see what the frame rate does. Output ``eval/out/tst_fea
 compared, averaged over 1 s, frames that repeat the previous one left out), sweeps the threshold, and scores
 against the person (totals, 16 mice; seconds, 4 mice) and the load cell (seconds, 16 mice), with the threshold
 chosen on the other three videos.
+
+Two later tries (session 33, after an outside review):
+
+    uv run python eval/tools/tst_features.py flow SESSION   # optical flow inside the mouse -> SESSION_flow.npz
+    uv run python eval/tools/tst_features.py rhythm         # swing rhythm and flow, scored -> rhythm.json
+
+``flow``: dense optical flow (OpenCV DIS) from the previous frame inside the mouse, at half size; per frame the
+mean flow (``flow_all``) and what is left after the best rigid move (shift and turn) of the whole mouse
+(``flow_res``), both in body lengths. ``rhythm``: a passive swing obeys a pendulum's law (acceleration proportional
+to the distance from the middle of the swing); over each 1 s the centre's and angle's acceleration is fitted that
+way and the part left over (``kick``) is what the mouse adds itself. Rules tried: the outline signal alone (as
+shipped), then "immobile below T1, or below T2 when the kick is under K" (more outline change allowed when the
+movement is a swing), and the flow signals alone; settings chosen on the other three videos.
 """
 
 from __future__ import annotations
@@ -362,14 +375,194 @@ def analyse(step: int) -> None:
     (OUT / f"analysis{'_s' + str(step) if step != 1 else ''}.json").write_text(json.dumps(rows, indent=1))
 
 
+def flow(session: str, step: int = 1) -> None:
+    """Optical flow inside each mouse of an iMOSS video (see the module text)."""
+    name = f"{session}{'_s' + str(step) if step != 1 else ''}_flow.npz"
+    flow_file(video_of(session), T.compartments(), OUT / name, step)
+
+
+def flow_file(video: Path, arena, out_path: Path, step: int = 1) -> None:  # noqa: ANN001
+    """Optical flow inside each mouse, from one used frame to the next (every ``step``-th frame), at half size;
+    rows are the video's frame numbers (unused frames NaN)."""
+    import time
+
+    started = time.time()
+    params = CompartmentParams()
+    dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST)
+    with VideoReader(video) as reader:
+        idx = reader.index
+        limit = animal_limit(learn_background(reader, params), params)
+        boxes = _boxes(arena, idx.width, idx.height)
+        nb, n = len(boxes), idx.n_frames
+        out = {k: np.full((n, nb), np.nan, np.float32) for k in ("flow_all", "flow_res")}
+        prev: list = [None] * nb
+        last = -2
+        for i, frame in reader.frames(fmt="bgr"):
+            if i % step:
+                continue
+            grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            for k, (x0, y0, x1, y1, region) in enumerate(boxes):
+                mask = animal_mask(_brightness_u8(frame[y0:y1, x0:x1], params.polarity), limit[y0:y1, x0:x1], region,
+                                   params)
+                area = float(mask.sum())
+                if area < params.min_area_share * float(region.sum()):
+                    prev[k] = None
+                    continue
+                small = cv2.resize(grey[y0:y1, x0:x1], None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+                msmall = cv2.resize(mask.astype(np.uint8), (small.shape[1], small.shape[0]),
+                                    interpolation=cv2.INTER_NEAREST) > 0
+                if prev[k] is not None and i == last + step:
+                    pimg, pmask = prev[k]
+                    f = dis.calc(pimg, small, None)
+                    ys, xs = np.nonzero(pmask)
+                    if len(xs) >= 10:
+                        u, v = f[ys, xs, 0], f[ys, xs, 1]
+                        xc, yc = xs - xs.mean(), ys - ys.mean()
+                        # rigid move: u = tx - w * yc, v = ty + w * xc (least squares)
+                        w = float((np.sum(v * xc) - np.sum(u * yc)) / max(float(np.sum(xc * xc + yc * yc)), 1e-6))
+                        tx, ty = float(u.mean()), float(v.mean())
+                        ru, rv = u - (tx - w * yc), v - (ty + w * xc)
+                        body = math.sqrt(area) / 2.0  # the body's size at half size
+                        out["flow_all"][i, k] = float(np.mean(np.hypot(u, v))) / body
+                        out["flow_res"][i, k] = float(np.mean(np.hypot(ru, rv))) / body
+                prev[k] = (small, msmall)
+            last = i
+            if i % 2000 == 0:
+                print(video.name, i, "/", n, flush=True)
+        np.savez_compressed(out_path, time_s=idx.time_s, **out)
+        print("wrote", out_path, f"{time.time() - started:.0f} s", flush=True)
+
+
+def flow_owner() -> None:
+    """The owner's three tail-suspension videos (private, ``20261012/tst``): flow into a copy of their track files
+    (``eval/out/tst_v3`` -> ``eval/out/tst_flow``, signal ``flow_res``), for ``blind_immobility.py score --tracks
+    eval/out/tst_flow``. Frames the tracker left out as repeated (``changed_share_30`` missing where the mouse was
+    found) are left out here too."""
+    from tst_real import VIDEOS, owner_compartments
+
+    from vole.tracks import load_tracks, save_tracks
+
+    src, dst = T.ROOT / "eval/out/tst_v3", T.ROOT / "eval/out/tst_flow"
+    dst.mkdir(parents=True, exist_ok=True)
+    for video in VIDEOS:
+        npz = OUT / f"owner_{video.stem[:14]}_flow.npz"
+        if not npz.exists():
+            flow_file(video, owner_compartments(video), npz)
+        tracks = load_tracks(src / f"{video.stem}_tracks.h5")
+        res = np.load(npz)["flow_res"].copy()
+        found = tracks.state == 1  # FrameState.GOOD
+        found = found.reshape(found.shape[0], -1)[:, :res.shape[1]]
+        res[found & ~np.isfinite(tracks.signals["changed_share_30"])] = np.nan
+        tracks.signals["flow_res"] = res.astype(np.float32)
+        save_tracks(tracks, dst / f"{video.stem}_tracks.h5")
+        print("wrote", dst / f"{video.stem}_tracks.h5", flush=True)
+
+
+def _kick(t: np.ndarray, x: np.ndarray, window_s: float = 1.0) -> np.ndarray:
+    """Per frame: the RMS acceleration left after fitting a pendulum (a = -w2 * (x - c)) over a centred window."""
+    xs = _centred_mean(x, t, 0.1)  # a light smoothing against the outline's pixel noise
+    a = np.full(len(t), np.nan)
+    dt = np.diff(t)
+    a[1:-1] = 2 * ((xs[2:] - xs[1:-1]) / dt[1:] - (xs[1:-1] - xs[:-2]) / dt[:-1]) / (dt[1:] + dt[:-1])
+    out = np.full(len(t), np.nan)
+    half = window_s / 2
+    lo = np.searchsorted(t, t - half)
+    hi = np.searchsorted(t, t + half)
+    for i in range(len(t)):
+        aa, xx = a[lo[i]:hi[i]], xs[lo[i]:hi[i]]
+        ok = np.isfinite(aa) & np.isfinite(xx)
+        if ok.sum() < 8:
+            continue
+        aa, xx = aa[ok], xx[ok]
+        design = np.column_stack([xx - xx.mean(), np.ones(len(xx))])
+        coef, *_ = np.linalg.lstsq(design, aa, rcond=None)
+        if coef[0] > 0:  # acceleration away from the middle: not a pendulum, nothing explained
+            coef = np.array([0.0, aa.mean()])
+        out[i] = float(np.sqrt(np.mean((aa - design @ coef) ** 2)))
+    return out
+
+
+def candidate_rates(W: dict, rates: dict, grid: list[float]) -> dict:
+    res = {thr: evaluate(W, rates, thr) for thr in grid}
+    est, chosen = {}, {}
+    for s in T.SESSIONS:
+        train = [m for m in W if W[m]["session"] != s]
+        thr = min(grid, key=lambda t: np.mean([abs(res[t]["totals"][m] - W[m]["total"]) for m in train]))
+        chosen[s] = thr
+        est.update({m: res[thr]["totals"][m] for m in W if W[m]["session"] == s})
+    return {"held_out": _stats(est, W), "chosen": chosen}
+
+
+def rhythm() -> None:
+    W = windows(1)
+    base = {m: rate(w["f"], "raw_xor1", w["k"], 1) for m, w in W.items()}
+    kick = {}
+    for m, w in W.items():
+        f, k = w["f"], w["k"]
+        body = math.sqrt(float(np.nanmedian(f["area"][:, k])))
+        ang = np.unwrap(2 * f["theta"][:, k].astype(float)) / 2  # an axis: modulo pi
+        kick[m] = {"centre": _kick(f["time_s"], f["cx"][:, k].astype(float) / body),
+                   "angle": _kick(f["time_s"], ang)}
+    print("kicks done", flush=True)
+    t1s = [3.0, 3.25, 3.5, 3.75, 4.0]
+    res = {(thr, None, None, None): evaluate(W, base, thr) for thr in t1s}
+    for which in ("centre", "angle"):
+        allk = np.concatenate([kick[m][which][w["rows"]] for m, w in W.items()])
+        ks = [float(f"{x:.3g}") for x in np.nanpercentile(allk, [10, 20, 30, 40, 50, 60])]
+        for t1 in t1s:
+            for t2 in (4.5, 5.0, 6.0, 7.0, 8.0):
+                for kk in ks:
+                    eff = {m: np.where((kick[m][which] < kk) & (base[m] < t2), 0.0, base[m]) for m in W}
+                    res[(t1, which, t2, kk)] = evaluate(W, eff, t1)
+        print(which, "done", flush=True)
+
+    def mae(key, ms):
+        return float(np.mean([abs(res[key]["totals"][m] - W[m]["total"]) for m in ms]))
+
+    def held(keys_):
+        est, chosen = {}, {}
+        for s in T.SESSIONS:
+            train = [m for m in W if W[m]["session"] != s]
+            best = min(keys_, key=lambda kk: mae(kk, train))
+            chosen[s] = list(best)
+            est.update({m: res[best]["totals"][m] for m in W if W[m]["session"] == s})
+        return {"held_out": _stats(est, W), "chosen": chosen}
+
+    keys = list(res)
+    results = {"outline (as shipped)": held([kk for kk in keys if kk[1] is None])}
+    for which in ("centre", "angle"):
+        results[f"outline, more allowed when the {which} swings like a pendulum"] = held(
+            [kk for kk in keys if kk[1] in (None, which)])
+    for name in ("flow_all", "flow_res"):
+        rates = {}
+        for m, w in W.items():
+            fl = OUT / f"{w['session']}_flow.npz"
+            if not fl.exists():
+                break
+            g = np.load(fl)[name][:, w["k"]][w["f"]["frame"]]
+            rates[m] = rate({"time_s": w["f"]["time_s"], "repeated": w["f"]["repeated"], name: g[:, None]}, name, 0, 1)
+        else:
+            vals = np.concatenate([rates[m][w["rows"]] for m, w in W.items()])
+            grid = sorted({float(f"{x:.3g}") for x in np.nanpercentile(vals, np.linspace(5, 95, 37))})
+            results[name] = candidate_rates(W, rates, grid)
+    (OUT / "rhythm.json").write_text(json.dumps(results, indent=1))
+    print(json.dumps(results, indent=1))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["extract", "analyse"])
+    ap.add_argument("command", choices=["extract", "analyse", "flow", "rhythm", "flow-owner"])
     ap.add_argument("session", nargs="?")
     ap.add_argument("--step", type=int, default=1)
     a = ap.parse_args()
     if a.command == "extract":
         extract(a.session, a.step)
+    elif a.command == "flow":
+        flow(a.session, a.step)
+    elif a.command == "flow-owner":
+        flow_owner()
+    elif a.command == "rhythm":
+        rhythm()
     else:
         analyse(a.step)
 

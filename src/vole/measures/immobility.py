@@ -25,6 +25,10 @@ import numpy as np
 from vole.tracks import Tracks
 
 SIGNAL = "changed_share"
+GAP_LIMIT = 2.5  # a frame further than this many usual frame times from the one before (a jump in the clock) is not
+# compared with it (the same limit as vole.tracking.compartments.GAP_LIMIT)
+LOW_FRAME_RATE = 12.0  # below this, immobility is not comparable with 30 fps videos (iMOSS at 10 fps: 6.5 s per mouse
+# on average, 6 of 16 mice over 2 points; at 5 fps 15 s more immobile; session 33)
 PER_SECOND_SIGNALS = ("changed_share_lagged", "changed_share_30")  # already divided by the time between the frames compared
 
 
@@ -89,6 +93,8 @@ def immobility(tracks: Tracks, rule: ImmobilityRule, individual: int = 0) -> Imm
     if rule.signal in PER_SECOND_SIGNALS:
         per_s = share
     else:
+        if len(gap) > 1:  # a jump in the video's clock: the change across it is bounded, so it would read as stillness
+            gap[gap > GAP_LIMIT * float(np.nanmedian(gap))] = math.nan
         with np.errstate(invalid="ignore", divide="ignore"):
             per_s = share / gap
     known = tracks.found(individual)

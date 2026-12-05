@@ -518,6 +518,7 @@ def _reproduce_compartments(video: str | Path, record: dict[str, Any],
                              "tracker setting, so it cannot be run again exactly")
     arena = Arena.from_dict(record["arena"])
     definition = AssayDefinition.from_dict(record["assay"])
+    params = {"speck_height": None, **params}  # records before session 33: specks not scaled to the picture
     tracks = track_compartments(video, arena, CompartmentParams(**params), progress=progress)
     starts = [None if a.get("start_source") in ("found by the software", "start of the video") else a["window_s"][0]
               for a in animals]

@@ -312,6 +312,12 @@ holes, the body without tail and tube, limbs alone, area change: held out mean a
 16.5 s for the outline as shipped (same frames, threshold chosen on the other videos); brightness change inside the
 mouse 15.6 s. Source `eval/results/tst_imoss/t1_t2.json`, `features_analysis.json`.
 
+**A better signal, measured, not yet shipped (session 33).** The motion inside the mouse (optical flow) after
+subtracting its rigid swing: held out by video r = 0.976, mean abs. error 10.9 s, limits -31 to +29 s, 96.5% of
+seconds (kappa 0.90) on the 4 frame-scored mice; on the same frames the shipped signal gives r = 0.94, 14.4 s, -46 to
++48 s, 91.7%. On the author's blind strips (section 5): 89.8%, 93.3%, 95.0% held out against 88.1%, 90.0%, 86.7%.
+At 15 fps it reads 6 s more immobile per mouse than at 30 fps. Source `eval/results/tst_imoss/outside_review.json`.
+
 **Caveats.** One person, one lab, 16 mice; no second person on these videos. Vole's own start (present 5 s) opened
 every window at 0 s, because the mice sit on the shelf before it is pulled away; the results above use the
 person's window. A 6-minute window is 360 s, so the limits of agreement are about ±16 percentage points (DBscorer

@@ -472,6 +472,13 @@ lining the swing up, filled holes, body without tail, limbs, area change: none b
 shipped). **A second person:** TST Score Helper (2026, CC BY 4.0) gives two people's scoring of two trials: 92-94% of
 seconds agree; Vole 91.7% against the iMOSS person; its movies are streamed only, not fetched. Next: T4 (start at
 release, climbing and hand flags), T3 (threshold from the user's scored strips), T6 (forced swim with the new signal).
+**Outside review acted on (2026-12-05):** clock jumps (over 2.5 frame times) no longer compared; warning under 12 fps
+(10 fps already 6.5 s per mouse off); specks scaled to the picture (iMOSS 15.9 -> 16.1 s; owner's videos unchanged);
+pendulum rhythm no gain. **Optical flow inside the mouse with the rigid swing subtracted** (`eval/tools/tst_features.py
+flow`, results `eval/results/tst_imoss/outside_review.json`): iMOSS held out 10.9 s per mouse, r 0.976, limits -31 to
++29 s, 96.5% of seconds with the person (shipped 14.4 s on the same frames, 91.7%); owner's blind strips held out
+89.8/93.3/95.0% (shipped 88.1/90.0/86.7). Not in the application yet: next T2b (tracker signal, frame-rate correction:
+15 fps reads 6 s more immobile; speed: flow 150-490 s per 6-minute video).
 
 **Session 32 (2026-12-03): Vole, DeepLabCut and SLEAP compared on the owner's social videos** (owner's request;
 three 5-minute videos of two black mice; overlay videos and an HTML report in the owner's folder, `output/`, not in

@@ -102,7 +102,8 @@ def make(tracks_dir: Path, out: Path, per_mouse: int, seed: int) -> None:
     print(f"{len(key)} strips written to {out / 'sheets'}")
 
 
-SIGNALS = ("changed_share", "shape_change", "changed_share_30")
+SIGNALS = ("changed_share", "shape_change", "changed_share_30", "flow_res")  # flow_res: tst_features.py flow-owner
+SIGNAL_THRESHOLDS = {"flow_res": [0.06, 0.08, 0.09, 0.1, 0.11, 0.12, 0.13, 0.14, 0.16, 0.18, 0.2, 0.25]}
 
 
 def _immobile_share(imm, time_s: np.ndarray, t0: float) -> float:  # noqa: ANN001
@@ -130,8 +131,8 @@ def score(tracks_dir: Path, out: Path) -> None:
         labelled[v.stem] = [(sid, labels[sid] == "I") for sid in key
                             if key[sid]["video"] == v.stem and labels.get(sid) in ("I", "M")]
     software: dict[tuple[str, float], dict[str, bool]] = {}
-    for sig in SIGNALS:
-        for th in THRESHOLDS:
+    for sig in [s for s in SIGNALS if all(s in t.signals for t in tracks.values())]:
+        for th in SIGNAL_THRESHOLDS.get(sig, THRESHOLDS):
             rule = replace(base, threshold=th, signal=sig)
             imm = {(v, i): immobility(tracks[v], rule, i) for v in labelled for i in range(4)}
             software[(sig, th)] = {
@@ -151,7 +152,7 @@ def score(tracks_dir: Path, out: Path) -> None:
                     "by_rule": {f"{sig} {th}": dict(zip(("agreement", "kappa", "n"), agreement(videos, (sig, th)),
                                                         strict=True)) for sig, th in software},
                     "held_out": {}}
-    for sig in (*SIGNALS, None):  # each signal alone, then the better of the two chosen on the others
+    for sig in (*sorted({c[0] for c in software}, key=SIGNALS.index), None):  # each signal alone, then the better of the two chosen on the others
         name = sig or "signal and threshold chosen on the others"
         report["held_out"][name] = {}
         for test in videos:

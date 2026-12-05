@@ -113,7 +113,8 @@ def test_trial_start_is_the_first_unbroken_presence():
     assert trial_starts(found, time_s, 5.0) == [pytest.approx(4.0), None]
 
 
-def _write_video(path, frames, fps=10):
+def _write_video(path, frames, fps=10, pts=None):
+    """``pts``: each frame's time in frame periods (default 0, 1, 2, ...; a jump is a gap in the clock)."""
     rate = Fraction(fps)
     with av.open(str(path), "w") as container:
         stream = container.add_stream("mpeg4", rate=rate)
@@ -123,7 +124,7 @@ def _write_video(path, frames, fps=10):
         stream.codec_context.max_b_frames = 0
         for k, img in enumerate(frames):
             frame = av.VideoFrame.from_ndarray(img, format="bgr24").reformat(format="yuv420p")
-            frame.pts = k
+            frame.pts = k if pts is None else pts[k]
             for packet in stream.encode(frame):
                 container.mux(packet)
         for packet in stream.encode():
@@ -331,3 +332,57 @@ def test_tail_suspension_uses_the_30_signal_and_old_tracks_still_work():
     old = scripted([1.0] * 20 + [6.0] * 20)  # tracks from before the signal existed
     imm = immobility(old, rule)
     assert imm.rule.signal == "changed_share" and imm.immobile[:15].all() and not imm.immobile[25:].any()
+
+
+def test_a_jump_in_the_clock_is_not_read_as_stillness(tmp_path):
+    """A moving animal with the video's clock jumping 2 s between two frames (a camera that paused):
+    the change across the jump is bounded, so divided by 2 s it would read as stillness; no comparison is
+    made across it, and no immobile stretch appears."""
+    from vole.tracking.compartments import changed_share_per_second
+
+    frames = []
+    for k in range(60):
+        img = np.full((120, 160, 3), (190, 215, 225), np.uint8)
+        x = 10 + 2 * (k % 30)
+        img[40:90, x:x + 16] = (25, 25, 25)
+        frames.append(img)
+    pts = [k if k < 30 else k + 60 for k in range(60)]
+    video = tmp_path / "jump.mp4"
+    _write_video(video, frames, fps=30, pts=pts)
+    tracks = track_compartments(video, even_compartments(2, 2, 158, 118, 1, gap=4))
+    jump = int(np.flatnonzero(np.diff(tracks.time_s) > 1.0)[0]) + 1
+    assert tracks.time_s[jump] - tracks.time_s[jump - 1] == pytest.approx(61 / 30, abs=0.01)
+    assert np.isnan(tracks.signals["changed_share_30"][jump, 0])
+    assert np.isnan(changed_share_per_second(tracks, 0)[jump])
+    for signal in ("changed_share_30", "changed_share"):
+        imm = immobility(tracks, ImmobilityRule(signal=signal), 0)
+        assert not imm.immobile.any(), signal
+
+
+def test_a_slow_video_is_warned_about(tmp_path):
+    """Under 12 frames per second the immobility of a tail suspension carries a warning."""
+    frames = []
+    for k in range(40):
+        img = np.full((120, 160, 3), (190, 215, 225), np.uint8)
+        img[40:90, 10 + k:26 + k] = (25, 25, 25)
+        frames.append(img)
+    out = {}
+    for fps in (8, 30):
+        video = tmp_path / f"v{fps}.mp4"
+        _write_video(video, frames, fps=fps)
+        arena = even_compartments(2, 2, 158, 118, 1, gap=4)
+        tracks = track_compartments(video, arena)
+        out[fps] = compute_assay(tracks, arena, tail_suspension(), start_s=0.0, duration_s=3.0).warnings
+    assert any("8 frames per second" in w for w in out[8])
+    assert not any("frames per second" in w for w in out[30])
+
+
+def test_specks_are_scaled_to_the_picture():
+    """40 pixels at 720 rows is 90 at 1080 (the same share of the picture); records from before have no
+    speck_height and are not scaled."""
+    from vole.tracking.compartments import CompartmentParams, for_size
+
+    p = CompartmentParams()
+    assert for_size(p, 720).speck_px == 40 and for_size(p, 1080).speck_px == 90 and for_size(p, 360).speck_px == 10
+    old = {k: v for k, v in p.to_dict().items() if k != "speck_height"}
+    assert for_size(CompartmentParams(**{"speck_height": None, **old}), 1080).speck_px == 40

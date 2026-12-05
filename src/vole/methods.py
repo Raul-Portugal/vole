@@ -18,6 +18,12 @@ from vole.validation import RANDOM
 SOFTWARE_NAME = "Vole"
 
 
+
+def _speck_scaled(params: dict) -> str:
+    """How the speck size depends on the picture (scaled by area since session 33)."""
+    height = params.get("speck_height")
+    return f" (for a picture {height} pixels tall; scaled by area for others)" if height else ""
+
 def _same(records: list[dict[str, Any]], *path: str) -> tuple[bool, Any]:
     """Whether every record has the same value at ``path``, and the first record's value."""
     values = []
@@ -143,7 +149,7 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
                 f"same video: a pixel belonged to the mouse when it was {contrast} the empty compartment "
                 f"({side} {share:.0f}% of the empty compartment's), measured as the largest of the red, "
                 f"green and blue values so that coloured tape counted as background. Dark patches under "
-                f"{params.get('speck_px', 40)} pixels were ignored, and a compartment where the mouse covered "
+                f"{params.get('speck_px', 40)} pixels{_speck_scaled(params)} were ignored, and a compartment where the mouse covered "
                 f"less than {100 * params.get('min_area_share', 0.004):.1f}% of its area was recorded as having "
                 "no mouse.")
     else:
