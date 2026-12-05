@@ -1,0 +1,50 @@
+{
+ "files_drawn": 168,
+ "files_in_folder": 165,
+ "files_placed": 165,
+ "starts_exact": 165,
+ "gaps_found": [
+  [
+   "week_20261202_150000.mp4",
+   14396.0
+  ],
+  [
+   "week_20261205_030002.mp4",
+   7194.0
+  ]
+ ],
+ "overlaps_found": [
+  [
+   "week_20261205_030000.mp4",
+   "week_20261205_030002.mp4",
+   -2.0
+  ]
+ ],
+ "zt_right": true,
+ "rescan_files_reread": 0,
+ "rescan_same": true,
+ "complete_files": 165,
+ "cage_change_event": [
+  {
+   "kind": "cage_change",
+   "t_s": 295201,
+   "mice_back_s": 295203.0,
+   "empty_cage_s": null
+  }
+ ],
+ "seconds": {
+  "draw_week": 66.1,
+  "scan": 1.68
+ },
+ "gaps_expected": [
+  [
+   "week_20261202_150000.mp4",
+   14396.0
+  ],
+  [
+   "week_20261205_030002.mp4",
+   7194.0
+  ]
+ ],
+ "passed": true
+}
