@@ -1,4 +1,4 @@
-# Home-cage deep phenotyping: can Vole do it, and the plan (session 34, 2026-12-05; waits for the owner's approval)
+# Home-cage deep phenotyping: can Vole do it, and the plan (session 34, 2026-12-05; approved by the owner the same day, progress in section 10)
 
 The owner's question: four group-housed black C57BL/6J mice per cage, a top-down 850 nm infrared camera, recorded
 day and night for about eight weeks of chronic unpredictable stress (CUS); identity from bleached fur marks, no RFID;
@@ -295,3 +295,54 @@ stronger or a check possible.
 - Sleep stages (REM and non-REM) from video: published for single mice with EEG (section 3); not attempted
   without EEG data to check against.
 - Statistics beyond the group table and the export for mixed models.
+
+## 10. Progress
+
+**H0 (2026-12-05).** Drawn home-cage videos with known answers (`vole.synth.homecage`: cage, side-bay window,
+shelter, nest, four black mice that sleep in a heap and wake at lights-off; data on the external disk, not in git).
+Today's tracker as is (`eval/tools/homecage_baseline.py`, `eval/results/homecage/h0_off.json`, measured): an hour
+of daytime with the mice asleep in one heap, **0% found** (the heap never moves, so it is learned as part of the
+empty cage, and the tracker waits for all four apart before starting); a busy hour after lights-off 92.7% found,
+mice under the shelter 79%, no unlisted name change; an hour with a cage change in the middle 78.7% found, 7,600
+positions where no mouse was, **9 name changes not listed**.
+
+**H1 (2026-12-05).** The cage study, the room's clock and the file series (`vole.homecage.study|clock|series`):
+files placed on the room's clock from their names, gaps and overlaps found, the light schedule's ZT, the events
+table (cage change), a rescan reads nothing twice. Week check (`eval/tools/homecage_week.py`,
+`eval/results/homecage/h1_week.json`): 165 hourly drawn files with two gaps, an overlap and a cage change, every
+start exact, both gaps and the overlap found, ZT right, a rescan read no file again. **Bar met.** Left from H1 for
+later: re-finding the arena per file, watching a folder through `vole.batch`.
+
+**H2 (2026-12-05), built, bar partly met.** All of it sits behind `CageOptions` (`track_video_multi(cage=...)`,
+default none): every other test runs the same code path as before (checked: tests, harness).
+- *A heap asleep for the whole file* is repaired from the cage's other hours (`vole.homecage.background`: 30
+  frames per file from the 12 hours either side, cached; `tracking/classical/absorbed.py`): only where this file's
+  empty cage is darker than both the other hours' empty cage and the floor around it, in patches at least a third
+  of a mouse. An old nest seen in other hours is never brought back (test `tests/test_absorbed.py`).
+- *Starting before all four are apart* (`partial_start`).
+- *Heaps reported as heaps* (`tracking/classical/heaps.py`): a shape of at least three mice whose middle stays within
+  0.05 body lengths on 80% of the frames 30 s either side. Its members get no position, the track signals
+  `heap_size`, `group_x`, `group_y` say which heap they are in; an unfound mouse last seen near the heap is counted
+  in it (a heap of four often looks like three). Awake mice bunched at the food move on and keep their positions
+  (on the drawn hour: 0% of awake bunched frames called a heap, 94.7% of sleeping-heap frames).
+- *A cage change inside a file* (`vole.homecage.scenes.scene_changes`, about 0.3 s per hour file): found to the
+  frame on the drawn change (frame 4501, 30% of the floor changed; none in the busy hour); each side gets its own
+  empty cage, and the change is listed for review as a "cage changed" contact (names may have been exchanged while
+  the mice were out).
+
+Measured on drawn hour-long videos (`eval/tools/homecage_find.py`, `eval/results/homecage/h2_cage.json`; "accounted"
+= found within half a body length, or reported in a heap whose middle is within a body length):
+
+| Hour | Before (H0) | Now | Notes |
+|---|---|---|---|
+| Asleep in a heap all hour | 0% found | 98.5% accounted | about 2,400 positions where no mouse was; 3.8% of heap frames still get a position |
+| Asleep, nest moved 7 h earlier | 0% | **99.4%** | no stray position; 2.9% of heap frames still get a position |
+| Busy hour after lights-off | 92.7% | 92.7% | shelter 79% (unchanged) |
+| Cage change in the hour | 78.7%, 7,600 stray, 9 unlisted | 79.4%, 901 stray, **0 unlisted** | the heap before the change is not repaired: this single file has no neighbouring hours |
+
+Against the bars: 99% accounted met on one asleep hour, 98.5% on the other; "no position reported inside a heap"
+missed (2.9-3.8% of heap frames, at the heap's edge or when the heap breaks into parts); no unlisted name change
+on all four. Not done: the learned finder on infrared home-cage pictures (no real infrared four-mouse footage yet;
+the heap rule's 30 s / 0.05 body lengths was set on drawn mice and must be checked on real infrared video); the
+shelter as a zone where a dimmer mouse is expected. Speed: 25-31 frames/s on the processor with other jobs
+running.

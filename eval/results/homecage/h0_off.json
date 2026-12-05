@@ -1,0 +1,197 @@
+{
+ "day_hour": {
+  "frames": 54000,
+  "seconds_to_track": 180.65950379986316,
+  "frames_per_s": 298.9048395694802,
+  "truth_share_in_heap": 0.9662685185185185,
+  "positions": {
+   "found": {
+    "rate_when_present": 0.0,
+    "positions_when_absent": 0
+   },
+   "centre_error": {
+    "mm": {
+     "median": NaN
+    },
+    "percent_body_length": {
+     "p95": NaN
+    }
+   }
+  },
+  "by_condition": {
+   "apart": {
+    "mouse_frames": 4185,
+    "share_of_mouse_frames": 0.019375,
+    "found": 0.0,
+    "centre_error_median_px": null,
+    "centre_error_p95_body_lengths": null
+   },
+   "heap": {
+    "mouse_frames": 208714,
+    "share_of_mouse_frames": 0.9662685185185185,
+    "found": 0.0,
+    "centre_error_median_px": null,
+    "centre_error_p95_body_lengths": null
+   },
+   "shelter": {
+    "mouse_frames": 3101,
+    "share_of_mouse_frames": 0.014356481481481482,
+    "found": 0.0,
+    "centre_error_median_px": null,
+    "centre_error_p95_body_lengths": null
+   }
+  },
+  "identity": {
+   "identity_accuracy": NaN,
+   "name_changes": 0,
+   "unlisted_name_changes": 0,
+   "contacts": 0,
+   "contacts_listed": 0,
+   "listed_share": 0.0,
+   "contacts_per_hour": 0.0,
+   "listed_per_hour": 0.0,
+   "found_share": 0.0,
+   "naming": {
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 3
+   }
+  },
+  "learned_identity": {
+   "used": false,
+   "why": "turned off"
+  },
+  "finder": "brightness"
+ },
+ "night": {
+  "frames": 18000,
+  "seconds_to_track": 663.9950488000177,
+  "frames_per_s": 27.108635873911837,
+  "truth_share_in_heap": 0.10802777777777778,
+  "positions": {
+   "found": {
+    "rate_when_present": 0.9266527777777778,
+    "positions_when_absent": 0
+   },
+   "centre_error": {
+    "mm": {
+     "median": 10.656497137887138
+    },
+    "percent_body_length": {
+     "p95": 26.363161783369765
+    }
+   }
+  },
+  "by_condition": {
+   "apart": {
+    "mouse_frames": 44925,
+    "share_of_mouse_frames": 0.6239583333333333,
+    "found": 0.9777851975514746,
+    "centre_error_median_px": 13.17851448059082,
+    "centre_error_p95_body_lengths": 0.23978449806334481
+   },
+   "heap": {
+    "mouse_frames": 7778,
+    "share_of_mouse_frames": 0.10802777777777778,
+    "found": 0.9638724607868346,
+    "centre_error_median_px": 11.118444442749023,
+    "centre_error_p95_body_lengths": 0.20741911994086362
+   },
+   "shelter": {
+    "mouse_frames": 19297,
+    "share_of_mouse_frames": 0.2680138888888889,
+    "found": 0.7926102502979738,
+    "centre_error_median_px": 19.964357376098633,
+    "centre_error_p95_body_lengths": 0.2752780308799138
+   }
+  },
+  "identity": {
+   "identity_accuracy": 0.33768390386016023,
+   "name_changes": 22,
+   "unlisted_name_changes": 0,
+   "contacts": 24,
+   "contacts_listed": 15,
+   "listed_share": 0.625,
+   "contacts_per_hour": 72.00400022223457,
+   "listed_per_hour": 45.0025001388966,
+   "found_share": 0.9534722222222223,
+   "naming": {
+    "0": 2,
+    "1": 3,
+    "2": 0,
+    "3": 1
+   }
+  },
+  "learned_identity": {
+   "used": false,
+   "why": "turned off"
+  },
+  "finder": "brightness"
+ },
+ "change": {
+  "frames": 18000,
+  "seconds_to_track": 689.8016626001336,
+  "frames_per_s": 26.094457256236417,
+  "truth_share_in_heap": 0.2413611111111111,
+  "positions": {
+   "found": {
+    "rate_when_present": 0.7870343294929528,
+    "positions_when_absent": 7600
+   },
+   "centre_error": {
+    "mm": {
+     "median": 10.729801314217704
+    },
+    "percent_body_length": {
+     "p95": 26.972068302215092
+    }
+   }
+  },
+  "by_condition": {
+   "apart": {
+    "mouse_frames": 34917,
+    "share_of_mouse_frames": 0.5105123106614422,
+    "found": 0.8661110633788699,
+    "centre_error_median_px": 13.131067276000977,
+    "centre_error_p95_body_lengths": 0.26373144180055635
+   },
+   "heap": {
+    "mouse_frames": 17378,
+    "share_of_mouse_frames": 0.2540791859173051,
+    "found": 0.5954655311313155,
+    "centre_error_median_px": 10.41070556640625,
+    "centre_error_p95_body_lengths": 0.2781669374496218
+   },
+   "shelter": {
+    "mouse_frames": 16101,
+    "share_of_mouse_frames": 0.23540850342125272,
+    "found": 0.8223091733432706,
+    "centre_error_median_px": 19.735504150390625,
+    "centre_error_p95_body_lengths": 0.2593070257277716
+   }
+  },
+  "identity": {
+   "identity_accuracy": 0.31337196508472087,
+   "name_changes": 28,
+   "unlisted_name_changes": 9,
+   "contacts": 32,
+   "contacts_listed": 21,
+   "listed_share": 0.65625,
+   "contacts_per_hour": 96.00533362964609,
+   "listed_per_hour": 63.00350019445524,
+   "found_share": 0.9467361111111111,
+   "naming": {
+    "0": 2,
+    "1": 0,
+    "2": 3,
+    "3": 1
+   }
+  },
+  "learned_identity": {
+   "used": false,
+   "why": "turned off"
+  },
+  "finder": "brightness"
+ }
+}

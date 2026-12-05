@@ -96,15 +96,23 @@ def _working_scale(context: TrackerContext, params: ClassicalParams) -> tuple[fl
 def _learn_background(
     reader: VideoReader, size: tuple[int, int], polarity: str, n: int, search: SearchArea,
     seg: SegmentParams, expected_area: float, params: ClassicalParams,
+    other_samples: np.ndarray | None = None, record: dict | None = None, span: tuple[int, int] | None = None,
 ) -> tuple[BackgroundModel, float]:
     """Learn the empty arena from frames spread across the video. Returns it and the share of the
     sampled frames that have something foreign in view against it.
 
+    ``other_samples`` (grey frames of the same arena from other recordings, a home cage's other hours): animals
+    that rested in one spot for the whole video are taken back out of the arena where those frames show it
+    without them (``absorbed.repair_absorbed``); what was done goes into ``record``. None (the default) changes
+    nothing.
+
     Done twice. The first estimate (each pixel's most common value) is only used to find the
     sampled frames with something foreign in view, a hand or an arm. Those frames are then left
-    out, and the final estimate is made from the rest.
+    out, and the final estimate is made from the rest. ``span`` (first frame, frame after the last): learn
+    from that stretch of the video only (a home cage changed during the file); None, the whole video.
     """
-    picks = np.unique(np.linspace(0, reader.n_frames - 1, n).astype(int))
+    lo, hi = span if span is not None else (0, reader.n_frames)
+    picks = np.unique(np.linspace(lo, hi - 1, n).astype(int))
     stack = np.stack([cv2.resize(reader.read(int(i)), size, interpolation=cv2.INTER_AREA) for i in picks])
     first = build_background(stack, polarity, search.floor, allow_resting=False)
     clean = np.array([not _foreign(scan_frame(f, first, seg, search), expected_area, params)
@@ -120,6 +128,15 @@ def _learn_background(
     background = build_background(stack, polarity, search.floor, resting_area=search.floor)
     background = _uncover_resting_animal(stack, background, search, seg, expected_area, params)
     background = _relearn_beyond_the_floor(stack, background, search, seg, expected_area, params)
+    if other_samples is not None:
+        from .absorbed import repair_absorbed
+
+        others = np.stack([f if f.shape == stack.shape[1:] else
+                           cv2.resize(f, size, interpolation=cv2.INTER_AREA) for f in other_samples])
+        background, rec = repair_absorbed(background, others, search.floor, search.tolerance, seg.z_threshold,
+                                          seg.min_difference, expected_area)
+        if record is not None:
+            record.update(rec)
     # what the tracker will see: every sampled frame against the final estimate
     foreign_share = float(np.mean([_foreign(scan_frame(f, background, seg, search), expected_area, params)
                                    for f in sampled[::2]]))
@@ -533,6 +550,7 @@ class _Setup:
     finder_box: Any = None
     choice: dict = field(default_factory=dict)  # how the way of finding was chosen (FinderChoice.as_dict)
     band_narrowed: bool = False  # the band watched for hands was narrowed: something "reached in" on most frames
+    absorbed: dict | None = None  # animals taken back out of the arena with other recordings' frames (home cage)
 
     @property
     def finder_used(self) -> str:
@@ -558,10 +576,18 @@ RIG_FOREIGN_SHARE = 0.5
 RIG_BAND = 0.2
 
 
-def _prepare(reader: VideoReader, context: TrackerContext, params: ClassicalParams) -> _Setup:
+def working_size(width: int, height: int, context: TrackerContext, params: ClassicalParams | None = None
+                 ) -> tuple[int, int]:
+    """The (width, height) of the picture the tracker works on for a video of this size."""
+    scale, _ = _working_scale(context, params or ClassicalParams())
+    return max(8, round(width * scale)), max(8, round(height * scale))
+
+
+def _prepare(reader: VideoReader, context: TrackerContext, params: ClassicalParams,
+             other_samples: np.ndarray | None = None) -> _Setup:
     index = reader.index
     scale, body_px = _working_scale(context, params)
-    size = (max(8, round(index.width * scale)), max(8, round(index.height * scale)))
+    size = working_size(index.width, index.height, context, params)
     sx, sy = size[0] / index.width, size[1] / index.height
     roi = None
     if context.arena_mask is not None:
@@ -570,8 +596,9 @@ def _prepare(reader: VideoReader, context: TrackerContext, params: ClassicalPara
     seg = SegmentParams(**{**asdict(params.segment), "min_area": 0.1 * expected_area})
     search = SearchArea.build(roi, (size[1], size[0]), tolerance_px=params.lean_over * body_px,
                               watch_px=params.watch_band * body_px, thin_width=0.2 * body_px)
+    absorbed: dict | None = {} if other_samples is not None else None
     background, foreign_share = _learn_background(reader, size, context.polarity, params.n_background_frames,
-                                                  search, seg, expected_area, params)
+                                                  search, seg, expected_area, params, other_samples, absorbed)
     if params.narrow_band not in ("auto", "on", "off"):
         raise ValueError("narrow_band is 'auto', 'on' or 'off'")
     narrowed = False
@@ -584,9 +611,10 @@ def _prepare(reader: VideoReader, context: TrackerContext, params: ClassicalPara
         search = SearchArea.build(roi, (size[1], size[0]), tolerance_px=min(params.lean_over, RIG_BAND) * body_px,
                                   watch_px=RIG_BAND * body_px, thin_width=0.2 * body_px)
         background, foreign_share = _learn_background(reader, size, context.polarity, params.n_background_frames,
-                                                      search, seg, expected_area, params)
+                                                      search, seg, expected_area, params, other_samples, absorbed)
     st = _Setup(scale, body_px, size, sx, sy, expected_area, seg, search, background)
     st.band_narrowed = narrowed
+    st.absorbed = absorbed
     if params.finder not in ("brightness", "learned", "auto"):
         raise ValueError("finder is 'brightness', 'learned' or 'auto'")
     if params.finder != "brightness":

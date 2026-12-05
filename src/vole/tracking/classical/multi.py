@@ -50,6 +50,7 @@ from .tracker import (
     _confidence,
     _foreign,
     _intervals,
+    _learn_background,
     _Observation,
     _prepare,
     _resolve_head_tail,
@@ -114,6 +115,25 @@ IDENTITY_POOL = True
 # position), on which their rules were set: with the learned split deciding names, drawn pairs had 7 and 13 contacts
 # listed instead of 2 and 7.
 LEARNED_SPLIT = os.environ.get("VOLE_LEARNED_SPLIT", "1") != "0"  # "0": off, for comparisons
+
+
+@dataclass
+class CageOptions:
+    """Tracking in a home cage (``vole.homecage``): given only there, so every other test is tracked as before.
+
+    ``other_samples``: grey frames from the cage's other recordings (``vole.homecage.background``), so that mice
+    asleep in one heap for the whole file are not learned as part of the empty cage. ``heap_min``: a shape holding
+    at least this many mice that stays put is a heap (``heaps.mark_heaps``): no position is reported for the mice in
+    it, only that they are in it (signals ``heap_size``, ``group_size``, ``group_x``, ``group_y``). ``partial_start``: start following the mice even when not
+    all of them have been seen apart (in a home cage they may stay in a heap for the whole file).
+    ``scene_changes``: frames where the cage was changed or moved (``vole.homecage.scenes``): the empty cage is
+    learned again for each stretch, the mice are followed afresh after it, and the change is listed as a contact of
+    all of them (names are not carried across it)."""
+
+    other_samples: np.ndarray | None = None
+    heap_min: int = 3
+    partial_start: bool = True
+    scene_changes: tuple[int, ...] = ()
 
 
 @dataclass
@@ -333,11 +353,13 @@ def track_video_multi(
     progress: Callable[[float], bool | None] | None = None,
     names: list[str] | None = None,
     learned_identity: str = "auto",
+    cage: CageOptions | None = None,
 ) -> Tracks:
     """Track ``context.n_animals`` animals (2 to 4) sharing one arena.
 
     ``learned_identity``: "auto" learns what each animal looks like (``vole.identity``) when PyTorch is
-    installed, on a GPU if there is one; "off" never does; "on" fails without PyTorch."""
+    installed, on a GPU if there is one; "off" never does; "on" fails without PyTorch. ``cage``: home-cage
+    tracking (:class:`CageOptions`); None for every other test."""
     params = params or ClassicalParams()
     n = int(context.n_animals)
     if not 2 <= n <= MAX_ANIMALS:
@@ -364,7 +386,7 @@ def track_video_multi(
     with VideoReader(video_path) as reader:
         index = reader.index
         set_stage(BACKGROUND)
-        st = _prepare(reader, context, params)
+        st = _prepare(reader, context, params, None if cage is None else cage.other_samples)
         set_stage(TRACKING_SEVERAL)
         if progress is not None:
             progress(0.0)
@@ -377,6 +399,17 @@ def track_video_multi(
         T = index.n_frames
         time_s = index.time_s
         dets: list[list[_Detection | None]] = [[None] * n for _ in range(T)]
+        # a home cage changed during the file: the empty cage of each stretch, from that stretch's frames
+        stretches: dict[int, object] = {}
+        cuts = sorted({int(c) for c in (cage.scene_changes if cage is not None else ()) if 0 < int(c) < T})
+        if cuts:
+            bounds = [0, *cuts, T]
+            for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):
+                if hi - lo >= 5:
+                    stretches[lo] = _learn_background(
+                        reader, st.size, context.polarity, params.n_background_frames, st.search, st.seg,
+                        expected_area, params, cage.other_samples, {}, span=(lo, hi))[0]
+            st.background = stretches.get(0, st.background)
         contact = np.zeros((T, n, n), bool)  # animals i and j could be confused on this frame
         kind = np.zeros((T, n, n), np.int8)  # 1 close, 2 hidden, 3 merged, 4 lost (the strongest wins)
         # how much worse (body lengths) the frame's match would have been with the two exchanged
@@ -404,6 +437,10 @@ def track_video_multi(
         for i, frame in reader.frames():
             analysed[i] = True
             t = float(time_s[i])
+            if i in stretches and i > 0:  # the cage changed: a new empty cage, and the mice followed afresh
+                st.background = stretches[i]
+                motions = [_Motion() for _ in range(n)]
+                initialised = False
             small = cv2.resize(frame, st.size, interpolation=cv2.INTER_AREA)
             scan = st.scan(small, pieces=True, min_piece=MIN_PIECE * expected_area)
             unit = own_area or expected_area
@@ -426,7 +463,8 @@ def track_video_multi(
                     if not initialised and len(regions) < n:
                         preds = [None] * n  # wait until every animal is seen apart once
                     found = _assign(regions, preds, unit, n, body_px, max_speed_px, motions, t,
-                                    splitter=splitter, image=small)
+                                    splitter=splitter, image=small,
+                                    partial_start=cage is not None and cage.partial_start)
                     stored[i] = [_Stored.of(c) for c in regions]
                     if found is not None:
                         initialised = True
@@ -474,6 +512,14 @@ def track_video_multi(
         alone = _decide(copy.deepcopy(events), dets, time_s, body_px, n, unpooled)
         ident_record["pooled"]["listed_without_pooling"] = int(sum(e.listed for e in alone))
     events = _decide(events, dets, time_s, body_px, n, ident)
+    for c in cuts:  # names are not carried across a cage change: listed until every mouse is found again
+        stop = c
+        while stop < T - 1 and not all(dets[stop][a] is not None for a in range(n)):
+            stop += 1
+        events.append(ContactEvent(start_s=float(time_s[max(c - 1, 0)]), stop_s=float(time_s[stop]),
+                                   animals=list(range(n)), kind="cage changed", exchange=list(range(n))))
+    if cuts:
+        events.sort(key=lambda e: e.start_s)
     perm = _label_map(events, time_s, n)
     if os.environ.get("VOLE_IDENTITY_DUMP") and len(crops):  # for trying ways of learning without tracking again
         pics_, lab_, frm_, t_ = crops.arrays()
@@ -504,6 +550,10 @@ def track_video_multi(
     events = reported
     tracks = Tracks.empty(time_s, keypoints=CLASSICAL_KEYPOINTS, individuals=names)
     polygons: list[list[np.ndarray | None]] = [[None] * n for _ in range(T)]
+    heap = None
+    if cage is not None:
+        heap = _heaps(dets, perm, st, n, cage.heap_min, time_s, analysed)
+        tracks.signals.update(heap)
     for a in range(n):
         obs: list[_Observation | None] = [None] * T
         touching = np.zeros(T, bool)
@@ -519,8 +569,8 @@ def track_video_multi(
         for f, o in enumerate(obs):
             if not analysed[f]:
                 continue
-            if o is None:
-                tracks.state[f, a] = FrameState.NOT_FOUND
+            if o is None or (heap is not None and heap["heap_size"][f, a] >= cage.heap_min):
+                tracks.state[f, a] = FrameState.NOT_FOUND  # in a heap: where in it is not known
                 continue
             s = o.shape.flipped() if flip[f] else o.shape
             tracks.position[f, a, 0] = st.to_full(s.centre)
@@ -573,7 +623,41 @@ def track_video_multi(
         listed_per_hour=sum(e.listed for e in events) / hours,
         learned_identity=ident_record,
     )
+    if cage is not None:
+        in_heap = heap["heap_size"] >= cage.heap_min
+        tracks.attrs["home_cage"] = {
+            "heap_min": cage.heap_min, "partial_start": cage.partial_start,
+            "scene_changes_s": [float(time_s[c] - time_s[0]) for c in cuts],
+            "absorbed": st.absorbed, "share_in_heap": float(in_heap[analysed].mean()) if analysed.any() else None}
     return tracks
+
+
+def _heaps(dets: list[list[_Detection | None]], perm: np.ndarray, st, n: int, heap_min: int,  # noqa: ANN001
+           time_s: np.ndarray, analysed: np.ndarray) -> dict[str, np.ndarray]:
+    """By final name and frame: ``group_size``, how many animals share the animal's shape (1 alone, 0 not
+    found); ``group_x``, ``group_y``, the middle of that shape (the mean of its parts' centres, full-picture
+    pixels); and ``heap_size`` (``heaps.mark_heaps``)."""
+    from .heaps import mark_heaps
+
+    T = len(dets)
+    size = np.zeros((T, n), np.float32)
+    gx = np.full((T, n), np.nan, np.float32)
+    gy = np.full((T, n), np.nan, np.float32)
+    for f in range(T):
+        groups: dict[int, list[int]] = {}
+        for lab in range(n):
+            d = dets[f][lab]
+            if d is not None:
+                groups.setdefault(d.region, []).append(lab)
+        for labs in groups.values():
+            cs = np.array([dets[f][lab].shape.centre for lab in labs], float)
+            c = st.to_full(tuple(cs.mean(0)))
+            k = max(len(labs), max(dets[f][lab].shared for lab in labs))
+            for lab in labs:
+                a = int(np.flatnonzero(perm[f] == lab)[0])
+                size[f, a], gx[f, a], gy[f, a] = k, c[0], c[1]
+    heap, hx, hy = mark_heaps(size, gx, gy, time_s, analysed, st.body_px / st.sx, heap_min)
+    return {"group_size": size, "group_x": hx, "group_y": hy, "heap_size": heap}
 
 
 def _chance_at_least(k: int, m: int, p: float) -> float:
@@ -779,8 +863,8 @@ def _learned_parts(c: Candidate, kr: int, splitter, image: np.ndarray | None,  #
 
 def _assign(regions: list[Candidate], preds: list[np.ndarray | None], unit: float, n: int,
             body_px: float, max_speed_px: float, motions: list[_Motion], t: float,
-            light: bool = False, splitter=None, image: np.ndarray | None = None  # noqa: ANN001
-            ) -> list[_Detection | None] | None:
+            light: bool = False, splitter=None, image: np.ndarray | None = None,  # noqa: ANN001
+            partial_start: bool = False) -> list[_Detection | None] | None:
     """Give the regions (split where they hold several animals) to the animals. ``light``: positions only
     (the middle of each part's strong pixels), no body shape: for the backward pass. ``splitter`` and
     ``image`` (the working picture): the learned splitter divides shapes holding several animals."""
@@ -849,12 +933,13 @@ def _assign(regions: list[Candidate], preds: list[np.ndarray | None], unit: floa
         return None
     out: list[_Detection | None] = [None] * n
     if all(p is None for p in preds):
-        if len(detections) < n:
+        if len(detections) < n and not partial_start:
             return None
-        # start: the n most animal-like, named left to right, then top to bottom
+        # start: the n most animal-like, named left to right, then top to bottom (in a home cage, possibly fewer
+        # than n: the others are not seen yet)
         best = sorted(detections, key=lambda d: -d.core_area * d.strength)[:n]
         best.sort(key=lambda d: (d.shape.centre[0], d.shape.centre[1]))
-        return list(best)
+        return list(best) + [None] * (n - len(best))
     big = 1e6
     cost = np.full((n, len(detections)), big)
     for a, p in enumerate(preds):

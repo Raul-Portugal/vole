@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-05, thirty-fourth working session (home-cage deep phenotyping reviewed and planned, not built: `docs/HOMECAGE.md`; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.1, 2026-12-03). Read this first when resuming.
+Last updated: 2026-12-05, thirty-fourth working session (home-cage deep phenotyping: plan `docs/HOMECAGE.md` approved, H0-H2 built, progress in its section 10; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.1, 2026-12-03). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -448,9 +448,11 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
+**Session 34, continued (2026-12-05): home-cage H0-H2 built** (plan approved by the owner; details and numbers in `docs/HOMECAGE.md` section 10). H0: drawn home-cage hours (`vole.synth.homecage`, data on the external disk) and today's tracker on them: an hour asleep in a heap 0% found, a cage change 9 unlisted name changes. H1: cage study, room clock, file series (`vole.homecage`); a drawn week of 165 files placed exactly, bar met. H2, behind `CageOptions` (default none, every other test unchanged): a heap absorbed into the learned cage repaired from neighbouring hours (`tracking/classical/absorbed.py`, `vole.homecage.background`), start before all are apart, still heaps reported as heaps (`tracking/classical/heaps.py`, signals `heap_size`, `group_x|y`), cage changes inside a file found (`vole.homecage.scenes`) and listed. Drawn hours: asleep 98.5% and 99.4% accounted (bar 99%), cage change 0 unlisted (was 9); missed: 2.9-3.8% of heap frames still get a position; the heap rule is set on drawn mice only (`docs/notes/sleeping-heaps-vanish-into-the-learned-cage.md`). Next: H3, names across files.
+
 **Session 34 (2026-12-05): home-cage deep phenotyping reviewed, plan written, not built** (owner's request: four
 group-housed black mice, top-down 850 nm infrared, 24/7 for about eight weeks of CUS, bleach marks, no RFID; the
-owner's Raspberry Pi rig guide and two outside texts read). Plan `docs/HOMECAGE.md` (waits for the owner's approval),
+owner's Raspberry Pi rig guide and two outside texts read). Plan `docs/HOMECAGE.md` (approved the same day),
 evidence `docs/research/home-cage-survey.md`. Verdict: the building blocks exist (four mice, identity with an exam,
 learned finder and splitter, pose, behaviour, batch); missing are a cage timeline across hourly files on the room's
 clock, names that persist for weeks (name the marked mice once), heaps reported as heaps and a finder for sleeping

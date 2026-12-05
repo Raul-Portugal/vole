@@ -84,6 +84,10 @@ class HomeCageSpec:
     file_s: float = 3598.0  # each file's length
     period_s: float = 3600.0  # start to start (the rest is the gap while the camera restarts)
     n_files: int = 1
+    # files drawn shorter than file_s (the first short_s seconds only), except those listed in full_files: a day of
+    # a cage around one full hour without drawing the whole day
+    short_s: float | None = None
+    full_files: tuple[int, ...] = ()
     mice: tuple[HomeCageMouse, ...] = field(default_factory=lambda: (
         HomeCageMouse(name="shoulders", marks="shoulders"), HomeCageMouse(name="rump", marks="rump"),
         HomeCageMouse(name="two_spots", marks="two_spots"), HomeCageMouse(name="unmarked", marks="unmarked")))
@@ -98,6 +102,7 @@ class HomeCageSpec:
         self.cage_changes = tuple(c if isinstance(c, CageChange) else CageChange(**c) for c in self.cage_changes)
         self.floor_cm = (float(self.floor_cm[0]), float(self.floor_cm[1]))
         self.nest_moves_s = tuple(float(t) for t in self.nest_moves_s)
+        self.full_files = tuple(int(f) for f in self.full_files)
         if not 1 <= len(self.mice) <= 4:
             raise ValueError("a home cage holds one to four mice here")
         if self.file_s > self.period_s:
@@ -586,7 +591,8 @@ def render_homecage(spec: HomeCageSpec, out_dir: str | Path, files: list[int] | 
         if not draw:
             continue
         t = float(f * spec.period_s)
-        n_frames = int(round(spec.file_s * spec.fps))
+        length = spec.file_s if spec.short_s is None or f in spec.full_files else min(spec.short_s, spec.file_s)
+        n_frames = int(round(length * spec.fps))
         start = spec.start_time() + dt.timedelta(seconds=t)
         name = f"{spec.cage}_{start.strftime('%Y%m%d_%H%M%S')}"
         rows_p = np.zeros((n_frames, sim.n, 2))
@@ -681,7 +687,7 @@ def render_homecage(spec: HomeCageSpec, out_dir: str | Path, files: list[int] | 
             np.savez_compressed(extras_path, activity=act, in_heap=in_heap, heap_size=heap_size,
                                 in_shelter=in_shelter, present=present, zt_h=spec.zt_hours(times),
                                 series_t_s=times, scene_version=version, activities=np.array(ACTIVITIES))
-            written.append({"file": f"{name}.mp4", "truth": truth_path.name, "extras": extras_path.name,
+            written.append({"file": f"{name}.mp4", "index": f, "truth": truth_path.name, "extras": extras_path.name,
                             "start": start.isoformat(), "t0_s": float(times[0]),
                             "zones": {str(v): sim.scenes[int(v)]["zones"] for v in sorted(set(version.tolist()))}})
     series = {"spec": spec.to_dict(), "size": list(spec.size), "files": written, "events": sim.events,
