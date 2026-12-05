@@ -904,6 +904,31 @@ Source: `eval/results/parity/kpms_sturman*.json`, `eval/results/parity/vole_syll
 `eval/results/parity/posture_gait.json`, `docs/PARITY.md` (sections 10-13),
 `docs/notes/discovered-patterns-are-not-named-behaviours.md`, `docs/notes/movement-syllables-in-the-behaviours-window.md`.
 
+## 18e. Home cage: four mice for days (drawn videos only, plus two short real clips)
+
+No open overhead video of four group-housed mice with sleeping heaps and known names exists, so these numbers come
+from Vole's own drawn home-cage videos (four black mice, bleached marks, a shelter, a nest, heaps, cage changes)
+and are **not** a validation on real animals. The one real check: DAMM's two overhead home-cage clips (two mice
+each, a person's names on every frame) gave the same results with home-cage tracking on and off (94% found, names
+90% right on the 49 s clip; 75% and 73% on the 37 s infrared clip; no unlisted name change).
+
+| What (drawn) | Result | Bar |
+|---|---|---|
+| An hour asleep in one heap: mice found or reported in the heap | 98.5-99.7% (0% before home-cage tracking) | 99%: met on two of three runs |
+| A cage change inside a file: name changes not listed | 0 (9 before) | 0: met |
+| Names across 14 files over a week, marks fading: best guess right on later files | 96.7% | 99.5%: **not met** |
+| Names across files: sure names that were wrong | 0 of 25.6% of frames sure | 0: met |
+| Sleep in a heap / nest time / time near each other, against the drawn truth | 95-98% / 97-99% / 90-100% | like with like, reported |
+| Sleep alone / distance, against the drawn truth | 56-65% / 1.3-1.5x | reported (limited by mice under the shelter and position jitter) |
+| Every 3rd frame instead of every frame | as many mice found; no unlisted name change | reported |
+| One cage-day at 5 tracked frames a second | 4.4 h in one process; 70 min with four processes | 3 h in one process: **not met** |
+
+Source: `eval/results/homecage/` (`h2_cage*.json`, `h3_names.json`, `h4_measures*.json`, `h5_speed.json`),
+`eval/results/damm/*_off_cage.json`; method and lessons in `docs/HOMECAGE.md` section 10 and
+`docs/notes/sleeping-heaps-vanish-into-the-learned-cage.md`,
+`docs/notes/names-across-files-need-whole-mice-and-own-cuts.md`,
+`docs/notes/home-cage-hours-need-a-frame-step-and-several-processes.md`.
+
 ## 19. Speed and memory
 
 All on the reference laptop, processor only unless stated.
