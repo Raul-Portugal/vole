@@ -381,3 +381,10 @@ per later file: the drawn pictures, not only the learning, set the limit. The sh
 reported. The "name again" warning fires on every later file: its yardstick is the naming files' own pictures, so
 it needs a held-out one before it means anything. Not done: picture strips in the application for the naming; a
 real marked cage (no open top-down marked-cage video exists; the pilot).
+
+**Real top-down check of cage mode (2026-12-05).** DAMM's two overhead home-cage clips (CC BY 4.0, a person's names
+on every frame, two mice each; `eval/tools/damm_real.py --clip homecage|infrared --cage`, results
+`eval/results/damm/*_off_cage.json`): with cage mode on, the home-cage clip is unchanged (94.3% found, names 90.4%
+right, no unlisted name change); the infrared clip is 75.3% found against 74.9%, names 72.7% against 73.0%, no
+unlisted name change. Cage mode does no harm on real overhead home-cage video. It is not tested there either: two
+mice never make a heap of three.

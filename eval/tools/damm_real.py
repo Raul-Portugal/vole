@@ -98,7 +98,7 @@ def first_frames(tr: Tracks, last: int) -> Tracks:
                                signals={k: v[:last] for k, v in tr.signals.items()})
 
 
-def run(name: str, identity: str, reuse: bool, tag: str = "", finder: str = "brightness") -> dict:
+def run(name: str, identity: str, reuse: bool, tag: str = "", finder: str = "brightness", cage: bool = False) -> dict:
     clip = CLIPS[name]
     video = DATA / clip["dir"] / f"{clip['dir']}.mp4"
     with VideoReader(video) as r:
@@ -108,6 +108,7 @@ def run(name: str, identity: str, reuse: bool, tag: str = "", finder: str = "bri
     px_per_cm = body_px / LENGTH_CM
     mask = np.zeros((h, w), np.uint8)
     cv2.fillPoly(mask, [np.array(clip["floor"], np.int32)], 1)
+    tag = tag + ("_cage" if cage else "")
     out = OUT / f"{name}_{identity}{tag}"
     out.mkdir(parents=True, exist_ok=True)
     path = out / "tracks.nc"
@@ -118,7 +119,14 @@ def run(name: str, identity: str, reuse: bool, tag: str = "", finder: str = "bri
             multi.MAX_ANIMALS = n
         ctx = TrackerContext(arena_mask=mask.astype(bool), px_per_cm=px_per_cm, polarity=clip["polarity"],
                              n_animals=n, animal_length_cm=LENGTH_CM)
-        tracks = track_video_multi(video, ctx, ClassicalParams(finder=finder), learned_identity=identity)
+        options = None
+        if cage:  # home-cage mode (docs/HOMECAGE.md H2): heaps, start before all are apart, cage changes
+            from vole.homecage.scenes import scene_changes
+            from vole.tracking.classical.multi import CageOptions
+
+            options = CageOptions(scene_changes=tuple(c["frame"] for c in scene_changes(video, ctx)))
+        tracks = track_video_multi(video, ctx, ClassicalParams(finder=finder), learned_identity=identity,
+                                   cage=options)
         save_tracks(tracks, path)
     # judge only where the person named the mice
     judged = np.flatnonzero((ref.state != FrameState.NOT_FOUND).any(1))
@@ -136,6 +144,7 @@ def run(name: str, identity: str, reuse: bool, tag: str = "", finder: str = "bri
         "contacts_listed_whole_video": tracks.attrs["contacts_listed"],
         "learned_identity": tracks.attrs.get("learned_identity"),
         "finder": tracks.attrs.get("finder"),
+        "home_cage": tracks.attrs.get("home_cage"),
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=1, default=float))
     RESULTS.mkdir(parents=True, exist_ok=True)
@@ -151,9 +160,10 @@ def main() -> None:
     ap.add_argument("--finder", default="brightness", choices=["brightness", "learned", "auto"],
                     help="how the mice are found (results without a tag are by brightness, as before P6)")
     ap.add_argument("--tag", default="", help="written to eval/out/damm/<clip>_<identity><tag>/ (experiments)")
+    ap.add_argument("--cage", action="store_true", help="home-cage mode (CageOptions), written with \"_cage\"")
     args = ap.parse_args()
     for name in (CLIPS if args.clip == "all" else [args.clip]):
-        s = run(name, args.identity, args.reuse, args.tag, args.finder)
+        s = run(name, args.identity, args.reuse, args.tag, args.finder, args.cage)
         p, i = s["position_against_person"], s["identity_against_person"]
         li = s["learned_identity"] or {}
         print(f"{name} ({s['polarity']}, {s['n_animals']} mice, {s['judged_s']:.0f} s judged): found "

@@ -42,5 +42,7 @@
  "learned_identity": {
   "used": false,
   "why": "turned off"
- }
+ },
+ "finder": null,
+ "home_cage": null
 }
