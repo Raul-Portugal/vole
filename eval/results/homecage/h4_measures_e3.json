@@ -1,0 +1,670 @@
+{
+ "asleep": {
+  "file": "asleep_20261202_100000.mp4",
+  "seconds": 1199.266666649215,
+  "all_mice": {
+   "distance_cm": {
+    "truth": 100.0,
+    "tracked": 274.0,
+    "ratio": 2.74
+   },
+   "moving_s": {
+    "truth": 13.0,
+    "tracked": 39.0,
+    "ratio": 3.0
+   },
+   "asleep_s": {
+    "truth": 14257.0,
+    "tracked": 13909.0,
+    "ratio": 0.976
+   },
+   "asleep_alone_s": {
+    "truth": 181.0,
+    "tracked": 98.0,
+    "ratio": 0.541
+   },
+   "asleep_in_heap_s": {
+    "truth": 14076.0,
+    "tracked": 13811.0,
+    "ratio": 0.981
+   },
+   "sleep_bouts": {
+    "truth": 13.0,
+    "tracked": 13.0,
+    "ratio": 1.0
+   },
+   "in_heap_s": {
+    "truth": 14087.0,
+    "tracked": 13862.0,
+    "ratio": 0.984
+   },
+   "seen_s": {
+    "truth": 305.0,
+    "tracked": 491.0,
+    "ratio": 1.61
+   },
+   "zone_shelter_s": {
+    "truth": 201.0,
+    "tracked": 143.0,
+    "ratio": 0.711
+   },
+   "zone_nest_s": {
+    "truth": 14089.0,
+    "tracked": 14007.0,
+    "ratio": 0.994
+   },
+   "zone_food_window_s": {
+    "truth": 0.0,
+    "tracked": 0.0,
+    "ratio": null
+   },
+   "zone_spout_s": {
+    "truth": 0.0,
+    "tracked": 0.0,
+    "ratio": null
+   },
+   "zone_shelter_not_seen_s": {
+    "truth": 0.0,
+    "tracked": 0.0,
+    "ratio": null
+   },
+   "near_s_all_pairs": {
+    "truth": 20673.0,
+    "tracked": 20748.0,
+    "ratio": 1.004
+   }
+  },
+  "per_mouse": {
+   "shoulders": {
+    "distance_cm": {
+     "truth": 0.0,
+     "tracked": 164.5
+    },
+    "moving_s": {
+     "truth": 0.0,
+     "tracked": 8.0
+    },
+    "asleep_s": {
+     "truth": 3595.0,
+     "tracked": 3398.0
+    },
+    "asleep_alone_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "asleep_in_heap_s": {
+     "truth": 3595.0,
+     "tracked": 3398.0
+    },
+    "sleep_bouts": {
+     "truth": 3.0,
+     "tracked": 3.0
+    },
+    "in_heap_s": {
+     "truth": 3598.0,
+     "tracked": 3421.0
+    },
+    "seen_s": {
+     "truth": 0.0,
+     "tracked": 139.0
+    },
+    "zone_shelter_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_nest_s": {
+     "truth": 3598.0,
+     "tracked": 3458.0
+    },
+    "zone_food_window_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_spout_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_shelter_not_seen_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    }
+   },
+   "rump": {
+    "distance_cm": {
+     "truth": 100.0,
+     "tracked": 57.2
+    },
+    "moving_s": {
+     "truth": 13.0,
+     "tracked": 17.0
+    },
+    "asleep_s": {
+     "truth": 3472.0,
+     "tracked": 3471.0
+    },
+    "asleep_alone_s": {
+     "truth": 181.0,
+     "tracked": 96.0
+    },
+    "asleep_in_heap_s": {
+     "truth": 3291.0,
+     "tracked": 3375.0
+    },
+    "sleep_bouts": {
+     "truth": 4.0,
+     "tracked": 4.0
+    },
+    "in_heap_s": {
+     "truth": 3293.0,
+     "tracked": 3397.0
+    },
+    "seen_s": {
+     "truth": 305.0,
+     "tracked": 201.0
+    },
+    "zone_shelter_s": {
+     "truth": 201.0,
+     "tracked": 143.0
+    },
+    "zone_nest_s": {
+     "truth": 3295.0,
+     "tracked": 3437.0
+    },
+    "zone_food_window_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_spout_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_shelter_not_seen_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    }
+   },
+   "two_spots": {
+    "distance_cm": {
+     "truth": 0.0,
+     "tracked": 38.9
+    },
+    "moving_s": {
+     "truth": 0.0,
+     "tracked": 14.0
+    },
+    "asleep_s": {
+     "truth": 3595.0,
+     "tracked": 3520.0
+    },
+    "asleep_alone_s": {
+     "truth": 0.0,
+     "tracked": 1.0
+    },
+    "asleep_in_heap_s": {
+     "truth": 3595.0,
+     "tracked": 3519.0
+    },
+    "sleep_bouts": {
+     "truth": 3.0,
+     "tracked": 3.0
+    },
+    "in_heap_s": {
+     "truth": 3598.0,
+     "tracked": 3522.0
+    },
+    "seen_s": {
+     "truth": 0.0,
+     "tracked": 76.0
+    },
+    "zone_shelter_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_nest_s": {
+     "truth": 3598.0,
+     "tracked": 3553.0
+    },
+    "zone_food_window_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_spout_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_shelter_not_seen_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    }
+   },
+   "unmarked": {
+    "distance_cm": {
+     "truth": 0.0,
+     "tracked": 13.4
+    },
+    "moving_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "asleep_s": {
+     "truth": 3595.0,
+     "tracked": 3520.0
+    },
+    "asleep_alone_s": {
+     "truth": 0.0,
+     "tracked": 1.0
+    },
+    "asleep_in_heap_s": {
+     "truth": 3595.0,
+     "tracked": 3519.0
+    },
+    "sleep_bouts": {
+     "truth": 3.0,
+     "tracked": 3.0
+    },
+    "in_heap_s": {
+     "truth": 3598.0,
+     "tracked": 3522.0
+    },
+    "seen_s": {
+     "truth": 0.0,
+     "tracked": 75.0
+    },
+    "zone_shelter_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_nest_s": {
+     "truth": 3598.0,
+     "tracked": 3559.0
+    },
+    "zone_food_window_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_spout_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_shelter_not_seen_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    }
+   }
+  },
+  "pairs": {
+   "rump+two_spots": {
+    "tracked": 3455.0,
+    "truth": 3293.0
+   },
+   "two_spots+unmarked": {
+    "tracked": 3590.0,
+    "truth": 3598.0
+   },
+   "shoulders+two_spots": {
+    "tracked": 3458.0,
+    "truth": 3598.0
+   },
+   "rump+unmarked": {
+    "tracked": 3454.0,
+    "truth": 3293.0
+   },
+   "rump+shoulders": {
+    "tracked": 3333.0,
+    "truth": 3293.0
+   },
+   "shoulders+unmarked": {
+    "tracked": 3458.0,
+    "truth": 3598.0
+   }
+  },
+  "settings": {
+   "bin_h": 1.0,
+   "moving_cm_s": 2.0,
+   "still_cm_s": 0.5,
+   "still_turn_deg": 10.0,
+   "still_area": 0.08,
+   "sleep_s": 40.0,
+   "smooth_s": 5,
+   "bridge_s": 2,
+   "bridge_cm": 1.0,
+   "near_body": 1.0,
+   "heap_min": 3,
+   "shelter_zone": "shelter"
+  }
+ },
+ "night": {
+  "file": "night_20261202_190000.mp4",
+  "seconds": 399.9333333333158,
+  "all_mice": {
+   "distance_cm": {
+    "truth": 1039.6,
+    "tracked": 1478.6,
+    "ratio": 1.422
+   },
+   "moving_s": {
+    "truth": 133.0,
+    "tracked": 192.0,
+    "ratio": 1.444
+   },
+   "asleep_s": {
+    "truth": 4065.0,
+    "tracked": 2263.0,
+    "ratio": 0.557
+   },
+   "asleep_alone_s": {
+    "truth": 4065.0,
+    "tracked": 2263.0,
+    "ratio": 0.557
+   },
+   "asleep_in_heap_s": {
+    "truth": 0.0,
+    "tracked": 0.0,
+    "ratio": null
+   },
+   "sleep_bouts": {
+    "truth": 37.0,
+    "tracked": 32.0,
+    "ratio": 0.865
+   },
+   "in_heap_s": {
+    "truth": 0.0,
+    "tracked": 0.0,
+    "ratio": null
+   },
+   "seen_s": {
+    "truth": 4800.0,
+    "tracked": 4518.0,
+    "ratio": 0.941
+   },
+   "zone_shelter_s": {
+    "truth": 1544.0,
+    "tracked": 826.0,
+    "ratio": 0.535
+   },
+   "zone_nest_s": {
+    "truth": 1154.0,
+    "tracked": 1147.0,
+    "ratio": 0.994
+   },
+   "zone_food_window_s": {
+    "truth": 0.0,
+    "tracked": 0.0,
+    "ratio": null
+   },
+   "zone_spout_s": {
+    "truth": 0.0,
+    "tracked": 0.0,
+    "ratio": null
+   },
+   "zone_shelter_not_seen_s": {
+    "truth": 0.0,
+    "tracked": 49.0,
+    "ratio": null
+   },
+   "near_s_all_pairs": {
+    "truth": 3279.0,
+    "tracked": 2852.0,
+    "ratio": 0.87
+   }
+  },
+  "per_mouse": {
+   "shoulders": {
+    "distance_cm": {
+     "truth": 202.1,
+     "tracked": 297.6
+    },
+    "moving_s": {
+     "truth": 27.0,
+     "tracked": 28.0
+    },
+    "asleep_s": {
+     "truth": 1001.0,
+     "tracked": 527.0
+    },
+    "asleep_alone_s": {
+     "truth": 1001.0,
+     "tracked": 527.0
+    },
+    "asleep_in_heap_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "sleep_bouts": {
+     "truth": 7.0,
+     "tracked": 8.0
+    },
+    "in_heap_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "seen_s": {
+     "truth": 1200.0,
+     "tracked": 1102.0
+    },
+    "zone_shelter_s": {
+     "truth": 504.0,
+     "tracked": 361.0
+    },
+    "zone_nest_s": {
+     "truth": 375.0,
+     "tracked": 276.0
+    },
+    "zone_food_window_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_spout_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_shelter_not_seen_s": {
+     "truth": 0.0,
+     "tracked": 26.0
+    }
+   },
+   "rump": {
+    "distance_cm": {
+     "truth": 358.0,
+     "tracked": 367.4
+    },
+    "moving_s": {
+     "truth": 44.0,
+     "tracked": 52.0
+    },
+    "asleep_s": {
+     "truth": 949.0,
+     "tracked": 672.0
+    },
+    "asleep_alone_s": {
+     "truth": 949.0,
+     "tracked": 672.0
+    },
+    "asleep_in_heap_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "sleep_bouts": {
+     "truth": 10.0,
+     "tracked": 9.0
+    },
+    "in_heap_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "seen_s": {
+     "truth": 1200.0,
+     "tracked": 1161.0
+    },
+    "zone_shelter_s": {
+     "truth": 426.0,
+     "tracked": 165.0
+    },
+    "zone_nest_s": {
+     "truth": 99.0,
+     "tracked": 232.0
+    },
+    "zone_food_window_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_spout_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_shelter_not_seen_s": {
+     "truth": 0.0,
+     "tracked": 23.0
+    }
+   },
+   "two_spots": {
+    "distance_cm": {
+     "truth": 243.8,
+     "tracked": 400.7
+    },
+    "moving_s": {
+     "truth": 32.0,
+     "tracked": 59.0
+    },
+    "asleep_s": {
+     "truth": 1109.0,
+     "tracked": 450.0
+    },
+    "asleep_alone_s": {
+     "truth": 1109.0,
+     "tracked": 450.0
+    },
+    "asleep_in_heap_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "sleep_bouts": {
+     "truth": 11.0,
+     "tracked": 7.0
+    },
+    "in_heap_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "seen_s": {
+     "truth": 1200.0,
+     "tracked": 1057.0
+    },
+    "zone_shelter_s": {
+     "truth": 382.0,
+     "tracked": 72.0
+    },
+    "zone_nest_s": {
+     "truth": 284.0,
+     "tracked": 403.0
+    },
+    "zone_food_window_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_spout_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_shelter_not_seen_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    }
+   },
+   "unmarked": {
+    "distance_cm": {
+     "truth": 235.7,
+     "tracked": 412.9
+    },
+    "moving_s": {
+     "truth": 30.0,
+     "tracked": 53.0
+    },
+    "asleep_s": {
+     "truth": 1006.0,
+     "tracked": 614.0
+    },
+    "asleep_alone_s": {
+     "truth": 1006.0,
+     "tracked": 614.0
+    },
+    "asleep_in_heap_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "sleep_bouts": {
+     "truth": 9.0,
+     "tracked": 8.0
+    },
+    "in_heap_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "seen_s": {
+     "truth": 1200.0,
+     "tracked": 1198.0
+    },
+    "zone_shelter_s": {
+     "truth": 232.0,
+     "tracked": 228.0
+    },
+    "zone_nest_s": {
+     "truth": 396.0,
+     "tracked": 236.0
+    },
+    "zone_food_window_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_spout_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    },
+    "zone_shelter_not_seen_s": {
+     "truth": 0.0,
+     "tracked": 0.0
+    }
+   }
+  },
+  "pairs": {
+   "rump+unmarked": {
+    "tracked": 462.0,
+    "truth": 417.0
+   },
+   "two_spots+unmarked": {
+    "tracked": 645.0,
+    "truth": 548.0
+   },
+   "shoulders+unmarked": {
+    "tracked": 555.0,
+    "truth": 686.0
+   },
+   "rump+two_spots": {
+    "tracked": 321.0,
+    "truth": 722.0
+   },
+   "rump+shoulders": {
+    "tracked": 514.0,
+    "truth": 596.0
+   },
+   "shoulders+two_spots": {
+    "tracked": 355.0,
+    "truth": 310.0
+   }
+  },
+  "settings": {
+   "bin_h": 1.0,
+   "moving_cm_s": 2.0,
+   "still_cm_s": 0.5,
+   "still_turn_deg": 10.0,
+   "still_area": 0.08,
+   "sleep_s": 40.0,
+   "smooth_s": 5,
+   "bridge_s": 2,
+   "bridge_cm": 1.0,
+   "near_body": 1.0,
+   "heap_min": 3,
+   "shelter_zone": "shelter"
+  }
+ }
+}

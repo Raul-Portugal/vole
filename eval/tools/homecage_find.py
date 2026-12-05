@@ -81,7 +81,24 @@ def render(d: Path, cases: list[str]) -> None:
         print(f"{name}: drawn in {time.perf_counter() - t:.0f} s", flush=True)
 
 
-def track(d: Path, cases: list[str], mode: str) -> None:
+def _name(mode: str, every: int) -> str:
+    return mode if every <= 1 else f"{mode}_e{every}"
+
+
+def rows_of(tracks, frames: np.ndarray):  # noqa: ANN001, ANN201
+    """The truth on the video frames the tracking kept (every n-th, H5)."""
+    import dataclasses
+
+    from vole.tracks import Outlines
+
+    k = np.asarray(frames, int)
+    per = {f: getattr(tracks, f)[k] for f in ("time_s", "frame", "position", "confidence", "state",
+                                              "frame_confidence", "area", "orientation", "length", "width")}
+    return dataclasses.replace(tracks, **per, outlines=Outlines.empty(len(k), tracks.n_individuals),
+                               signals={key: v[k] for key, v in tracks.signals.items()}, attrs=dict(tracks.attrs))
+
+
+def track(d: Path, cases: list[str], mode: str, every: int = 1) -> None:
     from vole.homecage import scan_folder
     from vole.homecage.background import other_samples
     from vole.homecage.scenes import scene_changes
@@ -99,10 +116,10 @@ def track(d: Path, cases: list[str], mode: str) -> None:
             tl = scan_folder(folder, now=time.time() + 1e6)
             others = other_samples(tl, folder / f["file"], ctx, cache_dir=folder / "samples")
             cuts = tuple(c["frame"] for c in scene_changes(folder / f["file"], ctx))
-            cage = CageOptions(other_samples=others, heap_min=HEAP_MIN, scene_changes=cuts)
+            cage = CageOptions(other_samples=others, heap_min=HEAP_MIN, scene_changes=cuts, every=every)
         tracks = track_video_multi(folder / f["file"], ctx, learned_identity="off", cage=cage)
         tracks.attrs["seconds_to_track"] = time.perf_counter() - t
-        save_tracks(tracks, folder / f"tracked_{mode}.h5")
+        save_tracks(tracks, folder / f"tracked_{_name(mode, every)}.h5")
         hc = tracks.attrs.get("home_cage") or {}
         print(f"{name}: tracked in {tracks.attrs['seconds_to_track']:.0f} s ({tracks.n_frames} frames); "
               f"repaired {((hc.get('absorbed') or {}).get('repaired_px'))} px", flush=True)
@@ -168,19 +185,23 @@ def _accounted(pred, truth, ex: dict, body_px: float) -> dict:
             "centre_error_median_px": float(np.median(err)) if err else None, "by_condition": by}
 
 
-def score(d: Path, mode: str) -> dict:
+def score(d: Path, mode: str, every: int = 1) -> dict:
     res = {}
     for name in CASES:
         try:
             folder, series, f = _series(d, name)
         except FileNotFoundError:
             continue
-        p = folder / f"tracked_{mode}.h5"
+        p = folder / f"tracked_{_name(mode, every)}.h5"
         if not p.exists():
             continue
         pred = load_tracks(p)
         truth = load_tracks(folder / f["truth"])
         ex = dict(np.load(folder / f["extras"]))
+        if every > 1:  # judge on the frames tracked
+            truth = rows_of(truth, pred.frame)
+            per_frame = len(ex["present"])
+            ex = {k: v[pred.frame] if v.ndim and len(v) == per_frame else v for k, v in ex.items()}
         spec = CASES[name][0]
         body_px = 9.0 * spec.px_per_cm
         ident = identity_metrics(pred, truth, body_px)
@@ -200,7 +221,7 @@ def score(d: Path, mode: str) -> dict:
         }
     out = REPO / "eval" / "results" / "homecage"
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"h2_{mode}.json").write_text(json.dumps(res, indent=1, default=float))
+    (out / f"h2_{_name(mode, every)}.json").write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps(res, indent=1, default=float))
     return res
 
@@ -211,15 +232,16 @@ def main() -> None:
     ap.add_argument("--data")
     ap.add_argument("--case", default="all")
     ap.add_argument("--mode", default="cage", choices=["cage", "plain"])
+    ap.add_argument("--every", type=int, default=1, help="cage mode: follow every n-th frame (H5)")
     a = ap.parse_args()
     d = data_dir(a.data)
     cases = list(CASES) if a.case == "all" else a.case.split(",")
     if a.what == "render":
         render(d, cases)
     elif a.what == "track":
-        track(d, cases, a.mode)
+        track(d, cases, a.mode, a.every)
     else:
-        score(d, a.mode)
+        score(d, a.mode, a.every)
 
 
 if __name__ == "__main__":

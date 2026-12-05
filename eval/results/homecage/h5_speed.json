@@ -1,0 +1,12 @@
+{
+ "measured": "2026-12-05, reference laptop (16 logical processors), processor only, learned identity off",
+ "video": "drawn busy 20 minutes, four mice, 15 fps, tracked on every 3rd frame (6,000 rows)",
+ "processes": [
+  {"n": 1, "wall_s": 220, "frames_per_s_total": 27.2},
+  {"n": 2, "wall_s": 221, "frames_per_s_total": 54.4},
+  {"n": 4, "wall_s": 233, "frames_per_s_total": 102.9},
+  {"n": 8, "wall_s": 335, "frames_per_s_total": 143.4, "peak_mb_each": 387}
+ ],
+ "week_in_one_process": {"files": 14, "every": 3, "rss_mb_after_first": 156, "rss_mb_after_last": 166, "peak_mb": 248},
+ "frame_step_accuracy": "eval/results/homecage/h2_cage.json, h2_cage_e2.json, h2_cage_e3.json; h4_measures_e3.json"
+}

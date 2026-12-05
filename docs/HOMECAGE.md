@@ -425,3 +425,24 @@ These are tracking limits, not definitions. The measures are right on the truth 
 - windows after events;
 - approaches, following, nose contacts for four mice (the social test's measures exist for pairs);
 - the methods text.
+
+**H5 (2026-12-05), throughput and the daily quality line; built, bars partly met.**
+- *Every n-th frame* (`CageOptions(every=N)`; lessons in
+  `docs/notes/home-cage-hours-need-a-frame-step-and-several-processes.md`). On the drawn hours at 15 fps, every
+  3rd frame (5 a second) found as many mice as every frame: busy hour 91.9% against 92.7%, asleep hour 99.7%
+  accounted against 98.5%, no unlisted name change (`eval/results/homecage/h2_cage_e3.json`). The H4 measures were
+  as close to the truth as at full rate (`h4_measures_e3.json`).
+- *Speed* (`eval/results/homecage/h5_speed.json`): 27 tracked frames a second per process. A cage-day at 5 tracked
+  frames a second takes 4.4 h in one process (bar 3 h, **missed**). Processes scale almost perfectly (4 give 103
+  frames/s, 8 give 143), so one cage-day takes 70 minutes on four processes and ten cages' day about 8.4 h on
+  eight: within the next day on the laptop (the desktop bar met on the laptop).
+- *Memory* flat over a run of files: 156 MB after the first of fourteen, 166 MB after the last, peak 248 MB
+  (**met**).
+- *The daily quality line* (`vole.homecage.quality`; `eval/tools/homecage_quality.py`, `h5_quality.json`): per
+  cage-day the hours recorded and tracked, a calendar of recorded hours, mice accounted for, names sure, contacts
+  to check, cage changes, in one line of words.
+
+Not done:
+- the one-pass outline distance (the way to 3 h in one process);
+- pose and behaviour on chosen windows (H6), whose throughput is the graphics card's;
+- running the hours through `vole.batch`'s queue (the Run step's machinery) rather than a tool.

@@ -185,10 +185,12 @@ def file_pictures(video: str | Path, tracks, every_s: float = EVERY_S) -> FilePi
     wanted = set(int(f) for f in picks)
     pics, who, when, frames = [], [], [], []
     if wanted:
+        row_of = {int(tracks.frame[f]): int(f) for f in picks}  # the video's frame of each row (home cage: a step)
         with VideoReader(video) as reader:
-            for f, gray in reader.frames(int(picks[0]), int(picks[-1]) + 1):
-                if f not in wanted:
+            for vf, gray in reader.frames(min(row_of), max(row_of) + 1):
+                if vf not in row_of:
                     continue
+                f = row_of[vf]
                 for a in np.flatnonzero(alone[f]):
                     outline = tracks.outlines.get(f, a) if tracks.outlines is not None else np.zeros((0, 2))
                     if len(outline) < 3:

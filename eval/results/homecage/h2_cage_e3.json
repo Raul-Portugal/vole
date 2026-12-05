@@ -1,0 +1,160 @@
+{
+ "asleep": {
+  "frames": 17990,
+  "seconds_to_track": 601.9193702000193,
+  "frames_per_s": 29.887723988716093,
+  "truth": {
+   "share_in_heap_3plus": 0.9787937743190661,
+   "share_in_shelter": 0.013882712618121178,
+   "share_absent": 0.0
+  },
+  "accounted": {
+   "mouse_frames": 71960,
+   "found": 0.03368538076709283,
+   "in_heap_reported": 0.963674263479711,
+   "accounted": 0.9973596442468038,
+   "positions_for_mice_in_heaps": 1183,
+   "stray_positions": 3,
+   "stray_per_hour": 9.005002779321845,
+   "centre_error_median_px": 17.007585525512695,
+   "by_condition": {
+    "heap": {
+     "mouse_frames": 70434,
+     "found": 0.016795865633074936,
+     "accounted": 0.9985092426952892
+    },
+    "apart": {
+     "mouse_frames": 527,
+     "found": 0.9886148007590133,
+     "accounted": 0.9886148007590133
+    },
+    "shelter": {
+     "mouse_frames": 999,
+     "found": 0.7207207207207207,
+     "accounted": 0.9209209209209209
+    }
+   }
+  },
+  "positions": {
+   "found": {
+    "rate_when_present": 0.03368538076709283,
+    "positions_when_absent": 0
+   },
+   "centre_error": {
+    "mm": {
+     "median": 12.148275375366211
+    },
+    "percent_body_length": {
+     "p95": 19.06923112415132
+    }
+   }
+  },
+  "identity": {
+   "identity_accuracy": 0.5583024309847548,
+   "name_changes": 0,
+   "unlisted_name_changes": 0,
+   "contacts": 1,
+   "contacts_listed": 1,
+   "listed_share": 1.0,
+   "contacts_per_hour": 1.0006114847962646,
+   "listed_per_hour": 1.0006114847962646,
+   "found_share": 0.03372707059477487,
+   "naming": {
+    "0": 2,
+    "1": 1,
+    "2": 3,
+    "3": 0
+   }
+  },
+  "home_cage": {
+   "absorbed": {
+    "other_frames": 720,
+    "patches": 1,
+    "repaired_px": 1666
+   },
+   "every": 3,
+   "heap_min": 3,
+   "partial_start": true,
+   "scene_changes_s": [],
+   "share_in_heap": 0.9636881600889383
+  },
+  "finder": "brightness"
+ },
+ "night": {
+  "frames": 6000,
+  "seconds_to_track": 219.77496600011364,
+  "frames_per_s": 27.300652613896425,
+  "truth": {
+   "share_in_heap_3plus": 0.0,
+   "share_in_shelter": 0.2679166666666667,
+   "share_absent": 0.0
+  },
+  "accounted": {
+   "mouse_frames": 24000,
+   "found": 0.9184583333333334,
+   "in_heap_reported": 0.0,
+   "accounted": 0.9184583333333334,
+   "positions_for_mice_in_heaps": 0,
+   "stray_positions": 524,
+   "stray_per_hour": 4716.0,
+   "centre_error_median_px": 14.587522506713867,
+   "by_condition": {
+    "heap": {
+     "mouse_frames": 0,
+     "found": null,
+     "accounted": null
+    },
+    "apart": {
+     "mouse_frames": 17570,
+     "found": 0.9656801365964712,
+     "accounted": 0.9656801365964712
+    },
+    "shelter": {
+     "mouse_frames": 6430,
+     "found": 0.7894245723172628,
+     "accounted": 0.7894245723172628
+    }
+   }
+  },
+  "positions": {
+   "found": {
+    "rate_when_present": 0.9184583333333334,
+    "positions_when_absent": 0
+   },
+   "centre_error": {
+    "mm": {
+     "median": 10.419658933367048
+    },
+    "percent_body_length": {
+     "p95": 26.457418714250835
+    }
+   }
+  },
+  "identity": {
+   "identity_accuracy": 0.3999645500066469,
+   "name_changes": 20,
+   "unlisted_name_changes": 0,
+   "contacts": 33,
+   "contacts_listed": 17,
+   "listed_share": 0.5151515151515151,
+   "contacts_per_hour": 99.01650275045841,
+   "listed_per_hour": 51.00850141690282,
+   "found_share": 0.9402916666666666,
+   "naming": {
+    "0": 3,
+    "1": 1,
+    "2": 2,
+    "3": 0
+   }
+  },
+  "home_cage": {
+   "absorbed": null,
+   "every": 3,
+   "heap_min": 3,
+   "partial_start": true,
+   "scene_changes_s": [],
+   "share_in_heap": 0.0
+  },
+  "finder": "brightness"
+ }
+}

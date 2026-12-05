@@ -24,6 +24,7 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(REPO / "eval" / "tools"))
 
 from vole.evaluation.identity import identity_metrics  # noqa: E402
 from vole.homecage import measures as hm  # noqa: E402
@@ -84,8 +85,8 @@ def _totals(rows: list[dict]) -> dict:
     return out
 
 
-def compare(folder: Path) -> dict | None:
-    p = folder / "tracked_cage.h5"
+def compare(folder: Path, tracked: str = "tracked_cage") -> dict | None:
+    p = folder / f"{tracked}.h5"
     if not p.exists():
         return None
     series, f = _file(folder)
@@ -100,7 +101,13 @@ def compare(folder: Path) -> dict | None:
     ex = dict(np.load(folder / f["extras"]))
     T = min(pred.n_frames, truth.n_frames)
     truth_t = truth_as_tracked(truth, ex)
-    naming = identity_metrics(pred, truth, 9.0 * px)["naming"]  # tracked animal -> drawn mouse
+    step = int(pred.attrs.get("frame_step", 1))
+    if step > 1:  # tracked on every step-th frame: names matched on those frames
+        from homecage_find import rows_of
+
+        naming = identity_metrics(pred, rows_of(truth, pred.frame), 9.0 * px)["naming"]
+    else:
+        naming = identity_metrics(pred, truth, 9.0 * px)["naming"]  # tracked animal -> drawn mouse
     rows_p = hm.file_rows(pred, start, sched, px, zones)
     rows_t = hm.file_rows(truth_t, start, sched, px, zones)
     tp, tt = _totals(rows_p), _totals(rows_t)
@@ -138,16 +145,17 @@ def compare(folder: Path) -> dict | None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data")
+    ap.add_argument("--every", type=int, default=1, help="the tracking on every n-th frame (H5)")
     a = ap.parse_args()
     d = data_dir(a.data)
     res = {}
     for name in CASES:
-        r = compare(d / name)
+        r = compare(d / name, "tracked_cage" if a.every <= 1 else f"tracked_cage_e{a.every}")
         if r is None:
             continue
         res[name] = r
         print(name, json.dumps(r["all_mice"]), flush=True)
-    out = REPO / "eval" / "results" / "homecage" / "h4_measures.json"
+    out = REPO / "eval" / "results" / "homecage" / ("h4_measures.json" if a.every <= 1 else f"h4_measures_e{a.every}.json")
     out.write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
 
 

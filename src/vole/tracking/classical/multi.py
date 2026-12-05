@@ -128,12 +128,40 @@ class CageOptions:
     all of them have been seen apart (in a home cage they may stay in a heap for the whole file).
     ``scene_changes``: frames where the cage was changed or moved (``vole.homecage.scenes``): the empty cage is
     learned again for each stretch, the mice are followed afresh after it, and the change is listed as a contact of
-    all of them (names are not carried across it)."""
+    all of them (names are not carried across it). ``every``: follow the mice on every ``every``-th frame only
+    (the hours tracked in full are too many for 24/7 recording, docs/HOMECAGE.md H5): the tracks then hold those
+    frames only, on their own timestamps, and ``attrs["frame_step"]`` says how many video frames each step is
+    (``scene_changes`` stay video frame numbers)."""
 
     other_samples: np.ndarray | None = None
     heap_min: int = 3
     partial_start: bool = True
     scene_changes: tuple[int, ...] = ()
+    every: int = 1
+
+
+class _EveryNth:
+    """A video seen as its every ``step``-th frame: frame k is the video's frame k * step."""
+
+    def __init__(self, reader: VideoReader, step: int) -> None:
+        import dataclasses
+
+        self.base, self.step = reader, int(step)
+        ix = reader.index
+        self.index = dataclasses.replace(ix, pts=ix.pts[::self.step], keyframe=np.ones(len(ix.pts[::self.step]), bool))
+
+    @property
+    def n_frames(self) -> int:
+        return self.index.n_frames
+
+    def read(self, i: int, fmt: str = "gray") -> np.ndarray:
+        return self.base.read(int(i) * self.step, fmt)
+
+    def frames(self, start: int = 0, stop: int | None = None, fmt: str = "gray"):  # noqa: ANN201
+        stop = self.n_frames if stop is None else min(stop, self.n_frames)
+        for i, frame in self.base.frames(start * self.step, (stop - 1) * self.step + 1, fmt):
+            if i % self.step == 0:
+                yield i // self.step, frame
 
 
 @dataclass
@@ -383,7 +411,9 @@ def track_video_multi(
     track_share = 0.85 if use_identity else 1.0
     from vole.stage import BACKGROUND, CONTACTS, TRACKING_SEVERAL, set_stage
 
-    with VideoReader(video_path) as reader:
+    step = max(1, int(cage.every)) if cage is not None else 1
+    with VideoReader(video_path) as full:
+        reader = _EveryNth(full, step) if step > 1 else full
         index = reader.index
         set_stage(BACKGROUND)
         st = _prepare(reader, context, params, None if cage is None else cage.other_samples)
@@ -401,7 +431,7 @@ def track_video_multi(
         dets: list[list[_Detection | None]] = [[None] * n for _ in range(T)]
         # a home cage changed during the file: the empty cage of each stretch, from that stretch's frames
         stretches: dict[int, object] = {}
-        cuts = sorted({int(c) for c in (cage.scene_changes if cage is not None else ()) if 0 < int(c) < T})
+        cuts = sorted({int(c) // step for c in (cage.scene_changes if cage is not None else ()) if 0 < int(c) // step < T})
         if cuts:
             bounds = [0, *cuts, T]
             for lo, hi in zip(bounds[:-1], bounds[1:], strict=True):
@@ -625,8 +655,10 @@ def track_video_multi(
     )
     if cage is not None:
         in_heap = heap["heap_size"] >= cage.heap_min
+        tracks.attrs["frame_step"] = step
+        tracks.frame = np.arange(tracks.n_frames, dtype=np.int64) * step  # the video's frame of each row
         tracks.attrs["home_cage"] = {
-            "heap_min": cage.heap_min, "partial_start": cage.partial_start,
+            "heap_min": cage.heap_min, "partial_start": cage.partial_start, "every": step,
             "scene_changes_s": [float(time_s[c] - time_s[0]) for c in cuts],
             "absorbed": st.absorbed, "share_in_heap": float(in_heap[analysed].mean()) if analysed.any() else None}
     return tracks
