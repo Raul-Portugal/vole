@@ -42,12 +42,22 @@ What this does, per compartment and frame:
   of two of the owner's videos, never bit-identical) is not a measurement: it is left out, and the next frame is compared with the last distinct
   one. With one compartment it cannot be told from a still animal and is kept (its effect on the owner's
   videos: 0 to 3 s of immobility per mouse).
+* **Movement inside the animal, its swing taken out** (``flow_residual``, per second; used for tail
+  suspension since its version 4): dense optical flow (OpenCV DIS, fast preset) from the same earlier frame
+  as ``changed_share_30``, inside a crop around the animal at half size; the best rigid move of the whole
+  animal (a shift and a turn) is fitted to the flow inside its earlier outline and subtracted, and the mean
+  of what is left is divided by the animal's size (square root of its area) and by the time between the
+  frames. A passive swing is a rigid move and is taken out; a paw or the head moving under or against the
+  body is not. Slower videos are multiplied by ``(gap * 30) ** 0.2`` (measured on iMOSS at 15 fps: within
+  2.0 s per mouse of 30 fps on average). Against a person on iMOSS's 16 mice it separated immobility much
+  better than the outline (held out 10.9 s per mouse against 14.4 s; docs/notes/
+  tail-suspension-against-a-person-and-a-sensor.md). Computed only when asked (``CompartmentParams.flow``).
 * **When each test started**: the first moment from which the animal is present for
   ``start_hold_s`` seconds without a break (the mouse has been hung). Stored per animal as
   ``attrs["trial_starts_s"]``.
 
-Known limits: a passive pendulum swing moves the whole body and counts as movement (manual
-scorers do not count it); the hand that hangs the mouse can count as animal while it is in the
+Known limits: with the outline signals a passive pendulum swing moves the whole body and counts as
+movement (manual scorers do not count it; ``flow_residual`` takes most of it out); the hand that hangs the mouse can count as animal while it is in the
 compartment; very fast movement blurs and lowers the contrast.
 """
 
@@ -74,6 +84,10 @@ RATE_SIGNAL = "changed_share_30"  # already per second, the same at any frame ra
 REFERENCE_S = 1.0 / 30.0
 FRAME_RATE_EXPONENT = 0.32  # comparisons further apart than 1/30 s, scaled up by (gap * 30) ** this:
 # measured on iMOSS's 16 mice (30 fps) against the same videos at 15 fps (docs/notes/tail-suspension-against-a-person-and-a-sensor.md)
+FLOW_SIGNAL = "flow_residual"  # per second, in animal sizes, the same at any frame rate (see the module text)
+FLOW_EXPONENT = 0.2  # comparisons further apart than 1/30 s, scaled up by (gap * 30) ** this (iMOSS at 15 fps)
+FLOW_SCALE = 0.5  # the flow is computed at half size (as measured on iMOSS, 1080 rows, and the owner's, 720)
+FLOW_MARGIN = 0.3  # the crop around the animal: its outline's box, widened by this share of the animal's size
 GAP_LIMIT = 2.5  # a comparison spanning more than this many usual spans (a jump in the video's clock) is left out:
 # the outline's change is bounded, so dividing it by a long time would read a moving animal as still
 
@@ -90,6 +104,7 @@ class CompartmentParams:
     speck_height: int | None = 720  # speck_px is for a picture this tall, scaled by the area for others (None: not
     # scaled, as before session 33; the owner's videos are 720 tall, iMOSS's 1080)
     start_hold_s: float = 5.0  # present this long without a break: the test has started
+    flow: bool = True  # compute ``flow_residual`` (slower; the pipeline asks for it only when the test uses it)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -142,6 +157,37 @@ def for_size(params: CompartmentParams, height: int) -> CompartmentParams:
     if not params.speck_height or height == params.speck_height:
         return params
     return replace(params, speck_px=max(1, round(params.speck_px * (height / params.speck_height) ** 2)))
+
+
+def flow_residual(before: np.ndarray, after: np.ndarray, mask_before: np.ndarray, mask_after: np.ndarray,
+                  area: int, dis) -> float:  # noqa: ANN001
+    """The flow inside the animal left after its best rigid move, in animal sizes, between two grey crops of
+    one compartment (``before`` and ``after`` at full size, with the animal's outlines); NaN if too small."""
+    both = mask_before | mask_after
+    ys, xs = np.nonzero(both)
+    if len(xs) < 10:
+        return math.nan
+    size = math.sqrt(max(area, 1))
+    pad = int(round(FLOW_MARGIN * size)) + 2
+    h, w = both.shape
+    y0, y1 = max(0, int(ys.min()) - pad), min(h, int(ys.max()) + pad + 1)
+    x0, x1 = max(0, int(xs.min()) - pad), min(w, int(xs.max()) + pad + 1)
+    a = cv2.resize(before[y0:y1, x0:x1], None, fx=FLOW_SCALE, fy=FLOW_SCALE, interpolation=cv2.INTER_AREA)
+    b = cv2.resize(after[y0:y1, x0:x1], (a.shape[1], a.shape[0]), interpolation=cv2.INTER_AREA)
+    if min(a.shape) < 16:
+        return math.nan
+    m = cv2.resize(mask_before[y0:y1, x0:x1].astype(np.uint8), (a.shape[1], a.shape[0]),
+                   interpolation=cv2.INTER_NEAREST) > 0
+    my, mx = np.nonzero(m)
+    if len(mx) < 10:
+        return math.nan
+    f = dis.calc(a, b, None)
+    u, v = f[my, mx, 0].astype(np.float64), f[my, mx, 1].astype(np.float64)
+    xc, yc = mx - mx.mean(), my - my.mean()
+    # the rigid move: u = tx - turn * yc, v = ty + turn * xc (least squares)
+    turn = float((np.sum(v * xc) - np.sum(u * yc)) / max(float(np.sum(xc * xc + yc * yc)), 1e-6))
+    ru, rv = u - (u.mean() - turn * yc), v - (v.mean() + turn * xc)
+    return float(np.mean(np.hypot(ru, rv))) / (FLOW_SCALE * size)
 
 
 def animal_limit(background: np.ndarray, params: CompartmentParams) -> np.ndarray:
@@ -229,13 +275,15 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
         shape = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
         lagged = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
         rate30 = np.full((tracks.n_frames, len(names)), np.nan, np.float32)
+        flow = np.full((tracks.n_frames, len(names)), np.nan, np.float32) if params.flow else None
+        dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST) if params.flow else None
         repeats = 0
         steps = np.diff(index.time_s)
         typical = float(np.median(steps)) if len(steps) else 1.0
         keep = max(2, int(math.ceil(LAG_S / max(typical, 1e-6))) + 2)
         recent: list[deque] = [deque(maxlen=keep) for _ in names]  # (time, mask) of unbroken frames
         keep30 = max(2, int(math.ceil(REFERENCE_S / max(typical, 1e-6))) + 4)
-        distinct: list[deque] = [deque(maxlen=keep30) for _ in names]  # (time, mask) of unbroken, not repeated frames
+        distinct: list[deque] = [deque(maxlen=keep30) for _ in names]  # (time, mask, grey) of unbroken, not repeated frames
         previous: list[np.ndarray | None] = [None] * len(names)
         prev_centre: list[tuple[float, float]] = [(0.0, 0.0)] * len(names)
         last_frame = -2
@@ -246,7 +294,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
             r = row_of.get(i)
             if r is None:
                 continue
-            pending = []  # (compartment, mask, area, unchanged since the previous frame) of the animals found
+            pending = []  # (compartment, mask, area, unchanged since the previous frame, grey) of the animals found
             for k, (x0, y0, x1, y1, region) in enumerate(boxes):
                 bright = _brightness_u8(frame[y0:y1, x0:x1], params.polarity)
                 mask = animal_mask(bright, limit[y0:y1, x0:x1], region, sized)
@@ -276,7 +324,8 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
                     recent[k].clear()
                     distinct[k].clear()
                 now = float(tracks.time_s[r])
-                pending.append((k, mask, area, unchanged))
+                grey = cv2.cvtColor(frame[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY) if flow is not None else None
+                pending.append((k, mask, area, unchanged, grey))
                 earlier = [(t, m) for t, m in recent[k] if now - t >= LAG_S - 0.25 * typical]
                 if earlier and now - earlier[-1][0] <= LAG_S + GAP_LIMIT * typical:
                     t0, m0 = earlier[-1]
@@ -287,19 +336,22 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
             # a camera's repeated frame: every animal found (two or more) exactly as on the frame before, after
             # a frame where something changed (repeats come one at a time; animals that are all perfectly still
             # for longer, as in a drawn video, are still, not repeated)
-            all_unchanged = len(pending) >= 2 and all(u for *_, u in pending)
+            all_unchanged = len(pending) >= 2 and all(u for _, _, _, u, _ in pending)
             repeated = all_unchanged and not was_unchanged
             was_unchanged = all_unchanged
             repeats += int(repeated)
             now = float(tracks.time_s[r])
-            for k, mask, area, _ in pending if not repeated else ():
-                back = [(t, m) for t, m in distinct[k] if now - t >= REFERENCE_S - 0.25 * min(typical, REFERENCE_S)]
+            for k, mask, area, _, grey in pending if not repeated else ():
+                back = [e for e in distinct[k] if now - e[0] >= REFERENCE_S - 0.25 * min(typical, REFERENCE_S)]
                 if back and now - back[-1][0] <= GAP_LIMIT * max(typical, REFERENCE_S):
-                    t0, m0 = back[-1]
+                    t0, m0, g0 = back[-1]
                     gap = now - t0
                     rate30[r, k] = (np.count_nonzero(mask ^ m0) / max(area, int(m0.sum())) / gap
                                     * max(gap / REFERENCE_S, 1.0) ** FRAME_RATE_EXPONENT)
-                distinct[k].append((now, mask))
+                    if flow is not None:
+                        flow[r, k] = (flow_residual(g0, grey, m0, mask, area, dis) / gap
+                                      * max(gap / REFERENCE_S, 1.0) ** FLOW_EXPONENT)
+                distinct[k].append((now, mask, grey))
             last_frame = i
             if progress is not None and i % 100 == 0 and progress(i / max(n, 1)) is False:
                 tracks.attrs["cancelled"] = True
@@ -310,6 +362,8 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
     tracks.signals[SHAPE_SIGNAL] = shape
     tracks.signals[LAGGED_SIGNAL] = lagged
     tracks.signals[RATE_SIGNAL] = rate30
+    if flow is not None:
+        tracks.signals[FLOW_SIGNAL] = flow
     tracks.attrs["repeated_frames"] = int(repeats)
     found = tracks.state == FrameState.GOOD
     tracks.attrs["trial_starts_s"] = trial_starts(found, tracks.time_s, params.start_hold_s)

@@ -187,13 +187,17 @@ CAN_2012 = ("Can A, Dao DT, Terrillion CE, Piantadosi SC, Bhat S, Gould TD (2012
             "J Vis Exp 59:e3769. doi:10.3791/3769")
 
 
+TST_THRESHOLD = 0.30  # flow_residual: chosen on iMOSS's 16 mice against a person (held out by video 0.30-0.32)
+
+
 def tail_suspension() -> AssayDefinition:
     """Tail suspension: each mouse hangs by its tail in its own compartment; the whole 6 minutes
     from when it is hung are scored (Can et al. 2012)."""
-    rule = ("Immobile: less than the threshold share of the body changes per second (frames about 1/30 s "
-            "apart, so the same at any frame rate), averaged over 1 s; immobile stretches shorter than 1 s "
-            "count as movement. A passive pendulum swing counts as movement here, although scorers by hand "
-            "do not count it.")
+    rule = ("Immobile: the body moves less than the threshold per second once its swing as a whole is taken "
+            "out (optical flow inside the mouse minus its best rigid move, in body sizes, frames about 1/30 s "
+            "apart), averaged over 1 s; immobile stretches shorter than 1 s count as movement. A passive "
+            "pendulum swing therefore counts as immobile, as scorers by hand count it. The threshold (0.30) "
+            "was chosen on another laboratory's videos against a person (iMOSS, 16 mice).")
     measures = [
         MeasureSpec("immobile_time", "Time immobile", "immobile_time", "s",
                     "Seconds the animal hung immobile during the window. " + rule, citation=CAN_2012),
@@ -222,13 +226,14 @@ def tail_suspension() -> AssayDefinition:
     return AssayDefinition(
         id="tail_suspension",
         name="Tail suspension",
-        version=3,  # 2: the last 4 minutes added; 3: frames about 1/30 s apart, repeated frames left out
+        version=4,  # 2: the last 4 minutes added; 3: frames about 1/30 s apart, repeated frames left out;
+        # 4: movement inside the mouse with its swing taken out (flow_residual), threshold 0.30
         arena_kind="compartments",
         duration_s=360.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=0.0, min_visit_s=0.0, max_gap_s=0.5),
         motion_rule=MotionRule(),
         measures=measures,
-        immobility_rule=ImmobilityRule(signal="changed_share_30"),
+        immobility_rule=ImmobilityRule(signal="flow_residual", threshold=TST_THRESHOLD),
         notes="One animal per compartment; the window of each starts when its mouse has been hung "
               "(present for 5 s without a break). The immobility threshold must be checked against "
               "a person's scoring on each set-up.",

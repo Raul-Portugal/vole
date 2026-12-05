@@ -55,12 +55,12 @@ def test_assay_page_offers_the_third_test_and_its_immobility_settings(qapp, tst_
     assert s.assay_id == TST and s.has_compartments
     assert page.immo_box.isVisibleTo(page) and not page.rule_box.isVisibleTo(page)
     assert page.duration.value() == 6.0 and "each mouse is hung" in page.duration_words.text()
-    assert (page.threshold.value(), page.smooth.value(), page.min_bout.value()) == (3.5, 1.0, 1.0)
-    page.threshold.setValue(5.0)
+    assert (page.threshold.value(), page.smooth.value(), page.min_bout.value()) == (0.30, 1.0, 1.0)
+    page.threshold.setValue(0.5)
     page.smooth.setValue(2.0)
     page.min_bout.setValue(0.5)
     rule = s.immobility_rule
-    assert (rule.threshold, rule.smooth_s, rule.min_bout_s) == (5.0, 2.0, 0.5)
+    assert (rule.threshold, rule.smooth_s, rule.min_bout_s) == (0.5, 2.0, 0.5)
     assert s.definition().immobility_rule == rule
     assert "Time immobile" in page.measures_label.text()
     page.assay_buttons["elevated_plus_maze"].setChecked(True)  # back to a maze: the entry rule returns
@@ -179,7 +179,7 @@ def test_the_review_timeline_shows_each_mouse(qapp, tst_drawn_video, tmp_path):
         tl = page.timeline
         assert len(tl.time_s) == n and len(tl.immobile) == n and len(tl.rate) == n
         assert tl.window == pytest.approx(a.results_by_animal[0][1].window_s)
-        assert tl.found.sum() > 0 and tl.immobile.sum() > 0 and tl.threshold == 3.5
+        assert tl.found.sum() > 0 and tl.immobile.sum() > 0 and tl.threshold == 0.30
         assert "left" in page.window_words.text() and page.warning.isVisibleTo(page)
         assert "The video ends" in page.warning.text()
         page.mouse_combo.setCurrentIndex(1)  # the other mouse has its own window and its own strips

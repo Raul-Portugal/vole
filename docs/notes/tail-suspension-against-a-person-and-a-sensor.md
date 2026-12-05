@@ -1,4 +1,6 @@
-Summary: against a person on iMOSS's 16 mice (another lab, never used to choose anything), tail-suspension immobility with the shipped threshold 3.5 gives r 0.94 and a mean error of 16 s per mouse (17.5 s held out), but a force sensor gets 3.4 s; the errors come from the passive swing reading higher than small real movements, so no single threshold on the outline signal can fix them; lining the swing up, filling holes or cutting the tail off does not either (session 33, T2), and a person differs from another person by about two thirds as much. What does separate them is the motion inside the mouse once its rigid swing is taken out (optical flow): 10.9 s held out, and 96.5% of seconds.
+Summary: tail-suspension immobility is now measured from the motion inside the mouse with its rigid swing taken out (version 4, `flow_residual`, threshold 0.30): against a person on iMOSS's 16 mice (another lab) held out r 0.988, 8.2 s per mouse, limits -21 to +23 s, 97% of seconds, where the outline signal of versions 1-3 was 17.5 s with limits -60 to +55 s; the outline cannot separate a passive swing from small movements, the flow can.
+
+(Earlier summary, versions 1-3: against a person on iMOSS's 16 mice (another lab, never used to choose anything), tail-suspension immobility with the shipped threshold 3.5 gives r 0.94 and a mean error of 16 s per mouse (17.5 s held out), but a force sensor gets 3.4 s; the errors come from the passive swing reading higher than small real movements, so no single threshold on the outline signal can fix them; lining the swing up, filling holes or cutting the tail off does not either (session 33, T2), and a person differs from another person by about two thirds as much. What does separate them is the motion inside the mouse once its rigid swing is taken out (optical flow): 10.9 s held out, and 96.5% of seconds.)
 
 **Data** (`eval/tools/tst_imoss.py`, `eval/data/imoss/`, results `eval/results/tst_imoss/`): iMOSS release V1.0.0
 (MIT), 4 videos 1920x1080 at 30 fps, 4 black mice each on a white background, yellow tape, tails in a climbing tube.
@@ -91,3 +93,19 @@ rigid fit is worse than the outline (20.5 s): the subtraction is what matters. A
 but 6 s more immobile than at 30 fps on average (4 of 16 mice over 2 points, largest 34 s): needs its own frame-rate
 check before shipping. Cost: 150-490 s per 6-minute video on the processor for the flow alone (other jobs running);
 cropping to the mouse would cut it. Not yet in the application.
+
+**In the tracker (T2b, version 4).** `vole.tracking.compartments.flow_residual`: the same frame pairs as
+`changed_share_30` (about 1/30 s apart, repeats skipped, clock jumps left out), DIS on a crop around the mouse (its
+box widened by 0.3 of its size) at half size, rigid fit, residual over the size and the time, slower videos x
+(gap x 30)^0.2 (iMOSS at 15 fps then within 2.0 s per mouse of 30 fps; fitted on those same videos). The crop puts the
+values higher than the whole-compartment experiment (best threshold 0.30 instead of 0.12): thresholds of the two do
+not mix. iMOSS, product tracker, held out by video: r 0.988, bias +1.1 s, limits -20.6 to +22.9 s, mean abs. error
+8.2 s, largest 27 s (thresholds chosen 0.30-0.32); at 0.30 7.5 s, 97.4% of seconds (kappa 0.90), 8.3 s against the
+sensor. Owner's blind strips at 0.30 (chosen on iMOSS only, never on these): 91.6% (kappa 0.83), where version 3's
+3.5 (chosen on these strips) gets 89.4%; 0.20 to 0.40 all give 90.5-93.9%; held out within the owner's videos 89.8,
+95.0, 93.3%. The owner's mice move -7.5 to +7.7 points; latencies under 2 s from five mice to one. Time: about 310 s
+per iMOSS video (4 mice, 1080 rows) against about 210 s without the flow. Only tail suspension computes it
+(`CompartmentParams.flow`, asked for by the pipeline when the test's rule uses it; part of the batch's reuse key).
+Tracks made before it fall back to version 3's rule (`changed_share_30` at 3.5) with a warning in the results. A drawn
+test shows the reversal on a mouse-sized block (outline: swing 3.08 against paw 0.48; flow 0.066 against 0.127) but
+not on a larger one: the real videos are the evidence, not the drawing.

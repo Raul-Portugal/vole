@@ -50,8 +50,9 @@ TAIL_SUSPENSION = AssayChoice(
     share=0.0,  # not used: no zone entries
     zone_words={},
     shift_measures=(),
-    defaults_words="The defaults were chosen on three of our own tail-suspension videos. Another camera, "
-                   "lighting or frame rate may need another threshold: check it against your own scoring.",
+    defaults_words="The threshold (0.30) was chosen on another laboratory's videos against a person (16 mice) and "
+                   "held on our own three videos. Another camera, lighting or frame rate may need another "
+                   "threshold: check it against your own scoring.",
 )
 FORCED_SWIM = AssayChoice(
     id="forced_swim", kind="compartments", title="Forced swim",
@@ -360,11 +361,14 @@ LD_HIDDEN = (
 )
 
 TST_CHECKED = (
-    "Immobility is the time each mouse's outline changes by less than the threshold (3.5 of its "
-    "own area per second, averaged over 1 s, stretches of at least 1 s). On the three videos it was "
-    "set on, it agreed with a blind labelling of 4-second moments on 85-90% of them; that labelling "
-    "was made by an AI model, not a person, and another set-up (camera, lighting, frame rate) may "
-    "need another threshold. A mouse swinging after a struggle can count as moving."
+    "Immobility is the time each mouse moves less than the threshold once its swing as a whole is taken out "
+    "(0.30 body sizes per second, from the motion inside the mouse, averaged over 1 s, stretches of at least "
+    "1 s), so a passive swing counts as immobile, as people score it. Against one person on 16 mice of another "
+    "laboratory (iMOSS), with the threshold chosen on the other videos, the time immobile per mouse was within "
+    "8 s on average (largest 27 s) and 97% of seconds agreed; two people scoring the same videos elsewhere "
+    "agreed on 92-94% of seconds. On three of our own videos it agreed with a blind labelling of 4-second "
+    "moments (an AI model, not a person) on 92% of them. Another set-up (camera, lighting, frame rate) may "
+    "need another threshold: nobody has checked it on your videos."
 )
 FST_CHECKED = (
     "Floating is the time each mouse's outline changes by less than the threshold (1.75 of its own "

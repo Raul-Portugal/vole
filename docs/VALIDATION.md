@@ -57,8 +57,8 @@ some missed.
 | Outline nose and heading | Nose, heading on single frames | DeepLabCut open field (Mathis et al. 2018), 570 frames | People's labels | Nose 3.3% of body length (median), heading 2.3° | Real | Partial |
 | Forced swim immobility | Floating time, per-second agreement | Sturman et al. 2020, 10 videos | Four people | 92.6% of seconds agree with majority (people with each other 89.2%); time error 20.1 s | Real | Meets (within people's range) |
 | Freezing | Freezing time, per-second agreement | BehaviorDEPOT demos 1-2 (Gabriel et al. 2022) | One person per video | 88% and 85% of seconds; kappa 0.67, 0.65 | Real | Partial (one person, two videos) |
-| Tail suspension immobility | Immobile time per mouse, per-second agreement | iMOSS (Ye et al. 2026), 4 videos, 16 mice | One person (totals 16 mice, frame by frame 4); a force sensor | Held out: r = 0.91, bias -2.1 s, mean abs. error 17.5 s, limits -60 to +55 s; 92% of seconds (4 mice; two people elsewhere agree on 92-94%). The sensor: 3.4 s | Real | Partial (r bar met; one person, one lab; far from the sensor) |
-| Tail suspension immobility | Immobile vs moving, 4-s strips | Author's lab, 3 videos (12 mice) | Blind AI labels | 88.1%, 90.0%, 86.7% agreement (held out) | Real, AI labels | Not vs people |
+| Tail suspension immobility | Immobile time per mouse, per-second agreement | iMOSS (Ye et al. 2026), 4 videos, 16 mice | One person (totals 16 mice, frame by frame 4); a force sensor | Version 4, held out: r = 0.988, bias +1.1 s, mean abs. error 8.2 s, limits -21 to +23 s; 97% of seconds (4 mice; two people elsewhere agree on 92-94%). The sensor: 3.4 s. (Version 3: 17.5 s, limits -60 to +55 s) | Real | Met (one person, one lab) |
+| Tail suspension immobility | Immobile vs moving, 4-s strips | Author's lab, 3 videos (12 mice) | Blind AI labels | Version 4 at the iMOSS threshold: 91.6% (kappa 0.83); held out 89.8%, 95.0%, 93.3% (version 3: 88.1%, 90.0%, 86.7%) | Real, AI labels | Not vs people |
 | Plus maze, author's lab | Zone of the body centre | Author's lab, 3 videos | Blind AI labels | 104 of 104 judgeable frames | Real, AI labels | Not vs people |
 | Light/dark box | Compartment | OpenBehavior (Pennington and Cai), 4 boxes | Blind AI labels | 147 of 149 moments (98.7%) | Real, AI labels | Not vs people |
 | Y-maze zones | Arm of the body centre | Author's lab, 3 videos | Blind AI labels | 1,368 of 1,391 pictures (98.3%; bar 98%) | Real, AI labels | Partial (one video 97.7%) |
@@ -312,11 +312,16 @@ holes, the body without tail and tube, limbs alone, area change: held out mean a
 16.5 s for the outline as shipped (same frames, threshold chosen on the other videos); brightness change inside the
 mouse 15.6 s. Source `eval/results/tst_imoss/t1_t2.json`, `features_analysis.json`.
 
-**A better signal, measured, not yet shipped (session 33).** The motion inside the mouse (optical flow) after
+**The signal tail suspension uses since version 4 (session 33).** Measured first in an experiment: The motion inside the mouse (optical flow) after
 subtracting its rigid swing: held out by video r = 0.976, mean abs. error 10.9 s, limits -31 to +29 s, 96.5% of
 seconds (kappa 0.90) on the 4 frame-scored mice; on the same frames the shipped signal gives r = 0.94, 14.4 s, -46 to
 +48 s, 91.7%. On the author's blind strips (section 5): 89.8%, 93.3%, 95.0% held out against 88.1%, 90.0%, 86.7%.
 At 15 fps it reads 6 s more immobile per mouse than at 30 fps. Source `eval/results/tst_imoss/outside_review.json`.
+In the tracker (crop around the mouse, slower videos scaled by (gap x 30)^0.2; its values run higher, threshold 0.30),
+held out by video: r = 0.988, bias +1.1 s, limits -20.6 to +22.9 s, mean abs. error 8.2 s, largest 27 s; at 0.30, 97.4%
+of seconds (kappa 0.90). On the author's blind strips the threshold chosen here (0.30) gives 91.6% (kappa 0.83). At
+15 fps: within 2.0 s per mouse of 30 fps on average (1 of 16 mice over 2 points). Source
+`eval/results/tst_imoss/summary_flow_residual.json`.
 
 **Caveats.** One person, one lab, 16 mice; no second person on these videos. Vole's own start (present 5 s) opened
 every window at 0 s, because the mice sit on the shelf before it is pulled away; the results above use the

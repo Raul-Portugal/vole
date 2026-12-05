@@ -24,6 +24,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from vole.measures.immobility import signal_words
+
 from .assays import ASSAYS, SOCIAL_CHECKED, SOCIAL_NAMES_HINT, Y_CONVENTIONS
 from .session import ENTRY_DEPTH, ENTRY_SHARE, Session
 from .widgets import Page, card, label
@@ -54,8 +56,9 @@ CATALOGUE = (
 )
 
 IMMOBILITY_WORDS = {
-    "threshold": "A mouse counts as still when less than this much of its body outline changes per second "
-                 "(1 is as much as its whole body). Higher values count more of the time as still.",
+    "threshold": "A mouse counts as still when it moves less than this per second (for the outline: 1 is as much "
+                 "as its whole body; for tail suspension: body sizes, apart from swinging as a whole). Higher values "
+                 "count more of the time as still.",
     "smooth": "The movement is averaged over this many seconds, so that a single jerk or a blurred "
               "frame does not break up a stretch of stillness.",
     "bout": "Stretches of stillness shorter than this are counted as movement.",
@@ -340,6 +343,13 @@ class AssayPage(Page):
         self.immo_title.setText(f"A mouse counts as {s.assay.still} when:")
         self.defaults_words.setText(s.assay.defaults_words)
         rule = s.immobility_rule
+        unit, (low, high, step, decimals), _ = signal_words(rule.signal)
+        self.threshold.blockSignals(True)
+        self.threshold.setDecimals(decimals)
+        self.threshold.setRange(low, high)
+        self.threshold.setSingleStep(step)
+        self.threshold.setSuffix(f" {unit}")
+        self.threshold.blockSignals(False)
         for spin, value in ((self.threshold, rule.threshold), (self.smooth, rule.smooth_s),
                             (self.min_bout, rule.min_bout_s)):
             spin.blockSignals(True)

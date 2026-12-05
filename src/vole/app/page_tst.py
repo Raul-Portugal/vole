@@ -27,6 +27,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from vole.measures.immobility import signal_words
+
 from . import theme
 from .page_arena import VideoChooser
 from .session import Session, format_duration
@@ -363,7 +365,7 @@ class TstReviewPage(Page):
         self.quality.setText(
             (f"Found in {100 * found:.1f}% of its window. " if found is not None else "")
             + f"{self.session.assay.still.capitalize()} for {100 * immobile_share:.0f}% of the window, in {len(imm.bouts)} stretches.")
-        self.rate_words.setText(f"The line shows how much of the body changed per second; below the dashed "
+        self.rate_words.setText(f"The line shows {signal_words(imm.rule.signal)[2]}; below the dashed "
                                 f"line ({imm.rule.threshold:g}) counts as still.")
         warnings = plain_warnings(result)
         if found is not None and found < 0.95:

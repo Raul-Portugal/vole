@@ -102,8 +102,9 @@ def make(tracks_dir: Path, out: Path, per_mouse: int, seed: int) -> None:
     print(f"{len(key)} strips written to {out / 'sheets'}")
 
 
-SIGNALS = ("changed_share", "shape_change", "changed_share_30", "flow_res")  # flow_res: tst_features.py flow-owner
-SIGNAL_THRESHOLDS = {"flow_res": [0.06, 0.08, 0.09, 0.1, 0.11, 0.12, 0.13, 0.14, 0.16, 0.18, 0.2, 0.25]}
+SIGNALS = ("changed_share", "shape_change", "changed_share_30", "flow_res", "flow_residual")  # flow_res: tst_features.py flow-owner
+SIGNAL_THRESHOLDS = {"flow_res": [0.06, 0.08, 0.09, 0.1, 0.11, 0.12, 0.13, 0.14, 0.16, 0.18, 0.2, 0.25],
+                     "flow_residual": [0.16, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.35, 0.4, 0.45, 0.5]}
 
 
 def _immobile_share(imm, time_s: np.ndarray, t0: float) -> float:  # noqa: ANN001

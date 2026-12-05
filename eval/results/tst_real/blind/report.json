@@ -204,6 +204,66 @@
    "agreement": 0.7541899441340782,
    "kappa": 0.5070722243084241,
    "n": 179
+  },
+  "flow_residual 0.16": {
+   "agreement": 0.9050279329608939,
+   "kappa": 0.8102512938828959,
+   "n": 179
+  },
+  "flow_residual 0.2": {
+   "agreement": 0.9385474860335196,
+   "kappa": 0.8771754725219887,
+   "n": 179
+  },
+  "flow_residual 0.22": {
+   "agreement": 0.9385474860335196,
+   "kappa": 0.87716014723314,
+   "n": 179
+  },
+  "flow_residual 0.24": {
+   "agreement": 0.9329608938547486,
+   "kappa": 0.8659845270776142,
+   "n": 179
+  },
+  "flow_residual 0.26": {
+   "agreement": 0.9385474860335196,
+   "kappa": 0.8771448181194235,
+   "n": 179
+  },
+  "flow_residual 0.28": {
+   "agreement": 0.9273743016759777,
+   "kappa": 0.8547893915756631,
+   "n": 179
+  },
+  "flow_residual 0.3": {
+   "agreement": 0.9162011173184358,
+   "kappa": 0.8324074652019224,
+   "n": 179
+  },
+  "flow_residual 0.32": {
+   "agreement": 0.9217877094972067,
+   "kappa": 0.8435705368289638,
+   "n": 179
+  },
+  "flow_residual 0.35": {
+   "agreement": 0.9273743016759777,
+   "kappa": 0.8547350021849055,
+   "n": 179
+  },
+  "flow_residual 0.4": {
+   "agreement": 0.9329608938547486,
+   "kappa": 0.8658841158841158,
+   "n": 179
+  },
+  "flow_residual 0.45": {
+   "agreement": 0.9106145251396648,
+   "kappa": 0.8210670998375609,
+   "n": 179
+  },
+  "flow_residual 0.5": {
+   "agreement": 0.8603351955307262,
+   "kappa": 0.7202600487591423,
+   "n": 179
   }
  },
  "held_out": {
@@ -267,23 +327,43 @@
     "n": 60
    }
   },
-  "signal and threshold chosen on the others": {
+  "flow_residual": {
    "TST_MIR357-360_2025-11-22_11-45-20": {
-    "chosen": "shape_change 3.5",
-    "agreement": 0.8813559322033898,
-    "kappa": 0.7625071880391029,
+    "chosen": "flow_residual 0.22",
+    "agreement": 0.8983050847457628,
+    "kappa": 0.795847750865052,
     "n": 59
    },
    "TST_MIR361-364_2025-11-22_12-05-25": {
-    "chosen": "changed_share 4.0",
-    "agreement": 0.9,
-    "kappa": 0.8,
+    "chosen": "flow_residual 0.26",
+    "agreement": 0.95,
+    "kappa": 0.8999999999999999,
     "n": 60
    },
    "TST_MIR365-368_2025-11-22_12-20-32": {
-    "chosen": "shape_change 4.0",
-    "agreement": 0.8833333333333333,
-    "kappa": 0.7656249999999999,
+    "chosen": "flow_residual 0.2",
+    "agreement": 0.9333333333333333,
+    "kappa": 0.8671096345514949,
+    "n": 60
+   }
+  },
+  "signal and threshold chosen on the others": {
+   "TST_MIR357-360_2025-11-22_11-45-20": {
+    "chosen": "flow_residual 0.22",
+    "agreement": 0.8983050847457628,
+    "kappa": 0.795847750865052,
+    "n": 59
+   },
+   "TST_MIR361-364_2025-11-22_12-05-25": {
+    "chosen": "flow_residual 0.26",
+    "agreement": 0.95,
+    "kappa": 0.8999999999999999,
+    "n": 60
+   },
+   "TST_MIR365-368_2025-11-22_12-20-32": {
+    "chosen": "flow_residual 0.2",
+    "agreement": 0.9333333333333333,
+    "kappa": 0.8671096345514949,
     "n": 60
    }
   }

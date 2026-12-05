@@ -56,6 +56,7 @@ SESSIONS = {
 SCORED = ("M05", "M06", "M07", "M08")  # frame by frame (TST2)
 DURATION_S = 360.0
 THRESHOLDS = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 7.0, 8.0]
+FLOW_THRESHOLDS = [0.16, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.35, 0.4, 0.45, 0.5]  # flow_residual
 DEFAULT = 3.5
 
 
@@ -229,6 +230,9 @@ def _seconds(flags: np.ndarray, times: np.ndarray) -> np.ndarray:
 
 
 def score(signal: str, record: bool) -> dict:
+    global THRESHOLDS
+    if signal == "flow_residual":
+        THRESHOLDS = FLOW_THRESHOLDS
     labels = json.loads((DATA / "labels.json").read_text())
     manual = labels["manual_total_s"]
     rows = {}

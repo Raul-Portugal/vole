@@ -170,7 +170,13 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
     same_rule, rule = _same(records, "assay", "immobility_rule")
     if same_rule and isinstance(rule, dict) and rule:
         smooth, bout, threshold = rule.get("smooth_s", 1.0), rule.get("min_bout_s", 1.0), rule.get("threshold", 0)
-        if rule.get("signal") == "changed_share_lagged":
+        flow = rule.get("signal") == "flow_residual"
+        if flow:
+            how = ("the motion inside the mouse between frames about 1/30 s apart: dense optical flow (OpenCV's DIS "
+                   "method, at half size, inside the mouse's outline), minus the best rigid move of the whole mouse "
+                   "(a shift and a turn, so that a passive swing does not count), averaged over the mouse and "
+                   "divided by its size (the square root of its area); frames repeating the previous one left out")
+        elif rule.get("signal") == "changed_share_lagged":
             how = ("the share of the mouse's pixels that changed between frames 0.2 s apart (pixels that belonged "
                    "to the mouse in one frame and not in the other, divided by the larger of the two areas)")
         elif rule.get("signal") == "changed_share_30":
@@ -184,10 +190,11 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
             how = ("the share of the mouse's pixels that changed between consecutive frames (pixels that belonged "
                    "to the mouse in one frame and not in the other, divided by the larger of the two areas)")
         parts.append(f"Movement was {how}, divided by the time between the frames and averaged over {smooth:g} s. "
-                     f"A mouse was scored {still} when this was below {threshold:g} (that is, less than "
-                     f"{threshold:g} times its own area per second); such stretches shorter than {bout:g} s "
-                     "were counted as movement."
-                     + ("" if swim or freeze else " A mouse swinging passively counts as moving by this rule, "
+                     f"A mouse was scored {still} when this was below {threshold:g} "
+                     + ("(body sizes per second)" if flow else
+                        f"(that is, less than {threshold:g} times its own area per second)")
+                     + f"; such stretches shorter than {bout:g} s were counted as movement."
+                     + ("" if swim or freeze or flow else " A mouse swinging passively counts as moving by this rule, "
                         "although scorers by hand do not count it."))
     else:
         parts.append("The rule for scoring immobility differed between videos; see the run records.")

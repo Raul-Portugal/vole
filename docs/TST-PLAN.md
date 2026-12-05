@@ -271,3 +271,9 @@ on the same frames), r 0.976, limits -31 to +29 s, 96.5% of seconds with the per
 (definition version 4), with a frame-rate correction (15 fps reads 6 s more immobile), the flow cropped to the mouse
 for speed, and the bars re-measured (iMOSS, owner's blind strips, the forced swim of T6 as a separate check). Then T4
 and T3.
+
+**T2b done.** Tail suspension version 4 measures `flow_residual` (threshold 0.30). iMOSS held out 8.2 s per mouse, r
+0.988, limits -21 to +23 s (bars of section 7: r >= 0.90 met, bias within 5 s met, limits now narrower than two people's
+-30 to +39 s elsewhere); owner's blind strips 91.6% at the iMOSS threshold; frame-rate halving 2.0 s per mouse (bar met
+on average, 1 of 16 mice over 2 points). Next: T4 (start when the hand or shelf lets go: rule measured, see the note),
+then T3, T6.

@@ -26,7 +26,7 @@ def test_each_test_brings_its_own_threshold(qapp):
     d = s.definition()
     assert d.id == "forced_swim" and d.immobility_rule.threshold == 1.75 and d.duration_s == 360.0
     s.set_assay_choice("tail_suspension")  # never inherits forced swim's threshold, nor the other way round
-    assert s.immobility_rule == BUILT_IN["tail_suspension"]().immobility_rule == ImmobilityRule(signal="changed_share_30")
+    assert s.immobility_rule == BUILT_IN["tail_suspension"]().immobility_rule == ImmobilityRule(signal="flow_residual", threshold=0.30)
     s.set_assay_choice("forced_swim")
     assert s.immobility_rule.threshold == 1.75
 

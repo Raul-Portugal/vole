@@ -8,6 +8,7 @@ from dataclasses import replace
 from fractions import Fraction
 
 import av
+import cv2
 import numpy as np
 import pytest
 
@@ -324,14 +325,17 @@ def test_repeated_frames_are_left_out_not_read_as_stillness(tmp_path):
                                                      rel=0.15)
 
 
-def test_tail_suspension_uses_the_30_signal_and_old_tracks_still_work():
+def test_tail_suspension_uses_the_flow_signal_and_old_tracks_still_work():
+    """Version 4 uses the flow; tracks with only the consecutive-frame signal fall back through version 3's rule
+    (changed_share_30 at 3.5) to the consecutive frames, with the rule saying so."""
     from vole.measures import tail_suspension
 
     rule = tail_suspension().immobility_rule
-    assert rule.signal == "changed_share_30" and rule.threshold == 3.5 and tail_suspension().version == 3
-    old = scripted([1.0] * 20 + [6.0] * 20)  # tracks from before the signal existed
+    assert rule.signal == "flow_residual" and rule.threshold == 0.30 and tail_suspension().version == 4
+    old = scripted([1.0] * 20 + [6.0] * 20)  # tracks from before either signal existed
     imm = immobility(old, rule)
-    assert imm.rule.signal == "changed_share" and imm.immobile[:15].all() and not imm.immobile[25:].any()
+    assert imm.rule.signal == "changed_share" and imm.rule.threshold == 3.5
+    assert imm.immobile[:15].all() and not imm.immobile[25:].any()
 
 
 def test_a_jump_in_the_clock_is_not_read_as_stillness(tmp_path):
@@ -386,3 +390,67 @@ def test_specks_are_scaled_to_the_picture():
     assert for_size(p, 720).speck_px == 40 and for_size(p, 1080).speck_px == 90 and for_size(p, 360).speck_px == 10
     old = {k: v for k, v in p.to_dict().items() if k != "speck_height"}
     assert for_size(CompartmentParams(**{"speck_height": None, **old}), 1080).speck_px == 40
+
+
+def _hanging(tmp_path, name, swing_deg, paw_px, n=60, fps=30):
+    """A dark block with a smooth texture (40 x 120 px, about a mouse at 720 rows) hanging from a point at its
+    top: swinging rigidly by ``swing_deg`` (a passive pendulum, 1.2 Hz), or still with a small 'paw' under it
+    moving ``paw_px`` sideways (3 Hz). The first quarter of the video is empty (the mouse is hung later)."""
+    rng = np.random.default_rng(3)
+    w, h = 40, 120
+    tex = cv2.GaussianBlur(rng.normal(0, 1, (h + 40, w)).astype(np.float32), (0, 0), 2.0)
+    tex = (40 + 25 * tex / tex.std()).clip(5, 90).astype(np.uint8)
+    fh, fw = h + 100, w + 200
+    px, py = fw // 2, 20
+    frames = [np.full((fh, fw, 3), 205, np.uint8) for _ in range(n // 4)]
+    for k in range(n):
+        t = k / fps
+        canvas = np.zeros((fh, fw), np.uint8)
+        mask = np.zeros((fh, fw), np.uint8)
+        canvas[py:py + h, px - w // 2:px + w // 2] = tex[:h]
+        mask[py:py + h, px - w // 2:px + w // 2] = 1
+        if paw_px:
+            dx = int(round(paw_px * math.sin(2 * math.pi * 3.0 * t)))
+            pw, ph = 2 * (w // 6), h // 6
+            canvas[py + h:py + h + ph, px - pw // 2 + dx:px + pw // 2 + dx] = tex[h:h + ph, :pw]
+            mask[py + h:py + h + ph, px - pw // 2 + dx:px + pw // 2 + dx] = 1
+        turn = cv2.getRotationMatrix2D((px, py), swing_deg * math.sin(2 * math.pi * 1.2 * t), 1.0)
+        canvas = cv2.warpAffine(canvas, turn, (fw, fh), flags=cv2.INTER_LINEAR)
+        mask = cv2.warpAffine(mask, turn, (fw, fh), flags=cv2.INTER_NEAREST)
+        img = np.full((fh, fw, 3), 205, np.uint8)
+        img[mask > 0] = canvas[mask > 0, None]
+        frames.append(img)
+    video = tmp_path / name
+    _write_video(video, frames, fps=fps)
+    return track_compartments(video, even_compartments(2, 2, fw - 2, fh - 2, 1, gap=4))
+
+
+def test_the_flow_signal_takes_a_rigid_swing_out_and_keeps_a_paw(tmp_path):
+    """The outline changes more for a rigid swing than for a paw moving under a still body; the flow left after
+    the rigid move is the other way round: the swing reads as nearly still, the paw as movement."""
+    swing = _hanging(tmp_path, "swing.mp4", 12.0, 0)
+    paw = _hanging(tmp_path, "paw.mp4", 0.0, 6)
+    med = lambda tr, s: float(np.nanmedian(tr.signals[s][:, 0]))  # noqa: E731
+    assert med(swing, "changed_share_30") > 3 * med(paw, "changed_share_30")  # measured 3.08 against 0.48
+    assert med(swing, "flow_residual") < 0.8 * med(paw, "flow_residual")  # measured 0.066 against 0.127
+
+
+def test_the_flow_signal_is_only_computed_when_asked(tmp_path):
+    from vole.tracking.compartments import CompartmentParams
+
+    frames = [np.full((60, 80, 3), 200, np.uint8) for _ in range(5)]
+    for k, img in enumerate(frames):
+        img[20:40, 10 + k:30 + k] = 30
+    video = tmp_path / "v.mp4"
+    _write_video(video, frames, fps=30)
+    arena = even_compartments(2, 2, 78, 58, 1, gap=4)
+    assert "flow_residual" in track_compartments(video, arena).signals
+    assert "flow_residual" not in track_compartments(video, arena, CompartmentParams(flow=False)).signals
+
+
+def test_old_tracks_without_flow_use_the_rule_before_it(tmp_path):
+    """Tracks made before the flow signal: the version 3 rule (changed_share_30 at 3.5) is used and says so."""
+    t = _slide(tmp_path, "s.mp4", 30, 2, 40)
+    del t.signals["flow_residual"]
+    imm = immobility(t, ImmobilityRule(signal="flow_residual", threshold=0.12), 0)
+    assert imm.rule.signal == "changed_share_30" and imm.rule.threshold == 3.5

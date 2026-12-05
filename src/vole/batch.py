@@ -90,7 +90,9 @@ def tracking_key(record: dict[str, Any]) -> dict[str, Any]:
             "compartments": definition.get("arena_kind") == "compartments",
             "polarity": record.get("polarity"), "animal_length_cm": record.get("animal_length_cm"),
             "version": record.get("version"), "points": record.get("points"),
-            "n_animals": record.get("n_animals", 1)}
+            "n_animals": record.get("n_animals", 1),
+            # the compartment tracker computes the flow signal only for a test that uses it
+            "flow": ((definition.get("immobility_rule") or {}).get("signal") == "flow_residual")}
 
 
 def request(project: Project, video: str | Path, arena: Arena, definition: AssayDefinition,

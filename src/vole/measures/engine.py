@@ -370,6 +370,10 @@ def compute_assay(
         if definition.immobility_rule is None:
             raise ValueError(f"assay {definition.id!r} has immobility measures but no immobility rule")
         imm = immobility(tracks, definition.immobility_rule, individual)
+        if imm.rule.signal != definition.immobility_rule.signal:
+            warnings.append(f"These tracks were made before the movement measure {definition.immobility_rule.signal!r} "
+                            f"existed, so the earlier one ({imm.rule.signal!r}, threshold {imm.rule.threshold:g}) was "
+                            "used; analyse the video again for the current one.")
         values.update(immobility_measures(imm, time_s, start_s, end_s))
         for later, until in sorted({(m.from_s, m.to_s) for m in definition.measures
                                     if m.kind in IMMOBILITY_KINDS and (m.from_s or m.to_s)}):

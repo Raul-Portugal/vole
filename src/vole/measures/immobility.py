@@ -10,6 +10,9 @@ the frame rate), averaged over ``smooth_s`` seconds centred on each frame, and t
 immobile where that average is under ``threshold``. Immobile stretches shorter than
 ``min_bout_s`` count as movement. Frames without the animal are neither (unknown).
 
+Since tail suspension's version 4 the signal is ``flow_residual``: the motion inside the animal (optical
+flow) left after its rigid move, in animal sizes per second, which takes a passive swing out.
+
 This follows the area-change approach of DBscorer (Can et al. / Ali et al.) and EthoVision's
 mobility; their numeric thresholds do not transfer (other pictures, other frame rates), so the
 threshold must be checked against a person's scoring on each set-up.
@@ -29,14 +32,32 @@ GAP_LIMIT = 2.5  # a frame further than this many usual frame times from the one
 # compared with it (the same limit as vole.tracking.compartments.GAP_LIMIT)
 LOW_FRAME_RATE = 12.0  # below this, immobility is not comparable with 30 fps videos (iMOSS at 10 fps: 6.5 s per mouse
 # on average, 6 of 16 mice over 2 points; at 5 fps 15 s more immobile; session 33)
-PER_SECOND_SIGNALS = ("changed_share_lagged", "changed_share_30")  # already divided by the time between the frames compared
+FLOW_SIGNAL = "flow_residual"  # (vole.tracking.compartments.FLOW_SIGNAL)
+PER_SECOND_SIGNALS = ("changed_share_lagged", "changed_share_30", FLOW_SIGNAL)  # already divided by the time between
+# the frames compared
+OLDER_RULE = {FLOW_SIGNAL: ("changed_share_30", 3.5)}  # tracks made before a signal existed: the rule of the version
+# before (tail suspension 3), its own threshold (the scales differ)
+
+# what each signal measures, in words (the app's threshold box and the methods paragraph): unit, threshold range
+# (low, high, step, decimals), and a sentence for "the line shows ..."
+SIGNAL_WORDS = {
+    FLOW_SIGNAL: ("body sizes per second", (0.02, 1.0, 0.01, 3),
+                  "how much the body moved per second apart from swinging as a whole (in body sizes)"),
+}
+OUTLINE_WORDS = ("body areas per second", (0.5, 10.0, 0.25, 2), "how much of the body outline changed per second")
+
+
+def signal_words(signal: str) -> tuple[str, tuple[float, float, float, int], str]:
+    """(unit, threshold range, what the line shows) for an immobility signal."""
+    return SIGNAL_WORDS.get(signal, OUTLINE_WORDS)
 
 
 @dataclass(frozen=True)
 class ImmobilityRule:
     threshold: float = 3.5  # share of the body changing per second, averaged over smooth_s (chosen on
     # the owner's tail-suspension videos against a blind labelling, docs/notes/tail-suspension-each-mouse-has-its-own-start.md)
-    signal: str = SIGNAL  # which track signal: "changed_share", "shape_change", "changed_share_lagged" or "changed_share_30"
+    signal: str = SIGNAL  # which track signal: "changed_share", "shape_change", "changed_share_lagged", "changed_share_30"
+    # or "flow_residual"
     smooth_s: float = 1.0
     min_bout_s: float = 1.0
 
@@ -82,6 +103,9 @@ def frame_durations(time_s: np.ndarray) -> np.ndarray:
 
 def immobility(tracks: Tracks, rule: ImmobilityRule, individual: int = 0) -> Immobility:
     time_s = tracks.time_s
+    if rule.signal in OLDER_RULE and rule.signal not in tracks.signals:
+        older, threshold = OLDER_RULE[rule.signal]
+        rule = replace(rule, signal=older, threshold=threshold)  # the returned rule says which was used
     if rule.signal == "changed_share_30" and rule.signal not in tracks.signals and SIGNAL in tracks.signals:
         # tracks made before the signal existed: consecutive frames, the same at 30 frames per second
         rule = replace(rule, signal=SIGNAL)
