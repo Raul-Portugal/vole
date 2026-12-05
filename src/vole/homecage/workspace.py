@@ -7,7 +7,8 @@ The study lives in a results folder: ``vole_homecage.json`` (``study.HomeCageStu
   coat against the floor (``polarity``), zones (shelter, nest, food window, spout);
 - ``<file stem>_tracked.h5`` and ``<file stem>_pictures.npz``: each file tracked as a home cage (H2, every n-th
   frame, H5) and its pictures of each mouse alone (H3);
-- ``cage_model.json`` / ``.pt``: what the cage's mice look like (H3), named by the person from picture strips;
+- ``cage_model.json`` / ``.pt``: what the cage's mice look like (H3), named by the person from picture strips
+  (``group_strips.npz``, kept so that naming can wait for another day);
 - ``<file stem>_names.h5``: the file's tracks under the cage's names (``names.cage_tracks``).
 
 Exports go to ``homecage_measures.csv`` (the long table, H4) and ``homecage_quality.csv`` (the daily lines, H5).
@@ -70,6 +71,7 @@ class HomeCageWorkspace:
         else:
             self.study = HomeCageStudy()
             self.save()
+        self._cache: dict = {}  # (kind, cage, file stem) -> (the file's modification time and settings, result)
 
     # ------------------------------------------------------------------ study and cages
     def save(self) -> None:
@@ -171,7 +173,17 @@ class HomeCageWorkspace:
         (self.cage_dir(cage) / "cage_learning.json").write_text(
             json.dumps({k: v for k, v in rec.items() if not k.startswith("_")}, indent=1, default=float),
             encoding="utf-8")
-        return group_strips(rec, model, [fp for fp, _ in files])
+        strips = group_strips(rec, model, [fp for fp, _ in files])
+        np.savez_compressed(self.cage_dir(cage) / "group_strips.npz", **{f"group_{k}": a for k, a in enumerate(strips)})
+        return strips
+
+    def strips(self, cage: str) -> list[np.ndarray]:
+        """The picture strips of the last learning (one per group), or none."""
+        p = self.cage_dir(cage) / "group_strips.npz"
+        if not p.exists():
+            return []
+        d = np.load(p)
+        return [d[f"group_{k}"] for k in range(len(d.files))]
 
     def model(self, cage: str):  # noqa: ANN201
         from .names import CageModel
@@ -222,10 +234,26 @@ class HomeCageWorkspace:
         p = d / f"{stem}_names.h5"
         return load_tracks(p if p.exists() else d / f"{stem}_tracked.h5")
 
+    def _cached(self, kind: str, cage: str, stem: str, key: object, make):  # noqa: ANN001, ANN202
+        """A per-file result kept until the file's tracks (or names) change: weeks of files are not read again
+        each time a tab is shown."""
+        d = self.cage_dir(cage)
+        p = d / f"{stem}_names.h5"
+        p = p if p.exists() else d / f"{stem}_tracked.h5"
+        stamp = (str(p), p.stat().st_mtime_ns, key)
+        hit = self._cache.get((kind, cage, stem))
+        if hit is not None and hit[0] == stamp:
+            return hit[1]
+        value = make()
+        self._cache[(kind, cage, stem)] = (stamp, value)
+        return value
+
     def quality(self, cage: str) -> list[dict]:
         from .quality import day_quality, file_quality
 
-        qs = {f.name: file_quality(self._shown(cage, Path(f.name).stem)) for f in self.files(cage) if f.tracked}
+        qs = {f.name: self._cached("quality", cage, Path(f.name).stem, None,
+                                   lambda f=f: file_quality(self._shown(cage, Path(f.name).stem)))
+              for f in self.files(cage) if f.tracked}
         return day_quality(self.timeline(cage), qs, self.study.lights, cage=cage)
 
     def measure_rows(self, cage: str) -> list[dict]:
@@ -238,11 +266,12 @@ class HomeCageWorkspace:
             stem = rf.path.stem
             if rf.start is None or not (self.cage_dir(cage) / f"{stem}_tracked.h5").exists():
                 continue
-            rows += file_rows(self._shown(cage, stem), rf.start, self.study.lights, arena.px_per_cm, arena.zones, st,
-                              cage=cage, file=rf.path.name)
-        for r in rows:
-            r["group"] = self.study.cage(cage).group
-        return rows
+            key = (rf.start, self.study.lights, arena.px_per_cm, json.dumps(arena.zones, sort_keys=True), st)
+            rows += self._cached("rows", cage, stem, key, lambda stem=stem, rf=rf: file_rows(
+                self._shown(cage, stem), rf.start, self.study.lights, arena.px_per_cm, arena.zones, st, cage=cage,
+                file=rf.path.name))
+        group = self.study.cage(cage).group
+        return [{**r, "group": group} for r in rows]
 
     def export(self) -> dict[str, Path]:
         """The long table of every cage's measures and the daily quality lines, as CSV in the results folder."""

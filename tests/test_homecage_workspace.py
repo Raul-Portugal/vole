@@ -51,7 +51,21 @@ def test_a_study_from_folder_to_tables(drawn, tmp_path):  # noqa: ANN001
     assert (table.group == "control").all() and "zone_shelter_s" in set(table.measure)
     rec = table[(table.measure == "recorded_s") & (table.mouse == "animal_1")].value.sum()  # not named yet
     assert rec == pytest.approx(40, abs=4)
+    cached = {k: v[1] for k, v in ws._cache.items() if k[0] == "rows"}
+    assert len(cached) == 2  # one per tracked file, kept until its tracks change
+    ws.measure_rows("A")
+    assert all(ws._cache[k][1] is v for k, v in cached.items())  # not computed again
     days_, grid = ws.actogram("A", "animal_1")
     assert grid.shape == (1, 24) and np.isfinite(grid).sum() == 2  # 20:00 and 21:00 (ZT13, ZT14)
     with pytest.raises(ValueError):
         ws.name_mice("A", {0: "not a mouse of this cage"})
+
+
+def test_strips_are_kept_and_measures_cached(drawn, tmp_path):  # noqa: ANN001
+    d, spec, series = drawn
+    study = HomeCageStudy(cages=[Cage(name="A", folder=str(d), mice=[Mouse(name="x"), Mouse(name="y")])])
+    ws = HomeCageWorkspace(tmp_path / "r", study)
+    assert ws.strips("A") == []
+    strips = [np.zeros((10, 20), np.uint8), np.ones((12, 20), np.uint8)]
+    np.savez_compressed(ws.cage_dir("A") / "group_strips.npz", **{f"group_{k}": a for k, a in enumerate(strips)})
+    assert [a.shape for a in ws.strips("A")] == [(10, 20), (12, 20)]

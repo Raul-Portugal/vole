@@ -199,6 +199,12 @@ class VideosPage(Page):
                                     "folder. Open it to carry on where you stopped.")
         self.open_button.clicked.connect(self.choose_saved)
         row.addWidget(self.open_button)
+        self.homecage_button = QPushButton("Home-cage study…")
+        self.homecage_button.setToolTip("Cages filmed day and night for days or weeks: choose the study's results "
+                                        "folder (a new one starts a new study)")
+        self.homecage_button.clicked.connect(self.choose_homecage)
+        row.addWidget(self.homecage_button)
+        self.homecage_windows: list = []  # kept so that they are not deleted while open
         dl.addLayout(row)
         # saved work found for the videos just added (their results folder already holds some)
         self.found_row = QHBoxLayout()
@@ -282,6 +288,13 @@ class VideosPage(Page):
         path, _ = QFileDialog.getOpenFileName(self, "Open saved work", "", "Saved work (vole_session.json)")
         if path:
             self.open_saved(Path(path), ask=True)
+
+    def choose_homecage(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Home-cage study: its results folder")
+        if folder:
+            from .homecage_window import open_study
+
+            self.homecage_windows.append(open_study(Path(folder)))
 
     def _clear_for_opening(self) -> bool:
         """Saved work opens into an empty session: with videos in the list, ask before setting them

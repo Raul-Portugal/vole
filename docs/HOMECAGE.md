@@ -446,3 +446,22 @@ Not done:
 - the one-pass outline distance (the way to 3 h in one process);
 - pose and behaviour on chosen windows (H6), whose throughput is the graphics card's;
 - running the hours through `vole.batch`'s queue (the Run step's machinery) rather than a tool.
+
+**H7 (2026-12-05), the home-cage study screen; built.** "Home-cage study…" on the first page opens a window on a
+study's results folder. The window (`app/homecage_window.py`) calls only `vole.homecage.workspace`, which is
+headless and tested on two drawn files from folder to tables (`tests/test_homecage_workspace.py`; window test
+`tests/test_app_homecage.py`). On the left, the cages; on the right, five tabs and an export:
+- *Study*: name, lights, time bin, events typed or read from CSV.
+- *Files*: each file's start, length, tracked, named. The cage floor and zones are clicked on a frame. "Track" runs
+  in the background, every 3rd frame, and can be stopped between files.
+- *Names*: learn the cage, name each group from its picture strip (strips kept, so naming can wait), name every
+  file; per file, passed, names sure and the "name again" warning.
+- *Quality*: the daily lines and a calendar of recorded hours.
+- *Activity*: an actogram per mouse and measure, with dark hours shaded.
+- *Export*: `homecage_measures.csv` (the long table with cage and group) and `homecage_quality.csv`.
+
+Per-file measures are kept until a file's tracks change. Screens looked at (drawn cage, light theme). Not done:
+- pixels per cm measured by two clicks (typed now);
+- tracking through `vole.batch`'s queue with several processes (the window tracks one file after another);
+- the per-mouse page and the check for several animals across the study;
+- the dark theme looked at.
