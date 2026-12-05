@@ -94,6 +94,8 @@ class HomeCageSpec:
     cage_changes: tuple[CageChange, ...] = ()
     nest_moves_s: tuple[float, ...] = ()  # the mice carry the nest elsewhere at these times (s from start)
     awake_scale: float = 1.0  # multiplies the chance of being awake (busier or sleepier cages)
+    # bleached marks grow out: the share of each mark's brightening lost per day since the series start (0: none)
+    mark_fade_per_day: float = 0.0
     noise_sigma: float = 2.0
     quality: int = 4  # MPEG-4 quantiser
 
@@ -592,6 +594,8 @@ def render_homecage(spec: HomeCageSpec, out_dir: str | Path, files: list[int] | 
             continue
         t = float(f * spec.period_s)
         length = spec.file_s if spec.short_s is None or f in spec.full_files else min(spec.short_s, spec.file_s)
+        fade = max(0.0, 1.0 - spec.mark_fade_per_day * f * spec.period_s / 86400.0)
+        marks = {k: tuple((u, v, r, add * fade) for u, v, r, add in pre) for k, pre in MARK_PRESETS.items()}
         n_frames = int(round(length * spec.fps))
         start = spec.start_time() + dt.timedelta(seconds=t)
         name = f"{spec.cage}_{start.strftime('%Y%m%d_%H%M%S')}"
@@ -663,7 +667,7 @@ def render_homecage(spec: HomeCageSpec, out_dir: str | Path, files: list[int] | 
                         if not present[k, i]:
                             continue
                         b, tails, wid = bodies[i]
-                        _draw_mouse(img, b.outline[k], b.midline[k], tails[k], m.grey, wid, MARK_PRESETS[m.marks])
+                        _draw_mouse(img, b.outline[k], b.midline[k], tails[k], m.grey, wid, marks[m.marks])
                     # the shelter's plastic dims what lies under it (drawn after the mice)
                     img = img * (1 - 0.3 * shelter_a) + 0.3 * shelter_a * 140.0
                     img *= vignette

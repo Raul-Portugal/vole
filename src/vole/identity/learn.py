@@ -183,6 +183,7 @@ class LearnResult:
     device: str
     stopped: str  # why training ended
     settings: dict
+    network: object = None  # the trained network, only when asked for (``keep_network``)
 
     def record(self) -> dict:
         return {"silhouette": self.silhouette, "batches": self.batches, "seconds": round(self.seconds, 1),
@@ -190,8 +191,12 @@ class LearnResult:
 
 
 def learn_embeddings(pics: np.ndarray, frags: Fragments, n: int, settings: LearnSettings | None = None,
-                     progress: Callable[[float], bool | None] | None = None) -> LearnResult:
-    """Train on the pictures of the fragments and return every picture's 8 numbers."""
+                     progress: Callable[[float], bool | None] | None = None,
+                     keep_network: bool = False, augment: bool = False) -> LearnResult:
+    """Train on the pictures of the fragments and return every picture's 8 numbers (with ``keep_network``,
+    also the network, on the processor, to look at other videos' pictures: ``embed``). With ``augment``, each
+    training picture is changed a little (brightness, noise, a slight turn and size): for a look that must hold
+    across files filmed at other times (home cage), not only within one video."""
     import torch
 
     st = settings or LearnSettings()
@@ -252,7 +257,7 @@ def learn_embeddings(pics: np.ndarray, frags: Fragments, n: int, settings: Learn
         nk = rng.choice(len(neg), size=P, p=mix)
         na, nb = one(neg[nk, 0]), one(neg[nk, 1])
         idx = torch.from_numpy(np.concatenate([pa, na, pb, nb])).to(dev)
-        z = net(data[idx])
+        z = net(_augmented(data[idx], rng) if augment else data[idx])
         za, zb = z[:2 * P], z[2 * P:]
         d = torch.sqrt(((za - zb) ** 2).sum(1) + 1e-9)
         lp = torch.clamp(d[:P] - POS_MARGIN, min=0) ** 2
@@ -295,4 +300,43 @@ def learn_embeddings(pics: np.ndarray, frags: Fragments, n: int, settings: Learn
     emb = embed_all()
     return LearnResult(embeddings=emb, silhouette=float(best_sil), batches=best_batch,
                        seconds=time.perf_counter() - t0, device=device_words(dev), stopped=stopped,
-                       settings=asdict(st))
+                       settings=asdict(st), network=net.cpu().eval() if keep_network else None)
+
+
+def _augmented(x, rng: np.random.Generator):  # noqa: ANN001, ANN202
+    """Pictures (B, 1, H, W) changed a little: gain 0.7-1.3 and noise inside the animal (0 outside stays 0), a
+    turn of up to 10 degrees and a size change of up to 10%."""
+    import torch
+    import torch.nn.functional as F
+
+    b = x.shape[0]
+    dev = x.device
+    inside = (x != 0).to(x.dtype)
+    gain = torch.from_numpy(rng.uniform(0.7, 1.3, (b, 1, 1, 1)).astype(np.float32)).to(dev)
+    x = x * gain + inside * 0.05 * torch.randn_like(x)
+    ang = np.radians(rng.uniform(-10, 10, b))
+    sc = rng.uniform(0.9, 1.1, b)
+    theta = np.zeros((b, 2, 3), np.float32)
+    theta[:, 0, 0], theta[:, 0, 1] = np.cos(ang) / sc, -np.sin(ang) / sc
+    theta[:, 1, 0], theta[:, 1, 1] = np.sin(ang) / sc, np.cos(ang) / sc
+    grid = F.affine_grid(torch.from_numpy(theta).to(dev), list(x.shape), align_corners=False)
+    return F.grid_sample(x, grid, align_corners=False, padding_mode="zeros")
+
+
+def new_network(kind: str = "light"):  # noqa: ANN201
+    """An untrained network of the given kind (to load saved weights into)."""
+    return _network(kind)
+
+
+def embed(net, pics: np.ndarray, device: str = "cpu") -> np.ndarray:  # noqa: ANN001
+    """Every picture's 8 numbers from a trained network (``LearnResult.network``)."""
+    import torch
+
+    dev = pick_device(device)
+    net = net.to(dev).eval()
+    out = []
+    with torch.no_grad():
+        for k in range(0, len(pics), EMBED_CHUNK):
+            x = torch.from_numpy(as_float(pics[k:k + EMBED_CHUNK])[:, None]).to(dev)
+            out.append(net(x).float().cpu().numpy())
+    return np.concatenate(out) if out else np.zeros((0, EMBED_DIM), np.float32)

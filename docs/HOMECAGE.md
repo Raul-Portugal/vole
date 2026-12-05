@@ -346,3 +346,38 @@ on all four. Not done: the learned finder on infrared home-cage pictures (no rea
 the heap rule's 30 s / 0.05 body lengths was set on drawn mice and must be checked on real infrared video); the
 shelter as a zone where a dimmer mouse is expected. Speed: 25-31 frames/s on the processor with other jobs
 running.
+
+**H3 (2026-12-05), built, bar partly met.** Names across files (`vole.homecage.names`; tool
+`eval/tools/homecage_names.py render|track|pictures|name`, results `eval/results/homecage/h3_names.json`; lessons in
+`docs/notes/names-across-files-need-whole-mice-and-own-cuts.md`). How it works:
+- each file is tracked on its own as in H2;
+- pictures of each mouse whole and alone, five a second;
+- stretches cut at each mouse's own frames (not at the tracker's contacts, which a mouse in the shelter keeps open
+  for minutes);
+- the cage learned once from the first files, with pictures varied while learning so that the marks carry across
+  files;
+- the person names the groups once from picture strips (simulated here from the drawn truth: 91.5% of the
+  pictures agreed);
+- every later file named by the cage, sure only when the file passes its exam: contacts the tracker was certain
+  of, or, in a quiet file, the mice seen at the same moment taking different names;
+- names by elimination; centres refreshed from sure files.
+
+Nothing else changed: `learn_embeddings` gained two options, both off by default.
+
+Drawn week (four black mice with bleached marks, 14 five-minute files at 20:00 and 08:00, marks fading 8% a day;
+learned from the first five files; scored where a mouse is apart from the others):
+
+| File (day, time) | Frames apart | Best guess right | Sure | Sure but wrong | Exam |
+|---|---|---|---|---|---|
+| day 3, 20:00 | 595 | 87.4% | 0% | 0 | failed (two stretches at one moment took one name) |
+| day 4, 20:00 | 1,320 | 98.8% | 86.5% | 0 | passed |
+| day 5, 20:00 | 1,156 | 98.9% | 0% | 0 | no evidence (0.2 s of mice apart together) |
+| day 6, 20:00 | 1,392 | 97.0% | 0% | 0 | failed (24% shared time on one name) |
+| **later files** | 4,463 | **96.7%** | **25.6%** | **0** | 1 of 4 passed |
+
+The 08:00 files hold no mouse apart (asleep). Against the bars: no sure name wrong, met; best guess right on 99.5%
+of frames apart, **missed** (96.7%). A classifier taught with the true names, on the same pictures, reaches 89-99%
+per later file: the drawn pictures, not only the learning, set the limit. The share of sure time per day is
+reported. The "name again" warning fires on every later file: its yardstick is the naming files' own pictures, so
+it needs a held-out one before it means anything. Not done: picture strips in the application for the naming; a
+real marked cage (no open top-down marked-cage video exists; the pilot).

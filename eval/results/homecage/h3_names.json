@@ -1,0 +1,643 @@
+{
+ "spec": {
+  "cage": "week",
+  "seed": 21,
+  "fps": 15.0,
+  "px_per_cm": 14.0,
+  "floor_cm": [
+   32.0,
+   18.0
+  ],
+  "start": "2026-12-01T20:00:00",
+  "lights_on": "07:00",
+  "file_s": 300.0,
+  "period_s": 43200.0,
+  "n_files": 14,
+  "short_s": null,
+  "full_files": [],
+  "mice": [
+   {
+    "name": "shoulders",
+    "marks": "shoulders",
+    "length_cm": 9.0,
+    "grey": 48.0
+   },
+   {
+    "name": "rump",
+    "marks": "rump",
+    "length_cm": 9.0,
+    "grey": 48.0
+   },
+   {
+    "name": "two_spots",
+    "marks": "two_spots",
+    "length_cm": 9.0,
+    "grey": 48.0
+   },
+   {
+    "name": "unmarked",
+    "marks": "unmarked",
+    "length_cm": 9.0,
+    "grey": 48.0
+   }
+  ],
+  "cage_changes": [],
+  "nest_moves_s": [],
+  "awake_scale": 3.0,
+  "mark_fade_per_day": 0.08,
+  "noise_sigma": 2.0,
+  "quality": 4
+ },
+ "learn_files": 5,
+ "seconds_learn": 444.6,
+ "learn_record": {
+  "pictures": 3758,
+  "stretches": 132,
+  "silhouette": 0.8810652873312103,
+  "batches": 4000,
+  "seconds": 439.0,
+  "device": "GPU (NVIDIA GeForce RTX 4060 Laptop GPU)",
+  "stopped": "most batches",
+  "settings": {
+   "pairs_per_batch": 256,
+   "network": "deep",
+   "learning_rate": 0.001,
+   "max_batches": 4000,
+   "max_seconds": 900.0,
+   "check_every": 100,
+   "good_silhouette": 0.91,
+   "patience_good": 2,
+   "patience": 12,
+   "device": "auto",
+   "seed": 0
+  },
+  "fragment_silhouette": 0.8803858623595205,
+  "collisions": 0.0,
+  "files": [
+   {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 81.6,
+    "passed": true
+   },
+   {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 81.6,
+    "passed": true
+   },
+   {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 81.6,
+    "passed": true
+   },
+   {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 81.6,
+    "passed": true
+   },
+   {
+    "near": 2,
+    "near_agreed": 2,
+    "far": 3,
+    "far_agreed": 3,
+    "collisions": 0.0,
+    "shared_s": 81.6,
+    "passed": true
+   }
+  ],
+  "passed": true,
+  "whole_length_px": 114.5
+ },
+ "naming": {
+  "votes_group_by_mouse": [
+   [
+    243,
+    2,
+    0,
+    915
+   ],
+   [
+    5,
+    0,
+    625,
+    0
+   ],
+   [
+    7,
+    1428,
+    0,
+    0
+   ],
+   [
+    258,
+    0,
+    0,
+    0
+   ]
+  ],
+  "agreement": 0.9262130347401665
+ },
+ "model": {
+  "names": [
+   "unmarked",
+   "two_spots",
+   "rump",
+   "shoulders"
+  ],
+  "baseline": 1.008399296115532,
+  "network": "deep"
+ },
+ "order": {
+  "unmarked": 0,
+  "two_spots": 1,
+  "rump": 2,
+  "shoulders": 3
+ },
+ "files": [
+  {
+   "file": "week_20261201_200000",
+   "learned_from": true,
+   "mice_apart_frames": 1426,
+   "names_right": 0.39901823281907434,
+   "names_sure": 0.3906030855539972,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 26.5,
+    "drift": 3.588,
+    "passed": true
+   },
+   "passed": true,
+   "drift": 3.5883490976174444,
+   "name_again": null,
+   "sure_share_found": 0.1355064168223173,
+   "seconds_to_name": 0.5,
+   "identity_in_file": "too few stretches with the animals apart",
+   "pictures": 767,
+   "stretches": 22,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 139,
+   "segments_sure": 10
+  },
+  {
+   "file": "week_20261202_080000",
+   "learned_from": true,
+   "mice_apart_frames": 0,
+   "names_right": null,
+   "names_sure": null,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 0.0,
+    "drift": null,
+    "passed": false
+   },
+   "passed": false,
+   "drift": NaN,
+   "name_again": null,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.0,
+   "identity_in_file": "no pictures of the animals apart",
+   "pictures": 0,
+   "stretches": 0,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 0,
+   "segments_sure": 0
+  },
+  {
+   "file": "week_20261202_200000",
+   "learned_from": true,
+   "mice_apart_frames": 4779,
+   "names_right": 0.9401548441096463,
+   "names_sure": 0.0,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 0.4,
+    "drift": 0.665,
+    "passed": false
+   },
+   "passed": false,
+   "drift": 0.6652582344749651,
+   "name_again": null,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.7,
+   "identity_in_file": "what it learned agreed with 0 of the 0 contacts the tracking was certain of; at least 8 and 95% are needed",
+   "pictures": 1091,
+   "stretches": 75,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 229,
+   "segments_sure": 0
+  },
+  {
+   "file": "week_20261203_080000",
+   "learned_from": true,
+   "mice_apart_frames": 2025,
+   "names_right": 1.0,
+   "names_sure": 0.0,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 0.0,
+    "drift": 1.242,
+    "passed": false
+   },
+   "passed": false,
+   "drift": 1.2421556300648302,
+   "name_again": null,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.3,
+   "identity_in_file": "too few stretches with the animals apart",
+   "pictures": 551,
+   "stretches": 5,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 9,
+   "segments_sure": 0
+  },
+  {
+   "file": "week_20261203_200000",
+   "learned_from": true,
+   "mice_apart_frames": 3284,
+   "names_right": 0.9418392204628502,
+   "names_sure": 0.8985992691839221,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 2,
+    "near_agreed": 2,
+    "far": 3,
+    "far_agreed": 3,
+    "collisions": 0.0,
+    "shared_s": 54.7,
+    "drift": 0.991,
+    "passed": true
+   },
+   "passed": true,
+   "drift": 0.9913496381678045,
+   "name_again": null,
+   "sure_share_found": 0.25943661971830984,
+   "seconds_to_name": 0.8,
+   "identity_in_file": "full",
+   "pictures": 1349,
+   "stretches": 30,
+   "pooled": {
+    "chains": 4,
+    "pooled_fragments": 13,
+    "dissolved": 0
+   },
+   "segments": 89,
+   "segments_sure": 24
+  },
+  {
+   "file": "week_20261204_080000",
+   "learned_from": false,
+   "mice_apart_frames": 0,
+   "names_right": null,
+   "names_sure": null,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 0.0,
+    "drift": null,
+    "passed": false
+   },
+   "passed": false,
+   "drift": NaN,
+   "name_again": true,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.0,
+   "identity_in_file": "no pictures of the animals apart",
+   "pictures": 0,
+   "stretches": 0,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 0,
+   "segments_sure": 0
+  },
+  {
+   "file": "week_20261204_200000",
+   "learned_from": false,
+   "mice_apart_frames": 595,
+   "names_right": 0.8739495798319328,
+   "names_sure": 0.0,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.8553,
+    "shared_s": 15.7,
+    "drift": 1.857,
+    "passed": false
+   },
+   "passed": false,
+   "drift": 1.8568949695246326,
+   "name_again": true,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.2,
+   "identity_in_file": "what it learned agreed with 0 of the 0 contacts the tracking was certain of; at least 8 and 95% are needed",
+   "pictures": 364,
+   "stretches": 13,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 54,
+   "segments_sure": 0
+  },
+  {
+   "file": "week_20261205_080000",
+   "learned_from": false,
+   "mice_apart_frames": 0,
+   "names_right": null,
+   "names_sure": null,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 0.0,
+    "drift": null,
+    "passed": false
+   },
+   "passed": false,
+   "drift": NaN,
+   "name_again": true,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.0,
+   "identity_in_file": "too few stretches with the animals apart",
+   "pictures": 0,
+   "stretches": 0,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 2,
+   "segments_sure": 0
+  },
+  {
+   "file": "week_20261205_200000",
+   "learned_from": false,
+   "mice_apart_frames": 1320,
+   "names_right": 0.9878787878787879,
+   "names_sure": 0.8651515151515151,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 2,
+    "near_agreed": 2,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 27.3,
+    "drift": 3.076,
+    "passed": true
+   },
+   "passed": true,
+   "drift": 3.0757297890480295,
+   "name_again": true,
+   "sure_share_found": 0.10378430083099181,
+   "seconds_to_name": 0.5,
+   "identity_in_file": "what it learned agreed with 3 of the 3 contacts the tracking was certain of; at least 8 and 95% are needed",
+   "pictures": 766,
+   "stretches": 33,
+   "pooled": {
+    "chains": 4,
+    "pooled_fragments": 9,
+    "dissolved": 0
+   },
+   "segments": 148,
+   "segments_sure": 15
+  },
+  {
+   "file": "week_20261206_080000",
+   "learned_from": false,
+   "mice_apart_frames": 0,
+   "names_right": null,
+   "names_sure": null,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 0.0,
+    "drift": null,
+    "passed": false
+   },
+   "passed": false,
+   "drift": NaN,
+   "name_again": true,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.0,
+   "identity_in_file": "no pictures of the animals apart",
+   "pictures": 0,
+   "stretches": 0,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 0,
+   "segments_sure": 0
+  },
+  {
+   "file": "week_20261206_200000",
+   "learned_from": false,
+   "mice_apart_frames": 1156,
+   "names_right": 0.9878892733564014,
+   "names_sure": 0.0,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 0.2,
+    "drift": 4.351,
+    "passed": false
+   },
+   "passed": false,
+   "drift": 4.351442813243953,
+   "name_again": true,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.3,
+   "identity_in_file": "what it learned agreed with 0 of the 0 contacts the tracking was certain of; at least 8 and 95% are needed",
+   "pictures": 463,
+   "stretches": 17,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 116,
+   "segments_sure": 0
+  },
+  {
+   "file": "week_20261207_080000",
+   "learned_from": false,
+   "mice_apart_frames": 0,
+   "names_right": null,
+   "names_sure": null,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 0.0,
+    "drift": null,
+    "passed": false
+   },
+   "passed": false,
+   "drift": NaN,
+   "name_again": true,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.0,
+   "identity_in_file": "no pictures of the animals apart",
+   "pictures": 0,
+   "stretches": 0,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 0,
+   "segments_sure": 0
+  },
+  {
+   "file": "week_20261207_200000",
+   "learned_from": false,
+   "mice_apart_frames": 1392,
+   "names_right": 0.9698275862068966,
+   "names_sure": 0.0,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.2425,
+    "shared_s": 37.7,
+    "drift": 6.282,
+    "passed": false
+   },
+   "passed": false,
+   "drift": 6.282040305389863,
+   "name_again": true,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.6,
+   "identity_in_file": "what it learned agreed with 0 of the 1 contacts the tracking was certain of; at least 8 and 95% are needed",
+   "pictures": 936,
+   "stretches": 12,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 43,
+   "segments_sure": 0
+  },
+  {
+   "file": "week_20261208_080000",
+   "learned_from": false,
+   "mice_apart_frames": 0,
+   "names_right": null,
+   "names_sure": null,
+   "sure_wrong": 0,
+   "exam": {
+    "near": 0,
+    "near_agreed": 0,
+    "far": 0,
+    "far_agreed": 0,
+    "collisions": 0.0,
+    "shared_s": 0.0,
+    "drift": null,
+    "passed": false
+   },
+   "passed": false,
+   "drift": NaN,
+   "name_again": true,
+   "sure_share_found": 0.0,
+   "seconds_to_name": 0.0,
+   "identity_in_file": "no pictures of the animals apart",
+   "pictures": 0,
+   "stretches": 0,
+   "pooled": {
+    "chains": 0,
+    "pooled_fragments": 0,
+    "dissolved": 0
+   },
+   "segments": 0,
+   "segments_sure": 0
+  }
+ ],
+ "summary": {
+  "files_named": 4,
+  "names_right": 0.9670625140040332,
+  "names_sure": 0.2558816939278512,
+  "sure_wrong_frames": 0,
+  "files_failed_exam": 3,
+  "files_name_again": 4
+ }
+}
