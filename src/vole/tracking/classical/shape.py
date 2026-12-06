@@ -64,25 +64,43 @@ class BodyShape:
         )
 
 
-def distance_inside(mask: np.ndarray, seeds: np.ndarray) -> np.ndarray:
+def distance_inside(mask: np.ndarray, seeds: np.ndarray, max_steps: int | None = None) -> np.ndarray:
     """Distance from the seed pixels to every pixel of ``mask``, travelling only inside it.
 
     Approximate (steps alternate between 4- and 8-neighbour moves, which stays within about
-    8% of true distance). Pixels outside the mask or unreachable are ``inf``.
+    8% of true distance). Pixels outside the mask or unreachable are ``inf``; so are pixels farther than
+    ``max_steps`` steps, when given. The growth stops at the first step that adds nothing.
+
+    Grown ring by ring on the mask's bounding box with OpenCV calls only (each pixel's step is counted by
+    accumulating the reached set), which gives the same distances as the plain ring-by-ring loop at about
+    half the time; this function was half of all tracking time (docs/notes/several-mice-tracking-speed.md).
     """
-    m = mask.astype(np.uint8)
-    reached = (seeds & mask).astype(np.uint8)
+    mask = np.asarray(mask, bool)
     dist = np.full(mask.shape, np.inf, np.float32)
-    dist[reached > 0] = 0.0
+    ys, xs = np.nonzero(mask)
+    if len(ys) == 0:
+        return dist
+    y0, y1, x0, x1 = int(ys.min()), int(ys.max()) + 1, int(xs.min()), int(xs.max()) + 1
+    m = mask[y0:y1, x0:x1].astype(np.uint8)
+    reached = (np.asarray(seeds, bool)[y0:y1, x0:x1] & (m > 0)).astype(np.uint8)
+    count = cv2.countNonZero(reached)
+    if count == 0:
+        return dist
+    acc = reached.astype(np.float32)  # how many steps each pixel has been reached for
+    grown = np.empty_like(reached)
     step = 0
-    while True:
-        grown = cv2.dilate(reached, _CROSS if step % 2 == 0 else _SQUARE) & m
-        new = grown > reached
-        if not new.any():
-            return dist
+    while max_steps is None or step < max_steps:
+        cv2.dilate(reached, _CROSS if step % 2 == 0 else _SQUARE, dst=grown)
+        cv2.bitwise_and(grown, m, dst=grown)
+        c = cv2.countNonZero(grown)
+        if c == count:
+            break
         step += 1
-        dist[new] = step
-        reached = grown
+        count = c
+        reached, grown = grown, reached
+        cv2.accumulate(reached, acc)
+    dist[y0:y1, x0:x1] = np.where(acc > 0, step + 1 - acc, np.inf)
+    return dist
 
 
 def _largest_component(mask: np.ndarray) -> np.ndarray:
@@ -160,8 +178,9 @@ def analyse_shape(
     end_a, _ = _far_end(distance_inside(body, start))
     dist_a = distance_inside(body, _nearest_pixel(body, end_a))
     end_b, length = _far_end(dist_a)
-    dist_b = distance_inside(body, _nearest_pixel(body, end_b))
     length = float(length) + 2 * r * 0.5  # the width filter rounded both ends
+    zone = 0.2 * length  # the end zones whose widths are compared (3b): only that far from end B is needed
+    dist_b = distance_inside(body, _nearest_pixel(body, end_b), max_steps=int(np.floor(zone)))
 
     # ---- 3a. thin pieces that start at the body: a tail, or (if far too long) an implant cable
     pieces = _thin_pieces(core, loose, body, half_width, difference, boundary)
@@ -178,7 +197,6 @@ def analyse_shape(
     cable_attach = max(cables, key=lambda p: p[0])[1] if cables else None
 
     # ---- 3b. which end is narrower? (weak evidence for the head)
-    zone = 0.2 * length
     w_a = float(inside[body & (dist_a <= zone)].mean())
     w_b = float(inside[body & (dist_b <= zone)].mean())
     taper = (w_b - w_a) / (w_a + w_b)  # positive: end A is narrower, so A looks like the head

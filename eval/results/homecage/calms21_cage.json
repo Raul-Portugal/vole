@@ -1,0 +1,647 @@
+{
+ "measured": "2026-12-06",
+ "version": "0.1.2",
+ "data": "CalMS21 task-1 test videos on disk (CC BY 4.0), infrared overhead home cage",
+ "reference": "MARS pose (network) and the expert's behaviour labels (person)",
+ "summary": {
+  "videos": 10,
+  "minutes": 48.25666666666667,
+  "found_both_mean": 0.9344483007584573,
+  "every_frame_found_both_mean": 0.9082740219182144,
+  "names_right_mean": 0.6099567812241954,
+  "names_right_after_check_mean": 0.903017959099687,
+  "contacts_listed_per_hour": 561.9948884437383,
+  "contacts_per_hour": 850.4524418042412,
+  "centre_cm_median_of_medians": 2.3464680910110474,
+  "distance_ratio_vole_over_mars": {
+   "resident": [
+    0.7002689939918816,
+    0.8886961858153222,
+    0.9972321218316569
+   ],
+   "intruder": [
+    0.802724818588788,
+    1.2268870874680669,
+    1.5596137726827788
+   ]
+  },
+  "moving_seconds_agree_mean": {
+   "resident": 0.7923919994780076,
+   "intruder": 0.7293782615873001
+  },
+  "near_seconds_agree_mean": 0.8888459546445494,
+  "expert_social_inside_vole_near_mean": 0.7286537023018045
+ },
+ "per_video": {
+  "mouse079_task1_annotator1": {
+   "tracked_rows": 2914,
+   "frame_step": 6,
+   "seconds_to_track": 75.80755540006794,
+   "found_both": 0.8527796842827728,
+   "found_each": [
+    0.9138641043239534,
+    0.9389155799588195
+   ],
+   "mars_found_both": 1.0,
+   "heap_rows": 0,
+   "contacts": 88,
+   "contacts_listed": 47,
+   "names_right_vs_mars": 0.5416498993963783,
+   "names_right_after_listed_contacts_checked": 0.903420523138833,
+   "centre_cm_vs_mars": {
+    "median": 2.446065664291382,
+    "p90": 24.120384216308594,
+    "within_2cm": 0.46267827375439896
+   },
+   "measures_vole_vs_mars": {
+    "resident": {
+     "distance_cm": [
+      1340.1592004165157,
+      1822.082356269602
+     ],
+     "moving_s": [
+      178.0,
+      213.0
+     ],
+     "moving_seconds_agree": 0.7981651376146789,
+     "seen_s": [
+      545.0,
+      583.0
+     ]
+    },
+    "intruder": {
+     "distance_cm": [
+      1477.9569785004192,
+      1176.6314546057938
+     ],
+     "moving_s": [
+      171.0,
+      103.0
+     ],
+     "moving_seconds_agree": 0.7267552182163188,
+     "seen_s": [
+      527.0,
+      583.0
+     ]
+    }
+   },
+   "near_s": [
+    255.0,
+    205.0
+   ],
+   "near_seconds_agree": 0.8241308793456033,
+   "expert_social_s": 355.0,
+   "expert_social_inside_vole_near": 0.7398648648648649,
+   "every_frame_tracker_found_both": 0.8064977406623577
+  },
+  "mouse080_task1_annotator1": {
+   "tracked_rows": 1030,
+   "frame_step": 6,
+   "seconds_to_track": 40.86197690013796,
+   "found_both": 0.974757281553398,
+   "found_each": [
+    0.9844660194174757,
+    0.9902912621359223
+   ],
+   "mars_found_both": 1.0,
+   "heap_rows": 0,
+   "contacts": 55,
+   "contacts_listed": 38,
+   "names_right_vs_mars": 0.5756972111553785,
+   "names_right_after_listed_contacts_checked": 0.9183266932270916,
+   "centre_cm_vs_mars": {
+    "median": 2.2146923542022705,
+    "p90": 18.4271240234375,
+    "within_2cm": 0.47984267453294
+   },
+   "measures_vole_vs_mars": {
+    "resident": {
+     "distance_cm": [
+      461.9630433674244,
+      650.866173762865
+     ],
+     "moving_s": [
+      68.0,
+      79.0
+     ],
+     "moving_seconds_agree": 0.6965174129353234,
+     "seen_s": [
+      201.0,
+      206.0
+     ]
+    },
+    "intruder": {
+     "distance_cm": [
+      631.2393107934654,
+      424.54655530582124
+     ],
+     "moving_s": [
+      76.0,
+      45.0
+     ],
+     "moving_seconds_agree": 0.6844660194174758,
+     "seen_s": [
+      206.0,
+      206.0
+     ]
+    }
+   },
+   "near_s": [
+    112.0,
+    111.0
+   ],
+   "near_seconds_agree": 0.9253731343283582,
+   "expert_social_s": 127.0,
+   "expert_social_inside_vole_near": 0.8130081300813008,
+   "every_frame_tracker_found_both": 0.9556562550574527
+  },
+  "mouse081_task1_annotator1": {
+   "tracked_rows": 822,
+   "frame_step": 6,
+   "seconds_to_track": 37.40444239997305,
+   "found_both": 0.9671532846715328,
+   "found_each": [
+    0.9829683698296837,
+    0.9841849148418491
+   ],
+   "mars_found_both": 1.0,
+   "heap_rows": 0,
+   "contacts": 21,
+   "contacts_listed": 11,
+   "names_right_vs_mars": 0.8679245283018868,
+   "names_right_after_listed_contacts_checked": 0.9849056603773585,
+   "centre_cm_vs_mars": {
+    "median": 0.9683329463005066,
+    "p90": 10.419642448425293,
+    "within_2cm": 0.8163265306122449
+   },
+   "measures_vole_vs_mars": {
+    "resident": {
+     "distance_cm": [
+      272.3088611904627,
+      299.822800606352
+     ],
+     "moving_s": [
+      42.0,
+      45.0
+     ],
+     "moving_seconds_agree": 0.8588957055214724,
+     "seen_s": [
+      163.0,
+      165.0
+     ]
+    },
+    "intruder": {
+     "distance_cm": [
+      330.94752215777226,
+      387.5456937836657
+     ],
+     "moving_s": [
+      55.0,
+      64.0
+     ],
+     "moving_seconds_agree": 0.8509316770186336,
+     "seen_s": [
+      161.0,
+      165.0
+     ]
+    }
+   },
+   "near_s": [
+    34.0,
+    39.0
+   ],
+   "near_seconds_agree": 0.9182389937106918,
+   "expert_social_s": 26.0,
+   "expert_social_inside_vole_near": 0.45454545454545453,
+   "every_frame_tracker_found_both": 0.986212489862125
+  },
+  "mouse082_task1_annotator1": {
+   "tracked_rows": 1186,
+   "frame_step": 6,
+   "seconds_to_track": 39.00456769997254,
+   "found_both": 0.9291736930860034,
+   "found_each": [
+    0.9645868465430016,
+    0.9645868465430016
+   ],
+   "mars_found_both": 1.0,
+   "heap_rows": 0,
+   "contacts": 68,
+   "contacts_listed": 48,
+   "names_right_vs_mars": 0.5045372050816697,
+   "names_right_after_listed_contacts_checked": 0.8629764065335753,
+   "centre_cm_vs_mars": {
+    "median": 2.8674683570861816,
+    "p90": 22.693078994750977,
+    "within_2cm": 0.44536713286713286
+   },
+   "measures_vole_vs_mars": {
+    "resident": {
+     "distance_cm": [
+      691.1938375680361,
+      987.040470873753
+     ],
+     "moving_s": [
+      101.0,
+      130.0
+     ],
+     "moving_seconds_agree": 0.7025862068965517,
+     "seen_s": [
+      232.0,
+      238.0
+     ]
+    },
+    "intruder": {
+     "distance_cm": [
+      669.2430191879125,
+      429.1081746711625
+     ],
+     "moving_s": [
+      92.0,
+      65.0
+     ],
+     "moving_seconds_agree": 0.5895196506550219,
+     "seen_s": [
+      229.0,
+      238.0
+     ]
+    }
+   },
+   "near_s": [
+    119.0,
+    117.0
+   ],
+   "near_seconds_agree": 0.8923766816143498,
+   "expert_social_s": 127.0,
+   "expert_social_inside_vole_near": 0.8220338983050848,
+   "every_frame_tracker_found_both": 0.8750527055516515
+  },
+  "mouse083_task1_annotator1": {
+   "tracked_rows": 814,
+   "frame_step": 6,
+   "seconds_to_track": 34.68377969996072,
+   "found_both": 0.9017199017199017,
+   "found_each": [
+    0.9348894348894349,
+    0.9668304668304668
+   ],
+   "mars_found_both": 0.9987714987714987,
+   "heap_rows": 0,
+   "contacts": 32,
+   "contacts_listed": 19,
+   "names_right_vs_mars": 0.6984993178717599,
+   "names_right_after_listed_contacts_checked": 0.8185538881309686,
+   "centre_cm_vs_mars": {
+    "median": 1.325294017791748,
+    "p90": 11.967262268066406,
+    "within_2cm": 0.6270200387847447
+   },
+   "measures_vole_vs_mars": {
+    "resident": {
+     "distance_cm": [
+      519.4663434533692,
+      572.7853925790982
+     ],
+     "moving_s": [
+      64.0,
+      79.0
+     ],
+     "moving_seconds_agree": 0.8354430379746836,
+     "seen_s": [
+      158.0,
+      163.0
+     ]
+    },
+    "intruder": {
+     "distance_cm": [
+      396.4120995415532,
+      442.51393382170704
+     ],
+     "moving_s": [
+      62.0,
+      56.0
+     ],
+     "moving_seconds_agree": 0.7417218543046358,
+     "seen_s": [
+      151.0,
+      163.0
+     ]
+    }
+   },
+   "near_s": [
+    69.0,
+    69.0
+   ],
+   "near_seconds_agree": 0.9452054794520548,
+   "expert_social_s": 82.0,
+   "expert_social_inside_vole_near": 0.7971014492753623,
+   "every_frame_tracker_found_both": 0.9192788363040361
+  },
+  "mouse084_task1_annotator1": {
+   "tracked_rows": 938,
+   "frame_step": 6,
+   "seconds_to_track": 46.70691920001991,
+   "found_both": 0.9626865671641791,
+   "found_each": [
+    0.9797441364605544,
+    0.9829424307036247
+   ],
+   "mars_found_both": 0.9989339019189766,
+   "heap_rows": 0,
+   "contacts": 20,
+   "contacts_listed": 15,
+   "names_right_vs_mars": 0.5587583148558758,
+   "names_right_after_listed_contacts_checked": 0.8813747228381374,
+   "centre_cm_vs_mars": {
+    "median": 2.246870517730713,
+    "p90": 30.572816848754883,
+    "within_2cm": 0.4673913043478261
+   },
+   "measures_vole_vs_mars": {
+    "resident": {
+     "distance_cm": [
+      482.79550268019904,
+      574.0676960111113
+     ],
+     "moving_s": [
+      67.0,
+      73.0
+     ],
+     "moving_seconds_agree": 0.8021390374331551,
+     "seen_s": [
+      187.0,
+      188.0
+     ]
+    },
+    "intruder": {
+     "distance_cm": [
+      348.78007133810524,
+      238.0155842291594
+     ],
+     "moving_s": [
+      47.0,
+      31.0
+     ],
+     "moving_seconds_agree": 0.7282608695652174,
+     "seen_s": [
+      184.0,
+      188.0
+     ]
+    }
+   },
+   "near_s": [
+    60.0,
+    61.0
+   ],
+   "near_seconds_agree": 0.8961748633879781,
+   "expert_social_s": 65.0,
+   "expert_social_inside_vole_near": 0.7166666666666667,
+   "every_frame_tracker_found_both": 0.9113046569498756
+  },
+  "mouse086_task1_annotator1": {
+   "tracked_rows": 1437,
+   "frame_step": 6,
+   "seconds_to_track": 56.24472069996409,
+   "found_both": 0.8427279053583855,
+   "found_each": [
+    0.9568545581071677,
+    0.8858733472512178
+   ],
+   "mars_found_both": 0.9965205288796103,
+   "heap_rows": 0,
+   "contacts": 39,
+   "contacts_listed": 25,
+   "names_right_vs_mars": 0.664179104477612,
+   "names_right_after_listed_contacts_checked": 0.8399668325041459,
+   "centre_cm_vs_mars": {
+    "median": 1.28111732006073,
+    "p90": 12.554646492004395,
+    "within_2cm": 0.656829360575104
+   },
+   "measures_vole_vs_mars": {
+    "resident": {
+     "distance_cm": [
+      511.84458963836346,
+      588.0029169857025
+     ],
+     "moving_s": [
+      63.0,
+      65.0
+     ],
+     "moving_seconds_agree": 0.9100719424460432,
+     "seen_s": [
+      278.0,
+      288.0
+     ]
+    },
+    "intruder": {
+     "distance_cm": [
+      723.6902066028395,
+      901.5420849639438
+     ],
+     "moving_s": [
+      70.0,
+      83.0
+     ],
+     "moving_seconds_agree": 0.7859922178988327,
+     "seen_s": [
+      257.0,
+      288.0
+     ]
+    }
+   },
+   "near_s": [
+    112.0,
+    108.0
+   ],
+   "near_seconds_agree": 0.9352226720647774,
+   "expert_social_s": 145.0,
+   "expert_social_inside_vole_near": 0.8245614035087719,
+   "every_frame_tracker_found_both": 0.9455727051177905
+  },
+  "mouse087_task1_annotator1": {
+   "tracked_rows": 1986,
+   "frame_step": 6,
+   "seconds_to_track": 62.92699459986761,
+   "found_both": 0.9763343403826787,
+   "found_each": [
+    0.9879154078549849,
+    0.9884189325276939
+   ],
+   "mars_found_both": 1.0,
+   "heap_rows": 0,
+   "contacts": 131,
+   "contacts_listed": 81,
+   "names_right_vs_mars": 0.5399690562145436,
+   "names_right_after_listed_contacts_checked": 0.9468798349664775,
+   "centre_cm_vs_mars": {
+    "median": 2.760962724685669,
+    "p90": 14.23747444152832,
+    "within_2cm": 0.46063694267515926
+   },
+   "measures_vole_vs_mars": {
+    "resident": {
+     "distance_cm": [
+      1262.4950524073147,
+      1361.085732573832
+     ],
+     "moving_s": [
+      161.0,
+      181.0
+     ],
+     "moving_seconds_agree": 0.7794871794871795,
+     "seen_s": [
+      390.0,
+      398.0
+     ]
+    },
+    "intruder": {
+     "distance_cm": [
+      999.8016256919523,
+      991.4345158912306
+     ],
+     "moving_s": [
+      130.0,
+      117.0
+     ],
+     "moving_seconds_agree": 0.7851662404092071,
+     "seen_s": [
+      391.0,
+      398.0
+     ]
+    }
+   },
+   "near_s": [
+    232.0,
+    238.0
+   ],
+   "near_seconds_agree": 0.9060052219321149,
+   "expert_social_s": 274.0,
+   "expert_social_inside_vole_near": 0.8022813688212928,
+   "every_frame_tracker_found_both": 0.9087704574066303
+  },
+  "mouse088_task1_annotator1": {
+   "tracked_rows": 1471,
+   "frame_step": 6,
+   "seconds_to_track": 40.80935849994421,
+   "found_both": 0.972807613868117,
+   "found_each": [
+    0.9870836165873556,
+    0.9857239972807614
+   ],
+   "mars_found_both": 0.9986403806934059,
+   "heap_rows": 0,
+   "contacts": 120,
+   "contacts_listed": 96,
+   "names_right_vs_mars": 0.5724282715185445,
+   "names_right_after_listed_contacts_checked": 0.9356193142057383,
+   "centre_cm_vs_mars": {
+    "median": 2.8726511001586914,
+    "p90": 23.396812438964844,
+    "within_2cm": 0.453448275862069
+   },
+   "measures_vole_vs_mars": {
+    "resident": {
+     "distance_cm": [
+      1162.8302941294382,
+      1237.6111627997711
+     ],
+     "moving_s": [
+      136.0,
+      150.0
+     ],
+     "moving_seconds_agree": 0.7406143344709898,
+     "seen_s": [
+      293.0,
+      295.0
+     ]
+    },
+    "intruder": {
+     "distance_cm": [
+      1159.993784628637,
+      925.5404675676486
+     ],
+     "moving_s": [
+      151.0,
+      97.0
+     ],
+     "moving_seconds_agree": 0.6219931271477663,
+     "seen_s": [
+      291.0,
+      295.0
+     ]
+    }
+   },
+   "near_s": [
+    171.0,
+    164.0
+   ],
+   "near_seconds_agree": 0.8512110726643599,
+   "expert_social_s": 180.0,
+   "expert_social_inside_vole_near": 0.8011363636363636,
+   "every_frame_tracker_found_both": 0.8744475920679887
+  },
+  "mouse089_task1_annotator1": {
+   "tracked_rows": 1879,
+   "frame_step": 6,
+   "seconds_to_track": 47.13932570000179,
+   "found_both": 0.9643427354976051,
+   "found_each": [
+    0.9819052687599787,
+    0.9824374667376264
+   ],
+   "mars_found_both": 0.9994678020223523,
+   "heap_rows": 0,
+   "contacts": 110,
+   "contacts_listed": 72,
+   "names_right_vs_mars": 0.5759249033683048,
+   "names_right_after_listed_contacts_checked": 0.9381557150745444,
+   "centre_cm_vs_mars": {
+    "median": 3.609604597091675,
+    "p90": 16.91253089904785,
+    "within_2cm": 0.432520325203252
+   },
+   "measures_vole_vs_mars": {
+    "resident": {
+     "distance_cm": [
+      926.9936891861238,
+      929.5666163294827
+     ],
+     "moving_s": [
+      124.0,
+      122.0
+     ],
+     "moving_seconds_agree": 0.8,
+     "seen_s": [
+      370.0,
+      376.0
+     ]
+    },
+    "intruder": {
+     "distance_cm": [
+      932.28157311822,
+      776.6041700610745
+     ],
+     "moving_s": [
+      120.0,
+      84.0
+     ],
+     "moving_seconds_agree": 0.7789757412398922,
+     "seen_s": [
+      371.0,
+      376.0
+     ]
+    }
+   },
+   "near_s": [
+    141.0,
+    190.0
+   ],
+   "near_seconds_agree": 0.7945205479452054,
+   "expert_social_s": 169.0,
+   "expert_social_inside_vole_near": 0.5153374233128835,
+   "every_frame_tracker_found_both": 0.8999467802022353
+  }
+ }
+}

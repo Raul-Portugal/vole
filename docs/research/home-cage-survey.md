@@ -110,3 +110,22 @@ DeepLabCut for identity of triplets over 24 h [V].
 LMT real time; TRex real time at 60 Hz; Envision's identity step 30 fps (hardware not stated); SLEAP up to 600-800
 frames/s in batch (pose only) [S]; no tool reports the time to process 24 h. At 30 fps one cage-day is 2.6 million
 frames.
+
+## 6. Open real videos for a home-cage check, searched again (session 35, 2026-12-06)
+
+Asked by the owner: top-down home-cage video, or top-down infrared video of any setting, to check home-cage mode
+before the pilot. Searched Caltech Data, SLEAP's dataset page, GitHub, eNeuro and general search; Zenodo did not
+answer from this machine all day (records 4985087 "Towards large scale automated cage monitoring", 4261722, 8187356
+and others found by search are still unopened). Found:
+- **Used:** CalMS21 task-1 videos (CC BY 4.0, CaltechDATA s0vdx-0k302; infrared per the MARS record of the same
+  rig, 7mh1s-yph35, CC BY-NC 4.0): overhead, resident's home cage on bedding, a black and a white mouse, 10 videos
+  already on disk. SLEAP `mice_hc` tracking clip (legacy.sleap.ai; no licence stated, internal use only): overhead
+  clear home cage, two white mice, 102 s with people's points and names on every frame, 170 MB, on the data disk.
+- **Not usable or not open:** MABe22 mouse triplets (pose files only, no video); CalMS21 `unlabeled_videos.zip`
+  (pose JSON, no video); IIT PAVIS "MBADA" (overhead, but a thermal camera, password by e-mail request); Project
+  Aeon (no licence, Globus); JAX video sleep (Geuther 2022, features only, it seems); IMADGE/ABODe and TIDe
+  (Edinburgh, side-view infrared); DeepEthoProfile (side view, single mice); MouseVUER (a depth-camera system, no
+  video released); MouseSIS (top view, event camera, CC BY-SA, not infrared); the 2023 Sci Rep mouse pose dataset
+  (home cage, infrared, view unconfirmed, repository not found).
+- Nothing open gives hours of overhead infrared video of three or four group-housed mice with heaps; the pilot stays
+  the only way to check heaps, sleep and names over weeks.

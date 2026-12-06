@@ -515,7 +515,9 @@ class HomeCageWindow(QWidget):
         self.strips: list[np.ndarray] = []
         self.group_choices: list[QComboBox] = []
         self.naming: list[dict] = []
-        self._file_share = 0.0  # tracking progress of the file being tracked (written by its thread)
+        self._file_share = 0.0  # tracking progress of all the files (written by the tracking thread)
+        self._files_changed = False  # a file finished (written by the tracking thread)
+        self._failures: list[str] = []
         self._todo: list[str] = []
         self._done_files = 0
         self._filling = False
@@ -843,7 +845,7 @@ class HomeCageWindow(QWidget):
         self.track_bar.setVisible(False)
         row.addWidget(self.track_bar)
         self.stop_button = QPushButton("Stop")
-        self.stop_button.setToolTip("Stop after the file being tracked now")
+        self.stop_button.setToolTip("Stop now; files not finished are tracked next time")
         self.stop_button.clicked.connect(self.stop_tracking)
         self.stop_button.setVisible(False)
         row.addWidget(self.stop_button)
@@ -933,6 +935,8 @@ class HomeCageWindow(QWidget):
         self.refresh_files()
 
     def start_tracking(self) -> None:
+        from vole.machine import homecage_processes
+
         cage = self.cage
         if cage is None or self.busy:
             return
@@ -940,43 +944,55 @@ class HomeCageWindow(QWidget):
         if not self._todo:
             return
         self._tracking_cage, self._done_files, self._total = cage, 0, len(self._todo)
+        self._file_share = 0.0
+        self._files_changed = False
+        self._failures: list[str] = []
         self.stop_wanted = False
         self._set_busy("tracking")
         self._timer.start()
-        self._track_next()
+        n = homecage_processes(len(self._todo))
+        self.say(f"Cage {cage}: tracking {self._total} file{'s' if self._total != 1 else ''}"
+                 + (f", {n} at a time…" if n > 1 else "…"))
 
-    def _track_next(self) -> None:
-        cage = self._tracking_cage
-        if self.stop_wanted or not self._todo:
-            self._timer.stop()
-            self._set_busy("")
-            self.say(f"Cage {cage}: {self._done_files} file{'s' if self._done_files != 1 else ''} tracked"
-                     + (", stopped." if self._todo else "."))
-            self._rows_cache.pop(cage, None)
-            self.refresh_cage()
-            return
-        name = self._todo.pop(0)
-        self._file_share = 0.0
-        self.say(f"Cage {cage}: tracking {name} (file {self._done_files + 1} of {self._total})…")
-
-        def progress(x: float) -> None:
+        def progress(x: float) -> None:  # the share of all the files (written by the tracking thread)
             self._file_share = float(x)
 
-        def done(_q: dict) -> None:
-            self._done_files += 1
-            if self.tabs.currentIndex() == 1 and self.cage == cage:
-                self.refresh_files()
-            self._track_next()
+        def on_file(_cage: str, name: str, value: object) -> None:  # tracking thread: the timer shows it
+            if isinstance(value, dict):
+                self._done_files += 1
+            else:
+                self._failures.append(f"{name}: {value}")
+            self._files_changed = True
 
-        run_in_thread(lambda: self.ws.track_file(cage, name, progress=progress), done, self._failed("Tracking"))
+        def done(_out: dict) -> None:
+            self._timer.stop()
+            self._set_busy("")
+            left = self._total - self._done_files - len(self._failures)
+            words = (f"Cage {cage}: {self._done_files} file{'s' if self._done_files != 1 else ''} tracked"
+                     + (f", stopped ({left} still to track)." if left and self.stop_wanted else "."))
+            if self._failures:
+                self.say(words + " Could not track " + "; ".join(self._failures), error=True)
+            else:
+                self.say(words)
+            self._rows_cache.pop(cage, None)
+            self.refresh_cage()
+
+        jobs = [(cage, name) for name in self._todo]
+        run_in_thread(lambda: self.ws.track_jobs(jobs, processes=n, progress=progress,
+                                                 stop=lambda: self.stop_wanted, on_file=on_file),
+                      done, self._failed("Tracking"))
 
     def _show_progress(self) -> None:
         if self.busy == "tracking" and self._total:
-            self.track_bar.setValue(int(1000 * (self._done_files + min(1.0, self._file_share)) / self._total))
+            self.track_bar.setValue(int(1000 * min(1.0, self._file_share)))
+            if self._files_changed:
+                self._files_changed = False
+                if self.tabs.currentIndex() == 1 and self.cage == self._tracking_cage:
+                    self.refresh_files()
 
     def stop_tracking(self) -> None:
         self.stop_wanted = True
-        self.say("Stopping after the file being tracked now…")
+        self.say("Stopping… the files being tracked now are left untracked and will be tracked next time.")
 
     # ------------------------------------------------------------------ names tab
     def _names_tab(self) -> QWidget:

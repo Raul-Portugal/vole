@@ -123,10 +123,11 @@ class HomeCageWorkspace:
 
     # ------------------------------------------------------------------ tracking (H2, H5)
     def track_file(self, cage: str, file_name: str, every: int | None = None,  # noqa: ANN001
-                   progress=None) -> dict:
+                   progress=None, stop=None) -> dict | None:
         """Track one file of a cage as a home cage and keep its pictures for naming. ``every``: track every n-th
         frame (default: about ``TRACKED_FPS`` tracked frames a second whatever the camera's rate, the rate the
-        accuracy and speed of H5 were measured at). Returns its quality (``quality.file_quality``)."""
+        accuracy and speed of H5 were measured at). Returns its quality (``quality.file_quality``), or None when
+        ``stop()`` became true or ``progress`` returned False (nothing is written: the file is still to track)."""
         from vole.tracking.classical.multi import CageOptions, track_video_multi
         from vole.tracking.context import TrackerContext
         from vole.tracks import save_tracks
@@ -155,11 +156,96 @@ class HomeCageWorkspace:
         cuts = tuple(x["frame"] for x in scene_changes(path, ctx))
         tracks = track_video_multi(path, ctx, learned_identity="off", progress=progress,
                                    cage=CageOptions(other_samples=others, scene_changes=cuts, every=every))
+        if tracks.attrs.get("cancelled") or (stop is not None and stop()):
+            return None
         tracks.attrs["seconds_to_track"] = time.perf_counter() - t
         tracks.attrs["source_file"] = file_name
         save_tracks(tracks, d / f"{path.stem}_tracked.h5")
         file_pictures(path, tracks).save(d / f"{path.stem}_pictures.npz")
         return file_quality(tracks)
+
+    # ------------------------------------------------------------------ several files at once (H5)
+    def track_jobs(self, jobs: list[tuple[str, str]], processes: int | None = None, every: int | None = None,
+                   progress=None, stop=None, on_file=None) -> dict:  # noqa: ANN001
+        """Track several files, each ``(cage, file name)``, in ``processes`` worker processes at once (default
+        ``homecage_processes``: one per two processor threads, as many as memory allows, at most eight; H5
+        measured near-linear gains up to eight). ``progress(share of all files)``; ``stop()`` true ends the run:
+        files being tracked are abandoned (nothing of theirs is written; they are tracked again next time) and no
+        new one starts. ``on_file(cage, name, quality or error words)`` as each file finishes. Returns
+        ``{(cage, name): quality dict, or the error's words}``; files stopped before they finished are left out."""
+        from vole.machine import homecage_processes
+
+        jobs = list(jobs)
+        out: dict = {}
+        if not jobs:
+            return out
+        n = max(1, min(len(jobs), processes or homecage_processes(len(jobs))))
+        share = {j: 0.0 for j in jobs}
+
+        def report() -> None:
+            if progress is not None:
+                progress(sum(share.values()) / len(jobs))
+
+        def finished(job: tuple[str, str], value: object) -> None:
+            out[job] = value
+            share[job] = 1.0
+            report()
+            if on_file is not None:
+                on_file(job[0], job[1], value)
+
+        if n == 1:
+            for job in jobs:
+                if stop is not None and stop():
+                    break
+
+                def one(x: float, job: tuple[str, str] = job) -> bool:
+                    share[job] = float(x)
+                    report()
+                    return not (stop is not None and stop())
+                try:
+                    q = self.track_file(*job, every=every, progress=one, stop=stop)
+                except Exception as exc:  # noqa: BLE001 - one bad file must not end the run
+                    finished(job, plain_words(exc))
+                    continue
+                if q is not None:
+                    finished(job, q)
+            return out
+
+        import multiprocessing as mp
+        import queue as queue_mod
+        from concurrent.futures import ProcessPoolExecutor
+
+        ctx = mp.get_context("spawn")
+        messages = ctx.Queue()
+        stopping = ctx.Event()
+        with ProcessPoolExecutor(max_workers=n, mp_context=ctx, initializer=_worker_start,
+                                 initargs=(messages, stopping)) as pool:
+            futures = {pool.submit(_worker_track, str(self.folder), c, f, every): (c, f) for c, f in jobs}
+            pending = set(futures)
+            while pending:
+                try:
+                    while True:
+                        job, x = messages.get(timeout=0.25)
+                        if share.get(job, 1.0) < 1.0:
+                            share[job] = float(x)
+                except queue_mod.Empty:
+                    pass
+                report()
+                if stop is not None and stop() and not stopping.is_set():
+                    stopping.set()
+                    for fu in pending:
+                        fu.cancel()
+                for fu in [f for f in pending if f.done()]:
+                    pending.discard(fu)
+                    job = futures[fu]
+                    if fu.cancelled():
+                        continue
+                    exc = fu.exception()
+                    if exc is not None:
+                        finished(job, plain_words(exc))
+                    elif fu.result() is not None:
+                        finished(job, fu.result())
+        return out
 
     def _tracked(self, cage: str, stem: str):  # noqa: ANN202
         from vole.tracks import load_tracks
@@ -400,3 +486,35 @@ class HomeCageWorkspace:
         for _, r in t.iterrows():
             out[days.index(r.day), int(round(r.zt_bin_h * 60 / self.study.bin_minutes)) % bins] = r.value
         return days, out
+
+
+def plain_words(exc: BaseException) -> str:
+    return f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+
+
+_MESSAGES = None
+_STOPPING = None
+
+
+def _worker_start(messages, stopping) -> None:  # noqa: ANN001
+    """Each worker process: its share of the processor, and the run's message queue and stop flag."""
+    global _MESSAGES, _STOPPING
+    from vole.machine import limit_worker_threads
+
+    limit_worker_threads(2)
+    _MESSAGES, _STOPPING = messages, stopping
+
+
+def _worker_track(folder: str, cage: str, name: str, every: int | None):  # noqa: ANN202
+    if _STOPPING is not None and _STOPPING.is_set():
+        return None
+    ws = HomeCageWorkspace(folder)
+    last = [0.0]
+
+    def progress(x: float) -> bool:
+        if x - last[0] >= 0.01 or x >= 1.0:
+            last[0] = x
+            _MESSAGES.put(((cage, name), float(x)))
+        return not _STOPPING.is_set()
+
+    return ws.track_file(cage, name, every=every, progress=progress, stop=_STOPPING.is_set)

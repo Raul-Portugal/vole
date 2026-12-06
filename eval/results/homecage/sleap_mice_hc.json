@@ -1,0 +1,96 @@
+{
+ "measured": "2026-12-06",
+ "body_px": 288.78497314453125,
+ "px_per_cm": 32.08721923828125,
+ "frames": 2560,
+ "fps": 25.0,
+ "cage_mode": {
+  "rows": 512,
+  "person_mice": 947,
+  "found": 0.9007391763463569,
+  "found_both": 0.67578125,
+  "names_right": 0.5057803468208093,
+  "name_changes_where_both_found": 12,
+  "centre_cm": {
+   "median": 2.3438820838928223,
+   "p90": 3.0347511768341064
+  },
+  "order": 0,
+  "frame_step": 5,
+  "seconds_to_track": 27.38498089998029,
+  "contacts": 19,
+  "contacts_listed": 12,
+  "finder": {
+   "agreed": 1.0,
+   "chosen": "learned",
+   "found_brightness": 0.083,
+   "found_learned": 0.667,
+   "frames": 30,
+   "model": {
+    "file": "mouse_finder.onnx",
+    "sha256": "54b46fd1a4680a48737864b2704a8e39d1c6978f6bce7861452b39f426522f9a"
+   },
+   "part_seen": 0.393,
+   "why": "the learned finder found the animals more often"
+  },
+  "measures": {
+   "track_0": {
+    "distance_cm": [
+     136.71261254016446,
+     150.72124564108157
+    ],
+    "moving_s": [
+     21.0,
+     28.0
+    ],
+    "moving_seconds_agree": 0.6790123456790124
+   },
+   "track_1": {
+    "distance_cm": [
+     131.26165018306153,
+     179.35748744311343
+    ],
+    "moving_s": [
+     23.0,
+     30.0
+    ],
+    "moving_seconds_agree": 0.7333333333333333
+   },
+   "near_s": [
+    60.0,
+    59.0
+   ],
+   "near_seconds_agree": 0.9855072463768116,
+   "seconds_compared": 103
+  }
+ },
+ "every_frame_no_cage_mode": {
+  "rows": 2560,
+  "person_mice": 4747,
+  "found": 0.8974088898251528,
+  "found_both": 0.713671875,
+  "names_right": 0.5714285714285714,
+  "name_changes_where_both_found": 22,
+  "centre_cm": {
+   "median": 2.362893581390381,
+   "p90": 3.045172691345215
+  },
+  "order": 1,
+  "contacts": 13,
+  "contacts_listed": 9,
+  "finder": {
+   "chosen": "learned",
+   "why": "the learned finder found the animals more often",
+   "found_brightness": 0.117,
+   "found_learned": 0.65,
+   "part_seen": 0.356,
+   "agreed": 0.992,
+   "frames": 30,
+   "model": {
+    "file": "mouse_finder.onnx",
+    "sha256": "54b46fd1a4680a48737864b2704a8e39d1c6978f6bce7861452b39f426522f9a"
+   }
+  }
+ },
+ "version": "0.1.2"
+}

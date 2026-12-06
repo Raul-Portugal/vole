@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-05, thirty-fourth working session (home-cage deep phenotyping: plan `docs/HOMECAGE.md` approved, H0-H5, H7 built and reviewed (H8), progress in its section 10; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.1, 2026-12-03). Read this first when resuming.
+Last updated: 2026-12-06, thirty-fifth working session (release 0.1.2 published; home-cage files tracked several at once; the outline step twice as fast with identical tracks; home-cage mode run on real infrared and visible home-cage videos, VALIDATION 18e; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.2, 2026-12-06). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -447,6 +447,30 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Session 35 (2026-12-06): release 0.1.2, home-cage speed, first real home-cage videos.**
+- **Released v0.1.2** (pre-release, https://github.com/Raul-Portugal/vole/releases/tag/v0.1.2): tail suspension 5,
+  forced swim 3, the early home-cage window (said to be checked on drawn videos only). Full test suite passed; built
+  with `build/pkgenv --with-torch` (setup 367 MB); `install_check.py` passed (installed self-check 118 s, pose on
+  DirectML; uninstall clean); assets downloaded again and checked against SHA256SUMS. Models unchanged (zip README
+  now names 0.1.2).
+- **Home-cage files several at once** (`HomeCageWorkspace.track_jobs`, `vole.machine.homecage_processes`, the
+  study screen's Track and Stop): 14 drawn files 6.6 times faster with eight processes (151 tracked frames a
+  second): a cage-day in about 48 min. Not yet run in an installed build.
+- **Outline step** (`shape.distance_inside`): OpenCV-only ring growth, bit-identical tracks (unit test; three DAMM
+  clips; a drawn hour; the owner's plus-maze video), about 2x per call; overall +10% in a home cage (the splitter is
+  58% there), level for one animal. Harness `single` identical to the 0.1.0 record in every accuracy number (speed
+  figures lower: the run overlapped another job; a clean old/new timing on the owner's plus-maze video is level).
+- **Real home-cage videos** (`eval/tools/homecage_calms21.py`, `homecage_sleap_hc.py`, VALIDATION 18e, results
+  `eval/results/homecage/calms21_cage.json`, `sleap_mice_hc.json`): CalMS21 infrared home cage (10 videos, a black
+  and a white mouse) and SLEAP's mice_hc clip (two white mice, a person's points). Found 93% and 90%, centres 2.3 cm
+  from the reference, time near 89% and 99% of seconds agreeing. Names after checking listed contacts 90%; cage mode
+  lists 53% of contacts (every frame 41%): the coat rule needs ten tracked frames alone each side (a time-based
+  version was tried and not kept). No open video has heaps of three or four, sleep, or marked look-alike mice
+  (search in `docs/research/home-cage-survey.md` section 6; Zenodo unreachable all day: records 4985087, 4261722,
+  8187356 unopened).
+- Next: the pilot (a person's check of names, sleep and heaps on real marked cages); H6; the splitter on the
+  graphics card or skipped on still heaps for single-process speed; reopen the Zenodo records when reachable.
 
 **Session 34, continued (2026-12-05): home-cage H8, independent review acted on** (`docs/HOMECAGE.md` section 10). Pass with fixes. Fixed: sure names could sit on another mouse's track in the cage-names file (`names.cage_tracks` now maps name by name; scored as written: 0 wrong); nested cuts merged; a never-seen mouse counted in a heap only if the heap was there from the file's start; export per mouse only from files whose names passed, plus "all mice", day quality columns, ratio measures recomputed, circadian CSV, run record; the screen tracks at about 5 tracked frames/s, drops the meaningless "name again", caches scans and the model, needs 2-4 mice. Drawn hours unchanged; drawn week 95.9% right, 61.9% sure, none sure and wrong (bar 99.5% missed). Reports now state every missed bar (VALIDATION 18e). Left: a person's check on real marked cages (the pilot), H6, the batch queue with several processes.
 

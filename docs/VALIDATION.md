@@ -904,13 +904,36 @@ Source: `eval/results/parity/kpms_sturman*.json`, `eval/results/parity/vole_syll
 `eval/results/parity/posture_gait.json`, `docs/PARITY.md` (sections 10-13),
 `docs/notes/discovered-patterns-are-not-named-behaviours.md`, `docs/notes/movement-syllables-in-the-behaviours-window.md`.
 
-## 18e. Home cage: four mice for days (drawn videos only, plus two short real clips)
+## 18e. Home cage: four mice for days (drawn videos, plus real two-mouse home-cage videos)
 
 No open overhead video of four group-housed mice with sleeping heaps and known names exists, so these numbers come
 from Vole's own drawn home-cage videos (four black mice, bleached marks, a shelter, a nest, heaps, cage changes)
 and are **not** a validation on real animals. The one real check: DAMM's two overhead home-cage clips (two mice
 each, a person's names on every frame) gave the same results with home-cage tracking on and off (94% found, names
 90% right on the 49 s clip; 75% and 73% on the 37 s infrared clip; no unlisted name change).
+
+**Real home cages filmed from above (session 35, 2026-12-06), run as the Home-cage study window runs them** (cage
+mode, about 5 tracked frames a second, several files at once; no four-mouse heaps in either, so heaps and sleep are
+still untested on real video):
+- *CalMS21* (CC BY 4.0): 10 infrared videos (48 min) of a black resident with a head cable and a white intruder in
+  the resident's home cage on wood-chip bedding. Both mice found on 93.4% of tracked frames (the every-frame
+  several-animal tracker: 90.8%); body centres a median 2.3 cm from MARS' pose (a network, so agreement, not error).
+  Home-cage measures from Vole's tracks against the same measures from MARS' tracks: time near each other agrees on
+  88.9% of seconds (per video, Vole's total from 26% below to 24% above MARS'); time moving agrees on 79% (resident)
+  and 73% (intruder) of seconds;
+  distance 0.70-1.00x MARS for the resident, 0.80-1.56x for the intruder. 73% of the seconds the expert scored as
+  attack, investigation or mount are "near" seconds. **Names as tracked: 61% right; 90% after a person answers every
+  listed contact** (the every-frame tracker: 71% and 93%). Cage mode lists more of the contacts for checking: 53%
+  (562 an hour) against 41% on every frame, because the coat can decide a contact only with ten tracked frames of
+  each mouse alone on each side, two seconds at 5 frames a second. Asking for the same time instead of the same
+  number of frames listed a quarter fewer but decided a few wrongly; not kept. Home cages of look-alike mice are
+  named by the learned look per file instead (H3).
+- *SLEAP mice_hc* (no licence stated: internal use only): 102 s of two white mice in a clear home cage on light
+  bedding, people's points and names on every frame. With cage mode 90.1% of the person's mice found (every frame
+  89.7%), both together 67.6% (71.4%); centres a median 2.3 cm from the middle of the person's ears and tail base
+  (90th percentile 3.0 cm, a steady offset between an outline's centre and that point); names as tracked 51%
+  (same coat; 12 of 19 contacts listed); time near agrees on 98.6% of seconds with the person's points, time moving
+  on 68-73%, distance 0.73-0.91x. A mouse's reflection in the clear wall stays outside the floor.
 
 | What (drawn) | Result | Bar |
 |---|---|---|
@@ -925,10 +948,11 @@ each, a person's names on every frame) gave the same results with home-cage trac
 | Sleep alone, against the drawn truth | 0.54-3.7x (asleep hour: 667 s tracked against 181 s at full rate, 98 s every 3rd frame; busy and cage-change hours 0.56-0.65x) | reported (limited by mice under the shelter and position jitter) |
 | Distance and time moving, against the drawn truth | 1.3-1.6x at full rate (busy hour 1.42x every 3rd frame); on the asleep hour tracking every 3rd frame, 274 cm against 100 and 39 s moving against 13 (162 cm and 17 s at full rate) | reported: **worse every 3rd frame on a sleeping cage** |
 | Every 3rd frame instead of every frame (15 fps drawn) | as many mice found (busy hour 91.9% against 92.7%); no unlisted name change | reported |
-| One cage-day at 5 tracked frames a second | 4.4 h in one process; 70 min with four processes | 3 h in one process: **not met**. The study screen tracks one file after another in one process, at about 5 tracked frames a second whatever the camera's rate |
-| Infrared home-cage video | not done (no real infrared four-mouse footage) | not done |
+| One cage-day at 5 tracked frames a second | about 48 min with eight files at once through the study screen's own path (14 drawn files: 151 tracked frames a second, 6.6 times one process); one process 30 tracked frames a second on a busy hour (27 before the faster outline step), so about 4 h | 3 h in one process: **not met** (in a home cage the learned splitter of touching mice is 58% of the time); met with several processes, which the study screen now runs |
+| Infrared home-cage video | real infrared overhead home cage, two mice (CalMS21, above); no real infrared four-mouse footage | partly done |
 
-Source: `eval/results/homecage/` (`h2_cage*.json`, `h3_names.json`, `h4_measures*.json`, `h5_speed.json`),
+Source: `eval/results/homecage/` (`h2_cage*.json`, `h3_names.json`, `h4_measures*.json`, `h5_speed.json`,
+`calms21_cage.json`, `sleap_mice_hc.json`; tools `eval/tools/homecage_calms21.py`, `homecage_sleap_hc.py`),
 `eval/results/damm/*_off_cage.json`; method and lessons in `docs/HOMECAGE.md` section 10 and
 `docs/notes/sleeping-heaps-vanish-into-the-learned-cage.md`,
 `docs/notes/names-across-files-need-whole-mice-and-own-cuts.md`,

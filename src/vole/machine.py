@@ -139,3 +139,19 @@ def videos_at_once(n_videos: int | None = None, pose: bool = False) -> int:
     if n_videos is not None:
         n = max(1, min(n, n_videos))
     return n
+
+
+HOMECAGE_GB = 0.5  # memory kept per home-cage file tracked at once (H5: 387 MB peak each, 20-minute drawn file)
+
+
+def homecage_processes(n_files: int | None = None) -> int:
+    """How many home-cage files to track at once: one per two processor threads (H5 measured near-linear gains
+    up to eight processes on 16 threads: 27, 54, 103, 143 tracked frames a second for 1, 2, 4, 8), as many as
+    free memory allows, at most ``MAX_WORKERS``, never more than there are files."""
+    n = max(1, min(MAX_WORKERS, cpu_threads() // 2))
+    free = available_memory_gb()
+    if free is not None:
+        n = max(1, min(n, int(free // HOMECAGE_GB)))
+    if n_files is not None:
+        n = max(1, min(n, n_files))
+    return n

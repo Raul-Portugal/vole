@@ -87,3 +87,41 @@ def test_strips_are_kept_and_measures_cached(drawn, tmp_path):  # noqa: ANN001
     strips = [np.zeros((10, 20), np.uint8), np.ones((12, 20), np.uint8)]
     np.savez_compressed(ws.cage_dir("A") / "group_strips.npz", **{f"group_{k}": a for k, a in enumerate(strips)})
     assert [a.shape for a in ws.strips("A")] == [(10, 20), (12, 20)]
+
+
+def _study(drawn, folder):  # noqa: ANN001, ANN202
+    d, spec, series = drawn
+    mice = [Mouse(name=m.name, mark=m.marks) for m in spec.mice]
+    ws = HomeCageWorkspace(folder, HomeCageStudy(name="t", cages=[Cage(name="A", folder=str(d), mice=mice)]))
+    z = next(iter(series["files"][0]["zones"].values()))
+    ws.set_arena("A", CageArena(floor=z["floor"], px_per_cm=spec.px_per_cm, zones={k: z[k] for k in ZONES}))
+    return ws
+
+
+def test_files_tracked_at_once_match_one_after_another(drawn, tmp_path):  # noqa: ANN001
+    from vole.tracks import load_tracks
+
+    one, two = _study(drawn, tmp_path / "one"), _study(drawn, tmp_path / "two")
+    jobs = [("A", f.name) for f in one.files("A")]
+    seen: list[float] = []
+    finished: list[str] = []
+    out1 = one.track_jobs(jobs, processes=1)
+    out2 = two.track_jobs(jobs, processes=2, progress=seen.append, on_file=lambda c, n, q: finished.append(n))
+    assert set(out1) == set(out2) == set(jobs) and all(isinstance(q, dict) for q in out2.values())
+    assert sorted(finished) == sorted(n for _, n in jobs) and seen and seen[-1] == pytest.approx(1.0)
+    for _, name in jobs:
+        stem = name.rsplit(".", 1)[0]
+        a = load_tracks(one.cage_dir("A") / f"{stem}_tracked.h5")
+        b = load_tracks(two.cage_dir("A") / f"{stem}_tracked.h5")
+        assert np.array_equal(a.position, b.position, equal_nan=True) and np.array_equal(a.state, b.state)
+        assert out1[("A", name)]["accounted"] == out2[("A", name)]["accounted"]
+
+
+def test_stopping_writes_nothing_and_a_bad_file_does_not_end_the_run(drawn, tmp_path):  # noqa: ANN001
+    ws = _study(drawn, tmp_path / "r")
+    jobs = [("A", f.name) for f in ws.files("A")]
+    assert ws.track_jobs(jobs, processes=2, stop=lambda: True) == {}
+    assert ws.track_jobs(jobs[:1], processes=1, progress=lambda x: None, stop=lambda: True) == {}
+    assert not any(f.tracked for f in ws.files("A"))  # stopped: nothing written, still to track
+    out = ws.track_jobs([("A", "no such file.mp4"), jobs[0]], processes=1)
+    assert isinstance(out[("A", "no such file.mp4")], str) and isinstance(out[jobs[0]], dict)

@@ -14,6 +14,7 @@ Each file's frames are read once and kept in ``cache_dir`` (a few hundred kB per
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 
 import cv2
@@ -46,7 +47,7 @@ def file_samples(path: str | Path, size: tuple[int, int], n: int = PER_FILE,
         frames = np.stack([cv2.resize(reader.read(int(i)), size, interpolation=cv2.INTER_AREA) for i in picks])
     if cache is not None:
         cache.parent.mkdir(parents=True, exist_ok=True)
-        tmp = cache.with_suffix(".partial.npz")
+        tmp = cache.with_name(f"{cache.stem}.{os.getpid()}.partial.npz")  # files tracked at once
         np.savez_compressed(tmp, frames=frames)
         tmp.replace(cache)
     return frames

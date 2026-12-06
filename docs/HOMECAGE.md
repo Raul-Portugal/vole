@@ -511,3 +511,25 @@ confirmed that every other test runs the same code as before (`CageOptions` off 
 Not done in H8: the check by a person (names on random frames, sleep strips in 10 s epochs, feeding and drinking
 against a sensor): it needs real top-down home-cage video of marked mice, which does not exist openly (the pilot).
 H6 (pose and behaviour on chosen windows, infrared) is not built.
+
+**Session 35 (2026-12-06): several files at once, a faster outline step, and the first real home-cage videos.**
+- *Several files at once* (H5's "not done"): `HomeCageWorkspace.track_jobs` tracks a list of (cage, file) in worker
+  processes (`vole.machine.homecage_processes`: one per two processor threads, as memory allows, at most eight),
+  reports overall progress and each finished file, and stops at once on request (files not finished are not written
+  and are tracked next time); the study screen's "Track" uses it. The drawn naming week (14 files, 21,000 tracked
+  frames) took 139 s with eight processes (151 tracked frames a second) against about 919 s of tracking in one: a
+  cage-day at 5 tracked frames a second in about 48 min. Same tracks as one file after another
+  (`tests/test_homecage_workspace.py`). The neighbouring hours' sample cache is written to a file of its own per
+  process. Not yet tried in the installed program (next build).
+- *The outline step* (`shape.distance_inside`) is twice as fast with bit-identical tracks; a busy drawn hour in
+  one process went from 27.3 to 30.1 tracked frames a second. The learned splitter of touching mice is now the
+  largest cost in a home cage (58%; `docs/notes/several-mice-tracking-speed.md`). One cage-day in 3 h in a single
+  process: still not met.
+- *Real video* (`eval/tools/homecage_calms21.py`, `homecage_sleap_hc.py`; VALIDATION 18e; data search in
+  `docs/research/home-cage-survey.md` section 6): CalMS21's 10 infrared overhead home-cage videos (a black and a
+  white mouse, 48 min) and SLEAP's `mice_hc` clip (two white mice, 102 s, people's points), through the workspace as
+  the window runs them. Mice found 93.4% (every-frame tracker 90.8%) and 90.1% (89.7%); centres a median 2.3 cm
+  from the reference; time near agrees on 89% and 99% of seconds, time moving on 73-79% and 68-73%. Names as
+  tracked 61% and 51%, 90% on CalMS21 after every listed contact is answered (every frame: 93%); 53% of contacts
+  listed (every frame 41%), because the coat needs ten tracked frames alone each side. Heaps, sleep and marked
+  look-alike mice remain untested on real video (the pilot).
