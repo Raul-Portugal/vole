@@ -1,6 +1,8 @@
-# Unreleased (after 0.1.1)
+# Vole 0.1.2 (Windows), 2026-12-06
 
-Tail suspension and forced swim measured again against people, and better.
+Tail suspension and forced swim measured again against people, and better; a first, early home-cage study window.
+Install as before: run `Vole-0.1.2-setup.exe`; it replaces 0.1.1 and keeps results and settings. The models are the
+same as in 0.1.1.
 
 - **Tail suspension (version 5):** immobility is now the motion inside the mouse once its swing as a whole is taken
   out, so a passive swing counts as immobile, as people score it. Against one person on 16 mice of another laboratory
@@ -18,6 +20,13 @@ Tail suspension and forced swim measured again against people, and better.
 - Videos under 12 frames per second get a warning; a jump in the video's clock is no longer read as stillness.
 - Tracking a tail-suspension or forced-swim video takes about 1.5 times as long. Videos analysed before keep their
   old rule until analysed again (the results say so).
+- **Home-cage study (new, early):** "Home-cage study…" on the first page follows two to four mice in their home cage
+  over many hourly files on the room's clock: sleeping heaps reported as heaps, cage changes found, the marked mice
+  named once and recognised in every later file (each file must pass a check before its names are used), activity,
+  sleep, zones, time together and daily rhythm per mouse, a daily quality line, an actogram and a long table to
+  export. **Checked only on drawn videos and two short real clips so far** (no real marked home cage has been
+  available); on a drawn week of four marked mice, 96% of names right and none of the sure ones wrong. Treat its
+  numbers as provisional. It tracks one file after another (a day of video takes several hours).
 
 # Vole 0.1.1 (Windows), 2026-12-03
 

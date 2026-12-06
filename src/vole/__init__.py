@@ -3,4 +3,4 @@
 The core library has no interface code. Everything the application does is callable from here.
 """
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"

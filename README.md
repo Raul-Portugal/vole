@@ -5,14 +5,14 @@
 [![Licence: BSD-3-Clause](https://img.shields.io/badge/licence-BSD--3--Clause-blue.svg)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%2F11-informational.svg)](#install)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-informational.svg)](pyproject.toml)
-[![Status: release candidate](https://img.shields.io/badge/status-release%20candidate%200.1.0-orange.svg)](docs/RELEASE-NOTES.md)
+[![Status: pre-release](https://img.shields.io/badge/status-pre--release%200.1.2-orange.svg)](docs/RELEASE-NOTES.md)
 
 Vole takes a biologist from "I have videos" to "I have checked, publishable numbers" in one application: it finds
 the animal, measures the standard tests (plus maze, open field, Y-maze, forced swim and many more), shows where the
 tracking might be wrong, lets you check it against your own eye, and saves with every result exactly how it was
 produced. Body-part (pose) tracking, several mice in one arena, and behaviour classification are built in.
 
-> **Status.** Version 0.1.0 is a *release candidate*. It has been measured against published, person-scored data
+> **Status.** Version 0.1.2 is a *pre-release*. It has been measured against published, person-scored data
 > (see [How well it works](#how-well-it-works)), but it is new software: check its results on your own set-up
 > before relying on them (the Validate step is there for that). "Vole" is a working name.
 
@@ -74,7 +74,7 @@ person's scoring; rats, 3-D and live recording are not supported; only Windows h
 
 ## Install
 
-**Windows 10 or 11 (64-bit):** download `Vole-0.1.0-setup.exe` from the
+**Windows 10 or 11 (64-bit):** download `Vole-0.1.2-setup.exe` from the
 [Releases page](https://github.com/Raul-Portugal/vole/releases) and run it. It installs for the current user, with
 no administrator rights, into `%LOCALAPPDATA%\Programs\Vole` (about 0.9 GB). The setup program is not yet signed,
 so Windows SmartScreen warns before running it: choose *More info*, then *Run anyway*. To remove it, use Windows'
@@ -94,7 +94,7 @@ uv sync
 uv run vole
 ```
 
-The trained models are not stored in git. Download `vole-models-0.1.0.zip` from the
+The trained models are not stored in git. Download `vole-models-0.1.2.zip` from the
 [release](https://github.com/Raul-Portugal/vole/releases) and unpack it into `src/vole/pose/models/` (next to the
 `.json` model cards already there). Without them Vole still runs: it finds animals by brightness, and pose and the
 learned finder are unavailable. Each model can also be rebuilt from public data with the scripts in `eval/tools/`

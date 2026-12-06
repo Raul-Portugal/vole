@@ -1,6 +1,6 @@
 # Validation report
 
-Vole 0.1.0 (release candidate, Windows). This report gathers every accuracy check recorded in this repository: what
+Vole 0.1.2 (pre-release, Windows). This report gathers every accuracy check recorded in this repository: what
 was measured, on which data, against what, and with what result. It covers the cases where a bar was met and the
 cases where it was missed.
 
