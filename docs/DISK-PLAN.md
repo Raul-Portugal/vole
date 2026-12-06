@@ -116,4 +116,4 @@ Approved by the owner and carried out on 2026-12-06 (session 36).
 Found on the way: Python environments made by uv are hard links into uv's cache (`%LOCALAPPDATA%\uv\cache`,
 27 GB on C:), so deleting the C: copy of `eval/envs` freed little by itself; the shared bytes are still held by
 the cache. `uv cache prune` (removes only unused entries) or `uv cache clean` (removes all; the next install
-downloads again; working environments are not harmed) would free them. Not done: it is outside the project folder.
+downloads again; working environments are not harmed) would free them. `uv cache prune` run with the owner's yes: it removed 2.8 GB of entries but freed only 0.6 GB, because most were also hard-linked into `.venv` and `build/pkgenv`; both environments checked afterwards (PyTorch with CUDA, ONNX Runtime, DirectML). The cache still holds the packages of the moved tool environments; `uv cache clean` would free those too.
