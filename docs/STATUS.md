@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-06, thirty-fifth working session (release 0.1.2 published; home-cage files tracked several at once; the outline step twice as fast with identical tracks; home-cage mode run on real infrared and visible home-cage videos, VALIDATION 18e; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.2, 2026-12-06). Read this first when resuming.
+Last updated: 2026-12-06, thirty-sixth working session (disk space: `eval/data`, `eval/out`, `eval/envs` moved to the data disk D: behind links at their old paths, 115.6 GB, nothing in the code changed, `docs/DISK-PLAN.md`; before that the thirty-fifth: release 0.1.2 published; home-cage files tracked several at once; the outline step twice as fast with identical tracks; home-cage mode run on real infrared and visible home-cage videos, VALIDATION 18e; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.2, 2026-12-06). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -45,6 +45,15 @@ animals darker, or only lighter, than the floor): on four clips from another lab
 (DAMM, CC BY 4.0) mice found 75-94%, names right 73-90%, no name change unlisted, contacts decided by coat colour. It
 also reran the learned-identity checks on the current tracker: unchanged on drawn mice, and on the processor alone
 UDMT's three mice now have 19 of 117 contacts listed (16%), none unlisted. Nothing has been published; the repository is local only.
+
+## Where the bulky data lives (session 36)
+
+`eval/data` (datasets, 60.8 GB), `eval/out` (outputs, 42.8 GB) and `eval/envs` (DeepLabCut, SLEAP, keypoint-MoSeq,
+12.0 GB) are on the data disk, `D:/vole-data/repo/`, behind Windows junctions at their old paths. With the disk
+connected nothing changes; without it the application, unit tests and sample tests run, data tests skip, and
+validation tools say a file is missing. `eval/tools/data_links.py status|link`; never `git clean -x`. Safety copy of
+what cannot be downloaded again in `D:/vole-data/backup-2026-12-06/`. The moved data has one copy (on D:). The project
+folder on C: is now about 9 GB. Plan and record: `docs/DISK-PLAN.md`.
 
 ## What exists and how well it works
 
