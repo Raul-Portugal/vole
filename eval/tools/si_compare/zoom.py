@@ -10,8 +10,9 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent))
 from frames import OUT, RES, crops, read_frame  # noqa: E402
 
-# the folder of the owner's videos: VOLE_SI_FOLDER, else ~/Desktop/test/20261012/si
-FOLDER = Path(os.environ.get("VOLE_SI_FOLDER", "~/Desktop/test/20261012/si")).expanduser()
+# the folder of the owner's videos: VOLE_SI_FOLDER, else $VOLE_DATA/owner-videos/20261012/si (the data disk)
+FOLDER = Path(os.environ.get("VOLE_SI_FOLDER")
+              or Path(os.environ.get("VOLE_DATA", "D:/vole-data")) / "owner-videos" / "20261012" / "si")
 cid, x0, y0, side = sys.argv[1], *map(int, sys.argv[2:5])
 cr = next(c for c in crops(json.loads((RES / "frames.json").read_text())) if c["id"] == cid)
 img = read_frame(FOLDER / cr["video"], cr["frame"])

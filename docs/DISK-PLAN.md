@@ -117,3 +117,15 @@ Found on the way: Python environments made by uv are hard links into uv's cache 
 27 GB on C:), so deleting the C: copy of `eval/envs` freed little by itself; the shared bytes are still held by
 the cache. `uv cache prune` (removes only unused entries) or `uv cache clean` (removes all; the next install
 downloads again; working environments are not harmed) would free them. `uv cache prune` run with the owner's yes: it removed 2.8 GB of entries but freed only 0.6 GB, because most were also hard-linked into `.venv` and `build/pkgenv`; both environments checked afterwards (PyTorch with CUDA, ONNX Runtime, DirectML). The cache still holds the packages of the moved tool environments; `uv cache clean` would free those too.
+
+## 7. The owner's desktop video folder (same day, at the owner's request)
+
+The owner's own folder of videos on the desktop (6.77 GB, 404 files) was copied to `D:\vole-data\owner-videos\` as it
+was, compared file by file, and the six videos found nowhere else (three social videos `SI_Test_*`, three
+tail-suspension videos of May 2026 `TST_417-428`) compared byte for byte (SHA-256). Its plus-maze, Y-maze and
+tail-suspension videos are identical to the repository's `20261012/` (SHA-256). It also held the social comparison's
+report and overlay videos (`20261012/si/output/`) and older runs of the application. The social tools'
+default folder is now `$VOLE_DATA/owner-videos/20261012/si`; ten stored records in `eval/out` were repointed there
+(originals kept in `D:\vole-data\backup-2026-12-06\records-before-repoint\`). With the folder renamed aside, the
+zoom tool and the whole application run on the three social videos (`eval/tools/si_owner.py`) worked from D:.
+The desktop folder was then deleted. D: holds the only copy of those six videos.

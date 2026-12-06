@@ -53,7 +53,9 @@ UDMT's three mice now have 19 of 117 contacts listed (16%), none unlisted. Nothi
 connected nothing changes; without it the application, unit tests and sample tests run, data tests skip, and
 validation tools say a file is missing. `eval/tools/data_links.py status|link`; never `git clean -x`. Safety copy of
 what cannot be downloaded again in `D:/vole-data/backup-2026-12-06/`. The moved data has one copy (on D:). The project
-folder on C: is now about 9 GB. Plan and record: `docs/DISK-PLAN.md`.
+folder on C: is now about 9 GB. The owner's own video folder (the three social videos, three May tail-suspension
+videos, the social comparison's report and overlay videos) is in `D:/vole-data/owner-videos/` (its only copy; the
+plus-maze, Y-maze and tail-suspension samples there are identical to `20261012/`). Plan and record: `docs/DISK-PLAN.md`.
 
 ## What exists and how well it works
 

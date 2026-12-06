@@ -18,5 +18,11 @@ replaced by Windows directory junctions at their old paths (`docs/DISK-PLAN.md`)
   `du` on a single folder overstates what deleting it frees.
 - New big downloads and long outputs go straight into these folders (they are on the data disk already) or under
   `D:/vole-data/` by `$VOLE_DATA`; nothing bulky belongs anywhere else in the repository folder.
+- The owner's own videos that are not in `20261012/` (social `SI_Test_*`, May `TST_417-428`) and the social
+  comparison's report are in `D:/vole-data/owner-videos/` (moved from the desktop; their only copy). Stored
+  records in `eval/out` were repointed there (originals in `D:/vole-data/backup-2026-12-06/records-before-repoint/`);
+  SLEAP's `.slp` files in `eval/out/si_compare/sleap` still name the old desktop folder (the predictions read
+  fine; only reopening the videos from them fails): run `si_compare/dataset.py` with the new folder before
+  training SLEAP again. The DeepLabCut project there names its own `videos/` folder.
 - Paths are unchanged, so `Path.resolve()` of a data file points at D:; code that relates a data path to `REPO`
   must not resolve it first (none does now: checked with a search for `relative_to(`).

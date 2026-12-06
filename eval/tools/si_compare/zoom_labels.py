@@ -11,8 +11,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from analyse import POINTS, RES  # noqa: E402
 from frames import read_frame  # noqa: E402
 
-# the folder of the owner's videos: VOLE_SI_FOLDER, else ~/Desktop/test/20261012/si
-ROOT = Path(os.environ.get("VOLE_SI_FOLDER", "~/Desktop/test/20261012/si")).expanduser()
+# the folder of the owner's videos: VOLE_SI_FOLDER, else $VOLE_DATA/owner-videos/20261012/si (the data disk)
+ROOT = Path(os.environ.get("VOLE_SI_FOLDER")
+            or Path(os.environ.get("VOLE_DATA", "D:/vole-data")) / "owner-videos" / "20261012" / "si")
 stem5, frame, x0, y0, size, out = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
 Z = 5
 f = [x for x in json.loads((RES / "labels.json").read_text())["frames"] if stem5 in x["video"] and x["frame"] == frame][0]
