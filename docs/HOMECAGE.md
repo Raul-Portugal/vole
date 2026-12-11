@@ -287,6 +287,60 @@ stronger or a check possible.
    them. For short recordings in an ordinary cage (a few hours, light phase), leave the top open and stay nearby
    rather than laying a sheet on it.
 
+## 7a. Alternative if 24/7 recording is not possible: sampled sessions in the home cage (added 2026-12-11)
+
+The owner's question: if a clear, well-ventilated lid for weeks cannot be made (section 7, item 10), what is the
+best long-term, semi-continuous alternative? Answer: **scheduled top-down sessions in the mice's own cage at fixed
+times of the room's clock**, optionally with a continuous whole-cage activity record. Not built; a design option.
+
+**The cage during a session.** The mice stay in their own cage (bedding, nest, tube, cage-mates); only the lid is
+exchanged for the session. Session top: a separate flat sheet of wide wire mesh on the cage rim (ventilates like an
+open top, stops escapes, modifies nothing; the bars are still, so they should become part of the empty cage, but the
+pilot must check they do not cut the mice's outlines), or nothing in the light phase with someone nearby. Food
+pellets on the bedding; water from a gel cup if the facility uses them, or sessions kept to about 3 hours (the
+facility decides). Camera on a fixed stand near the rack, cage on a taped spot. Dark-phase sessions need the
+infrared camera and an 850 nm lamp.
+
+**Two kinds of session, each two or three times a week per cage** (the owner's choice), on fixed weekdays and
+times for the whole study:
+
+| Session | Time | Length | What it gives |
+|---|---|---|---|
+| Around lights-off | ZT11-ZT14 | about 3 h | activity onset (circadian phase), peak activity, feeding, social events |
+| Middle of the light phase | about ZT4-ZT6 | about 2 h | sleep, huddling, heap membership |
+
+- At most one session per cage per day, kinds on alternating days (two of each a week: four days; three of each:
+  six days a week).
+- Every lid exchange is a disturbance, and at three of each a week the mice are disturbed nearly daily during a
+  stress study. Fine if every cage, control included, gets the same schedule and the facility agrees; whether the
+  disturbance response fades over the two baseline weeks should be looked at before the stress starts. Two of each
+  a week is the lighter default; three gives a third sample per week for each mouse's weekly estimate.
+- Two baseline weeks before the stress starts, so each mouse has its own baseline.
+- The first 20-30 min after the lid exchange reported apart (done identically, a "response to disturbance" measure
+  in itself).
+- Sessions placed relative to stressors by a rule fixed before the study (for example never within a few hours after
+  one), every stressor in the events table.
+- Volume per cage over two baseline and eight stress weeks: about 100 h (two of each a week) to 150 h (three of
+  each), against about 1,350 h for 24/7. Every frame can be tracked, and pose, behaviour and syllables run on all of
+  it (in the 24/7 plan only on chosen windows).
+
+**Kept:** per-mouse activity in comparable windows; activity onset when lights-off is inside the window; the
+four-mouse social matrix and huddling; sleep in the light-phase window; pose, behaviour, syllables; names per
+session (easier: short files). **Lost:** measures that need whole days (IS, IV, RA, M10, L5, total daily sleep and
+its fragmentation), daily feeding and drinking patterns, rare night-time events and anything outside the windows.
+
+**Optional continuous part, cage untouched:** whole-cage activity without names gives the daily rhythm per cage
+(not per mouse). Either the facility's racks already sense activity under each cage (for example Tecniplast's
+Digital Ventilated Cage), or a camera through the clear cage wall from which Vole measures only how much the picture
+changes, never recognising animals from the side (the owner ruled side-view recognition out; this one is the
+owner's call). Dark hours need the infrared camera.
+
+**What Vole would need.** Sessions are files with gaps, which the study already handles. To build: re-finding the
+cage in every file (placed by hand each session; left from H1), every frame tracked for sessions instead of every
+third, and the whole-cage motion measure if the continuous part is chosen. The heap repair from neighbouring hours
+(H2) has no neighbours here; it matters little, since the mice move after the lid exchange and the empty cage can be
+learned from the session itself.
+
 ## 8. On the attached documents, from the analysis side
 
 - **The build guide** suits Vole: global-shutter mono camera, 850 nm bandpass, off-axis diffuse light, fixed
