@@ -249,7 +249,8 @@ stronger or a check possible.
    video cannot say when the lights changed or someone entered in the dark phase. A small light sensor (for example
    a BH1750 on the Pi's I2C pins) and a temperature and humidity sensor (BME280), logged every few seconds with the
    same clock, give exact lights-on and lights-off, room entries with lights, and the cage climate the pilot must
-   check anyway. Vole would read the log as events.
+   check anyway. Vole would read the log as events. Add a true CO2 sensor (for example a Sensirion SCD41 on the
+   same pins; the BME280 does not measure CO2) for the ventilation check in item 10.
 3. **A lick sensor on the spout** (a capacitive touch board such as the MPR121, wired to the sipper tube and read by
    the Pi): a true record of every drinking bout to check Vole's drinking visits against, for a few euros. A beam
    across the side-bay window does the same for feeding visits. Either can stay on one cage only, as a check.
@@ -272,12 +273,27 @@ stronger or a check possible.
    own labelling window instead.
 9. **Compute.** Ten cages for eight weeks is about 13,000 hours of video and about 24 TB at 4 Mbit/s. The every-hour
    tier should keep up on a desktop with an NVIDIA card; a laptop can do a pilot cage. Numbers in section 6.
+10. **Ventilation of a clear lid (added 2026-12-11, the owner's question).** A clear plate lying flush on the cage
+   with a ring of 5 mm holes is likely to ventilate far worse than the cage's own lid: about 100 holes give roughly
+   20 cm² of open area (an estimate, not measured), while a wire-bar lid is mostly open and a filter top breathes
+   through a much larger filter. Over weeks of 24/7 housing that is a welfare matter and, in a stress study, a
+   confound (CO2, humidity, ammonia and heat stress the mice on their own); condensation would also fog the picture.
+   Prefer a clear top over a mesh collar (riser) between the cage rim and the top: air moves through the mesh
+   sides, the camera still looks down through clear material, the mesh sits at the edge of the view outside the
+   floor Vole analyses, and rearing mice gain height (openings below what a mouse squeezes through, roughly under
+   6 mm). Before mice live in it for weeks, log CO2, temperature and humidity in one pilot cage beside a standard
+   cage for a few days: CO2 and humidity close to the standard cage and no condensation pass; check ammonia at cage
+   change. Housing changes are the facility vet's and animal welfare body's decision; the log is the evidence for
+   them. For short recordings in an ordinary cage (a few hours, light phase), leave the top open and stay nearby
+   rather than laying a sheet on it.
 
 ## 8. On the attached documents, from the analysis side
 
 - **The build guide** suits Vole: global-shutter mono camera, 850 nm bandpass, off-axis diffuse light, fixed
   exposure, hourly files with per-frame timestamps, synchronised clock. Two additions: the empty-cage picture at
   each cage change and the light/climate log (section 7). Its "label 200 frames in SLEAP" step can be done in Vole.
+  One caution (added 2026-12-11): a flush clear lid ventilated only by drilled perimeter holes is likely too
+  closed for weeks of housing; see section 7, item 10.
 - **The outside plan** is right that occlusion and contrast decide most of the outcome, but: its solo calibration
   clips are unnecessary for Vole and add handling; its 300-500 labelled frames for SLEAP are more than Vole's
   few-label results needed (10-100 frames were ahead of SLEAP and DeepLabCut), though the home cage's heaps will
