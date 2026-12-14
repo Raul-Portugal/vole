@@ -38,3 +38,19 @@ SuperAnimal-TopViewMouse. Before the numbers meant anything, each of these had t
 **How to apply.** When comparing tools, read each tool's raw output for placeholders and degenerate shapes (all
 points on one spot, one-frame tracks) before scoring; never let a tool choose a model on the frames that score it;
 say in the report where a tool's default was changed and why.
+
+**Behaviour tools (session 37, 2026-12-14; `eval/tools/bh_compare/`, `docs/BH-COMPARE.md`).** The same lesson on the
+behaviour step, where the trap is usually the **likelihood cut-off** applied to someone else's points:
+- Our own adapter first dropped Sturman's DeepLabCut points under 0.9 likelihood (copied from a position check).
+  During head dips the nose is under 0.9 in 42% of frames (10% otherwise), so Vole's head-dip rule fell from 0.60
+  to 0.36 kappa. Vole's importer default is 0.6 (`table_to_tracks`, DeepLabCut's own cut-off): use what the tool
+  does for a user, never a stricter cut chosen elsewhere.
+- DeepOF's default likelihood tolerance (0.75) on CalMS21's MARS confidences (median about 0.72) blanks the
+  resident's nose in 77% of frames: investigation F1 0.12 against 0.66 with every likelihood set to 1 (DeepOF's
+  own convention for files without calibrated likelihoods). Report both and say which leads.
+- DeepOF 0.9.0 downloads a pickled immobility model in `supervised_annotation()`, and its arena step opens a
+  window or a segmentation-model download even when an arena file is given; it needs `PYTHONUTF8=1` on Windows,
+  and its environment installs a processor-only PyTorch (one default unsupervised fit about two days on the
+  processor).
+- SimBA 5.6.1's pins (xgboost 0.90, pyarrow 6, shap 0.42, setuptools with `pkg_resources`) install on Windows
+  only on Python 3.10 with pip and prebuilt wheels; uv refuses xgboost 0.90's wheel.

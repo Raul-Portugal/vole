@@ -27,9 +27,9 @@
       "max": 0.922
      },
      "kappa_software": {
-      "mean": 0.713,
-      "min": 0.586,
-      "max": 0.799
+      "mean": 0.722,
+      "min": 0.593,
+      "max": 0.804
      },
      "bout_f1_people": {
       "mean": 0.952,
@@ -37,9 +37,9 @@
       "max": 0.99
      },
      "bout_f1_software": {
-      "mean": 0.835,
-      "min": 0.737,
-      "max": 0.908
+      "mean": 0.84,
+      "min": 0.761,
+      "max": 0.914
      },
      "seconds": {
       "people_icc": [
@@ -53,14 +53,14 @@
        0.965
       ],
       "software_icc": [
-       0.873,
-       0.704,
-       0.596
+       0.9,
+       0.745,
+       0.636
       ],
       "software_r": [
-       0.95,
        0.945,
-       0.949
+       0.94,
+       0.943
       ]
      },
      "bouts": {
@@ -75,27 +75,27 @@
        0.933
       ],
       "software_icc": [
-       0.404,
-       0.391,
-       0.406
+       0.399,
+       0.382,
+       0.393
       ],
       "software_r": [
-       0.831,
-       0.844,
-       0.849
+       0.848,
+       0.856,
+       0.847
       ]
      },
      "mean_seconds": {
       "Furkan": 91.9,
       "Jin": 99.5,
       "Oliver": 104.7,
-      "software": 85.5
+      "software": 87.4
      },
      "mean_bouts": {
       "Furkan": 50.8,
       "Jin": 49.0,
       "Oliver": 50.3,
-      "software": 63.4
+      "software": 63.5
      },
      "videos": 20
     },
@@ -106,9 +106,9 @@
       "max": 0.922
      },
      "kappa_software": {
-      "mean": 0.711,
-      "min": 0.574,
-      "max": 0.804
+      "mean": 0.722,
+      "min": 0.586,
+      "max": 0.812
      },
      "bout_f1_people": {
       "mean": 0.952,
@@ -116,8 +116,8 @@
       "max": 0.99
      },
      "bout_f1_software": {
-      "mean": 0.84,
-      "min": 0.66,
+      "mean": 0.851,
+      "min": 0.701,
       "max": 0.931
      },
      "seconds": {
@@ -132,14 +132,14 @@
        0.965
       ],
       "software_icc": [
-       0.873,
-       0.738,
-       0.635
+       0.863,
+       0.728,
+       0.624
       ],
       "software_r": [
-       0.895,
-       0.888,
-       0.889
+       0.878,
+       0.838,
+       0.825
       ]
      },
      "bouts": {
@@ -154,27 +154,27 @@
        0.933
       ],
       "software_icc": [
-       0.64,
-       0.599,
-       0.611
+       0.531,
+       0.479,
+       0.493
       ],
       "software_r": [
-       0.852,
-       0.868,
-       0.832
+       0.768,
+       0.76,
+       0.732
       ]
      },
      "mean_seconds": {
       "Furkan": 91.9,
       "Jin": 99.5,
       "Oliver": 104.7,
-      "software": 88.8
+      "software": 91.3
      },
      "mean_bouts": {
       "Furkan": 50.8,
       "Jin": 49.0,
       "Oliver": 50.3,
-      "software": 57.8
+      "software": 58.6
      },
      "videos": 20
     },
@@ -246,9 +246,9 @@
       "min_s": 0.6
      },
      "OFT_44": {
-      "min_reach": 0.15,
+      "min_reach": 0.1,
       "max_wall_distance": 0.4,
-      "gap_s": 0.5,
+      "gap_s": 0.2,
       "min_s": 0.6
      },
      "OFT_49": {
@@ -258,9 +258,9 @@
       "min_s": 0.6
      },
      "OFT_5": {
-      "min_reach": 0.1,
+      "min_reach": 0.15,
       "max_wall_distance": 0.4,
-      "gap_s": 0.2,
+      "gap_s": 0.5,
       "min_s": 0.6
      },
      "OFT_50": {
@@ -283,20 +283,20 @@
      },
      "OFT_54": {
       "min_reach": 0.15,
-      "max_wall_distance": 0.6,
+      "max_wall_distance": 0.4,
       "gap_s": 0.5,
       "min_s": 0.6
      },
      "OFT_58": {
-      "min_reach": 0.15,
-      "max_wall_distance": 0.4,
-      "gap_s": 0.5,
-      "min_s": 0.6
-     },
-     "OFT_6": {
       "min_reach": 0.1,
       "max_wall_distance": 0.4,
       "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_6": {
+      "min_reach": 0.15,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.5,
       "min_s": 0.6
      }
     },
@@ -331,9 +331,9 @@
       "max": 0.853
      },
      "kappa_software": {
-      "mean": 0.355,
-      "min": 0.211,
-      "max": 0.552
+      "mean": 0.429,
+      "min": 0.269,
+      "max": 0.611
      },
      "bout_f1_people": {
       "mean": 0.843,
@@ -341,9 +341,9 @@
       "max": 0.9
      },
      "bout_f1_software": {
-      "mean": 0.48,
-      "min": 0.289,
-      "max": 0.694
+      "mean": 0.546,
+      "min": 0.396,
+      "max": 0.758
      },
      "seconds": {
       "people_icc": [
@@ -357,14 +357,14 @@
        0.995
       ],
       "software_icc": [
-       0.742,
-       0.822,
-       0.929
+       0.863,
+       0.914,
+       0.944
       ],
       "software_r": [
-       0.968,
-       0.92,
-       0.926
+       0.975,
+       0.936,
+       0.939
       ]
      },
      "bouts": {
@@ -379,27 +379,27 @@
        0.986
       ],
       "software_icc": [
-       0.871,
-       0.825,
-       0.571
+       0.807,
+       0.758,
+       0.484
       ],
       "software_r": [
-       0.932,
-       0.87,
-       0.8
+       0.947,
+       0.887,
+       0.814
       ]
      },
      "mean_seconds": {
       "Jin": 79.7,
       "Oliver": 65.9,
       "Sian": 53.0,
-      "software": 48.4
+      "software": 57.8
      },
      "mean_bouts": {
       "Jin": 42.2,
       "Oliver": 40.4,
       "Sian": 31.4,
-      "software": 47.2
+      "software": 53.6
      },
      "videos": 5
     },
@@ -410,9 +410,9 @@
       "max": 0.853
      },
      "kappa_software": {
-      "mean": 0.47,
-      "min": 0.327,
-      "max": 0.628
+      "mean": 0.57,
+      "min": 0.456,
+      "max": 0.695
      },
      "bout_f1_people": {
       "mean": 0.843,
@@ -420,9 +420,9 @@
       "max": 0.9
      },
      "bout_f1_software": {
-      "mean": 0.568,
-      "min": 0.37,
-      "max": 0.8
+      "mean": 0.668,
+      "min": 0.568,
+      "max": 0.811
      },
      "seconds": {
       "people_icc": [
@@ -436,14 +436,14 @@
        0.995
       ],
       "software_icc": [
-       0.893,
-       0.86,
-       0.82
+       0.968,
+       0.945,
+       0.89
       ],
       "software_r": [
-       0.916,
-       0.836,
-       0.841
+       0.992,
+       0.94,
+       0.954
       ]
      },
      "bouts": {
@@ -458,45 +458,45 @@
        0.986
       ],
       "software_icc": [
-       0.903,
-       0.837,
-       0.643
+       0.936,
+       0.873,
+       0.717
       ],
       "software_r": [
-       0.9,
-       0.81,
-       0.725
+       0.937,
+       0.857,
+       0.774
       ]
      },
      "mean_seconds": {
       "Jin": 79.7,
       "Oliver": 65.9,
       "Sian": 53.0,
-      "software": 66.6
+      "software": 69.5
      },
      "mean_bouts": {
       "Jin": 42.2,
       "Oliver": 40.4,
       "Sian": 31.4,
-      "software": 40.4
+      "software": 39.4
      },
      "videos": 5
     },
     "chosen_settings": {
      "EPM_11": {
-      "min_reach": 0.06,
+      "min_reach": 0.1,
       "gap_s": 1.0,
       "min_s": 0.4
      },
      "EPM_13": {
       "min_reach": 0.1,
       "gap_s": 1.0,
-      "min_s": 0.2
+      "min_s": 0.4
      },
      "EPM_16": {
       "min_reach": 0.1,
       "gap_s": 1.0,
-      "min_s": 0.2
+      "min_s": 0.4
      },
      "EPM_2": {
       "min_reach": 0.1,
@@ -512,7 +512,7 @@
     "best_on_all": {
      "min_reach": 0.1,
      "gap_s": 1.0,
-     "min_s": 0.2
+     "min_s": 0.4
     }
    }
   }

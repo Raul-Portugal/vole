@@ -107,8 +107,10 @@ def video_attrs(test: str, vid: str) -> dict:
     return dict(load_tracks(VOLE_TRACKS[test] / f"{vid}.vole-tracks.nc").attrs["video"])
 
 
-def vole_tracks_from_points(time_s: np.ndarray, pts: np.ndarray, video: dict, min_likelihood: float = 0.9):  # noqa: ANN201
-    """A one-animal Tracks from Sturman's points alone (no outline): body centre = their body centre."""
+def vole_tracks_from_points(time_s: np.ndarray, pts: np.ndarray, video: dict, min_likelihood: float = 0.6):  # noqa: ANN201
+    """A one-animal Tracks from Sturman's points alone (no outline): body centre = their body centre. Points under
+    ``min_likelihood`` are missing, as Vole's DeepLabCut import does by default (`vole.pose.importers.table_to_tracks`,
+    min_score 0.6, DeepLabCut's own cut-off)."""
     from vole.tracks import FrameState, Outlines, Tracks
 
     names = [VOLE_NAMES[p] for p in BODY]

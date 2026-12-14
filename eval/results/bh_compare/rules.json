@@ -1,0 +1,744 @@
+{
+ "mapping": "0.9.0 (`preds/deepof_rules/`, run by `deepof_rules_run.py` with DeepOF's defaults): open field\n  **Supported** (rearing against the wall) <- `climb_arena` (nose beyond the arena outline); plus maze\n  **Head Dip** <- `climb_arena` (beyond the maze's edge); CalMS21 **investigation** <- the resident's\n  `R_I_nose2nose | R_I_nose2body | R_I_nose2tail` (MARS's investigation is sniffing the other's face, body or\n  anogenital region). Its rearing rule is switched off in 0.9.0 by its authors; it has no grooming, head-dip,\n  stretch, attack or mount rule. CalMS21 is scored twice: DeepOF's default likelihood cut (0.75) on MARS's\n  confidences, and with every likelihood set to 1 (DeepOF's own convention for files without calibrated\n  likelihoods).",
+ "deepof": {
+  "oft_Supported": {
+   "kappa_people": {
+    "mean": 0.865,
+    "min": 0.788,
+    "max": 0.922
+   },
+   "kappa_software": {
+    "mean": 0.717,
+    "min": 0.576,
+    "max": 0.797
+   },
+   "bout_f1_people": {
+    "mean": 0.952,
+    "min": 0.889,
+    "max": 0.99
+   },
+   "bout_f1_software": {
+    "mean": 0.821,
+    "min": 0.72,
+    "max": 0.897
+   },
+   "seconds": {
+    "people_icc": [
+     0.909,
+     0.797,
+     0.94
+    ],
+    "people_r": [
+     0.978,
+     0.957,
+     0.965
+    ],
+    "software_icc": [
+     0.745,
+     0.573,
+     0.482
+    ],
+    "software_r": [
+     0.929,
+     0.919,
+     0.931
+    ]
+   },
+   "bouts": {
+    "people_icc": [
+     0.922,
+     0.953,
+     0.92
+    ],
+    "people_r": [
+     0.952,
+     0.954,
+     0.933
+    ],
+    "software_icc": [
+     0.293,
+     0.288,
+     0.292
+    ],
+    "software_r": [
+     0.858,
+     0.864,
+     0.864
+    ]
+   },
+   "mean_seconds": {
+    "Furkan": 91.9,
+    "Jin": 99.5,
+    "Oliver": 104.7,
+    "software": 80.6
+   },
+   "mean_bouts": {
+    "Furkan": 50.8,
+    "Jin": 49.0,
+    "Oliver": 50.3,
+    "software": 67.3
+   },
+   "videos": 20
+  },
+  "epm_Head Dip": {
+   "kappa_people": {
+    "mean": 0.755,
+    "min": 0.651,
+    "max": 0.853
+   },
+   "kappa_software": {
+    "mean": 0.561,
+    "min": 0.445,
+    "max": 0.712
+   },
+   "bout_f1_people": {
+    "mean": 0.843,
+    "min": 0.743,
+    "max": 0.9
+   },
+   "bout_f1_software": {
+    "mean": 0.746,
+    "min": 0.6,
+    "max": 0.894
+   },
+   "seconds": {
+    "people_icc": [
+     0.94,
+     0.822,
+     0.934
+    ],
+    "people_r": [
+     0.966,
+     0.981,
+     0.995
+    ],
+    "software_icc": [
+     0.646,
+     0.778,
+     0.915
+    ],
+    "software_r": [
+     0.981,
+     0.985,
+     0.985
+    ]
+   },
+   "bouts": {
+    "people_icc": [
+     0.98,
+     0.783,
+     0.85
+    ],
+    "people_r": [
+     0.982,
+     0.945,
+     0.986
+    ],
+    "software_icc": [
+     0.948,
+     0.912,
+     0.743
+    ],
+    "software_r": [
+     0.957,
+     0.898,
+     0.842
+    ]
+   },
+   "mean_seconds": {
+    "Jin": 79.7,
+    "Oliver": 65.9,
+    "Sian": 53.0,
+    "software": 39.3
+   },
+   "mean_bouts": {
+    "Jin": 42.2,
+    "Oliver": 40.4,
+    "Sian": 31.4,
+    "software": 39.8
+   },
+   "videos": 5
+  },
+  "calms21_default": {
+   "investigation": {
+    "frame_f1": 0.123,
+    "precision": 0.687,
+    "recall": 0.068
+   },
+   "videos_predicted": 19
+  },
+  "calms21_likelihood_1": {
+   "investigation": {
+    "frame_f1": 0.661,
+    "precision": 0.525,
+    "recall": 0.892
+   },
+   "videos_predicted": 19
+  }
+ },
+ "vole_points": {
+  "oft_Supported": {
+   "kappa_people": {
+    "mean": 0.865,
+    "min": 0.788,
+    "max": 0.922
+   },
+   "kappa_software": {
+    "mean": 0.722,
+    "min": 0.593,
+    "max": 0.804
+   },
+   "bout_f1_people": {
+    "mean": 0.952,
+    "min": 0.889,
+    "max": 0.99
+   },
+   "bout_f1_software": {
+    "mean": 0.84,
+    "min": 0.761,
+    "max": 0.914
+   },
+   "seconds": {
+    "people_icc": [
+     0.909,
+     0.797,
+     0.94
+    ],
+    "people_r": [
+     0.978,
+     0.957,
+     0.965
+    ],
+    "software_icc": [
+     0.9,
+     0.745,
+     0.636
+    ],
+    "software_r": [
+     0.945,
+     0.94,
+     0.943
+    ]
+   },
+   "bouts": {
+    "people_icc": [
+     0.922,
+     0.953,
+     0.92
+    ],
+    "people_r": [
+     0.952,
+     0.954,
+     0.933
+    ],
+    "software_icc": [
+     0.399,
+     0.382,
+     0.393
+    ],
+    "software_r": [
+     0.848,
+     0.856,
+     0.847
+    ]
+   },
+   "mean_seconds": {
+    "Furkan": 91.9,
+    "Jin": 99.5,
+    "Oliver": 104.7,
+    "software": 87.4
+   },
+   "mean_bouts": {
+    "Furkan": 50.8,
+    "Jin": 49.0,
+    "Oliver": 50.3,
+    "software": 63.5
+   },
+   "videos": 20
+  },
+  "epm_Head Dip": {
+   "kappa_people": {
+    "mean": 0.755,
+    "min": 0.651,
+    "max": 0.853
+   },
+   "kappa_software": {
+    "mean": 0.429,
+    "min": 0.269,
+    "max": 0.611
+   },
+   "bout_f1_people": {
+    "mean": 0.843,
+    "min": 0.743,
+    "max": 0.9
+   },
+   "bout_f1_software": {
+    "mean": 0.546,
+    "min": 0.396,
+    "max": 0.758
+   },
+   "seconds": {
+    "people_icc": [
+     0.94,
+     0.822,
+     0.934
+    ],
+    "people_r": [
+     0.966,
+     0.981,
+     0.995
+    ],
+    "software_icc": [
+     0.863,
+     0.914,
+     0.944
+    ],
+    "software_r": [
+     0.975,
+     0.936,
+     0.939
+    ]
+   },
+   "bouts": {
+    "people_icc": [
+     0.98,
+     0.783,
+     0.85
+    ],
+    "people_r": [
+     0.982,
+     0.945,
+     0.986
+    ],
+    "software_icc": [
+     0.807,
+     0.758,
+     0.484
+    ],
+    "software_r": [
+     0.947,
+     0.887,
+     0.814
+    ]
+   },
+   "mean_seconds": {
+    "Jin": 79.7,
+    "Oliver": 65.9,
+    "Sian": 53.0,
+    "software": 57.8
+   },
+   "mean_bouts": {
+    "Jin": 42.2,
+    "Oliver": 40.4,
+    "Sian": 31.4,
+    "software": 53.6
+   },
+   "videos": 5
+  },
+  "calms21": {
+   "investigation": {
+    "frame_f1": 0.634,
+    "precision": 0.7,
+    "recall": 0.578
+   },
+   "videos_predicted": 19
+  }
+ },
+ "vole_chain": {
+  "oft_Supported": {
+   "kappa_people": {
+    "mean": 0.865,
+    "min": 0.788,
+    "max": 0.922
+   },
+   "kappa_software": {
+    "mean": 0.645,
+    "min": 0.573,
+    "max": 0.749
+   },
+   "bout_f1_people": {
+    "mean": 0.952,
+    "min": 0.889,
+    "max": 0.99
+   },
+   "bout_f1_software": {
+    "mean": 0.756,
+    "min": 0.6,
+    "max": 0.846
+   },
+   "seconds": {
+    "people_icc": [
+     0.909,
+     0.797,
+     0.94
+    ],
+    "people_r": [
+     0.978,
+     0.957,
+     0.965
+    ],
+    "software_icc": [
+     0.837,
+     0.711,
+     0.604
+    ],
+    "software_r": [
+     0.857,
+     0.83,
+     0.814
+    ]
+   },
+   "bouts": {
+    "people_icc": [
+     0.922,
+     0.953,
+     0.92
+    ],
+    "people_r": [
+     0.952,
+     0.954,
+     0.933
+    ],
+    "software_icc": [
+     0.169,
+     0.182,
+     0.161
+    ],
+    "software_r": [
+     0.715,
+     0.737,
+     0.675
+    ]
+   },
+   "mean_seconds": {
+    "Furkan": 91.9,
+    "Jin": 99.5,
+    "Oliver": 104.7,
+    "software": 91.2
+   },
+   "mean_bouts": {
+    "Furkan": 50.8,
+    "Jin": 49.0,
+    "Oliver": 50.3,
+    "software": 76.1
+   },
+   "videos": 20
+  },
+  "oft_Grooming": {
+   "kappa_people": {
+    "mean": 0.683,
+    "min": -0.011,
+    "max": 0.956
+   },
+   "kappa_software": {
+    "mean": 0.339,
+    "min": -0.012,
+    "max": 0.646
+   },
+   "bout_f1_people": {
+    "mean": 0.564,
+    "min": 0.0,
+    "max": 1.0
+   },
+   "bout_f1_software": {
+    "mean": 0.313,
+    "min": 0.0,
+    "max": 0.8
+   },
+   "seconds": {
+    "people_icc": [
+     0.644,
+     0.812,
+     0.741
+    ],
+    "people_r": [
+     0.752,
+     0.833,
+     0.776
+    ],
+    "software_icc": [
+     -0.014,
+     0.067,
+     0.156
+    ],
+    "software_r": [
+     -0.014,
+     0.089,
+     0.17
+    ]
+   },
+   "bouts": {
+    "people_icc": [
+     0.275,
+     0.705,
+     0.195
+    ],
+    "people_r": [
+     0.552,
+     0.717,
+     0.319
+    ],
+    "software_icc": [
+     -0.125,
+     -0.026,
+     -0.001
+    ],
+    "software_r": [
+     -0.168,
+     -0.12,
+     -0.002
+    ]
+   },
+   "mean_seconds": {
+    "Furkan": 19.0,
+    "Jin": 14.8,
+    "Oliver": 17.1,
+    "software": 21.7
+   },
+   "mean_bouts": {
+    "Furkan": 5.8,
+    "Jin": 2.9,
+    "Oliver": 5.0,
+    "software": 9.6
+   },
+   "videos": 20
+  },
+  "epm_Head Dip": {
+   "kappa_people": {
+    "mean": 0.755,
+    "min": 0.651,
+    "max": 0.853
+   },
+   "kappa_software": {
+    "mean": 0.602,
+    "min": 0.348,
+    "max": 0.781
+   },
+   "bout_f1_people": {
+    "mean": 0.843,
+    "min": 0.743,
+    "max": 0.9
+   },
+   "bout_f1_software": {
+    "mean": 0.712,
+    "min": 0.529,
+    "max": 0.892
+   },
+   "seconds": {
+    "people_icc": [
+     0.94,
+     0.822,
+     0.934
+    ],
+    "people_r": [
+     0.966,
+     0.981,
+     0.995
+    ],
+    "software_icc": [
+     0.811,
+     0.854,
+     0.947
+    ],
+    "software_r": [
+     0.985,
+     0.911,
+     0.941
+    ]
+   },
+   "bouts": {
+    "people_icc": [
+     0.98,
+     0.783,
+     0.85
+    ],
+    "people_r": [
+     0.982,
+     0.945,
+     0.986
+    ],
+    "software_icc": [
+     0.857,
+     0.791,
+     0.497
+    ],
+    "software_r": [
+     0.979,
+     0.923,
+     0.862
+    ]
+   },
+   "mean_seconds": {
+    "Jin": 79.7,
+    "Oliver": 65.9,
+    "Sian": 53.0,
+    "software": 55.0
+   },
+   "mean_bouts": {
+    "Jin": 42.2,
+    "Oliver": 40.4,
+    "Sian": 31.4,
+    "software": 53.0
+   },
+   "videos": 5
+  },
+  "epm_Stretch": {
+   "kappa_people": {
+    "mean": 0.482,
+    "min": 0.205,
+    "max": 0.76
+   },
+   "kappa_software": {
+    "mean": 0.222,
+    "min": 0.097,
+    "max": 0.381
+   },
+   "bout_f1_people": {
+    "mean": 0.542,
+    "min": 0.25,
+    "max": 0.8
+   },
+   "bout_f1_software": {
+    "mean": 0.264,
+    "min": 0.146,
+    "max": 0.432
+   },
+   "seconds": {
+    "people_icc": [
+     0.738,
+     0.551,
+     0.378
+    ],
+    "people_r": [
+     0.711,
+     0.914,
+     0.719
+    ],
+    "software_icc": [
+     0.127,
+     0.066,
+     0.282
+    ],
+    "software_r": [
+     0.859,
+     0.554,
+     0.956
+    ]
+   },
+   "bouts": {
+    "people_icc": [
+     0.597,
+     0.533,
+     0.376
+    ],
+    "people_r": [
+     0.566,
+     0.921,
+     0.62
+    ],
+    "software_icc": [
+     0.061,
+     0.015,
+     0.107
+    ],
+    "software_r": [
+     0.729,
+     0.216,
+     0.86
+    ]
+   },
+   "mean_seconds": {
+    "Jin": 23.6,
+    "Oliver": 23.5,
+    "Sian": 40.4,
+    "software": 111.4
+   },
+   "mean_bouts": {
+    "Jin": 13.6,
+    "Oliver": 14.6,
+    "Sian": 21.0,
+    "software": 80.8
+   },
+   "videos": 5
+  },
+  "epm_Grooming": {
+   "kappa_people": {
+    "mean": 0.87,
+    "min": 0.673,
+    "max": 0.974
+   },
+   "kappa_software": {
+    "mean": 0.798,
+    "min": 0.5,
+    "max": 0.943
+   },
+   "bout_f1_people": {
+    "mean": 0.797,
+    "min": 0.538,
+    "max": 0.933
+   },
+   "bout_f1_software": {
+    "mean": 0.522,
+    "min": 0.189,
+    "max": 0.815
+   },
+   "seconds": {
+    "people_icc": [
+     0.983,
+     0.979,
+     0.995
+    ],
+    "people_r": [
+     0.983,
+     0.975,
+     0.996
+    ],
+    "software_icc": [
+     0.986,
+     0.987,
+     0.985
+    ],
+    "software_r": [
+     0.992,
+     0.994,
+     0.994
+    ]
+   },
+   "bouts": {
+    "people_icc": [
+     0.896,
+     0.878,
+     0.934
+    ],
+    "people_r": [
+     0.949,
+     0.94,
+     0.921
+    ],
+    "software_icc": [
+     0.294,
+     0.364,
+     0.332
+    ],
+    "software_r": [
+     0.838,
+     0.95,
+     0.817
+    ]
+   },
+   "mean_seconds": {
+    "Jin": 198.7,
+    "Oliver": 205.0,
+    "Sian": 203.6,
+    "software": 188.4
+   },
+   "mean_bouts": {
+    "Jin": 25.8,
+    "Oliver": 25.0,
+    "Sian": 24.4,
+    "software": 14.4
+   },
+   "videos": 5
+  }
+ }
+}
