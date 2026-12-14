@@ -149,7 +149,8 @@ def transfer(data: dict, settings: TrainSettings) -> dict:
             for b in ("Rearing", "Grooming"):
                 labels_s, feats_s = data[src]
                 labels_d, feats_d = data[dst]
-                COLUMNS = columns_for(next(iter(feats_s.values())), use_setup)
+                COLUMNS = [c for c in columns_for(next(iter(feats_s.values())), use_setup)  # never-known left out
+                           if any(np.isfinite(_matrix(f, [c])).any() for f in feats_s.values())]
                 exs = [example(feats_s[v], labels_s[v], b, v) for v in feats_s]
                 k = len(exs)
                 probs = []

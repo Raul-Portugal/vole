@@ -1,0 +1,42 @@
+{
+ "calms21_task1": {
+  "source": "Sun JJ et al. (2021) The Multi-Agent Behavior Dataset: Mouse Dyadic Social Interactions. NeurIPS Datasets and Benchmarks; arXiv 2104.02710v4 (HTML read 2026-12-14), Table 2 and Table 8 (appendix G.1)",
+  "metric": "frame F1 on the test set, all test videos concatenated; 'other' left out; macro = unweighted mean of attack, investigation, mount; mean +- SD over 5 runs",
+  "caveat": "section 4.1 says results on the full training set after fixing hyperparameters; appendix C says the test file. Same test set as Vole's run if appendix C holds.",
+  "methods": {
+   "1D conv net baseline (raw poses)": {
+    "attack": 0.664,
+    "investigation": 0.814,
+    "mount": 0.9,
+    "macro": 0.793
+   },
+   "1D conv net with task programming": {
+    "attack": 0.789,
+    "investigation": 0.817,
+    "mount": 0.88,
+    "macro": 0.829
+   },
+   "MABe 2021 challenge winner (semi-supervised)": {
+    "attack": 0.827,
+    "investigation": 0.852,
+    "mount": 0.913,
+    "macro": 0.864
+   }
+  }
+ },
+ "sturman_2020": {
+  "source": "Sturman O et al. (2020) Neuropsychopharmacology 45:1942-1952, open full text PMC7608249 (Europe PMC XML read 2026-12-14)",
+  "open_field_rearing": {
+   "method": "DLC points -> rotation-invariant skeleton -> small neural network per rater; trained on 19 videos, tested on the 20th (same leave-one-video-out as ours)",
+   "frame_accuracy_mean": 0.86,
+   "frame_accuracy_sd": 0.03,
+   "note": "frame-to-frame accuracy (classes not stated in the main text; Fig. S9), not kappa; no significant difference from the raters' counts. EthoVision reports an inaccurate number of unsupported rears; EthoVision and TSE perform very poorly on supported rears (Fig. 5; their wording)."
+  },
+  "epm_head_dips": {
+   "metric": "Pearson r of head-dip counts per animal with manual scoring (n = 5 videos)",
+   "dlc_based": 0.92,
+   "ethovision": 0.82
+  },
+  "caveat": "their measures are frame accuracy and count correlations across animals; ours add kappa per frame with each person. Comparable only where the same measure is computed."
+ }
+}

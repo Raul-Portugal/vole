@@ -1,0 +1,520 @@
+{
+ "tool": "vole rules",
+ "pose": "Sturman et al.'s DeepLabCut points",
+ "not_run_on_points": [
+  "grooming",
+  "stretch-attend"
+ ],
+ "oft": {
+  "test": "oft",
+  "videos": 20,
+  "rules": {
+   "rearing against the wall": {
+    "rater_label": "Supported",
+    "defaults": {
+     "min_reach": 0.15,
+     "max_wall_distance": 0.4,
+     "smooth_s": 0.1,
+     "min_s": 0.3,
+     "gap_s": 0.5,
+     "name": "rearing against the wall",
+     "citation": "rule of this project; no published validation"
+    },
+    "default": {
+     "kappa_people": {
+      "mean": 0.865,
+      "min": 0.788,
+      "max": 0.922
+     },
+     "kappa_software": {
+      "mean": 0.713,
+      "min": 0.586,
+      "max": 0.799
+     },
+     "bout_f1_people": {
+      "mean": 0.952,
+      "min": 0.889,
+      "max": 0.99
+     },
+     "bout_f1_software": {
+      "mean": 0.835,
+      "min": 0.737,
+      "max": 0.908
+     },
+     "seconds": {
+      "people_icc": [
+       0.909,
+       0.797,
+       0.94
+      ],
+      "people_r": [
+       0.978,
+       0.957,
+       0.965
+      ],
+      "software_icc": [
+       0.873,
+       0.704,
+       0.596
+      ],
+      "software_r": [
+       0.95,
+       0.945,
+       0.949
+      ]
+     },
+     "bouts": {
+      "people_icc": [
+       0.922,
+       0.953,
+       0.92
+      ],
+      "people_r": [
+       0.952,
+       0.954,
+       0.933
+      ],
+      "software_icc": [
+       0.404,
+       0.391,
+       0.406
+      ],
+      "software_r": [
+       0.831,
+       0.844,
+       0.849
+      ]
+     },
+     "mean_seconds": {
+      "Furkan": 91.9,
+      "Jin": 99.5,
+      "Oliver": 104.7,
+      "software": 85.5
+     },
+     "mean_bouts": {
+      "Furkan": 50.8,
+      "Jin": 49.0,
+      "Oliver": 50.3,
+      "software": 63.4
+     },
+     "videos": 20
+    },
+    "left_out": {
+     "kappa_people": {
+      "mean": 0.865,
+      "min": 0.788,
+      "max": 0.922
+     },
+     "kappa_software": {
+      "mean": 0.711,
+      "min": 0.574,
+      "max": 0.804
+     },
+     "bout_f1_people": {
+      "mean": 0.952,
+      "min": 0.889,
+      "max": 0.99
+     },
+     "bout_f1_software": {
+      "mean": 0.84,
+      "min": 0.66,
+      "max": 0.931
+     },
+     "seconds": {
+      "people_icc": [
+       0.909,
+       0.797,
+       0.94
+      ],
+      "people_r": [
+       0.978,
+       0.957,
+       0.965
+      ],
+      "software_icc": [
+       0.873,
+       0.738,
+       0.635
+      ],
+      "software_r": [
+       0.895,
+       0.888,
+       0.889
+      ]
+     },
+     "bouts": {
+      "people_icc": [
+       0.922,
+       0.953,
+       0.92
+      ],
+      "people_r": [
+       0.952,
+       0.954,
+       0.933
+      ],
+      "software_icc": [
+       0.64,
+       0.599,
+       0.611
+      ],
+      "software_r": [
+       0.852,
+       0.868,
+       0.832
+      ]
+     },
+     "mean_seconds": {
+      "Furkan": 91.9,
+      "Jin": 99.5,
+      "Oliver": 104.7,
+      "software": 88.8
+     },
+     "mean_bouts": {
+      "Furkan": 50.8,
+      "Jin": 49.0,
+      "Oliver": 50.3,
+      "software": 57.8
+     },
+     "videos": 20
+    },
+    "chosen_settings": {
+     "OFT_11": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_12": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_14": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_15": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_16": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_23": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_24": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_38": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_39": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_41": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_43": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_44": {
+      "min_reach": 0.15,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.5,
+      "min_s": 0.6
+     },
+     "OFT_49": {
+      "min_reach": 0.15,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.5,
+      "min_s": 0.6
+     },
+     "OFT_5": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_50": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_51": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_52": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     },
+     "OFT_54": {
+      "min_reach": 0.15,
+      "max_wall_distance": 0.6,
+      "gap_s": 0.5,
+      "min_s": 0.6
+     },
+     "OFT_58": {
+      "min_reach": 0.15,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.5,
+      "min_s": 0.6
+     },
+     "OFT_6": {
+      "min_reach": 0.1,
+      "max_wall_distance": 0.4,
+      "gap_s": 0.2,
+      "min_s": 0.6
+     }
+    },
+    "best_on_all": {
+     "min_reach": 0.1,
+     "max_wall_distance": 0.4,
+     "gap_s": 0.2,
+     "min_s": 0.6
+    }
+   }
+  }
+ },
+ "epm": {
+  "test": "epm",
+  "videos": 5,
+  "rules": {
+   "head dip": {
+    "rater_label": "Head Dip",
+    "defaults": {
+     "min_reach": 0.06,
+     "max_wall_distance": null,
+     "smooth_s": 0.1,
+     "min_s": 0.4,
+     "gap_s": 0.2,
+     "name": "head dip",
+     "citation": "rule of this project; no published validation"
+    },
+    "default": {
+     "kappa_people": {
+      "mean": 0.755,
+      "min": 0.651,
+      "max": 0.853
+     },
+     "kappa_software": {
+      "mean": 0.355,
+      "min": 0.211,
+      "max": 0.552
+     },
+     "bout_f1_people": {
+      "mean": 0.843,
+      "min": 0.743,
+      "max": 0.9
+     },
+     "bout_f1_software": {
+      "mean": 0.48,
+      "min": 0.289,
+      "max": 0.694
+     },
+     "seconds": {
+      "people_icc": [
+       0.94,
+       0.822,
+       0.934
+      ],
+      "people_r": [
+       0.966,
+       0.981,
+       0.995
+      ],
+      "software_icc": [
+       0.742,
+       0.822,
+       0.929
+      ],
+      "software_r": [
+       0.968,
+       0.92,
+       0.926
+      ]
+     },
+     "bouts": {
+      "people_icc": [
+       0.98,
+       0.783,
+       0.85
+      ],
+      "people_r": [
+       0.982,
+       0.945,
+       0.986
+      ],
+      "software_icc": [
+       0.871,
+       0.825,
+       0.571
+      ],
+      "software_r": [
+       0.932,
+       0.87,
+       0.8
+      ]
+     },
+     "mean_seconds": {
+      "Jin": 79.7,
+      "Oliver": 65.9,
+      "Sian": 53.0,
+      "software": 48.4
+     },
+     "mean_bouts": {
+      "Jin": 42.2,
+      "Oliver": 40.4,
+      "Sian": 31.4,
+      "software": 47.2
+     },
+     "videos": 5
+    },
+    "left_out": {
+     "kappa_people": {
+      "mean": 0.755,
+      "min": 0.651,
+      "max": 0.853
+     },
+     "kappa_software": {
+      "mean": 0.47,
+      "min": 0.327,
+      "max": 0.628
+     },
+     "bout_f1_people": {
+      "mean": 0.843,
+      "min": 0.743,
+      "max": 0.9
+     },
+     "bout_f1_software": {
+      "mean": 0.568,
+      "min": 0.37,
+      "max": 0.8
+     },
+     "seconds": {
+      "people_icc": [
+       0.94,
+       0.822,
+       0.934
+      ],
+      "people_r": [
+       0.966,
+       0.981,
+       0.995
+      ],
+      "software_icc": [
+       0.893,
+       0.86,
+       0.82
+      ],
+      "software_r": [
+       0.916,
+       0.836,
+       0.841
+      ]
+     },
+     "bouts": {
+      "people_icc": [
+       0.98,
+       0.783,
+       0.85
+      ],
+      "people_r": [
+       0.982,
+       0.945,
+       0.986
+      ],
+      "software_icc": [
+       0.903,
+       0.837,
+       0.643
+      ],
+      "software_r": [
+       0.9,
+       0.81,
+       0.725
+      ]
+     },
+     "mean_seconds": {
+      "Jin": 79.7,
+      "Oliver": 65.9,
+      "Sian": 53.0,
+      "software": 66.6
+     },
+     "mean_bouts": {
+      "Jin": 42.2,
+      "Oliver": 40.4,
+      "Sian": 31.4,
+      "software": 40.4
+     },
+     "videos": 5
+    },
+    "chosen_settings": {
+     "EPM_11": {
+      "min_reach": 0.06,
+      "gap_s": 1.0,
+      "min_s": 0.4
+     },
+     "EPM_13": {
+      "min_reach": 0.1,
+      "gap_s": 1.0,
+      "min_s": 0.2
+     },
+     "EPM_16": {
+      "min_reach": 0.1,
+      "gap_s": 1.0,
+      "min_s": 0.2
+     },
+     "EPM_2": {
+      "min_reach": 0.1,
+      "gap_s": 1.0,
+      "min_s": 0.2
+     },
+     "EPM_6": {
+      "min_reach": 0.1,
+      "gap_s": 1.0,
+      "min_s": 0.4
+     }
+    },
+    "best_on_all": {
+     "min_reach": 0.1,
+     "gap_s": 1.0,
+     "min_s": 0.2
+    }
+   }
+  }
+ }
+}
