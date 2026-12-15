@@ -91,6 +91,9 @@ def run_sturman(tool: str, source: str, protocols: list[str], settings: TrainSet
     if "curve" in protocols:
         splits = json.loads((common.INPUTS / "curve_splits.json").read_text())
         for s in splits:
+            if s["videos"] < 2:  # Vole's training holds one video out to check itself: it refuses a single video
+                timing.setdefault("curve_not_possible", []).append(f"f{s['fold']}_n{s['videos']}")
+                continue
             preds: dict = {v: {} for v in s["test"]}
             for b in common.TARGETS["oft"]:
                 exs = [example("oft", v, feats["oft"][v], b) for v in s["train"]]

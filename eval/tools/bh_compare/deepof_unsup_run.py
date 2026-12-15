@@ -80,6 +80,10 @@ MODEL_DEFAULTS = dict(embedding_model="VaDE", encoder_type="recurrent", batch_si
                       n_clusters=10, kmeans_loss=0.0, kl_annealing_mode="linear", kl_warmup=15,
                       reg_cat_clusters=0.0, recluster=False, interaction_regularization=0.0,
                       save_checkpoints=False)
+# What DeepOF's unsupervised tutorial shows in its model call (docs, "deepof_unsupervised_tutorial"): the function
+# defaults make one fit about two days on this machine's graphics card (8 GB laptop RTX 4060), so the comparison uses
+# the documented tutorial settings (session 37).
+TUTORIAL = dict(epochs=10, batch_size=1024, latent_dim=6)
 
 
 def _set_dir(data: str, tag: str) -> Path:
@@ -212,7 +216,7 @@ def _project(data: str, tag: str):
     return coords
 
 
-def fit(data: str, seed: int, epochs: int | None, tag: str) -> None:
+def fit(data: str, seed: int, epochs: int | None, tag: str, preset: str = "defaults") -> None:
     import torch
 
     torch.set_num_threads(int(os.environ["OMP_NUM_THREADS"]))
@@ -223,6 +227,8 @@ def fit(data: str, seed: int, epochs: int | None, tag: str) -> None:
     graph, meta, adj, to_pre, scaler = coords.get_graph_dataset(**GRAPH_SETTINGS)
     t_pre = time.monotonic() - t0
     kw = {k: v for k, v in MODEL_DEFAULTS.items()}
+    if preset == "tutorial":
+        kw.update(TUTORIAL)
     if epochs is not None:
         kw["epochs"] = epochs
     kw.pop("save_checkpoints")
@@ -322,11 +328,12 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--epochs", type=int)
     ap.add_argument("--tag", default="")
+    ap.add_argument("--preset", choices=["defaults", "tutorial"], default="defaults")
     a = ap.parse_args()
     if a.cmd == "prepare":
         prepare(a.data, a.videos, a.tag)
     elif a.cmd == "fit":
-        fit(a.data, a.seed, a.epochs, a.tag)
+        fit(a.data, a.seed, a.epochs, a.tag, a.preset)
     else:
         summary(a.data, a.tag)
 

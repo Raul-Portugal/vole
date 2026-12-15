@@ -24,6 +24,11 @@ from vole.behaviour.bouts import moment_kappa  # noqa: E402
 
 PREDS = common.OUT / "preds"
 NAME = {"Head_Dip": "Head Dip"}
+VARIANTS = {"simba_bp8": ("simba", "_bp8")}  # a tool's second way of running, kept inside its folder
+
+
+def _folder(tool: str) -> Path:
+    return PREDS.joinpath(*VARIANTS.get(tool, (tool,)))
 
 
 def _load(path: Path) -> dict[str, np.ndarray]:
@@ -48,7 +53,7 @@ def _rows(test: str, vid: str, pred: dict, behaviours: list[str]) -> dict[str, t
 
 
 def sturman_table(tool: str, protocol: str, test: str, behaviours: list[str]) -> dict | None:
-    folder = PREDS / tool / protocol
+    folder = _folder(tool) / protocol
     if not folder.exists():
         return None
     detected = {}
@@ -66,7 +71,7 @@ def curve(tool: str) -> dict | None:
     splits = json.loads((common.INPUTS / "curve_splits.json").read_text())
     rows = []
     for s in splits:
-        folder = PREDS / tool / "curve" / f"f{s['fold']}_n{s['videos']}"
+        folder = _folder(tool) / "curve" / f"f{s['fold']}_n{s['videos']}"
         if not folder.exists():
             continue
         for b in common.TARGETS["oft"]:
@@ -99,7 +104,7 @@ def curve(tool: str) -> dict | None:
 
 
 def calms21(tool: str) -> dict | None:
-    folder = PREDS / tool / "calms21"
+    folder = _folder(tool) / "calms21"
     if not folder.exists():
         return None
     pred = {p.stem: _load(p) for p in folder.glob("*.npz")}
@@ -111,8 +116,8 @@ def calms21(tool: str) -> dict | None:
 def main() -> int:
     tool = sys.argv[1]
     res: dict = {"tool": tool}
-    if (PREDS / tool / "settings.json").exists():
-        res["settings"] = json.loads((PREDS / tool / "settings.json").read_text())
+    if (_folder(tool) / "settings.json").exists():
+        res["settings"] = json.loads((_folder(tool) / "settings.json").read_text())
     res["lovo_oft"] = sturman_table(tool, "lovo_oft", "oft", common.TARGETS["oft"])
     res["lovo_epm"] = sturman_table(tool, "lovo_epm", "epm", common.TARGETS["epm"])
     res["curve_oft"] = curve(tool)

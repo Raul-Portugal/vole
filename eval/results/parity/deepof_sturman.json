@@ -1,0 +1,60 @@
+{
+ "tool": "deepof",
+ "settings": {
+  "version": "0.9.0",
+  "kappa": null,
+  "ar_kappa": null,
+  "latent_dim": null,
+  "ar_iters": null,
+  "full_iters": null,
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "best_model": null,
+  "median_duration_s": 0.28,
+  "n_syllables_above_0.5pct": null,
+  "fitting_time_s": {
+   "0": 2465.8,
+   "1": 2352.5,
+   "2": 1777.2
+  },
+  "jax_backend": null
+ },
+ "moments": 119495,
+ "nmi_by_fit": {
+  "seed0": 0.108,
+  "seed1": 0.102,
+  "seed2": 0.107
+ },
+ "ari_between_fits": {
+  "mean": 0.556,
+  "min": 0.505,
+  "max": 0.62
+ },
+ "ami_by_fit": {
+  "seed0": 0.101,
+  "seed1": 0.095,
+  "seed2": 0.1
+ },
+ "patterns_by_fit": {
+  "seed0": 10,
+  "seed1": 10,
+  "seed2": 10
+ },
+ "vole_discovery_recorded": {
+  "nmi": 0.137,
+  "stability": {
+   "agreement_between_runs_ari_mean": 0.511,
+   "agreement_with_best_ari": [
+    0.508,
+    0.557,
+    0.48,
+    0.454
+   ],
+   "n_stable": 14,
+   "runs": 5
+  }
+ }
+}

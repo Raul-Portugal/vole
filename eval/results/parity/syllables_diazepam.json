@@ -137,6 +137,61 @@
      }
     }
    }
+  },
+  "deepof_diazepam": {
+   "tool": "deepof",
+   "median_duration_s": 0.26666666666666666,
+   "best_model": null,
+   "fits": {
+    "seed0": {
+     "syllables": 10,
+     "saline_vs_3mg": {
+      "overall_p": 0.0005,
+      "syllables_q_below_0.05": 1,
+      "largest_abs_hedges_g": 2.415
+     },
+     "all_four_doses": {
+      "overall_p": 0.0035,
+      "syllables_q_below_0.05": 0
+     },
+     "shuffled_saline_only": {
+      "trials": 40,
+      "overall_p_below_0.05": 2
+     }
+    },
+    "seed1": {
+     "syllables": 10,
+     "saline_vs_3mg": {
+      "overall_p": 0.0025,
+      "syllables_q_below_0.05": 0,
+      "largest_abs_hedges_g": 1.427
+     },
+     "all_four_doses": {
+      "overall_p": 0.0065,
+      "syllables_q_below_0.05": 1
+     },
+     "shuffled_saline_only": {
+      "trials": 40,
+      "overall_p_below_0.05": 1
+     }
+    },
+    "seed2": {
+     "syllables": 10,
+     "saline_vs_3mg": {
+      "overall_p": 0.0065,
+      "syllables_q_below_0.05": 1,
+      "largest_abs_hedges_g": 1.564
+     },
+     "all_four_doses": {
+      "overall_p": 0.021,
+      "syllables_q_below_0.05": 0
+     },
+     "shuffled_saline_only": {
+      "trials": 40,
+      "overall_p_below_0.05": 1
+     }
+    }
+   }
   }
  },
  "vole_window_patterns_recorded": {

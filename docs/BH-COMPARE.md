@@ -105,3 +105,16 @@ Nothing. All data are on the data disk already; no downloads beyond the three to
 ## 9. Progress
 
 - **Session 37 (2026-12-14):** plan written; C0 started.
+- **2026-12-15:** C0-C2 done (environments in `eval/envs/{simba,jabs,deepof}`; shared inputs; one scorer). Adapters:
+  `vole_run.py` (classifiers on the shared points at Vole's import cut-off 0.6, and `--source chain`), `jabs_run.py`,
+  `simba_run.py` (also `--variant bp8`, SimBA's built-in 8-point layout: its features for a user-defined one-animal
+  layout describe no posture), `deepof_rules_run.py`, `deepof_unsup_run.py` (`--preset tutorial`: the function
+  defaults take about two days per fit on this graphics card and crashed it; the tutorial's 10 epochs, batch 1024,
+  latent 6 take 40 min; DeepOF still crashes the card at random, so failed fits are retried). Every tool's traps in
+  `preds/<tool>/notes.md` and `docs/notes/comparing-pose-tools-needs-each-tools-traps-checked.md`. Scored so far:
+  Vole and JABS leave-one-out, JABS curve and transfer, rules (`score_rules.py` -> `rules.json`), discovery on Sturman
+  (`eval/results/parity/deepof_sturman.json`) and diazepam (`syllables_diazepam.json`, key `deepof_diazepam`).
+  Vole cannot be taught from one video (it holds one out to check itself): its curve starts at two.
+  Report generator `report.py` (charts drawn from the numbers; words in `eval/results/bh_compare/report_text.json`).
+  Left: SimBA (both variants), Vole curve/transfer/CalMS21 and whole chain, JABS CalMS21 (needs ~10 GB free memory),
+  the words, the number check, the fresh review.
