@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-06, thirty-sixth working session (disk space: `eval/data`, `eval/out`, `eval/envs` moved to the data disk D: behind links at their old paths, 115.6 GB, nothing in the code changed, `docs/DISK-PLAN.md`; before that the thirty-fifth: release 0.1.2 published; home-cage files tracked several at once; the outline step twice as fast with identical tracks; home-cage mode run on real infrared and visible home-cage videos, VALIDATION 18e; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.2, 2026-12-06). Read this first when resuming.
+Last updated: 2026-12-22, third review (`docs/REVIEW-3.md`: nine critical faults found, none fixed yet; see Next steps). Before it, 2026-12-06, thirty-sixth working session (disk space: `eval/data`, `eval/out`, `eval/envs` moved to the data disk D: behind links at their old paths, 115.6 GB, nothing in the code changed, `docs/DISK-PLAN.md`; before that the thirty-fifth: release 0.1.2 published; home-cage files tracked several at once; the outline step twice as fast with identical tracks; home-cage mode run on real infrared and visible home-cage videos, VALIDATION 18e; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.2, 2026-12-06). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -458,6 +458,18 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   with a nose but no head direction count as not exploring rather than unknown.
 
 ## Next steps, in order
+
+**Third review (2026-12-22): `docs/REVIEW-3.md`. Findings only, nothing fixed yet.**
+- The measuring core and the published accuracy figures held. The application around them can silently change a number or
+  lose hand work: nine critical faults (C1 to C9: two videos with one name, saved work reopened, decimal sign, settings changed
+  during a run, corrected Y-maze positions, exploration time). They are in the released 0.1.2.
+- Next: C1 to C9, each with a test that fails first; an end-to-end test of a study; statistics and methods paragraph; the published
+  claims in section 4; release 0.1.3; then one person taking one real study through the program. No new features before that.
+
+**Session 37 (to 2026-12-15): behaviour comparison with SimBA, JABS and DeepOF, in progress (`docs/BH-COMPARE.md`).**
+- Not ready to publish: only Vole's output is tidied (threshold, smoothing), SimBA's 8-point run stopped at 6 of 20 open-field
+  videos, JABS has no CalMS21, and `score.py` must be run again. Terms for finishing it are in REVIEW-3 section 5. The SimBA and
+  JABS adapters and two result files are not committed yet.
 
 **Session 35 (2026-12-06): release 0.1.2, home-cage speed, first real home-cage videos.**
 - **Released v0.1.2** (pre-release, https://github.com/Raul-Portugal/vole/releases/tag/v0.1.2): tail suspension 5,
