@@ -466,7 +466,12 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 - The published claims are corrected in README and VALIDATION (what was held out in tail suspension, the pose model on DeepLabCut's
   open field and TriMouse, patterns, gait).
 - An animal is now its typed name: the same name in two videos is one animal in every group statistic.
-- Checks after the fixes: SEE_CHECKS
+- Checks after the fixes: every test passes, the owner's sample videos included; the harness (`single`, `assay`) gives the recorded
+  numbers exactly (2 and 8 gated bars missed, as before); the owner's plus-maze videos identical in all 87 numbers; Sturman's 44
+  videos identical between old and new code; the Y-maze entries identical. The object test changed: exploration was 5%
+  short on BehaviorDEPOT's demo 6, whose frame times are unequal (fault C8), for Vole and DeepLabCut alike.
+- PyAV 18.1.0, which Vole uses, was withdrawn for a fault in decoding audio. Vole never decodes audio; move to 18.1.1 with the
+  next change to the video reader, and check frame numbers and times again then.
 - **Next:** one person taking one real study through the program, watched without help (needs the lab); then the
   behaviour comparison under REVIEW-3 section 5's terms. No new features before that.
 

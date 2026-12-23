@@ -1,6 +1,6 @@
 # Validation report
 
-Vole 0.1.2 (pre-release, Windows). This report gathers every accuracy check recorded in this repository: what
+Vole 0.1.3 (pre-release, Windows). This report gathers every accuracy check recorded in this repository: what
 was measured, on which data, against what, and with what result. It covers the cases where a bar was met and the
 cases where it was missed.
 
@@ -1017,7 +1017,8 @@ animal on every frame. They test that the code does what was intended and catch 
 accuracy on real animals. The harness checks each video against bars (for example median body-centre error at
 most 2 mm, zone time within 1% of the test); "gated" bars on standard scenarios must pass.
 
-**Latest recorded runs** (version 0.1.0, 2026-12-01; social suite 2026-11-20):
+**Latest recorded runs** (`single` and `assay` 2026-12-23, before the version was raised to 0.1.3, every accuracy number as on 2026-12-01; social
+suite 2026-11-20, run again on 2026-12-22 with the same share of contacts listed and no unlisted name change):
 
 - **`single`** (12-second videos, 17 scenarios): 2 gated bars missed. Standard open field, plus maze and Y-maze:
   animal found on 100% of frames, body-centre median error 1.12, 0.82 and 0.77 mm, heading 1.0-1.5°, head and
@@ -1040,8 +1041,7 @@ most 2 mm, zone time within 1% of the test); "gated" bars on standard scenarios 
 **Reproduce.** `uv run vole-eval run --suite single|assay|social` (`single` about 3 min, `assay` about 25 min,
 `social` about 6 min).
 
-Source: `eval/results/history.jsonl` (last `single` and `assay` records dated 2026-12-01; last `social` record
-dated 2026-11-20).
+Source: `eval/results/history.jsonl` (last `social` record dated 2026-11-20; the run of 2026-12-22 is in `docs/REVIEW-3.md`).
 
 ## What has not been validated
 
