@@ -7,13 +7,19 @@ the smoothing chosen by the classifier's own folds inside the training videos, n
 video. ``--source dlc`` (default): features from the same points every tool reads (Sturman's DeepLabCut,
 CalMS21's own). ``--source chain``: Vole's own tracks and general-model pose from the video
 (`eval/out/sturman_<test>_pose`), the whole chain; written as tool ``vole_chain``.
-Predictions on Vole's 30/s grid are turned into bouts and back onto the input rows.
+Predictions on Vole's 30/s grid are turned into bouts and back onto the input rows. The trees' probability is saved
+beside them (``p_<behaviour>``, the nearest grid moment), so that ``score.py`` can give every tool the same tidying.
+``--probabilities`` adds them to predictions already there: the final trees again (the same data, columns and seed),
+without the held-out folds and the choice of smoothing that take most of the time; each video's stored flags must come
+out again from these probabilities under one of the smoothings Vole chooses from, or it stops.
 """
 
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
+import pickle
 import sys
 import time
 from pathlib import Path
@@ -24,24 +30,50 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 
 from vole.behaviour.bouts import bouts_from_flags, flags_from_bouts  # noqa: E402
-from vole.behaviour.classify import RATE_HZ, Example, TrainSettings, smooth_flags, train  # noqa: E402
-from vole.behaviour.features import frame_features, windowed  # noqa: E402
+from vole.behaviour.classify import (  # noqa: E402
+    RATE_HZ,
+    SMOOTHING_GRID,
+    BehaviourClassifier,
+    Example,
+    Smoothing,
+    TrainSettings,
+    _matrix,
+    columns_for,
+    fit_trees,
+    smooth_flags,
+    train,
+)
+from vole.behaviour.features import FEATURE_VERSION, frame_features, windowed  # noqa: E402
 
 MANIFEST = json.loads((common.INPUTS / "manifest.json").read_text())
 
 
-def sturman_features(test: str, source: str) -> dict:
-    feats = {}
-    for vid in MANIFEST["tests"][test]:
-        if source == "dlc":
-            t, pts = common.sturman_points(test, vid)
-            tr = common.vole_tracks_from_points(t, pts, common.video_attrs(test, vid))
-        else:
-            from vole.tracks import load_tracks
+def kept(name: str, compute):  # noqa: ANN001, ANN201
+    """One video's features, computed once (`eval/out/bh_compare/vole_work`): the protocols share them."""
+    path = common.OUT / "vole_work" / f"{name}_v{FEATURE_VERSION}.pickle"
+    if path.exists():
+        return pickle.loads(path.read_bytes())
+    out = compute()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".part")
+    tmp.write_bytes(pickle.dumps(out, protocol=5))
+    tmp.replace(path)
+    return out
 
-            tr = load_tracks(common.REPO / f"eval/out/sturman_{test}_pose" / f"{vid}.vole-tracks.nc")
-        feats[vid] = windowed(frame_features(tr, 0, common.arena(test, vid)))
-    return feats
+
+def sturman_features(test: str, source: str) -> dict:
+    return {v: kept(f"{source}_{test}_{v}", lambda v=v: one_sturman(test, v, source)) for v in MANIFEST["tests"][test]}
+
+
+def one_sturman(test: str, vid: str, source: str):  # noqa: ANN201
+    if source == "dlc":
+        t, pts = common.sturman_points(test, vid)
+        tr = common.vole_tracks_from_points(t, pts, common.video_attrs(test, vid))
+    else:
+        from vole.tracks import load_tracks
+
+        tr = load_tracks(common.REPO / f"eval/out/sturman_{test}_pose" / f"{vid}.vole-tracks.nc")
+    return windowed(frame_features(tr, 0, common.arena(test, vid)))
 
 
 def example(test: str, vid: str, ft, behaviour: str) -> Example:  # noqa: ANN001
@@ -56,34 +88,80 @@ def to_rows(test: str, vid: str, ft, flags: np.ndarray) -> np.ndarray:  # noqa: 
     return flags_from_bouts(rows_t, bouts)
 
 
+def prob_rows(rows_t: np.ndarray, ft, p: np.ndarray) -> np.ndarray:  # noqa: ANN001
+    """The probability at the grid moment nearest to each input row (NaN where Vole knew nothing)."""
+    i = np.clip(np.searchsorted(ft.time_s, rows_t), 1, len(ft.time_s) - 1)
+    i -= rows_t - ft.time_s[i - 1] < ft.time_s[i] - rows_t
+    return np.where(ft.known[i], p[i], np.nan).astype(np.float32)
+
+
+PROBABILITIES_ONLY = False  # --probabilities
+_ON_GRID: dict = {}  # (video, behaviour) -> (features, probability, input rows' times), for the check in `save`
+
+
+def fit(train_ex: list[Example], behaviour: str, settings: TrainSettings) -> BehaviourClassifier:
+    if not PROBABILITIES_ONLY:
+        return train(train_ex, behaviour, settings)
+    columns = columns_for(train_ex[0].features, settings.use_setup_features)  # as `train` chooses them
+    columns = [c for c in columns if any(np.isfinite(_matrix(ex.features, [c])).any() for ex in train_ex)]
+    return BehaviourClassifier(behaviour, columns, fit_trees(train_ex, columns, settings), Smoothing(),
+                               train_ex[0].features.version)
+
+
+def reproduced(vid: str, behaviour: str, stored: np.ndarray) -> bool:
+    """Whether the stored flags are these probabilities under one of Vole's smoothings."""
+    ft, p, rows_t = _ON_GRID[vid, behaviour]
+    for combo in itertools.product(*SMOOTHING_GRID.values()):
+        f = smooth_flags(ft.time_s, p, ft.known, Smoothing(**dict(zip(SMOOTHING_GRID, combo, strict=True))))
+        if np.array_equal(flags_from_bouts(rows_t, bouts_from_flags(ft.time_s, f, 0, 0, 1 / RATE_HZ)), stored):
+            return True
+    return False
+
+
 def fit_predict(train_ex: list[Example], behaviour: str, predict: dict, test: str, settings: TrainSettings) -> tuple[dict, float]:
     started = time.monotonic()
-    clf = train(train_ex, behaviour, settings)
+    clf = fit(train_ex, behaviour, settings)
     secs = time.monotonic() - started
     out = {}
     for vid, ft in predict.items():
-        out[vid] = to_rows(test, vid, ft, smooth_flags(ft.time_s, clf.probability(ft), ft.known, clf.smoothing))
+        p = clf.probability(ft)
+        rows_t = np.load(common.INPUTS / f"sturman_{test}_{vid}.npz")["time_s"]
+        _ON_GRID[vid, behaviour] = ft, p, rows_t
+        out[vid] = {behaviour: to_rows(test, vid, ft, smooth_flags(ft.time_s, p, ft.known, clf.smoothing)),
+                    f"p_{behaviour}": prob_rows(rows_t, ft, p)}
     return out, secs
 
 
 def save(tool: str, protocol: str, vid: str, arrays: dict) -> None:
     d = common.OUT / "preds" / tool / protocol
     d.mkdir(parents=True, exist_ok=True)
+    if PROBABILITIES_ONLY:
+        with np.load(d / f"{vid}.npz") as z:
+            stored = {k: z[k] for k in z.files}
+        for b in [k for k in arrays if not k.startswith("p_")]:
+            if (vid, b) in _ON_GRID and not reproduced(vid, b, stored[b.replace(" ", "_")]):
+                raise SystemExit(f"{protocol} {vid} {b}: the stored flags do not come out of these probabilities")
+            arrays[b] = stored[b.replace(" ", "_")]
+            _ON_GRID.pop((vid, b), None)
     np.savez_compressed(d / f"{vid}.npz", **{k.replace(" ", "_"): v for k, v in arrays.items()})
 
 
 def run_sturman(tool: str, source: str, protocols: list[str], settings: TrainSettings, timing: dict) -> None:
-    feats = {t: sturman_features(t, source) for t in ("oft", "epm")}
+    if not {"lovo_oft", "lovo_epm", "curve", "transfer"} & set(protocols):
+        return
+    feats = {t: sturman_features(t, source) for t in ("oft", "epm")
+             if f"lovo_{t}" in protocols or "transfer" in protocols or (t == "oft" and "curve" in protocols)}
     for test in ("oft", "epm"):
         if f"lovo_{test}" not in protocols:
             continue
+        print(f"  {test} features ready", flush=True)
         vids = list(feats[test])
         preds: dict = {v: {} for v in vids}
         for b in common.TARGETS[test]:
             exs = {v: example(test, v, feats[test][v], b) for v in vids}
             for v in vids:
                 p, secs = fit_predict([exs[o] for o in vids if o != v], b, {v: feats[test][v]}, test, settings)
-                preds[v][b] = p[v]
+                preds[v].update(p[v])
                 timing.setdefault(f"lovo_{test}_train_s", []).append(round(secs, 1))
             print(f"  lovo {test} {b} done", flush=True)
         for v in vids:
@@ -99,11 +177,12 @@ def run_sturman(tool: str, source: str, protocols: list[str], settings: TrainSet
                 exs = [example("oft", v, feats["oft"][v], b) for v in s["train"]]
                 if not any((e.flags & e.labelled).any() for e in exs):
                     for v in s["test"]:
-                        preds[v][b] = np.zeros(len(np.load(common.INPUTS / f"sturman_oft_{v}.npz")["time_s"]), bool)
+                        n = len(np.load(common.INPUTS / f"sturman_oft_{v}.npz")["time_s"])
+                        preds[v].update({b: np.zeros(n, bool), f"p_{b}": np.zeros(n, np.float32)})
                     continue
                 p, _ = fit_predict(exs, b, {v: feats["oft"][v] for v in s["test"]}, "oft", settings)
                 for v in s["test"]:
-                    preds[v][b] = p[v]
+                    preds[v].update(p[v])
             for v in s["test"]:
                 save(tool, f"curve/f{s['fold']}_n{s['videos']}", v, preds[v])
             print(f"  curve fold {s['fold']} n {s['videos']} done", flush=True)
@@ -114,7 +193,7 @@ def run_sturman(tool: str, source: str, protocols: list[str], settings: TrainSet
                 exs = [example(src, v, ft, b) for v, ft in feats[src].items()]
                 p, _ = fit_predict(exs, b, feats[dst], dst, settings)
                 for v in feats[dst]:
-                    preds[v][b] = p[v]
+                    preds[v].update(p[v])
             for v in feats[dst]:
                 save(tool, f"transfer_{src}_{dst}", v, preds[v])
             print(f"  transfer {src}->{dst} done", flush=True)
@@ -128,7 +207,7 @@ def run_calms(tool: str, settings: TrainSettings, timing: dict) -> None:
         out = []
         for p in common.calms_videos(split):
             tr, ann = tracks_from(p)
-            out.append((p.stem, windowed(frame_features(tr, 0)), ann))
+            out.append((p.stem, kept(f"calms_{p.stem}", lambda tr=tr: windowed(frame_features(tr, 0))), ann))
         return out
 
     train_set, test_set = load("train"), load("test")
@@ -140,12 +219,15 @@ def run_calms(tool: str, settings: TrainSettings, timing: dict) -> None:
             lab[: len(ann)] = ann[: len(ft.time_s)] == code
             exs.append(Example(ft, lab, np.ones(len(lab), bool), name))
         started = time.monotonic()
-        clf = train(exs, b, settings)
+        clf = fit(exs, b, settings)
         timing[f"calms21_{b}_train_s"] = round(time.monotonic() - started, 1)
         for name, ft, ann in test_set:
-            det = smooth_flags(ft.time_s, clf.probability(ft), ft.known, clf.smoothing)
+            p = clf.probability(ft)
+            det = smooth_flags(ft.time_s, p, ft.known, clf.smoothing)
             rows = np.arange(len(ann)) / common.CALMS_FPS
             preds[name][b] = flags_from_bouts(rows, bouts_from_flags(ft.time_s, det, 0, 0, 1 / RATE_HZ))
+            preds[name][f"p_{b}"] = prob_rows(rows, ft, p)
+            _ON_GRID[name, b] = ft, p, rows
         print(f"  calms21 {b} done", flush=True)
     for name, arrays in preds.items():
         save(tool, "calms21", name, arrays)
@@ -155,7 +237,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--protocols", default="lovo_oft,lovo_epm,curve,transfer,calms21")
     ap.add_argument("--source", choices=("dlc", "chain"), default="dlc")
+    ap.add_argument("--probabilities", action="store_true", help="only add the probabilities to stored predictions")
     args = ap.parse_args()
+    global PROBABILITIES_ONLY
+    PROBABILITIES_ONLY = args.probabilities
     protocols = args.protocols.split(",")
     tool = "vole" if args.source == "dlc" else "vole_chain"
     settings = TrainSettings()
@@ -167,6 +252,8 @@ def main() -> int:
     d = common.OUT / "preds" / tool
     d.mkdir(parents=True, exist_ok=True)
     prior = json.loads((d / "settings.json").read_text()) if (d / "settings.json").exists() else {}
+    if PROBABILITIES_ONLY:
+        return 0
     prior.update({"tool": tool, "train": "vole.behaviour.classify.train", "settings": settings.__dict__,
                   "pose": "Sturman's DeepLabCut / CalMS21's points" if args.source == "dlc" else "Vole's own tracks and general pose model",
                   f"timing_{'_'.join(protocols)}": timing, f"minutes_{'_'.join(protocols)}": round((time.monotonic() - started) / 60, 1)})

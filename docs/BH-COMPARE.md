@@ -55,6 +55,15 @@ measured, because …", never with a crippled number.
 6. **Measured or published** is written beside every number. Published numbers are compared only when the
    data and split are the same, and said to be so.
 7. The summary, findings and recommendation are written after reading the numbers (`report_text.json`).
+8. **The same tidying for every tool** (added 2026-12-23 after the independent review, `docs/REVIEW-3.md` section 5). Vole
+   smooths its probabilities, picks the threshold, joins short gaps and drops short bouts by itself; SimBA and JABS leave
+   that to the user. Scoring only Vole after such a step flattered it. Every protocol but the transfers now has two rows:
+   *as the tool comes*, and *with the same tidying* (`score.py`: one grid, chosen for each video on the other videos'
+   predictions, the same rule for all). Claims about how well a tool learns use the second row.
+9. **Two advantages of Vole that no scoring rule removes**, to be said wherever the Sturman numbers are: its features and
+   default settings were developed on these same Sturman videos (`docs/PHENOTYPING.md`), and it is given the arena's
+   outline, so it knows the distance to the wall, which SimBA and JABS were not. CalMS21 is the more neutral test: no
+   arena is used, and it has a fixed test set (Vole's own pair classifiers were also tried on it before).
 
 ## 5. The report
 

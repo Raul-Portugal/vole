@@ -25,7 +25,7 @@ import common  # noqa: E402
 from vole.behaviour.bouts import moment_kappa  # noqa: E402
 
 PARITY = common.REPO / "eval" / "results" / "parity"
-PREDS = common.OUT / "preds"
+TIDIED = common.OUT / "tidied"  # score.py: every tool's flags after the same tidying
 # Fixed colour slot per tool (validated palette, light and dark): the slot follows the tool in every chart.
 TOOLS = {
     "vole": {"name": "Vole", "what": "classifier, from the shared points", "slot": 1},
@@ -52,14 +52,14 @@ def esc(s: object) -> str:
     return html.escape(str(s))
 
 
-def sturman(scored: dict) -> dict:
+def sturman(scored: dict, suffix: str = "") -> dict:
     """kappa (mean, min, max over people), bout F1, seconds ICC per tool, test and behaviour; people's band."""
     out: dict = {"people": {}, "tools": {}}
     for test in ("oft", "epm"):
         for b in common.TARGETS[test]:
             g = f"{test}|{b}"
             for k, res in scored.items():
-                t = ((res or {}).get(f"lovo_{test}") or {}).get(b)
+                t = ((res or {}).get(f"lovo_{test}{suffix}") or {}).get(b)
                 if not t:
                     continue
                 out["people"].setdefault(g, t["kappa_people"])
@@ -85,10 +85,10 @@ def transfer(scored: dict) -> dict:
     return out
 
 
-def curves(scored: dict) -> dict:
+def curves(scored: dict, suffix: str = "") -> dict:
     out = {}
     for k, res in scored.items():
-        c = (res or {}).get("curve_oft")
+        c = (res or {}).get(f"curve_oft{suffix}")
         if c:
             out[k] = {b: {n: v["kappa"] for n, v in c["summary"][b].items()} for b in c["summary"]}
     return out
@@ -97,15 +97,17 @@ def curves(scored: dict) -> dict:
 def calms(scored: dict, published: dict) -> dict:
     rows = {}
     for k, res in scored.items():
-        c = (res or {}).get("calms21")
-        if c:
-            rows[k] = {b: c[b]["frame_f1"] for b in common.CALMS_BEHAVIOURS} | {"macro": c["macro_frame_f1"]}
+        for way in ("calms21_tidied", "calms21"):
+            c = (res or {}).get(way)
+            if c:
+                rows[f"{k}|{way}"] = ({b: c[b]["frame_f1"] for b in common.CALMS_BEHAVIOURS}
+                                      | {"macro": c["macro_frame_f1"]})
     return {"tools": rows, "published": published["calms21_task1"]["methods"]}
 
 
 def strips(tools: list[str], window_s: float = 120.0) -> list[dict]:
     """Per Sturman behaviour: the video where the classifiers' kappas spread most, and in it the window where
-    they disagree most with the people's majority. Runs in seconds, for drawing."""
+    they disagree most with the people's majority, every tool with the same tidying. Runs in seconds, for drawing."""
     out = []
     for test in ("oft", "epm"):
         man = json.loads((common.INPUTS / "manifest.json").read_text())["tests"][test]
@@ -117,7 +119,7 @@ def strips(tools: list[str], window_s: float = 120.0) -> list[dict]:
                 lab, ok = inp[f"label_{key}"].astype(bool), inp["labelled"].astype(bool)
                 preds, ks = {}, {}
                 for k in tools:
-                    p = PREDS / k / f"lovo_{test}" / f"{vid}.npz"
+                    p = TIDIED / k / f"lovo_{test}" / f"{vid}.npz"
                     if p.exists():
                         with np.load(p) as z:
                             preds[k] = z[key].astype(bool)
@@ -200,7 +202,7 @@ def main() -> int:
     data = {
         "keys": keys, "meta": TOOLS, "groups": groups,
         "groupWords": {g: f"{TEST_WORDS[g.split('|')[0]]}: {WORDS[g.split('|')[1]]}" for g in groups},
-        "sturman": sturman(scored), "transfer": transfer(scored), "curves": curves(scored),
+        "sturman": sturman(scored, "_tidied"), "sturmanRaw": sturman(scored), "transfer": transfer(scored), "curves": curves(scored, "_tidied"), "curvesRaw": curves(scored),
         "calms": calms(scored, published), "strips": strips(keys), "discovery": discovery(),
         "rules": {k: v for k, v in rules.items() if k != "mapping"},
     }
@@ -282,11 +284,13 @@ a{color:var(--s1)}
 
 <section><h2>1. Classifiers taught with a person's labels</h2>{{Q1}}
 <div class="legend" id="lg1"></div>
-<div class="card"><h3>Agreement with the people's majority, video left out (Cohen's kappa)</h3>
+<div class="card"><h3>Every tool with the same tidying: agreement with the people, video left out (Cohen's kappa)</h3>
 <p class="sub">Grey band: the range of the three people's agreement with each other; line in it: their average. A tool inside the band agrees with the people as well as they agree with each other. Higher is better.</p>
-<div class="chart" id="c_kappa"></div><details><summary>Show as table, with bout agreement and seconds</summary><div class="scroll" id="t_kappa"></div></details></div>
+<div class="chart" id="c_kappa"></div>
+<h3>Each tool as it comes</h3><p class="sub">The answers each tool's own route gives. Vole's include a tidying it chooses by itself from the training videos; JABS's and SimBA's do not.</p>
+<div class="chart" id="c_kappa_raw"></div><details><summary>Show as table, with bout agreement and seconds</summary><div class="scroll" id="t_kappa"></div></details></div>
 <h3>How many videos must be labelled</h3>{{CURVE}}
-<div class="grid3" id="c_curve"></div><details class="card"><summary>Show the learning curves as a table</summary><div class="scroll" id="t_curve"></div></details>
+<p class="sub">Solid: the same tidying for every tool. Dashed: as the tool comes.</p><div class="grid3" id="c_curve"></div><details class="card"><summary>Show the learning curves as a table</summary><div class="scroll" id="t_curve"></div></details>
 <h3>Taught on one apparatus, used on the other</h3>{{TRANSFER}}
 <div class="card"><div class="chart" id="c_transfer"></div><details><summary>Show as table</summary><div class="scroll" id="t_transfer"></div></details></div>
 <h3>Two mice together: CalMS21</h3>{{CALMS}}
@@ -350,11 +354,12 @@ function grouped(id,groups,words,keys,val,band,ymax=1,ymin=0){
   const parts=words[g].split(': ');parts.forEach((s,i)=>{const t=el('text',{x:ml+gi*gw+gw/2,y:H-28+i*14,'text-anchor':'middle'},svg);t.textContent=s;});});}
 // Q1
 legend('lg1',D.keys,true);
-const S=D.sturman;
+const S=D.sturman,SR=D.sturmanRaw;
+grouped('c_kappa_raw',D.groups,D.groupWords,D.keys,(k,g)=>(SR.tools[k]||{})[g]?SR.tools[k][g].kappa.mean:null,g=>SR.people[g]);
 grouped('c_kappa',D.groups,D.groupWords,D.keys,(k,g)=>(S.tools[k]||{})[g]?S.tools[k][g].kappa.mean:null,g=>S.people[g]);
 mkTable('t_kappa',['','Kappa','People','Bout F1','People','Seconds ICC','People','Seconds / video','People'],
- D.groups.flatMap(g=>D.keys.filter(k=>(S.tools[k]||{})[g]).map(k=>{const t=S.tools[k][g];
-  return{key:k,cells:[D.groupWords[g]+' · '+name(k),f2(t.kappa.mean),f2(S.people[g].mean),f2(t.bout_f1),f2(t.bout_f1_people),f2(t.icc),f2(t.icc_people),t.seconds.toFixed(1),t.seconds_people.toFixed(1)]};})));
+ D.groups.flatMap(g=>D.keys.flatMap(k=>[[S,'same tidying'],[SR,'as it comes']].filter(([s])=>(s.tools[k]||{})[g]).map(([s,how])=>{const t=s.tools[k][g];
+  return{key:k,cells:[D.groupWords[g]+' · '+name(k)+', '+how,f2(t.kappa.mean),f2(S.people[g].mean),f2(t.bout_f1),f2(t.bout_f1_people),f2(t.icc),f2(t.icc_people),t.seconds.toFixed(1),t.seconds_people.toFixed(1)]};}))));
 // learning curves: small multiples, one per open-field behaviour
 (function(){const host=document.getElementById('c_curve');const ks=Object.keys(D.curves);if(!ks.length){host.textContent='Not run yet.';return;}
  const ns=[1,2,4,8,16];const rows=[];
@@ -366,7 +371,10 @@ mkTable('t_kappa',['','Kappa','People','Bout F1','People','Seconds ICC','People'
   for(let v=0;v<=1;v+=0.25){el('line',{x1:ml,x2:W-mr,y1:y(v),y2:y(v),class:v?'gl':'ax'},svg);const t=el('text',{x:ml-5,y:y(v)+4,'text-anchor':'end'},svg);t.textContent=v.toFixed(2);}
   for(const n of ns){const t=el('text',{x:x(n),y:H-12,'text-anchor':'middle'},svg);t.textContent=n;}
   const pb=S.people['oft|'+b];if(pb){el('rect',{x:ml,width:W-ml-mr,y:y(pb.max),height:y(pb.min)-y(pb.max),class:'band'},svg);el('line',{x1:ml,x2:W-mr,y1:y(pb.mean),y2:y(pb.mean),class:'pm'},svg);}
-  for(const k of ks){const c2=D.curves[k][b]||{};const pts=ns.filter(n=>c2[n]!=null).map(n=>[x(n),y(c2[n])]);
+  for(const k of ks){const c3=(D.curvesRaw[k]||{})[b]||{};const raw=ns.filter(n=>c3[n]!=null).map(n=>[x(n),y(c3[n])]);
+   if(raw.length)el('path',{d:'M'+raw.map(p=>p.join(',')).join('L'),fill:'none',stroke:col(k),'stroke-width':1.5,'stroke-dasharray':'4 4'},svg);
+   rows.push({key:k,cells:[name(k)+' · '+h.textContent+', as it comes'].concat(ns.map(n=>f2(c3[n])))});
+   const c2=D.curves[k][b]||{};const pts=ns.filter(n=>c2[n]!=null).map(n=>[x(n),y(c2[n])]);
    if(pts.length)el('path',{d:'M'+pts.map(p=>p.join(',')).join('L'),fill:'none',stroke:col(k),'stroke-width':2,'stroke-linejoin':'round'},svg);
    for(const p of pts)el('circle',{cx:p[0],cy:p[1],r:4,fill:col(k),stroke:'var(--surface)','stroke-width':2},svg);
    rows.push({key:k,cells:[name(k)+' · '+h.textContent].concat(ns.map(n=>f2(c2[n])))});}
@@ -382,7 +390,7 @@ mkTable('t_kappa',['','Kappa','People','Bout F1','People','Seconds ICC','People'
  const ks=D.keys.filter(k=>T.tools[k]);grouped('c_transfer',gs,w,ks,(k,g)=>(T.tools[k]||{})[g]??null,g=>T.people[g]);
  mkTable('t_transfer',['','Kappa','People'],gs.flatMap(g=>ks.filter(k=>T.tools[k][g]!=null).map(k=>({key:k,cells:[w[g]+' · '+name(k),f2(T.tools[k][g]),f2(T.people[g].mean)]}))));})();
 // CalMS21
-(function(){const C=D.calms;const rows=Object.entries(C.tools).map(([k,r])=>({key:k,cells:[name(k),f2(r.attack),f2(r.investigation),f2(r.mount),f2(r.macro)]}));
+(function(){const C=D.calms;const rows=Object.entries(C.tools).map(([kw,r])=>({key:kw.split('|')[0],cells:[name(kw.split('|')[0])+(kw.endsWith('_tidied')?', same tidying':', as it comes'),f2(r.attack),f2(r.investigation),f2(r.mount),f2(r.macro)]}));
  for(const[m,r]of Object.entries(C.published))rows.push({ref:true,cells:[m+' (published)',f2(r.attack),f2(r.investigation),f2(r.mount),f2(r.macro)]});
  mkTable('t_calms',['Frame F1 on the test set','Attack','Investigation','Mount','Average'],rows);})();
 // strips
@@ -398,7 +406,7 @@ mkTable('t_kappa',['','Kappa','People','Bout F1','People','Seconds ICC','People'
    for(const r of runs){const rc=el('rect',{x:x(r[0]),width:Math.max(1.5,x(r[1])-x(r[0])),y:yy,height:rh,rx:2,fill:colour,class:'bar',tabindex:0},svg);
     hover(rc,e=>showTip(e,`${(r[1]-r[0]).toFixed(1)} s`,[[nm,colour],[`${(s.start_s+r[0]).toFixed(1)}–${(s.start_s+r[1]).toFixed(1)} s in the video`,null]]));}});
   for(let t=0;t<=s.length_s;t+=20){const tt=el('text',{x:x(t),y:H-6,'text-anchor':'middle',style:'font-size:12px'},svg);tt.textContent=t+' s';}
-  const p=document.createElement('p');p.className='sub';p.textContent='Kappa beside each name is for the whole video. Shaded: not scored by the people. Rows are 0.04 s frames.';card.appendChild(p);}})();
+  const p=document.createElement('p');p.className='sub';p.textContent='Kappa beside each name is for the whole video; every tool with the same tidying. Shaded: not scored by the people. Rows are 0.04 s frames.';card.appendChild(p);}})();
 // rules
 (function(){const R=D.rules;const rows=[];const map={oft_Supported:'Open field: rearing against the wall',oft_Grooming:'Open field: grooming','epm_Head Dip':'Plus maze: head dips',epm_Stretch:'Plus maze: stretch-attend',epm_Grooming:'Plus maze: grooming'};
  for(const[k,res]of Object.entries(R)){const key=k==='vole_points'?'vole':k;for(const[g,v]of Object.entries(res)){
