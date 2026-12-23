@@ -1,6 +1,6 @@
 # Vole 0.1.3 (Windows), 2026-12-23
 
-A correction release, after an independent review of the whole project ([docs/REVIEW-3.md](REVIEW-3.md)). Tracking is
+A correction release, after an independent review of the whole project by AI reviewers ([docs/REVIEW-3.md](REVIEW-3.md)). Tracking is
 the same; what changed is what happened to its numbers between the steps of the program. Install as before: run
 `Vole-0.1.3-setup.exe`; it replaces 0.1.2 and keeps results and settings. The models are the same as in 0.1.1.
 

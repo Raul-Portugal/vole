@@ -1,0 +1,1216 @@
+{
+ "setup": "~\\Desktop\\Fable_Behavior Analyser\\dist\\Vole-0.1.3-setup.exe",
+ "setup_mb": 367.2,
+ "install_s": 19.1,
+ "install_exit": 0,
+ "install_record": {
+  "version": "0.1.3",
+  "dir": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\Programs\\Vole",
+  "shortcuts": [
+   "~\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Vole.lnk"
+  ],
+  "registered": true
+ },
+ "shortcut_made": true,
+ "registered": {
+  "DisplayName": "Vole",
+  "DisplayVersion": "0.1.3",
+  "UninstallString": "\"~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\Programs\\Vole\\Vole.exe\" --uninstall",
+  "InstallLocation": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\Programs\\Vole"
+ },
+ "installed_mb": 911.5,
+ "self_check_s": 147.8,
+ "self_check_exit": 0,
+ "self_check": {
+  "version": "0.1.3",
+  "code_revision": "8b7337a",
+  "packaged": true,
+  "video": "EPM_6.mp4",
+  "test": "elevated_plus_maze",
+  "animals": 1,
+  "outcome": "done",
+  "seconds": 143.6,
+  "pose_model": "general_mouse_topview.onnx",
+  "pytorch": {
+   "version": "2.14.1+cpu",
+   "training_step": "ok"
+  },
+  "splitter": {
+   "file": "mouse_splitter.onnx",
+   "split_pair": true
+  },
+  "finder": {
+   "file": "mouse_finder.onnx",
+   "map": [
+    200,
+    260
+   ],
+   "body_at_blob": 1.0
+  },
+  "pose_device": {
+   "words": "Pose models run on the graphics card (through DirectML) when it gives the same points as the processor; learning (names of look-alike animals, training or adapting a model) uses the processor.",
+   "directml": true,
+   "device": "directml"
+  },
+  "files": {
+   "tracks": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\self_check\\EPM_6_tracks.h5",
+   "frames": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\self_check\\EPM_6_frames.csv",
+   "measures_long": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\self_check\\EPM_6_measures_long.csv",
+   "measures_wide": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\self_check\\EPM_6_measures_wide.csv",
+   "run_record": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\self_check\\EPM_6_run.json"
+  }
+ },
+ "social_s": 747.9,
+ "social_exit": 0,
+ "social": {
+  "version": "0.1.3",
+  "code_revision": "8b7337a",
+  "packaged": true,
+  "video": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+  "test": "social_interaction",
+  "animals": 2,
+  "outcome": "done",
+  "seconds": 743.4,
+  "pose_model": "general_mouse_topview.onnx",
+  "pytorch": {
+   "version": "2.14.1+cpu",
+   "training_step": "ok"
+  },
+  "splitter": {
+   "file": "mouse_splitter.onnx",
+   "split_pair": true
+  },
+  "finder": {
+   "file": "mouse_finder.onnx",
+   "map": [
+    200,
+    260
+   ],
+   "body_at_blob": 1.0
+  },
+  "pose_device": {
+   "words": "Pose models run on the graphics card (through DirectML) when it gives the same points as the processor; learning (names of look-alike animals, training or adapting a model) uses the processor.",
+   "directml": true,
+   "device": "directml"
+  },
+  "files": {
+   "tracks": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\self_check_social\\SI_Test_393x394_2026-05-01_11-24-09_tracks.h5",
+   "frames": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\self_check_social\\SI_Test_393x394_2026-05-01_11-24-09_frames.csv",
+   "measures_long": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\self_check_social\\SI_Test_393x394_2026-05-01_11-24-09_measures_long.csv",
+   "measures_wide": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\self_check_social\\SI_Test_393x394_2026-05-01_11-24-09_measures_wide.csv",
+   "run_record": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\self_check_social\\SI_Test_393x394_2026-05-01_11-24-09_run.json"
+  }
+ },
+ "social_run_record": {
+  "analysis": {
+   "assay": "social_interaction",
+   "assay_version": 2,
+   "duration_s": 600.0,
+   "motion_rule": {
+    "max_gap_s": 0.5,
+    "min_step_cm": 0.5,
+    "point": "body_centre",
+    "smoothing_window_s": 0.2
+   },
+   "per_animal_windows": true,
+   "px_per_cm": 12.371375240230595,
+   "social_rule": {
+    "approach_from_cm": 10.0,
+    "approach_within_s": 3.0,
+    "contact_cm": 1.0,
+    "min_bout_s": 0.2,
+    "nose_cm": 2.0
+   },
+   "start_s": 3.7333333333333334,
+   "window_s": [
+    3.7333333333333334,
+    304.5
+   ],
+   "zone_rule": {
+    "body_share": 0.8,
+    "entry_depth_cm": 2.0,
+    "hidden_door_cm": 3.0,
+    "hidden_zone": "",
+    "max_gap_s": 0.5,
+    "min_visit_s": 0.0,
+    "point": "body_centre"
+   }
+  },
+  "animals": [
+   {
+    "name": "animal_1",
+    "quality": {
+     "corrected_frames": 0,
+     "doubtful_share": 0.14330045439432573,
+     "found_share": 0.9975617865454948,
+     "interpolated_frames": 0,
+     "not_found_share": 0.002438213454505204,
+     "window_frames": 9023
+    },
+    "start_source": "found by the software",
+    "trial_start_found_s": 3.7333333333333334,
+    "warnings": [
+     "The video ends 299.2 s before the end of the 600 s analysis window."
+    ],
+    "window_s": [
+     3.7333333333333334,
+     304.5
+    ]
+   },
+   {
+    "name": "animal_2",
+    "quality": {
+     "corrected_frames": 0,
+     "doubtful_share": 0.1636927851047325,
+     "found_share": 1.0,
+     "interpolated_frames": 0,
+     "not_found_share": 0.0,
+     "window_frames": 9023
+    },
+    "start_source": "found by the software",
+    "trial_start_found_s": 3.7333333333333334,
+    "warnings": [
+     "The video ends 299.2 s before the end of the 600 s analysis window."
+    ],
+    "window_s": [
+     3.7333333333333334,
+     304.5
+    ]
+   }
+  ],
+  "arena": {
+   "floor": [
+    [
+     332.0,
+     58.0
+    ],
+    [
+     950.0,
+     45.0
+    ],
+    [
+     962.0,
+     666.0
+    ],
+    [
+     343.0,
+     667.0
+    ]
+   ],
+   "format": "vole-arena",
+   "format_version": 1,
+   "groups": {
+    "centre": [
+     "centre"
+    ],
+    "wall": [
+     "wall"
+    ]
+   },
+   "kind": "open_field",
+   "name": "Open field",
+   "notes": "centre_share=0.25",
+   "px_per_cm": 12.371375240230595,
+   "zones": {
+    "centre": [
+     [
+      487.06,
+      207.64
+     ],
+     [
+      796.16,
+      202.64
+     ],
+     [
+      802.03,
+      511.62
+     ],
+     [
+      492.68,
+      513.62
+     ]
+    ],
+    "wall": [
+     [
+      332.0,
+      58.0
+     ],
+     [
+      950.0,
+      45.0
+     ],
+     [
+      962.0,
+      666.0
+     ],
+     [
+      343.0,
+      667.0
+     ],
+     [
+      332.0,
+      58.0
+     ],
+     [
+      487.06,
+      207.64
+     ],
+     [
+      492.68,
+      513.62
+     ],
+     [
+      802.03,
+      511.62
+     ],
+     [
+      796.16,
+      202.64
+     ],
+     [
+      487.06,
+      207.64
+     ]
+    ]
+   }
+  },
+  "assay": {
+   "arena_kind": "open_field",
+   "duration_s": 600.0,
+   "format": "vole-assay",
+   "format_version": 1,
+   "id": "social_interaction",
+   "measures": [
+    {
+     "citation": "File SE, Seth P (2003) A review of 25 years of the social interaction test. Eur J Pharmacol 463:35-53. (The test; the distance that counts as contact is Vole's.)",
+     "definition": "Seconds during which at least two animals' bodies were in contact. Bodies in contact: the two body outlines (tail left out) at most 1 cm apart, or overlapping. Does not need the names.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "contact_time",
+     "kind": "contact_time",
+     "label": "Time in contact (any two animals)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "s",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "100 x time in contact / length of the analysis window. Does not need the names.",
+     "expression": "100 * contact_time / window_duration",
+     "from_s": 0.0,
+     "id": "contact_time_pct",
+     "kind": "formula",
+     "label": "Time in contact (% of test)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "%",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "Number of separate periods of contact, each at least 0.2 s long. Bodies in contact: the two body outlines (tail left out) at most 1 cm apart, or overlapping. Does not need the names.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "contact_bouts",
+     "kind": "contact_bouts",
+     "label": "Contacts (any two animals)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "count",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "Distance between body centres, averaged over the time both were seen (with three or four animals, the mean over every pair). Does not need the names.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "mean_distance_between",
+     "kind": "mean_distance_between",
+     "label": "Mean distance between animals",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "cm",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "Seconds during which every animal was seen and no two were in contact. Does not need the names.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "apart_time",
+     "kind": "apart_time",
+     "label": "Time apart",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "s",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "Seconds during which this animal's body was in contact with another's. Bodies in contact: the two body outlines (tail left out) at most 1 cm apart, or overlapping. Needs the animals' names to be right: after any contact still listed for review the names may have been exchanged, so check those contacts first.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "contact_time_own",
+     "kind": "contact_time_own",
+     "label": "Time in contact with another (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "s",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "Miranda L et al. (2023) DeepOF: a Python package for supervised and unsupervised pattern recognition in mice motion tracking data. Nat Commun 14:5084 (rule-based annotations; the distances here are Vole's).",
+     "definition": "Seconds with this animal's nose within 2 cm of another's nose. Needs the animals' names to be right: after any contact still listed for review the names may have been exchanged, so check those contacts first.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "nose_nose_time",
+     "kind": "nose_nose_time",
+     "label": "Nose to nose (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "s",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "Segalin C et al. (2021) The Mouse Action Recognition System (MARS) software pipeline for automated analysis of social behaviors in mice. eLife 10:e63720. (The behaviour; the distance here is Vole's.)",
+     "definition": "Seconds with a nose within 2 cm of another animal's tail base: sniffing the anogenital region. Needs the animals' names to be right: after any contact still listed for review the names may have been exchanged, so check those contacts first.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "nose_tail_time",
+     "kind": "nose_tail_time",
+     "label": "Nose to the other's tail base (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "s",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "Miranda L et al. (2023) DeepOF: a Python package for supervised and unsupervised pattern recognition in mice motion tracking data. Nat Commun 14:5084 (rule-based annotations; the distances here are Vole's).",
+     "definition": "Seconds with a nose within 2 cm of another animal's body outline, not near its nose or tail base. Needs the animals' names to be right: after any contact still listed for review the names may have been exchanged, so check those contacts first.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "nose_body_time",
+     "kind": "nose_body_time",
+     "label": "Nose to the other's body (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "s",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "Seconds with this animal's nose point inside another animal's outline and not its own, while they are close. A nose cannot be inside another mouse, so the point is wrong there (usually a pose point that jumped to the other mouse while they touch); the nose measures above leave these moments out. A large value means the nose measures cover less of the contact than they seem to. Needs the animals' names to be right: after any contact still listed for review the names may have been exchanged, so check those contacts first.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "nose_doubtful_time",
+     "kind": "nose_doubtful_time",
+     "label": "Nose on the other animal: left out (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "s",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "Contacts this animal brought about: the body centres were at least 10 cm apart at most 3 s before the contact, and this animal moved at least twice as far towards the other as the other moved towards it. Needs the animals' names to be right: after any contact still listed for review the names may have been exchanged, so check those contacts first.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "approaches",
+     "kind": "approaches",
+     "label": "Approaches made (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "count",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "Contacts another animal brought about, by the same rule. Needs the animals' names to be right: after any contact still listed for review the names may have been exchanged, so check those contacts first.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "approached",
+     "kind": "approached",
+     "label": "Approached by another (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "count",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "Seibenhener ML, Wooten MC (2015). Use of the open field maze to measure locomotor and anxiety-like behavior in mice. J Vis Exp 96:e52434. doi:10.3791/52434",
+     "definition": "Path length of the body centre over the window, after smoothing over 0.2 s and ignoring movements smaller than 0.5 cm, so that tracking jitter is not counted as walking.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "distance_total",
+     "kind": "distance",
+     "label": "Distance travelled (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "cm",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "Distance travelled divided by the time the animal's position was known.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "mean_speed",
+     "kind": "speed",
+     "label": "Mean speed (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "cm/s",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "Seconds in the window when the animal was not found for longer than the allowed gap. This time is not assigned to any zone.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "unknown_time",
+     "kind": "time_unknown",
+     "label": "Time not accounted for (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "s",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    },
+    {
+     "citation": "",
+     "definition": "Seconds in the window in which the nose was not found, whether or not the body was. What the nose did then is not known and counts as nothing, so a large value means the nose times are too short.",
+     "expression": "",
+     "from_s": 0.0,
+     "id": "nose_unknown_time",
+     "kind": "nose_unknown",
+     "label": "Time without a nose position (this animal)",
+     "options": [],
+     "to_s": 0.0,
+     "unit": "s",
+     "warn_below": null,
+     "warn_text": "",
+     "zones": []
+    }
+   ],
+   "motion_rule": {
+    "max_gap_s": 0.5,
+    "min_step_cm": 0.5,
+    "point": "body_centre",
+    "smoothing_window_s": 0.2
+   },
+   "name": "Social interaction",
+   "notes": "The nose and tail base come from the body outline unless a pose model is used; with animals touching, the outline of each is a share of the joined shape, so sniffing measures are less certain than contact time. Contact time, contacts, distance between animals and time apart do not depend on which animal is called what.",
+   "social_rule": {
+    "approach_from_cm": 10.0,
+    "approach_within_s": 3.0,
+    "contact_cm": 1.0,
+    "min_bout_s": 0.2,
+    "nose_cm": 2.0
+   },
+   "version": 2,
+   "zone_rule": {
+    "body_share": 0.8,
+    "entry_depth_cm": 2.0,
+    "hidden_door_cm": 3.0,
+    "hidden_zone": "",
+    "max_gap_s": 0.5,
+    "min_visit_s": 0.0,
+    "point": "body_centre"
+   }
+  },
+  "code_revision": "8b7337a",
+  "computed_at": "2026-12-23T13:30:46Z",
+  "contacts": {
+   "exchanges_made": 0,
+   "found": 29,
+   "listed": 8,
+   "still_to_check": 8
+  },
+  "corrections": [],
+  "learned_identity": {
+   "batches": 1400,
+   "collisions": 0.0,
+   "connectivity": 1.0,
+   "device": "processor",
+   "exam_agreed": 22,
+   "exam_contacts": 24,
+   "exam_far": 26,
+   "exam_far_agreed": 18,
+   "exam_far_chance": 0.03775934875011444,
+   "fragment_groups": [
+    [
+     0,
+     3.6,
+     5.933333333333334,
+     0,
+     1.0,
+     36
+    ],
+    [
+     0,
+     6.1,
+     7.5,
+     0,
+     1.0,
+     22
+    ],
+    [
+     0,
+     9.666666666666666,
+     18.2,
+     1,
+     1.0,
+     129
+    ],
+    [
+     0,
+     18.4,
+     19.0,
+     1,
+     0.999,
+     10
+    ],
+    [
+     0,
+     21.433333333333334,
+     21.7,
+     1,
+     0.9697,
+     5
+    ],
+    [
+     0,
+     22.066666666666666,
+     22.866666666666667,
+     1,
+     0.9999,
+     13
+    ],
+    [
+     0,
+     24.433333333333334,
+     29.03333333333333,
+     1,
+     1.0,
+     70
+    ],
+    [
+     0,
+     30.9,
+     38.03333333333333,
+     1,
+     1.0,
+     108
+    ],
+    [
+     0,
+     38.86666666666667,
+     40.666666666666664,
+     1,
+     1.0,
+     28
+    ],
+    [
+     0,
+     40.96666666666667,
+     41.36666666666667,
+     1,
+     0.9922,
+     7
+    ],
+    [
+     0,
+     44.36666666666667,
+     47.5,
+     1,
+     1.0,
+     48
+    ],
+    [
+     0,
+     52.3,
+     174.5,
+     0,
+     1.0,
+     1834
+    ],
+    [
+     1,
+     174.9,
+     178.23333333333332,
+     0,
+     1.0,
+     51
+    ],
+    [
+     1,
+     179.16666666666666,
+     185.76666666666665,
+     1,
+     1.0,
+     100
+    ],
+    [
+     1,
+     186.76666666666665,
+     195.36666666666667,
+     0,
+     1.0,
+     130
+    ],
+    [
+     1,
+     198.9,
+     199.5,
+     0,
+     0.999,
+     10
+    ],
+    [
+     1,
+     200.36666666666667,
+     228.5,
+     0,
+     1.0,
+     423
+    ],
+    [
+     1,
+     229.0,
+     229.26666666666665,
+     0,
+     0.9697,
+     5
+    ],
+    [
+     1,
+     229.5,
+     240.03333333333333,
+     0,
+     1.0,
+     159
+    ],
+    [
+     1,
+     241.86666666666667,
+     255.13333333333333,
+     0,
+     1.0,
+     200
+    ],
+    [
+     1,
+     256.43333333333334,
+     268.3,
+     0,
+     1.0,
+     179
+    ],
+    [
+     1,
+     269.26666666666665,
+     270.93333333333334,
+     0,
+     1.0,
+     26
+    ],
+    [
+     1,
+     271.5333333333333,
+     274.0,
+     0,
+     1.0,
+     38
+    ],
+    [
+     1,
+     274.56666666666666,
+     274.8333333333333,
+     0,
+     0.9697,
+     5
+    ],
+    [
+     1,
+     277.7,
+     278.3,
+     0,
+     0.999,
+     10
+    ],
+    [
+     0,
+     280.8666666666667,
+     290.93333333333334,
+     0,
+     1.0,
+     152
+    ],
+    [
+     0,
+     291.26666666666665,
+     292.73333333333335,
+     0,
+     1.0,
+     23
+    ],
+    [
+     0,
+     293.5,
+     303.3,
+     0,
+     1.0,
+     148
+    ],
+    [
+     1,
+     3.6,
+     5.933333333333334,
+     1,
+     1.0,
+     36
+    ],
+    [
+     1,
+     6.1,
+     7.5,
+     1,
+     1.0,
+     22
+    ],
+    [
+     1,
+     9.666666666666666,
+     18.2,
+     0,
+     1.0,
+     129
+    ],
+    [
+     1,
+     18.4,
+     19.0,
+     0,
+     1.0,
+     10
+    ],
+    [
+     1,
+     21.433333333333334,
+     21.7,
+     0,
+     1.0,
+     5
+    ],
+    [
+     1,
+     22.066666666666666,
+     22.866666666666667,
+     0,
+     1.0,
+     13
+    ],
+    [
+     1,
+     24.433333333333334,
+     29.03333333333333,
+     0,
+     1.0,
+     70
+    ],
+    [
+     1,
+     30.9,
+     38.03333333333333,
+     0,
+     1.0,
+     108
+    ],
+    [
+     1,
+     38.86666666666667,
+     40.666666666666664,
+     0,
+     1.0,
+     28
+    ],
+    [
+     1,
+     40.96666666666667,
+     41.36666666666667,
+     0,
+     1.0,
+     7
+    ],
+    [
+     1,
+     44.36666666666667,
+     47.5,
+     0,
+     1.0,
+     48
+    ],
+    [
+     1,
+     52.3,
+     174.5,
+     1,
+     1.0,
+     1834
+    ],
+    [
+     0,
+     174.9,
+     178.23333333333332,
+     1,
+     1.0,
+     51
+    ],
+    [
+     0,
+     179.16666666666666,
+     185.76666666666665,
+     0,
+     1.0,
+     100
+    ],
+    [
+     0,
+     186.76666666666665,
+     195.36666666666667,
+     1,
+     1.0,
+     130
+    ],
+    [
+     0,
+     198.9,
+     199.5,
+     1,
+     1.0,
+     10
+    ],
+    [
+     0,
+     200.36666666666667,
+     228.5,
+     1,
+     1.0,
+     423
+    ],
+    [
+     0,
+     229.0,
+     229.26666666666665,
+     1,
+     1.0,
+     5
+    ],
+    [
+     0,
+     229.5,
+     240.0,
+     1,
+     1.0,
+     148
+    ],
+    [
+     0,
+     241.86666666666667,
+     255.13333333333333,
+     1,
+     1.0,
+     200
+    ],
+    [
+     0,
+     256.43333333333334,
+     268.3,
+     1,
+     1.0,
+     179
+    ],
+    [
+     0,
+     269.26666666666665,
+     270.93333333333334,
+     1,
+     1.0,
+     26
+    ],
+    [
+     0,
+     271.5333333333333,
+     274.0,
+     1,
+     1.0,
+     38
+    ],
+    [
+     0,
+     274.56666666666666,
+     274.8333333333333,
+     1,
+     1.0,
+     5
+    ],
+    [
+     0,
+     277.7,
+     278.3,
+     1,
+     1.0,
+     10
+    ],
+    [
+     1,
+     280.8666666666667,
+     290.93333333333334,
+     1,
+     1.0,
+     152
+    ],
+    [
+     1,
+     291.26666666666665,
+     292.73333333333335,
+     1,
+     1.0,
+     23
+    ],
+    [
+     1,
+     293.5,
+     303.3,
+     1,
+     1.0,
+     148
+    ]
+   ],
+   "fragment_silhouette": 0.924150627793919,
+   "fragments": 56,
+   "pictures": 8028,
+   "seconds": 552.1,
+   "settings": {
+    "check_every": 100,
+    "device": "auto",
+    "good_silhouette": 0.91,
+    "learning_rate": 0.001,
+    "max_batches": 4000,
+    "max_seconds": 900.0,
+    "network": "light",
+    "pairs_per_batch": 256,
+    "patience": 12,
+    "patience_good": 2,
+    "seed": 0
+   },
+   "silhouette": 0.924150627793919,
+   "stopped": "grouping good and no longer improving",
+   "used": false,
+   "why": "what it learned agreed with 22 of the 24 contacts the tracking was certain of; at least 8 and 95% are needed"
+  },
+  "quality": {
+   "corrected_frames": 0,
+   "doubtful_share": 0.1636927851047325,
+   "found_share": 0.9975617865454948,
+   "interpolated_frames": 0,
+   "of_animals": "worst of the animals in this video (each animal's own is under animals)",
+   "window_frames": 9023
+  },
+  "software": "vole",
+  "tracker": {
+   "animal_length_cm": 9.0,
+   "band_narrowed": false,
+   "finder": {
+    "agreed": 0.926,
+    "chosen": "brightness",
+    "found_brightness": 0.967,
+    "found_learned": 0.933,
+    "frames": 30,
+    "model": {
+     "file": "mouse_finder.onnx",
+     "sha256": "54b46fd1a4680a48737864b2704a8e39d1c6978f6bce7861452b39f426522f9a"
+    },
+    "part_seen": 1.0,
+    "why": "the difference from the empty arena found the animals"
+   },
+   "n_animals": 2,
+   "name": "classical_multi",
+   "params": {
+    "doubtful_below": 0.5,
+    "finder": "brightness",
+    "lean_over": 0.5,
+    "lost_reset_s": 0.5,
+    "max_area_ratio": 3.0,
+    "max_outside_share": 0.4,
+    "max_speed_cm_s": 150.0,
+    "min_area_ratio": 0.3,
+    "n_background_frames": 100,
+    "narrow_band": "off",
+    "segment": {
+     "core_fraction": 0.5,
+     "correct_brightness": true,
+     "loose_fraction": 0.2,
+     "min_area": 20.0,
+     "min_difference": 3.0,
+     "z_threshold": 4.0
+    },
+    "trial_start_stable_s": 1.0,
+    "watch_band": 1.5,
+    "working_body_px": 40.0
+   },
+   "polarity": "dark",
+   "pose_model": {
+    "animal_length_px": [
+     103.87750244140625,
+     98.68544006347656
+    ],
+    "device": "directml",
+    "ends_exchanged": 0,
+    "file": "general_mouse_topview.onnx",
+    "held_out_error": null,
+    "held_out_same_recordings": false,
+    "measured_error": {
+     "basis": "model b_tvm_pseudo_mars_s, trained the same way without these labs, on labs it never saw (docs/PARITY.md section 10)",
+     "labs": {
+      "labouesse": {
+       "given": 1.0,
+       "mean_pct_length": 9.076,
+       "mean_px": 5.922,
+       "median_pct_length": 6.121,
+       "median_px": 4.192,
+       "n": 12456,
+       "nose": {
+        "given": 1.0,
+        "mean_pct_length": 6.271,
+        "mean_px": 3.278,
+        "median_pct_length": 3.317,
+        "median_px": 2.345,
+        "n": 1757,
+        "p90_px": 5.89,
+        "pck05": 0.7006,
+        "pck10": 0.9419
+       },
+       "p90_px": 12.657,
+       "pck05": 0.4148,
+       "pck10": 0.6838,
+       "points": [
+        "nose",
+        "left_ear",
+        "right_ear",
+        "mouse_center",
+        "tail_base",
+        "left_midside",
+        "right_midside"
+       ]
+      },
+      "parenting_adult": {
+       "given": 1.0,
+       "mean_pct_length": 9.33,
+       "mean_px": 13.731,
+       "median_pct_length": 6.369,
+       "median_px": 9.831,
+       "n": 2144,
+       "nose": {
+        "given": 1.0,
+        "mean_pct_length": 5.324,
+        "mean_px": 7.265,
+        "median_pct_length": 2.988,
+        "median_px": 4.874,
+        "n": 315,
+        "p90_px": 12.229,
+        "pck05": 0.7524,
+        "pck10": 0.9206
+       },
+       "p90_px": 29.243,
+       "pck05": 0.41,
+       "pck10": 0.6721,
+       "points": [
+        "nose",
+        "left_ear",
+        "right_ear",
+        "neck",
+        "mouse_center",
+        "tail_base"
+       ]
+      }
+     }
+    },
+    "min_score": 0.2,
+    "nose_from_model_share": 1.0,
+    "path": "~\\AppData\\Local\\Temp\\vole_install_check_0m2lkeqa\\Programs\\Vole\\_internal\\vole_models\\general_mouse_topview.onnx",
+    "points": [
+     "nose",
+     "head_midpoint",
+     "neck",
+     "left_ear",
+     "right_ear",
+     "mouse_center",
+     "left_midside",
+     "right_midside",
+     "left_hip",
+     "right_hip",
+     "tail_base"
+    ],
+    "sha256": "d149d599f0129e89ef099f94de4f220de1ddf0c5320ac6eb01d7d4bd126c7d1a",
+    "skeleton": "mouse_topview_11",
+    "trained_frames": 22509
+   },
+   "splitter": "Splitter of touching mice",
+   "trial_start_found_s": null,
+   "version": "0.1.3",
+   "working_scale": 0.3592522543485313
+  },
+  "validation": null,
+  "version": "0.1.3",
+  "video": {
+   "fingerprint": "v1-261775262-09c73212b9afc60301566f97a7cf9f3d",
+   "height": 720,
+   "n_frames": 9136,
+   "name": "SI_Test_393x394_2026-05-01_11-24-09.mp4",
+   "width": 1280
+  },
+  "warnings": [
+   "8 contacts after which the animals' names may have been exchanged still to be checked on the Review step; the measures of each animal depend on its name.",
+   "The video ends 299.2 s before the end of the 600 s analysis window."
+  ]
+ },
+ "uninstall_exit": 0,
+ "after_uninstall": {
+  "folder_gone": true,
+  "registry_gone": true,
+  "shortcuts_gone": true,
+  "settings_kept": true
+ },
+ "finder_ok": true
+}

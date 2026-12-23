@@ -472,6 +472,10 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   short on BehaviorDEPOT's demo 6, whose frame times are unequal (fault C8), for Vole and DeepLabCut alike.
 - PyAV 18.1.0, locked only for running from source on Python 3.11, was withdrawn (a fault in decoding audio, which Vole never
   does). The tested and installed program uses 19.0.2.
+- **0.1.3 is built and install-checked, not published** (revision `8b7337a`; `dist/`: setup program 367 MB, models zip with the same
+  models, SHA256SUMS, `notes-0.1.3.md`). Installed copy: plus-maze self-check and the two-mouse social test done, pose on the
+  graphics card, clean uninstall (`eval/results/install_check/2026-12-23.json`). To publish, on the owner's go: push
+  `main`, wait for the automatic tests, `gh release create v0.1.3 --prerelease` with those files, download and check them.
 - **Next:** one person taking one real study through the program, watched without help (needs the lab); then the
   behaviour comparison under REVIEW-3 section 5's terms. No new features before that.
 
