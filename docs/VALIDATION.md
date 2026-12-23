@@ -57,7 +57,7 @@ some missed.
 | Outline nose and heading | Nose, heading on single frames | DeepLabCut open field (Mathis et al. 2018), 570 frames | People's labels | Nose 3.3% of body length (median), heading 2.3° | Real | Partial |
 | Forced swim immobility | Floating time, per-second agreement | Sturman et al. 2020, 10 videos | Four people | Version 3: 93.8% of seconds agree with majority (people with each other 89.2%); time error 10.4 s, r 0.987 (version 2: 92.6%, 20.1 s) | Real | Meets (within people's range) |
 | Freezing | Freezing time, per-second agreement | BehaviorDEPOT demos 1-2 (Gabriel et al. 2022) | One person per video | 88% and 85% of seconds; kappa 0.67, 0.65 | Real | Partial (one person, two videos) |
-| Tail suspension immobility | Immobile time per mouse, per-second agreement | iMOSS (Ye et al. 2026), 4 videos, 16 mice | One person (totals 16 mice, frame by frame 4); a force sensor | Version 4, held out: r = 0.988, bias +1.1 s, mean abs. error 8.2 s, limits -21 to +23 s; 97% of seconds (4 mice; two people elsewhere agree on 92-94%). The sensor: 3.4 s. (Version 3: 17.5 s, limits -60 to +55 s) | Real | Met (one person, one lab) |
+| Tail suspension immobility | Immobile time per mouse, per-second agreement | iMOSS (Ye et al. 2026), 4 videos, 16 mice | One person (totals 16 mice, frame by frame 4); a force sensor | Version 4, threshold held out (not the signal: see 5b): r = 0.988, bias +1.1 s, mean abs. error 8.2 s, limits -21 to +23 s; 97% of seconds (4 mice; two people elsewhere agree on 92-94%). The sensor: 3.4 s. (Version 3: 17.5 s, limits -60 to +55 s) | Real | Meets on limited evidence (one person, one lab; the signal was chosen on the same mice) |
 | Tail suspension immobility | Immobile vs moving, 4-s strips | Author's lab, 3 videos (12 mice) | Blind AI labels | Version 4 at the iMOSS threshold: 91.6% (kappa 0.83); held out 89.8%, 95.0%, 93.3% (version 3: 88.1%, 90.0%, 86.7%) | Real, AI labels | Not vs people |
 | Plus maze, author's lab | Zone of the body centre | Author's lab, 3 videos | Blind AI labels | 104 of 104 judgeable frames | Real, AI labels | Not vs people |
 | Light/dark box | Compartment | OpenBehavior (Pennington and Cai), 4 boxes | Blind AI labels | 147 of 149 moments (98.7%) | Real, AI labels | Not vs people |
@@ -66,8 +66,8 @@ some missed.
 | T-maze | First choice per trial | BehaviorDEPOT demo 5 | BehaviorDEPOT's DeepLabCut | 9 of 12 trials | Real | Not vs people |
 | Novel object | Nose position, exploration time | BehaviorDEPOT demo 6 | BehaviorDEPOT's DeepLabCut | Exploration 40.6 s vs 40.3 s; kappa 0.92 | Real | Not vs people |
 | General pose model, unseen labs | Point error | Labouesse 2022; Parenting; SLEAP `mice_hc` | SuperAnimal-TopViewMouse; people's labels | Level or better on nose and tail base on 3 labs; ears behind on one | Real, people's labels | Partial |
-| General pose model, zero-shot on DeepLabCut's lab | Mean point error | DeepLabCut open field, 1,065 frames | People's labels; SuperAnimal's published figure | 14.1 px vs 4.88 px (earlier two-lab model) | Real | Below |
-| Pose with few labels | Point error after 10-200 labelled frames | Labouesse 2022; Parenting | DeepLabCut, SLEAP, SuperAnimal fine-tuned; people's labels | Ahead at 10-50 frames; 0.1-0.3 px behind SuperAnimal fine-tuned at 100-200 on one or both labs | Real | Partial |
+| General pose model, zero-shot on two more labs | Mean point error | DeepLabCut open field, 1,066 frames; TriMouse, 336 mice | People's labels; SuperAnimal's published figures | 9.2 px vs 4.88 px; 22.9 px vs 9.01 px | Real | Below |
+| Pose with few labels | Point error after 10-200 labelled frames | Labouesse 2022; Parenting | DeepLabCut, SLEAP, SuperAnimal fine-tuned; people's labels | Ahead at 10-50 frames (SLEAP on Labouesse only); 0.1-0.3 px behind SuperAnimal fine-tuned at 100-200 on one or both labs | Real | Partial |
 | Pose, two mice, 24 frames | Point error on 20 held-out frames; whole-video tracking | Author's lab, 3 videos | DeepLabCut (SuperAnimal; trained), SLEAP; author-validated labels | Median 1.8 px taught (2.5 general) vs SLEAP 2.5, SuperAnimal 2.9, DeepLabCut 3.9; both mice found 99.9% vs 63-90% | Real, one person | Meets on little evidence |
 | Several mice, look-alike | Unlisted name changes; contacts listed | UDMT, 3 mice, 7 min | Person's names every 4.5 s | 0 unlisted; 0 of 117 contacts listed (graphics card), 6 of 117 (installed program, processor) | Real | Meets (one video) |
 | Several mice, five | Same | UDMT, 5 mice, 8 min | Person's names | 0 unlisted; 101 of 177 listed | Real | Below (review burden) |
@@ -78,9 +78,9 @@ some missed.
 | Behaviour classifiers | Seven behaviours, leave one video out | Sturman et al. 2020 | Three raters | Supported rearing kappa 0.85 (people 0.87); others below; transfer between apparatus fails | Real | Partial |
 | Pair behaviours, dataset's pose | Investigation, mount, attack | CalMS21 (Sun et al. 2021), 19 test videos | Expert's frame labels | F1 0.85, 0.92, 0.66 (published 0.84, 0.90, 0.75) | Real | Partial (attack below) |
 | Pair behaviours, Vole's own tracking | Investigation, mount | CalMS21, 10 test videos | Expert's frame labels | F1 0.73 and 0.43 (dataset's points: 0.88, 0.87) | Real | Below |
-| Patterns found without labels | Agreement with raters; drug effect; false alarms | Sturman; diazepam and yohimbine open field | Raters; known drug effect; keypoint-MoSeq | Agreement 1.5-2x keypoint-MoSeq's; effects found; false alarms at chance | Real | Meets (exploratory use) |
+| Patterns found without labels | Agreement with raters; drug effect; false alarms | Sturman; diazepam and yohimbine open field | Raters; known drug effect; keypoint-MoSeq | Agreement 1.5-2x keypoint-MoSeq's (measured with 50 states; 20 are shipped); syllables find both drug effects, window patterns miss diazepam (p = 0.055); false alarms at chance; syllable boundaries less sharp than keypoint-MoSeq's | Real | Partial (exploratory use) |
 | Motifs of a pair | Agreement with expert | CalMS21, 19 test videos | Expert's labels | NMI 0.30 vs 0.10 for one animal | Real | Meets |
-| Posture and gait | Agreement between two sources of points | Sturman et al. 2020, 20 videos | Lab's own DeepLabCut | ICC 0.67-0.93 (four of six measures at 0.8 or more) | Real | Partial |
+| Posture and gait | Agreement between two sources of points | Sturman et al. 2020, 20 videos | Lab's own DeepLabCut | Posture ICC 0.67-0.93 (four of six measures at 0.8 or more); stride rate -0.17 and stride length 0.08: not reliable per animal | Real | Partial (posture), Below (stride) |
 | Speed | Frames per second | Author's lab plus-maze video; DAMM clips | Bars | Tracking 5.6x real time; pose 166 frames/s; learned finder 24-26 frames/s | Real | Partial |
 | Reproducibility | Re-running a stored run record | Author's lab plus-maze video | Identity | 9,943 frames, 16 measures, none different | Real | Meets |
 
@@ -277,7 +277,8 @@ Source `eval/results/fst_sturman/summary_flow_residual.json`.
 and the error rises fast either side of it (15 s at 0.20 or 0.25); every other set-up needs its own check (the
 Validate step suggests one from the user's scoring).
 
-**Reproduce.** `uv run python eval/tools/fst_sturman.py [--reuse] [--signal flow_residual]` (about 6 min).
+**Reproduce.** `uv run python eval/tools/fst_sturman.py [--reuse]` (about 6 min; the shipped rule;
+`--signal changed_share` gives the table of version 2).
 
 Source: `eval/results/fst_sturman/summary.json`, `docs/notes/forced-swim-against-four-people.md`.
 
@@ -341,6 +342,13 @@ mice sit on the shelf before it is pulled away. Since version 5 it is the releas
 start on 14 of 16 mice (median 0.73 s early); the 2 others keep the old start (6.6 and 9.5 s early). Immobile time in
 Vole's own window against the person, at 0.30: mean abs. error 8.2 s, bias +0.6 s, r 0.987 (with the old start 9.5 s,
 bias +4.3 s).
+
+**What "held out" covers here.** Only the threshold was chosen without the mouse it is judged on. The *signal*
+(motion inside the mouse less its rigid swing) was picked after comparing many signals on these same 16 mice, so the 8.2 s
+is likely kinder than the error on a new lab's videos. What supports the signal from outside these mice: the author's
+blind strips (91.6% at the threshold chosen here), and forced swim, where the same signal halved the error against four
+people (section 5). The plan's bar, no further off than a second person, could not be tested: nobody else scored these
+videos.
 
 **Caveats.** One person, one lab, 16 mice; no second person on these videos. The results above the last paragraph
 use the person's window. A 6-minute window is 360 s, so the limits of agreement are about ±16 percentage points (DBscorer
@@ -499,19 +507,25 @@ SuperAnimal's own detector misses 78 of 1,792 mice on Labouesse and 189 of 377 o
 over the mice it found.
 
 **Bar.** Vole at most SuperAnimal on nose, ears and tail base on every unseen lab. **Met on Labouesse and
-`mice_hc`; on Parenting met for nose and tail base, missed for the ears** (10.0 px against 8.9-9.9). A fourth
-open unseen lab was not found. The tail end (beyond the tail base) is lost by Vole's crop (two body lengths wide)
+`mice_hc`; on Parenting met for nose and tail base, missed for the ears** (10.0 px against 8.9-9.9). The
+model is behind on two further labs (11b). The tail end (beyond the tail base) is lost by Vole's crop (two body lengths wide)
 and is not offered.
 
-### 11b. Zero-shot on DeepLabCut's open-field lab
+### 11b. Zero-shot on DeepLabCut's open field and TriMouse
 
-**Protocol.** An earlier Vole network trained on two labs (Labouesse, Chan) and scored on all 1,065 hand-labelled
-frames of the DeepLabCut open field (mouse about 260 px long).
+**Protocol.** The comparison model of 11a (trained without either lab) on all 1,066 hand-labelled pictures of the
+DeepLabCut open field (Mathis et al. 2018) and the 112 pictures of three mice of TriMouse (Lauer et al. 2022), against
+SuperAnimal's published figures with those labs held out.
 
-**Result.** Mean 14.1 px (nose 8.8, tail base 6.1, ears 19.7-22.1) against SuperAnimal's published 4.88 px with
-that lab held out. **Below.** Most of the ear error is the labs' different ear conventions. This was measured
-before the larger training set; the comparison model of 11a was not trained without this lab, so the gap has not
-been re-measured zero-shot.
+| Lab | Vole, all points | SuperAnimal, published, held out | Vole: nose / ears / tail base |
+|---|---|---|---|
+| DeepLabCut open field | 9.2 px | 4.88 px | 4.7 / 13.9-14.3 / 4.1 |
+| TriMouse (11 points) | 22.9 px | 9.01 px | 6.9 / 3.6-4.1 / 3.8 |
+
+**Below on both.** Part of the gap is where labs put their points: the ears on the open field, and on TriMouse the
+points along the back and tail (23 to 72 px), which the labs define differently and which Vole's crop cuts off at the
+tail's end; nose and tail base are closer. An earlier network trained on two labs gave 14.1 px on the open field.
+Corrected on 2026-12-23: this section used to say the gap had not been measured again, and left TriMouse out.
 
 ### 11c. Against people on held-out recordings
 
@@ -874,7 +888,7 @@ against 0.26): **bar not met.**
 
 0.0005 is the smallest p 2,000 permutations can give. About 2 false alarms in 40 are expected by chance. The
 20-state default was chosen on Sturman and diazepam and replicated on yohimbine. On diazepam the window patterns
-found the effect no better than the classic measures (centre time p = 0.039). Points: Vole's pose model for
+missed the effect (p = 0.055), which the classic centre time shows (p = 0.039): **bar not met for them.** Points: Vole's pose model for
 diazepam, the lab's own DeepLabCut points for yohimbine.
 
 ### 18c. Motifs of a pair (CalMS21)
@@ -890,7 +904,8 @@ Posture measured from the lab's DeepLabCut points and from Vole's general pose m
 videos, ICC per video: spine bend 0.85, stretch at rest 0.93, width 0.90, time stretched 0.83, time bunched 0.79,
 bend while walking 0.67 (bar 0.8: four of six met). Stride from the sway of nose and hips during straight walking
 (no paws): about 4.3 Hz, rising with walking speed. Per animal it needs about 10 s of straight walking; per-animal
-agreement between the two sources of points is weak (ICC 0.12-0.58). No claim of gait accuracy against paws.
+agreement between the two sources of points is absent for stride rate (ICC -0.17) and stride length (0.08): do not read
+them per animal. No claim of gait accuracy against paws.
 
 **Reproduce.** `uv run python eval/tools/parity/syllables_sturman.py`; `uv run python eval/tools/parity/kpms_sturman.py
 fit|score`; `uv run python eval/tools/parity/syllables_diazepam.py vole|kpms|score`; `uv run python
@@ -1044,6 +1059,11 @@ worked examples only (with the misses listed above).
 
 **Known limits measured but not solved:**
 
+- **A slanted camera.** Zones follow the perspective, distances and speeds do not: they use one scale for the whole
+  floor. On a drawn floor filmed at a strong slant a true 611 cm read 415 cm along the far wall and 783 cm along the
+  near one. The results and the methods paragraph say so when the scale differs by more than 15% across the floor.
+- **Pixels that are not square** (DVD, analogue capture): distances are off by as much as the pixels are; said on
+  the Videos step and with the results.
 - **Arena fit.** Moving the outline by 0.3 cm moves plus-maze centre time by a median 17.6 s, more than the
   difference between Vole and DeepLabCut.
 - **Two floor colours.** When the animal stands across a light and a dark floor, the body centre shifts towards
@@ -1063,8 +1083,8 @@ worked examples only (with the misses listed above).
 - **A light mouse on light (not white) bedding** (CalMS21) and **mice under infrared light** are not helped by the
   learned finder; the white-on-white result rests on one clip of 5.8 s.
 - **Mount in social tests** from Vole's own tracking: F1 0.43 against 0.87 from a lab's specialised pose.
-- **Pose:** ears on one unseen lab (Parenting) behind SuperAnimal; zero-shot error on DeepLabCut's own lab well
-  above SuperAnimal's published figure (measured with an earlier model); the tail end is not estimated; the
+- **Pose:** ears on one unseen lab (Parenting) behind SuperAnimal; zero-shot error on DeepLabCut's own lab and on
+  TriMouse about twice SuperAnimal's published figures; the tail end is not estimated; the
   model's doubt catches about half of its large errors on still pictures, and was never checked on video.
 - **Behaviours:** classifiers do not transfer between apparatus; open-field grooming, unsupported rearing,
   stretches and attack are below people.

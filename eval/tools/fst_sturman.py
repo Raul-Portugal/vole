@@ -83,9 +83,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="eval/out/fst")
     ap.add_argument("--reuse", action="store_true", help="read the track files written before")
-    ap.add_argument("--signal", default="changed_share", help="changed_share (consecutive frames, the shipped "
-                    "rule), changed_share_lagged (frames 0.2 s apart, as freezing), changed_share_30 or "
-                    "flow_residual (as tail suspension 3 and 4)")
+    ap.add_argument("--signal", default="flow_residual", help="flow_residual (the shipped rule since version 3), "
+                    "changed_share (consecutive frames, the rule before it), changed_share_lagged (frames 0.2 s "
+                    "apart, as freezing) or changed_share_30")
     args = ap.parse_args()
     global THRESHOLDS
     if args.signal == "changed_share_lagged":

@@ -1,3 +1,45 @@
+# Vole 0.1.3 (Windows), 2026-12-23
+
+A correction release, after an independent review of the whole project ([docs/REVIEW-3.md](REVIEW-3.md)). Tracking is
+the same; what changed is what happened to its numbers between the steps of the program. Install as before: run
+`Vole-0.1.3-setup.exe`; it replaces 0.1.2 and keeps results and settings. The models are the same as in 0.1.1.
+
+## If you used an earlier version, check these
+
+Earlier versions could give a **wrong number without a warning** in these cases:
+
+- **Two videos with the same file name** in different folders (`day1/mouse1.mp4`, `day2/mouse1.mp4`): the measures table
+  kept only one of them, and corrections of one could land on the other. Open the work and export again.
+- **Decimal sign.** With a decimal comma in Windows, a length typed `37.5` was read as 375 (with a decimal point, `37,5`).
+  Every distance and speed follows from that length: look at the lengths on the Arena step.
+- **Arena or animal length changed while videos were being analysed:** finished videos were measured with the new values
+  though tracked with the old. Run those videos again.
+- **A second saved work opened in the same window** took over the first one's scale line and behaviours. Check the scale.
+- **Y-maze and T-maze, positions corrected by hand or imported** from DeepLabCut or SLEAP: they did not count as being in an
+  arm. Open the work and export again.
+- **Novel object, object location, three-chamber, hole-board:** exploration time was wrong in videos whose frame rate
+  varies, and time with the nose not seen counted as "not exploring". It is now shown and exported as its own time.
+- **One animal in several videos** counted as several animals in the group table and in the Behaviours comparison, which
+  makes p-values too small. An animal now counts once: give it the same name in each of its videos.
+- **Points imported for a phone video that is stored turned** landed in the wrong place.
+- **A mouse never found** was given 0 s immobile; it is now empty.
+
+Work could also be lost: when a video was away as the work was opened (its corrections were dropped), when a video was
+added, on "Run again", and on the Arena step of a plus maze with vertical open arms.
+
+## Also
+
+- Said beside the results and in the methods paragraph: a camera filming the floor at a slant (distances use one scale for the
+  whole floor and are off; not corrected) and pixels that are not square.
+- The methods paragraph names the rule that was used, your own scoring against the software, and imported points; it gives the
+  published agreement only when the published rule was used.
+- `.ts` and `.mts` videos can be analysed (most were called damaged); one damaged stretch no longer stops the reading.
+- Another video put in the place of an analysed one is noticed when the work is opened; a results folder that was moved opens.
+- Validate counts entries as the exported measure does, and its suggested threshold is never worse, on the mice you
+  scored, than the one in use.
+- Corrected claims: how the tail-suspension error was held out, the pose model behind SuperAnimal on two more labs, and four
+  others (docs/VALIDATION.md).
+
 # Vole 0.1.2 (Windows), 2026-12-06
 
 Tail suspension and forced swim measured again against people, and better; a first, early home-cage study window.

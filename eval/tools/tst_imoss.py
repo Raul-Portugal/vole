@@ -8,7 +8,7 @@ seconds for all 16 (``immobility_threshold_data.xlsx``, column Manual_Time).
 
     uv run --with openpyxl python eval/tools/tst_imoss.py prepare   # xlsx -> eval/data/imoss/labels.json
     uv run python eval/tools/tst_imoss.py track [--reuse]           # compartment tracker per video
-    uv run python eval/tools/tst_imoss.py score [--signal changed_share] [--record]
+    uv run python eval/tools/tst_imoss.py score [--signal flow_residual] [--record]
 
 Windows. The person's window of a scored mouse starts at the first frame they marked and lasts 360 s
 of the camera's clock (as iMOSS-MV writes it). For the 12 mice with totals only, the window is the one
@@ -361,7 +361,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("command", choices=["prepare", "track", "score"])
     ap.add_argument("--reuse", action="store_true")
-    ap.add_argument("--signal", default="changed_share")
+    ap.add_argument("--signal", default="flow_residual",
+                    help="flow_residual (the shipped rule since version 4) or changed_share (the rule before it)")
     ap.add_argument("--record", action="store_true")
     a = ap.parse_args()
     if a.command == "prepare":

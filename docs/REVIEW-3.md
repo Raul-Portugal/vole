@@ -1,7 +1,7 @@
 # Third review: an independent review of the whole project (2026-12-22)
 
 Reviewed: `main` at `bffad39` (version 0.1.2 and the ten commits after it), against `BRIEF.md`, `DESIGN.md` and the
-published claims. Nothing in the program was changed. **Status: findings only; no fix made yet.**
+published claims. Nothing in the program was changed. **Status: acted on, 2026-12-22 and 23; see "What was done" at the end.** The text below is as found.
 
 How: four reviewers with fresh context (measures; tracking, video and batch; the application; published numbers) and
 the main reviewer. Defects marked **confirmed** were reproduced by running Vole's own code on a constructed case. The main
@@ -180,3 +180,17 @@ scoring windows by hand, training a pose model through the screens.
 4. **Correct the published claims** (section 4) and release 0.1.3, saying in the notes what 0.1.2 could get wrong.
 5. **One person, one real study**, watched without help.
 6. Then finish the behaviour comparison under section 5's terms, and only then new features.
+
+## 9. What was done (2026-12-22 and 23)
+
+- **C1 to C9 fixed** (`e8dc825`, `ebfb88b`), each with a test that failed on the old code (`tests/app/test_review3_app.py`,
+  `tests/measures/`).
+- **The end-to-end test** (`tests/app/test_study_end_to_end.py`): two videos of one name, a decimal comma, a change during the run, a
+  video away, a reopened window; the exported table against the drawn truth.
+- **Section 3 fixed** (`f0b039e`, `tests/trust/test_review3_high.py`), with one exception: **distances under a slanted camera are
+  warned about, not corrected** (it would need a second real length); in the known limits. Six kinds of drawn `.mpg` file read
+  correctly on the old code too, so that part of the finding was not reproduced; `.ts` and `.mts` were and are fixed.
+- **Section 4 corrected** in README and VALIDATION. Left as it is: CalMS21 attack F1 0.655. The better 0.765 belongs to
+  the behaviour comparison, which is not finished.
+- **Not done:** a person taking a real study through the program (order, step 5); the behaviour comparison (step 6);
+  macOS and Linux; cutting STATUS and CLAUDE.md to the present state.

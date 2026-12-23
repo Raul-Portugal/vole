@@ -1,6 +1,6 @@
 # Where the project stands
 
-Last updated: 2026-12-22, third review (`docs/REVIEW-3.md`: nine critical faults found, none fixed yet; see Next steps). Before it, 2026-12-06, thirty-sixth working session (disk space: `eval/data`, `eval/out`, `eval/envs` moved to the data disk D: behind links at their old paths, 115.6 GB, nothing in the code changed, `docs/DISK-PLAN.md`; before that the thirty-fifth: release 0.1.2 published; home-cage files tracked several at once; the outline step twice as fast with identical tracks; home-cage mode run on real infrared and visible home-cage videos, VALIDATION 18e; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.2, 2026-12-06). Read this first when resuming.
+Last updated: 2026-12-23, the third review's faults fixed (`docs/REVIEW-3.md` section 9; see Next steps). Before it, 2026-12-06, thirty-sixth working session (disk space: `eval/data`, `eval/out`, `eval/envs` moved to the data disk D: behind links at their old paths, 115.6 GB, nothing in the code changed, `docs/DISK-PLAN.md`; before that the thirty-fifth: release 0.1.2 published; home-cage files tracked several at once; the outline step twice as fast with identical tracks; home-cage mode run on real infrared and visible home-cage videos, VALIDATION 18e; published: https://github.com/Raul-Portugal/vole, pre-release v0.1.2, 2026-12-06). Read this first when resuming.
 The contract is `docs/DESIGN.md`; the owner's brief is `docs/BRIEF.md`.
 
 ## In one paragraph
@@ -44,7 +44,7 @@ made **a black and a white mouse together** trackable (the usual resident-intrud
 animals darker, or only lighter, than the floor): on four clips from another lab with a person's names on every frame
 (DAMM, CC BY 4.0) mice found 75-94%, names right 73-90%, no name change unlisted, contacts decided by coat colour. It
 also reran the learned-identity checks on the current tracker: unchanged on drawn mice, and on the processor alone
-UDMT's three mice now have 19 of 117 contacts listed (16%), none unlisted. Nothing has been published; the repository is local only.
+UDMT's three mice now have 19 of 117 contacts listed (16%), none unlisted. The repository and its pre-releases have been public since session 29.
 
 ## Where the bulky data lives (session 36)
 
@@ -459,12 +459,16 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 
 ## Next steps, in order
 
-**Third review (2026-12-22): `docs/REVIEW-3.md`. Findings only, nothing fixed yet.**
-- The measuring core and the published accuracy figures held. The application around them can silently change a number or
-  lose hand work: nine critical faults (C1 to C9: two videos with one name, saved work reopened, decimal sign, settings changed
-  during a run, corrected Y-maze positions, exploration time). They are in the released 0.1.2.
-- Next: C1 to C9, each with a test that fails first; an end-to-end test of a study; statistics and methods paragraph; the published
-  claims in section 4; release 0.1.3; then one person taking one real study through the program. No new features before that.
+**Third review (2026-12-22) and its fixes (to 2026-12-23): `docs/REVIEW-3.md`, section 9 for what was done.**
+- The nine critical faults (C1 to C9) and the review's second list are fixed, each with a test that failed on the old code; one
+  end-to-end test takes a study from videos to exported table. Exception: distances under a slanted camera are warned
+  about, not corrected.
+- The published claims are corrected in README and VALIDATION (what was held out in tail suspension, the pose model on DeepLabCut's
+  open field and TriMouse, patterns, gait).
+- An animal is now its typed name: the same name in two videos is one animal in every group statistic.
+- Checks after the fixes: SEE_CHECKS
+- **Next:** one person taking one real study through the program, watched without help (needs the lab); then the
+  behaviour comparison under REVIEW-3 section 5's terms. No new features before that.
 
 **Session 37 (to 2026-12-15): behaviour comparison with SimBA, JABS and DeepOF, in progress (`docs/BH-COMPARE.md`).**
 - Not ready to publish: only Vole's output is tidied (threshold, smoothing), SimBA's 8-point run stopped at 6 of 20 open-field
