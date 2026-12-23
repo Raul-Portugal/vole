@@ -28,7 +28,7 @@ import numpy as np
 from vole.arena import Arena
 from vole.tracks import Tracks
 
-from .exploration import ExplorationRule, exploration_measures, exploring
+from .exploration import ExplorationRule, exploration_measures, exploring, nose_lost_beside
 from .immobility import (
     LOW_FRAME_RATE,
     SHORT_WARN_S,
@@ -56,6 +56,8 @@ ESCAPE_KINDS = ("escape_latency",)
 ESCAPE_UNSEEN_S = 5.0
 # exploring an object with the nose (vole.measures.exploration): seconds, bouts, latency to the first
 EXPLORE_KINDS = ("explore_time", "explore_bouts", "explore_latency")
+# seconds of the window in which the nose was not found: exploration and nose contacts are not seen then
+NOSE_KINDS = ("nose_unknown",)
 # a Barnes maze's holes checked with the nose (vole.measures.exploration.hole_measures); zones: the role or
 # zones naming every hole, the target hole first
 HOLE_KINDS = ("primary_errors", "wrong_hole_visits", "primary_hole_distance", "first_target_visit_s")
@@ -63,7 +65,7 @@ HOLE_KINDS = ("primary_errors", "wrong_hole_visits", "primary_hole_distance", "f
 # whenever the body centre is on it, the convention of software that scores by the centre point alone)
 ON_KINDS = ("time_on",)
 KINDS = ("time_in", "entries", "latency", "distance", "speed", "time_unknown", "formula", "path_to_entry", *ON_KINDS,
-         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS, *EXPLORE_KINDS, *HOLE_KINDS,
+         *PLACE_KINDS, *SEQUENCE_KINDS, *IMMOBILITY_KINDS, *ESCAPE_KINDS, *EXPLORE_KINDS, *NOSE_KINDS, *HOLE_KINDS,
          *SOCIAL_KINDS, *SHORT_KINDS)
 # options of the sequence kinds
 WITH_START = "with_start"  # the zone the animal was in when the window opened counts as the first entry
@@ -74,6 +76,10 @@ PER_ENTRY = "per_entry"  # alternation %: divide by all entries, not by the numb
 CAPPED = "capped"
 # exploration: the nose near the zone is enough (no heading or on-top test): hole-board holes, contact zones
 NOSE_ONLY = "nose_only"
+# when to say that a lost nose may hide exploration: at least this many seconds beside the object, and more
+# than this share of the time that was, or may have been, exploring
+NOSE_LOST_WARN_S, NOSE_LOST_WARN_SHARE = 1.0, 0.05
+STOOD_IN_WARN_S = 0.5  # seconds judged by a stand-in body before the result says so
 OPTIONS = (WITH_START, NO_REPEATS, PER_ENTRY, CAPPED, NOSE_ONLY)
 
 
@@ -392,6 +398,7 @@ def compute_assay(
             sub = np.clip(np.minimum(frame_end, stop) - np.maximum(frame_start, start_s + later), 0.0, None)
             values[f"window_duration{suffix}"] = float(sub.sum())
     explore_cache: dict[tuple, dict[str, float]] = {}
+    nose_lost: dict[str, tuple[float, float]] = {}  # object -> seconds without a nose beside it, seconds exploring
     hole_cache: dict[tuple, dict[str, float]] = {}
     social: dict[str, float] | None = None
     if any(m.kind in SOCIAL_KINDS for m in definition.measures):
@@ -420,6 +427,10 @@ def compute_assay(
                 hole_cache[names] = hole_measures(visits, names[0], list(names), start_s, end_s)
             values[m.id] = hole_cache[names][m.kind]
             continue
+        if m.kind in NOSE_KINDS:
+            values[m.id] = (float(inside[~np.isfinite(tracks.point("nose", individual)).all(1)].sum())
+                            if tracks.has_keypoint("nose") else math.nan)
+            continue
         if m.kind in EXPLORE_KINDS:
             names = tuple(z for n in m.zones for z in (arena.roles[n] if n in arena.roles else [n]))
             if not names:  # a role naming no object for this animal
@@ -437,10 +448,13 @@ def compute_assay(
                     bouts += ex.bouts
                 if len(names) > 1:  # bouts of the union: recount from the joined frames
                     from .exploration import _bouts
-                    step = float(np.median(np.diff(time_s))) if len(time_s) > 1 else 0.0
-                    flags, bouts = _bouts(flags, time_s, step, 0.0, 0.0)
+                    flags, bouts = _bouts(flags, time_s, occ.dt, 0.0, 0.0)
                 from .exploration import Exploring
                 explore_cache[key] = exploration_measures(Exploring(flags, known, bouts), time_s, start_s, end_s)
+                if len(names) == 1 and names[0] not in nose_lost:
+                    nose_lost[names[0]] = (
+                        nose_lost_beside(tracks, _zone_polygon(arena, names[0]), arena.px_per_cm, ex_rule, inside,
+                                         individual), explore_cache[key]["explore_time"])
                 if NOSE_ONLY not in m.options:
                     msg = nose_source_warning(tracks)
                     if msg and msg not in warnings:
@@ -522,6 +536,24 @@ def compute_assay(
         elif m.kind == "speed":
             seconds = float(inside[in_zone & (occ.zone != UNKNOWN)].sum())
             values[m.id] = to_len(mot.distance_px(in_window & in_zone)) / seconds if seconds > 0 else math.nan
+    lost = [f"{gone:.0f} s beside {name.replace('_', ' ')}" for name, (gone, seconds) in sorted(nose_lost.items())
+            if gone >= NOSE_LOST_WARN_S and gone > NOSE_LOST_WARN_SHARE * (gone + seconds)]
+    if lost:
+        warnings.append(f"The nose was not found for {' and '.join(lost)}. Exploration there cannot be seen and counts "
+                        "as none, so these times are too short and an index comparing them may be wrong.")
+    if social is not None and tracks.has_keypoint("nose"):
+        unseen = ~np.isfinite(tracks.point("nose", individual)).all(1)
+        touching = cache[key].contact[:, individual].any(1)
+        gone, together = float(inside[unseen & touching].sum()), float(inside[touching].sum())
+        if gone >= NOSE_LOST_WARN_S and gone > NOSE_LOST_WARN_SHARE * together:
+            warnings.append(f"The nose of {tracks.individuals[individual]} was not found for {gone:.0f} s of its "
+                            f"{together:.0f} s in contact, so its nose times are too short.")
+    if occ.stood_in is not None:
+        stood = float(inside[occ.stood_in].sum())
+        if stood >= STOOD_IN_WARN_S:
+            warnings.append(f"For {stood:.0f} s there is a position but no body outline (put right by hand, or points from "
+                            "another program). There an oval of the animal's size stood in for the outline to decide "
+                            "which zone it was in.")
     values["window_duration"] = covered  # available to formulas
     for m in definition.measures:
         if m.kind == "formula":

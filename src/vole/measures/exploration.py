@@ -16,7 +16,11 @@ Gabriel et al. 2022, eLife 11:e74314, reimplemented from the paper):
 ``nose_only`` measures (a hole-board's holes, a three-chamber's contact zone) drop the heading and
 on-top tests: the nose being within ``distance_cm`` of the zone counts.
 
-Every frame where the nose is missing counts as not exploring and is reported as unknown time.
+Every frame where the nose is missing counts as not exploring; the seconds without a nose are a measure of
+their own (``nose_unknown``), and :func:`nose_lost_beside` finds the ones that can hide exploration.
+
+Time comes from the timestamps: each frame stands for the interval until the next one, so a change of frame
+rate or dropped frames change neither the seconds nor the number of bouts.
 """
 
 from __future__ import annotations
@@ -28,6 +32,8 @@ import cv2
 import numpy as np
 
 from vole.tracks import Tracks
+
+from .zones import frame_durations
 
 HEAD_POINTS = ("head_centre", "headcentre", "neck")  # used when the ears are not tracked
 EAR_PAIRS = (("left_ear", "right_ear"), ("leftear", "rightear"), ("earl", "earr"), ("ear_left", "ear_right"))
@@ -95,9 +101,9 @@ def _ray_hits(poly: np.ndarray, start: np.ndarray, direction: np.ndarray, reach:
     return hit.any(axis=1)
 
 
-def _bouts(flag: np.ndarray, time_s: np.ndarray, dt: float, min_bout_s: float, max_gap_s: float
+def _bouts(flag: np.ndarray, time_s: np.ndarray, dt: np.ndarray, min_bout_s: float, max_gap_s: float
            ) -> tuple[np.ndarray, list[tuple[float, float]]]:
-    """Runs of ``flag`` as (start, stop) times, gaps up to ``max_gap_s`` joined, runs shorter than
+    """Runs of ``flag`` as (start, stop) times (``dt``: the seconds each frame stands for), gaps up to ``max_gap_s`` joined, runs shorter than
     ``min_bout_s`` dropped; returns the cleaned per-frame flag too."""
     runs: list[list[int]] = []
     i, n = 0, len(flag)
@@ -112,14 +118,14 @@ def _bouts(flag: np.ndarray, time_s: np.ndarray, dt: float, min_bout_s: float, m
             i += 1
     merged: list[list[int]] = []
     for r in runs:
-        if merged and time_s[r[0]] - (time_s[merged[-1][1]] + dt) <= max_gap_s + 1e-9:
+        if merged and time_s[r[0]] - (time_s[merged[-1][1]] + dt[merged[-1][1]]) <= max_gap_s + 1e-9:
             merged[-1][1] = r[1]
         else:
             merged.append(r)
     out = np.zeros(n, bool)
     bouts = []
     for a, b in merged:
-        t0, t1 = float(time_s[a]), float(time_s[b] + dt)
+        t0, t1 = float(time_s[a]), float(time_s[b] + dt[b])
         if t1 - t0 + 1e-9 >= min_bout_s:
             out[a: b + 1] = True
             bouts.append((t0, t1))
@@ -158,16 +164,14 @@ def exploring(
             if tracks.has_keypoint(name):
                 d = _signed_distance(polygon, tracks.point(name, individual).astype(float))
                 near &= ~(np.isfinite(d) & (d > 0))
-    dt = float(np.median(np.diff(tracks.time_s))) if tracks.n_frames > 1 else 0.0
-    flag, bouts = _bouts(near, tracks.time_s, dt, rule.min_bout_s, rule.max_gap_s)
+    flag, bouts = _bouts(near, tracks.time_s, frame_durations(tracks.time_s), rule.min_bout_s, rule.max_gap_s)
     return Exploring(flag, known, bouts)
 
 
 def exploration_measures(ex: Exploring, time_s: np.ndarray, start_s: float, end_s: float
                          ) -> dict[str, float]:
     """Seconds exploring, number of bouts begun and latency to the first, within the window."""
-    dt = float(np.median(np.diff(time_s))) if len(time_s) > 1 else 0.0
-    inside = np.clip(np.minimum(time_s + dt, end_s) - np.maximum(time_s, start_s), 0.0, None)
+    inside = np.clip(np.minimum(time_s + frame_durations(time_s), end_s) - np.maximum(time_s, start_s), 0.0, None)
     starts = [a for a, _ in ex.bouts if start_s <= a < end_s]
     # a bout running when the window opens counts from the window's start, as one bout
     running = any(a < start_s < b for a, b in ex.bouts)
@@ -178,6 +182,21 @@ def exploration_measures(ex: Exploring, time_s: np.ndarray, start_s: float, end_
         "explore_latency": (first - start_s) if first is not None else math.nan,
         "nose_unknown": float(inside[~ex.known].sum()),
     }
+
+
+def nose_lost_beside(tracks: Tracks, polygon: np.ndarray, px_per_cm: float, rule: ExplorationRule,
+                     inside: np.ndarray, individual: int = 0) -> float:
+    """Seconds (of ``inside``, each frame's seconds in the window) without a nose while the body centre was
+    within the rule's distance and one body length of the object: time that may have been exploring."""
+    centre = np.asarray(tracks.point("body_centre", individual), float)
+    gone = ~np.isfinite(tracks.point("nose", individual)).all(1) & np.isfinite(centre).all(1) & (inside > 0)
+    if not gone.any():
+        return 0.0
+    length = np.asarray(tracks.length[:, individual], float)
+    body = float(np.nanmedian(length)) if np.isfinite(length).any() else 8.0 * px_per_cm
+    rows = np.flatnonzero(gone)
+    near = _signed_distance(polygon, centre[rows]) >= -(rule.distance_cm * px_per_cm + body)
+    return float(inside[rows[near]].sum())
 
 
 def hole_visits(tracks: Tracks, holes: dict[str, np.ndarray], px_per_cm: float | None, rule: ExplorationRule,

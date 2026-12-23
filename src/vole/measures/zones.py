@@ -6,6 +6,10 @@ explicit here and stored with every result:
 * **Which part of the animal counts.** By default the body centre (tail excluded). Any tracked
   point can be used instead (``point="nose"``), or the share of the body outline inside the
   zone (``point="body_share"``, where 0.8 stands in for "all four paws").
+  On a frame with a position but no outline (put right by hand, joined by a straight line, or
+  points from another program) an oval of the animal's own size stands in for the outline, lying
+  the way the animal faces or was last walking. Without this a corrected animal stayed in the
+  zone the wrong tracking had left it in.
 * **How far in before it counts.** With a point, the animal changes zone only once that point
   is at least ``entry_depth_cm`` beyond the edge of the zone it is leaving. Without this, an
   animal sitting on a line generates entries with every twitch.
@@ -73,6 +77,9 @@ class ZoneOccupancy:
     time_s: np.ndarray  # (T,)
     visits: list[Visit]
     rule: ZoneRule
+    # (T,) bool: frames judged by a stand-in body because they have a position but no outline
+    # (share-of-body rule only; None with a point rule)
+    stood_in: np.ndarray | None = None
 
     def zone_name(self, i: int) -> str | None:
         z = int(self.zone[i])
@@ -106,8 +113,78 @@ def _raw_zone_by_point(points: np.ndarray, arena: Arena) -> tuple[np.ndarray, np
     return raw, sd
 
 
-def _raw_zone_by_share(tracks: Tracks, arena: Arena, share: float, individual: int) -> np.ndarray:
-    """Zone holding at least ``share`` of the body outline, else UNKNOWN (straddling)."""
+USUAL_BODY_CM = (8.0, 3.0)  # an adult mouse's body, tail left out: used when the track has no size at all
+
+
+def _body_size(tracks: Tracks, arena: Arena, individual: int) -> tuple[float, float] | None:
+    """Length and width (pixels) of the oval that stands in for a missing outline: this animal's median
+    length and area over the frames that have them; else the usual distance from nose to tail base; else an
+    adult mouse's, if the arena has a scale. None if nothing is known."""
+    length, area = np.asarray(tracks.length[:, individual], float), np.asarray(tracks.area[:, individual], float)
+    ok = np.isfinite(length) & np.isfinite(area) & (length > 0) & (area > 0)
+    if ok.any():
+        long = float(np.median(length[ok]))
+        return long, float(np.median(area[ok])) / (np.pi / 4 * long)
+    ratio = USUAL_BODY_CM[1] / USUAL_BODY_CM[0]
+    if tracks.has_keypoint("nose") and tracks.has_keypoint("tail_base"):
+        d = np.hypot(*(tracks.point("nose", individual) - tracks.point("tail_base", individual)).T)
+        if np.isfinite(d).any():
+            long = float(np.nanmedian(d))
+            return long, long * ratio
+    if arena.px_per_cm:
+        return USUAL_BODY_CM[0] * arena.px_per_cm, USUAL_BODY_CM[1] * arena.px_per_cm
+    return None
+
+
+def _lying(tracks: Tracks, individual: int, long: float) -> np.ndarray:
+    """The direction (radians) the animal's body lies along on every frame: its own heading where it has one,
+    else the way it was walking over the second around the frame if it got a quarter of a body further, else
+    the nearest frame in time that has either. NaN if no frame has."""
+    own = np.asarray(tracks.orientation[:, individual], float).copy()
+    centre = np.asarray(tracks.point("body_centre", individual), float)
+    time_s = tracks.time_s
+    seen = np.flatnonzero(np.isfinite(centre).all(1))
+    if len(seen):
+        a = seen[np.clip(np.searchsorted(time_s[seen], time_s - 0.5, side="left"), 0, len(seen) - 1)]
+        b = seen[np.clip(np.searchsorted(time_s[seen], time_s + 0.5, side="right") - 1, 0, len(seen) - 1)]
+        step = centre[b] - centre[a]
+        walking = ~np.isfinite(own) & (np.hypot(*step.T) >= long / 4) & (b > a)
+        own[walking] = np.arctan2(step[walking, 1], step[walking, 0])
+    has = np.flatnonzero(np.isfinite(own))
+    if not len(has):
+        return own
+    k = np.searchsorted(time_s[has], time_s)
+    before, after = has[np.clip(k - 1, 0, len(has) - 1)], has[np.clip(k, 0, len(has) - 1)]
+    nearest = np.where(np.abs(time_s - time_s[before]) <= np.abs(time_s[after] - time_s), before, after)
+    return np.where(np.isfinite(own), own, own[nearest])
+
+
+def _stand_in_bodies(tracks: Tracks, arena: Arena, individual: int) -> dict[int, np.ndarray]:
+    """An oval of the animal's size for every frame that has a position but no outline."""
+    centre = np.asarray(tracks.point("body_centre", individual), float)
+    have = tracks.found(individual) & np.isfinite(centre).all(1)
+    counts = np.diff(tracks.outlines.offsets)[individual:: tracks.n_individuals]
+    rows = np.flatnonzero(have & (counts < 3))
+    if not len(rows):
+        return {}
+    size = _body_size(tracks, arena, individual)
+    if size is None:
+        return {}
+    lying = np.nan_to_num(_lying(tracks, individual, size[0]))
+    a = np.linspace(0, 2 * np.pi, 32, endpoint=False)
+    x, y = size[0] / 2 * np.cos(a), size[1] / 2 * np.sin(a)
+    out = {}
+    for t in rows:
+        c, s = np.cos(lying[t]), np.sin(lying[t])
+        out[int(t)] = np.stack([centre[t, 0] + c * x - s * y, centre[t, 1] + s * x + c * y], 1)
+    return out
+
+
+def _raw_zone_by_share(tracks: Tracks, arena: Arena, share: float, individual: int,
+                       stand_in: dict[int, np.ndarray] | None = None) -> np.ndarray:
+    """Zone holding at least ``share`` of the body outline (``stand_in``: bodies for frames without
+    one), else UNKNOWN (straddling)."""
+    stand_in = stand_in or {}
     names = arena.zone_names
     order = [z for z, n in enumerate(names) if n != arena.background]
     if arena.background:
@@ -116,7 +193,9 @@ def _raw_zone_by_share(tracks: Tracks, arena: Arena, share: float, individual: i
     for t in range(tracks.n_frames):
         poly = tracks.outlines.get(t, individual)
         if len(poly) < 3:
-            continue
+            poly = stand_in.get(t)
+            if poly is None:
+                continue
         x0, y0 = np.floor(poly.min(axis=0)).astype(int) - 1
         x1, y1 = np.ceil(poly.max(axis=0)).astype(int) + 2
         body = np.zeros((y1 - y0, x1 - x0), np.uint8)
@@ -145,8 +224,12 @@ def assign_zones(tracks: Tracks, arena: Arena, rule: ZoneRule | None = None, ind
     time_s = tracks.time_s
     n = tracks.n_frames
     by_share = rule.point == "body_share"
+    stood_in = None
     if by_share:
-        raw = _raw_zone_by_share(tracks, arena, rule.body_share, individual)
+        bodies = _stand_in_bodies(tracks, arena, individual)
+        stood_in = np.zeros(n, bool)
+        stood_in[list(bodies)] = True
+        raw = _raw_zone_by_share(tracks, arena, rule.body_share, individual, bodies)
         have = tracks.found(individual)
         sd = None
         depth_px = 0.0
@@ -185,7 +268,7 @@ def assign_zones(tracks: Tracks, arena: Arena, rule: ZoneRule | None = None, ind
     dt = frame_durations(time_s)
     zone = _drop_short_visits(zone, dt, rule.min_visit_s)
     return ZoneOccupancy(zone_names=names, zone=zone, dt=dt, time_s=time_s,
-                         visits=_visits(zone, time_s, dt, names), rule=rule)
+                         visits=_visits(zone, time_s, dt, names), rule=rule, stood_in=stood_in)
 
 
 def _fill_hidden(zone: np.ndarray, have: np.ndarray, tracks: Tracks, arena: Arena, rule: ZoneRule,

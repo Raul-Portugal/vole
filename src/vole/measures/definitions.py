@@ -167,7 +167,7 @@ def y_maze_alternation() -> AssayDefinition:
     return AssayDefinition(
         id="y_maze_alternation",
         name="Y-maze, spontaneous alternation",
-        version=3,  # 3: the centre counted with the body centre on it, no entry rule, added
+        version=4,  # 4: positions without an outline (put right by hand, imported) judged by a stand-in body
         arena_kind="y_maze",
         duration_s=480.0,
         # An arm is entered once 85% of the body outline is in it (ANY-maze's Y-maze example; a
@@ -708,7 +708,7 @@ def t_maze_alternation() -> AssayDefinition:
     return AssayDefinition(
         id="t_maze_alternation",
         name="T-maze, spontaneous alternation",
-        version=2,  # 2: the junction counted with the body centre on it, no entry rule, added
+        version=3,  # 3: positions without an outline judged by a stand-in body
         arena_kind="t_maze",
         duration_s=180.0,
         zone_rule=ZoneRule(point="body_share", body_share=T_MAZE_SHARE, min_visit_s=0.0, max_gap_s=0.5),
@@ -845,12 +845,16 @@ _POSE_NOTE = (
     "Look at the nose on the Review step before relying on these numbers.")
 
 
+_NOSE_UNKNOWN_DEF = ("Seconds in the window in which the nose was not found, whether or not the body was. What the nose did "
+                     "then is not known and counts as nothing, so a large value means the nose times are too short.")
+
+
 def _object_test(test_id: str, name: str, a: str, b: str, cite: str) -> AssayDefinition:
     empty = _ROLE_EMPTY.format(roles=f"{a} and {b}")
     return AssayDefinition(
         id=test_id,
         name=name,
-        version=1,
+        version=2,  # 2: time without a nose position added; seconds from the timestamps
         arena_kind="object_box",
         duration_s=600.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
@@ -889,6 +893,7 @@ def _object_test(test_id: str, name: str, a: str, b: str, cite: str) -> AssayDef
                         "As above, for the object drawn second.", ("object_2",), citation=LUEPTOW_2017),
             MeasureSpec("distance", "Distance travelled", "distance", "cm", _DISTANCE_DEF),
             MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+            MeasureSpec("nose_unknown_time", "Time without a nose position", "nose_unknown", "s", _NOSE_UNKNOWN_DEF),
         ],
         notes=_POSE_NOTE + " The per-frame rule follows " + BEHAVIORDEPOT + ". Lueptow (2017) scores 10 minutes; "
               "some labs score until 20 s of exploration is reached: set the length in the Assay step.",
@@ -912,7 +917,7 @@ def _three_chamber(test_id: str, name: str, a_label: str, b_label: str, notes: s
     return AssayDefinition(
         id=test_id,
         name=name,
-        version=1,
+        version=2,  # 2: time without a nose position added; seconds from the timestamps
         arena_kind="three_chamber",
         duration_s=600.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
@@ -946,6 +951,7 @@ def _three_chamber(test_id: str, name: str, a_label: str, b_label: str, notes: s
                         "Number of entries, counted the same way." + empty, ("empty_chamber",)),
             MeasureSpec("distance", "Distance travelled", "distance", "cm", _DISTANCE_DEF),
             MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+            MeasureSpec("nose_unknown_time", "Time without a nose position", "nose_unknown", "s", _NOSE_UNKNOWN_DEF),
         ],
         notes=notes + " Chamber entry by the body centre approximates 'head and four paws' (Kaidanovich-Beilin "
               "et al. 2011). " + _POSE_NOTE,
@@ -968,7 +974,7 @@ def hole_board() -> AssayDefinition:
     return AssayDefinition(
         id="hole_board",
         name="Hole-board",
-        version=1,
+        version=2,  # 2: time without a nose position added; seconds from the timestamps
         arena_kind="hole_board",
         duration_s=300.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
@@ -990,6 +996,7 @@ def hole_board() -> AssayDefinition:
             MeasureSpec("centre_time", "Time in the centre", "time_in", "s",
                         "Seconds in the middle half of the floor.", ("centre",)),
             MeasureSpec("unknown_time", "Time not accounted for", "time_unknown", "s", _UNKNOWN_DEF),
+            MeasureSpec("nose_unknown_time", "Time without a nose position", "nose_unknown", "s", _NOSE_UNKNOWN_DEF),
         ],
         notes=_POSE_NOTE,
     )
@@ -1020,7 +1027,7 @@ def social_interaction() -> AssayDefinition:
     return AssayDefinition(
         id="social_interaction",
         name="Social interaction",
-        version=1,
+        version=2,  # 2: time without a nose position added; seconds from the timestamps
         arena_kind="open_field",
         duration_s=600.0,
         zone_rule=ZoneRule(point="body_centre", entry_depth_cm=2.0, min_visit_s=0.0, max_gap_s=0.5),
@@ -1073,6 +1080,8 @@ def social_interaction() -> AssayDefinition:
                         citation=SEIBENHENER_2015),
             MeasureSpec("mean_speed", "Mean speed (this animal)", "speed", "cm/s", _SPEED_DEF),
             MeasureSpec("unknown_time", "Time not accounted for (this animal)", "time_unknown", "s", _UNKNOWN_DEF),
+            MeasureSpec("nose_unknown_time", "Time without a nose position (this animal)", "nose_unknown", "s",
+                        _NOSE_UNKNOWN_DEF),
         ],
         notes="The nose and tail base come from the body outline unless a pose model is used; with animals "
               "touching, the outline of each is a share of the joined shape, so sniffing measures are less "
