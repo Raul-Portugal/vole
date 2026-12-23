@@ -18,7 +18,7 @@ Earlier versions could give a **wrong number without a warning** in these cases:
 - **Y-maze and T-maze, positions corrected by hand or imported** from DeepLabCut or SLEAP: they did not count as being in an
   arm. Open the work and export again.
 - **Novel object, object location, three-chamber, hole-board:** exploration time was wrong in videos whose frame rate
-  varies, and time with the nose not seen counted as "not exploring". It is now shown and exported as its own time.
+  varies (5% too short on the one real video we have), and time with the nose not seen counted as "not exploring". It is now shown and exported as its own time.
 - **One animal in several videos** counted as several animals in the group table and in the Behaviours comparison, which
   makes p-values too small. An animal now counts once: give it the same name in each of its videos.
 - **Points imported for a phone video that is stored turned** landed in the wrong place.

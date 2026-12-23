@@ -64,7 +64,7 @@ some missed.
 | Y-maze zones | Arm of the body centre | Author's lab, 3 videos | Blind AI labels | 1,368 of 1,391 pictures (98.3%; bar 98%) | Real, AI labels | Partial (one video 97.7%) |
 | Y-maze alternation | Order of arm entries | Author's lab, 3 videos | Blind AI four-paw labels | Alternation differs from labels by 1-19 points | Real, AI labels | Not vs people |
 | T-maze | First choice per trial | BehaviorDEPOT demo 5 | BehaviorDEPOT's DeepLabCut | 9 of 12 trials | Real | Not vs people |
-| Novel object | Nose position, exploration time | BehaviorDEPOT demo 6 | BehaviorDEPOT's DeepLabCut | Exploration 40.6 s vs 40.3 s; kappa 0.92 | Real | Not vs people |
+| Novel object | Nose position, exploration time | BehaviorDEPOT demo 6 | BehaviorDEPOT's DeepLabCut | Exploration 42.6 s vs 42.2 s; kappa 0.92 | Real | Not vs people |
 | General pose model, unseen labs | Point error | Labouesse 2022; Parenting; SLEAP `mice_hc` | SuperAnimal-TopViewMouse; people's labels | Level or better on nose and tail base on 3 labs; ears behind on one | Real, people's labels | Partial |
 | General pose model, zero-shot on two more labs | Mean point error | DeepLabCut open field, 1,066 frames; TriMouse, 336 mice | People's labels; SuperAnimal's published figures | 9.2 px vs 4.88 px; 22.9 px vs 9.01 px | Real | Below |
 | Pose with few labels | Point error after 10-200 labelled frames | Labouesse 2022; Parenting | DeepLabCut, SLEAP, SuperAnimal fine-tuned; people's labels | Ahead at 10-50 frames (SLEAP on Labouesse only); 0.1-0.3 px behind SuperAnimal fine-tuned at 100-200 on one or both labs | Real | Partial |
@@ -463,12 +463,13 @@ the general pose model never saw.
 pose-model nose, Vole's outline nose and their DeepLabCut nose. Scale taken from the mouse (9 cm nose to tail
 base, assumed).
 
-**Results (recorded run, earlier general model).** Nose a median 0.22 cm from DeepLabCut's (90th percentile
-0.34 cm; near the object 0.24 cm); outline nose 0.36 cm. Exploration 40.6 s from the pose model, 34.0 s from the
-outline, 40.3 s from DeepLabCut; moment kappa 0.92 (pose model) and 0.82 (outline). Changing the scale by ±15%
-moved exploration by about 2 s on both sides alike. With the shipped general pose model the same check gave
-exploration 41.5 s against DeepLabCut's 41.2 s, kappa 0.925 (not stored as a results file; reported in
-`docs/PARITY.md` section 10).
+**Results (shipped general model, run of 2026-12-23).** Nose a median 0.22 cm from DeepLabCut's (90th percentile
+0.34 cm; near the object 0.24 cm); outline nose 0.36 cm. Exploration 42.6 s from the pose model, 35.6 s from the
+outline, 42.2 s from DeepLabCut; moment kappa 0.92 (pose model) and 0.82 (outline). Changing the scale by ±15%
+moved exploration by 1 to 3 s on both sides alike. The nose was not seen for 3.5 s of the 10 minutes.
+
+Until 0.1.2 these times were all 5% shorter (40.6 and 40.3 s): exploration was counted in frames of equal length, and this
+video's frames are not equal (32 ms, one in ten 48 ms). Both sides had the same fault, so the agreement hid it.
 
 **Caveats.** Another tool, not a person. No openly licensed video of novel object, object location,
 three-chamber or hole-board with a person's scoring was found.
