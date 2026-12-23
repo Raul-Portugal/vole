@@ -31,7 +31,7 @@ instead of 8 s in the 52 videos without attack, 3.8 hours). Kappa is better in 1
 test videos 154 of 258 bouts are found instead of 138. So the old rule buys few false attacks with missed ones; F1 calls that nearly even.
 It explains part of the missed short attacks, not most.
 
-**Decided by the bars: the old rule stays.** They were not moved afterwards. The change with its tests is on the local branch `tidying-rule`
+**Decided by the bars, and confirmed by the owner the same day: the old rule stays.** The bars were not moved afterwards. The change with its tests is on the local branch `tidying-rule`
 (two drawn cases show the old rule too strict and too loose; the card there gives the mean kappa over the videos that hold the
 behaviour and the seconds marked in the others). Taking it needs the owner's word, the full tests, and VALIDATION 17a and 16 measured again.
 The plus-maze and open-field figures here use the other videos' models as the choice's basis, not the full training route.
