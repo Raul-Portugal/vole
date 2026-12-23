@@ -1,7 +1,7 @@
 # Behaviour identification: Vole against the other tools (comparison report plan)
 
 Written in session 37 (2026-12-14) at the owner's request ("write up the plan and start on it; keep going
-autonomously"). Status: **approved by the owner (session 37); in progress** (section 9).
+autonomously"). Status: **approved by the owner (session 37); finished 2026-12-23** (section 9).
 
 ## 1. Purpose
 
@@ -26,7 +26,7 @@ the numbers were read.
 | Tool | Version | Licence | Q1 | Q2 | Q3 | How it is run |
 |---|---|---|---|---|---|---|
 | Vole | current | BSD-3 | yes | yes | yes | its library, as the application calls it |
-| SimBA | 5.6.1 | BSD-3 (PyPI metadata) | yes | – | – | its Python API, no window, `eval/envs/simba` |
+| SimBA | 5.6.1 | its own version of BSD-3: academic and research use only | yes | – | – | its Python API, no window, `eval/envs/simba` |
 | JABS | 0.53.0 | MIT (non-commercial pose models not used) | yes | – | – | `jabs-cli` / its library, pose files written in its HDF5 format, `eval/envs/jabs` |
 | DeepOF | 0.9.0 | MIT | its supervised part where it can be taught | yes (annotators) | yes (default unsupervised model) | its Python API, `eval/envs/deepof` |
 | keypoint-MoSeq | 0.8.7 | academic non-commercial | – | – | yes (already run, sessions 24-26) | `eval/envs/kpms` |
@@ -127,3 +127,15 @@ Nothing. All data are on the data disk already; no downloads beyond the three to
   Report generator `report.py` (charts drawn from the numbers; words in `eval/results/bh_compare/report_text.json`).
   Left: SimBA (both variants), Vole curve/transfer/CalMS21 and whole chain, JABS CalMS21 (needs ~10 GB free memory),
   the words, the number check, the fresh review.
+- **2026-12-23:** the review's terms (rules 8 and 9) built into `score.py`; Vole's probabilities saved
+  (`vole_run.py --probabilities`: every stored flag comes out of them again); JABS run on CalMS21 (`--varying`: features that
+  never vary left out, same accuracy on the plus maze); the missing SimBA 8-point folds run; Vole also without the arena's
+  features (`--no-arena`). The whole-chain run was dropped at the owner's word: the report quotes the session 22 figures
+  (`classify_lovo_pose.json`), marked as measured earlier. The report takes every number in its text from the result files.
+- **2026-12-23, finished:** the arena found to carry Vole's lead (`vole_noarena.json`), so JABS was run again with the open field's four
+  corners on the learning curve's 16-video split (`jabs_run.py prepare --set corners`, `run curve --corners`; `jabs_corners.json`): it
+  matches Vole on both kinds of rearing. SimBA's drawn regions were not tried. Results in VALIDATION 16b.
+- **2026-12-23, step C7:** an independent review recomputed the figures from the predictions (all matched) and found eleven faults of
+  fairness or wording, all acted on. The largest: the CalMS21 tidying is now chosen by F1 over the other videos joined
+  (`score.py`; the old figures stay under `by_mean_kappa`); Vole and JABS are level there. Also new: 95% ranges and the
+  people's agreement pair by pair (`differences.py`), a table of each tool's settings, both of Vole's pattern methods.

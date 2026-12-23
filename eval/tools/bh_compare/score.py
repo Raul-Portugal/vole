@@ -11,8 +11,12 @@ CalMS21: frame F1 on the test set as the dataset's paper computes it.
 Every protocol but the transfers is scored twice. As the tool comes: the flags its own route gives (Vole's include
 a tidying it chooses inside its training videos; SimBA's a threshold from its own precision-recall curve; JABS's the
 likelier class). With the same tidying (``*_tidied``): each tool's probabilities smoothed, cut at a threshold, short
-gaps joined and short bouts dropped, by the one combination of ``GRID`` with the best mean kappa over the OTHER videos
-predicted in that protocol, the same grid and rule for every tool. Those other videos' predictions come from models
+gaps joined and short bouts dropped, by the one combination of ``GRID`` that does best on the OTHER videos predicted in
+that protocol, the same grid and rule for every tool: best mean kappa per video on Sturman's videos, where every video
+holds every behaviour; best F1 over the other videos joined on CalMS21, its own measure. (Mean kappa per video was used
+there first. Attack is in 5 of the 19 test videos, and a video without it counts as 0 as soon as one frame is marked and
+not at all when none is: that rule rewarded marking nothing and cost JABS and SimBA more than Vole. The old figures are
+kept under ``by_mean_kappa``.) Those other videos' predictions come from models
 that had seen the video being scored (all but its own fold's), so this row is slightly kind, equally to all. On the
 learning curve and CalMS21 the other videos are test videos: more labels than the tool learned from. The transfers have
 no such row: tidying on the new set-up's own labels would no longer be a transfer.
@@ -41,7 +45,7 @@ NAME = {"Head_Dip": "Head Dip"}
 # Vole's own choices, and two lower thresholds: a forest trained on rare behaviours seldom passes one half
 GRID = {**SMOOTHING_GRID, "threshold": [0.1, 0.2, *SMOOTHING_GRID["threshold"]]}
 COMBOS = [dict(zip(GRID, c, strict=True)) for c in itertools.product(*GRID.values())]
-VARIANTS = {"simba_bp8": ("simba", "_bp8")}  # a tool's second way of running, kept inside its folder
+VARIANTS = {"simba_bp8": ("simba", "_bp8"), "jabs_corners": ("jabs", "_corners")}  # a tool's second way of running, kept inside its folder
 
 
 def _folder(tool: str) -> Path:
@@ -142,29 +146,38 @@ def tidy(time_s: np.ndarray, p: np.ndarray, s: dict) -> np.ndarray:
     return flags_from_bouts(time_s, bouts_from_flags(time_s, flags, s["min_s"], s["gap_s"], step))
 
 
-def _tidy_one(job: tuple) -> tuple[np.ndarray, list[np.ndarray]]:
-    """One video, one behaviour: kappa with the reference and the packed flags of every combination."""
+def _tidy_one(job: tuple) -> tuple[np.ndarray, list[np.ndarray], np.ndarray]:
+    """One video, one behaviour: for every combination the kappa with the reference, the packed flags, and the
+    frames rightly marked, wrongly marked and missed."""
     time_s, p, truth, labelled = job
-    ks, packed = [], []
+    ks, packed, counts = [], [], []
     for s in COMBOS:
         f = tidy(time_s, p, s)
         ks.append(moment_kappa(truth, f, labelled))
         packed.append(np.packbits(f))
-    return np.array(ks, float), packed
+        counts.append([int((f & truth & labelled).sum()), int((f & ~truth & labelled).sum()), int((~f & truth & labelled).sum())])
+    return np.array(ks, float), packed, np.array(counts)
 
 
-def tidied(jobs: dict[str, tuple], pool: ProcessPoolExecutor) -> tuple[dict[str, np.ndarray], dict[str, dict]]:
-    """Each video's flags after the combination with the best mean kappa over the other videos; and which it was.
+def f1_of(counts: np.ndarray) -> np.ndarray:
+    """F1 from (..., 3) frames rightly marked, wrongly marked, missed."""
+    return 2 * counts[..., 0] / np.maximum(2 * counts[..., 0] + counts[..., 1] + counts[..., 2], 1)
+
+
+def tidied(jobs: dict[str, tuple], pool: ProcessPoolExecutor, by: str = "kappa") -> tuple[dict[str, np.ndarray], dict[str, dict]]:
+    """Each video's flags after the combination that does best on the other videos, and which it was. ``by``: "kappa", the
+    best mean kappa per video; "f1", the best F1 over those videos joined.
     ``jobs``: {video: (time_s, probability, reference flags, scored rows)}."""
     vids = list(jobs)
     done = list(pool.map(_tidy_one, jobs.values()))
-    kappa = np.stack([k for k, _ in done], axis=1)  # (combination, video)
+    kappa = np.stack([d[0] for d in done], axis=1)  # (combination, video)
+    counts = np.stack([d[2] for d in done], axis=1)  # (combination, video, 3)
     flags, chosen = {}, {}
     for j, v in enumerate(vids):
         others = np.delete(kappa, j, axis=1)
         n = np.isfinite(others).sum(axis=1)
         mean = np.where(n > 0, np.nansum(others, axis=1) / np.maximum(n, 1), -np.inf)
-        i = int(np.argmax(mean))
+        i = int(np.argmax(mean if by == "kappa" else f1_of(counts.sum(axis=1) - counts[:, j])))
         flags[v] = np.unpackbits(done[j][1][i])[: len(jobs[v][0])].astype(bool)
         chosen[v] = COMBOS[i]
     return flags, chosen
@@ -173,7 +186,7 @@ def tidied(jobs: dict[str, tuple], pool: ProcessPoolExecutor) -> tuple[dict[str,
 def _usual(chosen: dict[str, dict]) -> dict:
     """The combination chosen for most videos, and for how many."""
     names = [json.dumps(c) for c in chosen.values()]
-    top = max(set(names), key=names.count)
+    top = max(sorted(set(names)), key=names.count)
     return {**json.loads(top), "videos": names.count(top), "of": len(names)}
 
 
@@ -225,36 +238,41 @@ def curve_tidied(tool: str, pool: ProcessPoolExecutor) -> dict | None:
             if not jobs:
                 continue
             done = dict(zip(jobs, pool.map(_tidy_one, jobs.values()), strict=True))
-            per_fold = []
+            per_fold, each = [], {}
             for f in sorted(set(fold.values())):
                 others = np.stack([done[v][0] for v in jobs if fold[v] != f], axis=1)
                 known = np.isfinite(others).sum(axis=1)
                 i = int(np.argmax(np.where(known > 0, np.nansum(others, axis=1) / np.maximum(known, 1), -np.inf)))
                 ks = [done[v][0][i] for v in jobs if fold[v] == f]
+                each |= {v: round(float(done[v][0][i]), 4) for v in jobs if fold[v] == f}
                 if np.isfinite(ks).any():
                     per_fold.append(float(np.nanmean(ks)))
-            summary[b][n] = {"kappa": round(float(np.mean(per_fold)), 3), "folds": len(per_fold)}
+            summary[b][n] = {"kappa": round(float(np.mean(per_fold)), 3), "folds": len(per_fold), "videos": each}
     return {"summary": summary} if any(summary.values()) else None
 
 
-def calms21_tidied(tool: str, pool: ProcessPoolExecutor) -> dict | None:
+def calms21_tidied(tool: str, pool: ProcessPoolExecutor, by: str = "f1") -> dict | None:
     files = sorted((_folder(tool) / "calms21").glob("*.npz"))
     if not files:
         return None
     pred = {p.stem: _load(p) for p in files}
     truth = {p.stem: np.load(p)["annotations"] for p in common.calms_videos("test")}
     out: dict = {v: {} for v in pred}
-    usual = {}
+    usual, per_video = {}, {}
     for b, code in common.CALMS_BEHAVIOURS.items():
         if any(f"p_{b}" not in d for d in pred.values()):
             return None
         jobs = {v: (np.arange(len(truth[v])) / common.CALMS_FPS, d[f"p_{b}"].astype(float), truth[v] == code,
                     np.ones(len(truth[v]), bool)) for v, d in pred.items()}
-        flags, chosen = tidied(jobs, pool)
+        flags, chosen = tidied(jobs, pool, by)
         usual[b] = _usual(chosen)
+        per_video[b] = {}
         for v in pred:
-            out[v][b] = flags[v]
-    return {**common.score_calms(out), "videos_predicted": len(pred), "usual_tidying": usual}
+            out[v][b] = f = flags[v]
+            t = jobs[v][2]
+            per_video[b][v] = [int((f & t).sum()), int((f & ~t).sum()), int((~f & t).sum())]
+    return {**common.score_calms(out), "videos_predicted": len(pred), "usual_tidying": usual, "chosen_by": by,
+            "frames_right_wrong_missed": per_video}
 
 
 def main() -> int:
@@ -277,6 +295,9 @@ def main() -> int:
         res["lovo_epm_tidied"] = sturman_tidied(tool, "lovo_epm", "epm", common.TARGETS["epm"], pool)
         res["curve_oft_tidied"] = curve_tidied(tool, pool)
         res["calms21_tidied"] = calms21_tidied(tool, pool)
+        old = calms21_tidied(tool, pool, "kappa")
+        if old:
+            res["calms21_tidied"]["by_mean_kappa"] = {k: old[k] for k in (*common.CALMS_BEHAVIOURS, "macro_frame_f1")}
     common.RESULTS.mkdir(parents=True, exist_ok=True)
     (common.RESULTS / f"{tool}.json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
     for k in ("lovo_oft", "lovo_epm"):

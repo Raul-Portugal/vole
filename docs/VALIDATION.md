@@ -76,7 +76,8 @@ some missed.
 | White mice on white bedding | Found, names right | DAMM, 1 clip (5.8 s judged) | Person's outlines | Found 84% (was 0%), names right 95% | Real, one clip | Meets on little evidence |
 | Behaviour rules | Head dip, grooming, rearing, stretch | Sturman et al. 2020 | Three raters | Head dip and plus-maze grooming seconds at people's level; others below | Real | Partial |
 | Behaviour classifiers | Seven behaviours, leave one video out | Sturman et al. 2020 | Three raters | Supported rearing kappa 0.85 (people 0.87); others below; transfer between apparatus fails | Real | Partial |
-| Pair behaviours, dataset's pose | Investigation, mount, attack | CalMS21 (Sun et al. 2021), 19 test videos | Expert's frame labels | F1 0.85, 0.92, 0.66 (published 0.84, 0.90, 0.75) | Real | Partial (attack below) |
+| Taught behaviours beside JABS and SimBA | Rearing, grooming, head dips, stretches | Sturman et al. 2020, 25 videos, same points and labels for all | Three people | Wall rearing 0.87 (JABS 0.70, SimBA 0.62), head dips 0.77 (0.60, 0.47): a lead that rests on knowing the arena; two mice (CalMS21): level | Real | Partial (16b) |
+| Pair behaviours, dataset's pose | Investigation, mount, attack | CalMS21 (Sun et al. 2021), 19 test videos | Expert's frame labels | F1 0.85, 0.92, 0.77 (published 0.84, 0.90, 0.75) | Real | Partial (half of short attacks missed) |
 | Pair behaviours, Vole's own tracking | Investigation, mount | CalMS21, 10 test videos | Expert's frame labels | F1 0.73 and 0.43 (dataset's points: 0.88, 0.87) | Real | Below |
 | Patterns found without labels | Agreement with raters; drug effect; false alarms | Sturman; diazepam and yohimbine open field | Raters; known drug effect; keypoint-MoSeq | Agreement 1.5-2x keypoint-MoSeq's (measured with 50 states; 20 are shipped); syllables find both drug effects, window patterns miss diazepam (p = 0.055); false alarms at chance; syllable boundaries less sharp than keypoint-MoSeq's | Real | Partial (exploratory use) |
 | Motifs of a pair | Agreement with expert | CalMS21, 19 test videos | Expert's labels | NMI 0.30 vs 0.10 for one animal | Real | Meets |
@@ -809,6 +810,47 @@ Source: `eval/results/behaviour_sturman/rules_epm.json`, `rules_oft.json`, `clas
 `docs/notes/behaviour-rules-against-three-raters.md`, `docs/notes/behaviour-classifiers-need-the-users-own-videos.md`,
 `docs/notes/a-pretrained-movement-description-does-not-carry-rearing.md`.
 
+### 16b. Beside JABS and SimBA, on the same points and labels
+
+**Protocol.** Sturman's videos with the lab's own DeepLabCut points; the behaviour is what at least two of the three people
+marked; every tool taught on the same videos and judged on the one left out. JABS 0.53.0 and SimBA 5.6.1 run by us at their
+defaults. Every tool's probabilities get the same tidying (smoothing, threshold, joined gaps, shortest bout: one list of 216
+combinations, chosen for each video on the others). Mean kappa with each person.
+
+| Behaviour (videos) | Vole | Vole without the arena | JABS | SimBA, own layout / 8 points | People |
+|---|---|---|---|---|---|
+| Rearing against the wall (open field, 20) | 0.87 | 0.69 | 0.70 | 0.42 / 0.62 | 0.87 |
+| Free rearing (open field, 20) | 0.49 | 0.41 | 0.44 | 0.25 / 0.35 | 0.70 |
+| Grooming (open field, 20) | 0.53 | 0.50 | 0.49 | 0.27 / 0.44 | 0.68 |
+| Head dip (plus maze, 5) | 0.77 | 0.48 | 0.60 | 0.21 / 0.47 | 0.76 |
+| Stretch (plus maze, 5) | 0.31 | 0.29 | 0.18 | 0.12 / 0.14 | 0.48 |
+| Rearing (plus maze, 5) | 0.33 | 0.26 | 0.37 | 0.06 / 0.16 | 0.69 |
+| Grooming (plus maze, 5) | 0.84 | 0.82 | 0.84 | 0.62 / 0.78 | 0.87 |
+
+**Vole's lead on wall rearing and head dips comes from knowing where the arena's edge is, not from a better classifier.** Without
+it Vole is level with JABS on the first and behind on the second. JABS given the open field's four corners matches Vole (taught
+on 16 videos, the same for both): wall rearing 0.87 against 0.89, free rearing 0.52 against 0.51, grooming 0.49 against 0.55.
+JABS cannot be given a plus maze's edges this way, and SimBA's drawn regions were not tried. As the tools come, without the shared
+tidying, JABS and SimBA are lower (JABS: free rearing 0.17, open-field grooming 0.14), because they leave threshold and smoothing to
+the user.
+
+**How sure.** Drawing the videos again (95% range), Vole minus JABS: wall rearing 0.16 (0.13 to 0.19), free rearing 0.04 (0.01 to
+0.07), open-field grooming 0.04 (-0.03 to 0.10), head dips 0.17 (0.12 to 0.23), stretches 0.13 (0.05 to 0.21), plus-maze rearing
+-0.04 (-0.16 to 0.15), plus-maze grooming 0.00. Vole without the arena minus JABS: wall rearing -0.01 (-0.04 to 0.02), head dips -0.13
+(-0.26 to -0.02), stretches 0.10 (0.02 to 0.18).
+
+**On CalMS21 the tools are close** (no arena; same tidying): mean F1 0.86 for Vole, 0.85 for JABS and 0.85 for SimBA; Vole minus JABS
+0.004 (-0.010 to 0.014), minus SimBA 0.013 (0.001 to 0.044). Attack 0.80, 0.78 and 0.77; investigation 0.85 for all three. As they come:
+0.85, 0.77 and 0.82. The tidying was chosen on the other test videos, so these are slightly kinder than 17a. It is chosen
+by F1 there: attack is in only 5 of the 19 test videos, and choosing by the mean kappa per video, as first done, rewarded
+marking nothing and showed a lead for Vole (attack 0.80, 0.67, 0.69) that was not real. An independent review found it.
+
+**Limits.** We make Vole and ran the comparison. Vole's measures were developed on these Sturman videos. Five plus-maze videos: a tenth of
+kappa on stretches and rears means little. JABS ran at its default window (0.44 s; Vole looks at up to 2 s) and has no place for 5 of the
+13 points; SimBA's outlier correction was skipped. Someone who knows JABS or SimBA well may get more out of them.
+
+**Reproduce.** `docs/BH-COMPARE.md`; `eval/tools/bh_compare/score.py TOOL`, `report.py`. Source: `eval/results/bh_compare/`.
+
 ## 17. Behaviours of pairs (CalMS21)
 
 **Data.** CalMS21 task 1 (Sun et al. 2021, CaltechDATA record s0vdx-0k302, data.caltech.edu/records/s0vdx-0k302,
@@ -823,12 +865,14 @@ over all test videos joined (the dataset's rule).
 | Behaviour | F1 | Precision / recall | Bouts matched | Published (LISBET model card) |
 |---|---|---|---|---|
 | Investigation | 0.849 | 0.82 / 0.88 | 775 of 1,068 | 0.84 |
-| Mount | 0.924 | 0.93 / 0.92 | 164 of 195 | 0.90 |
-| Attack | 0.655 | 0.91 / 0.51 | 109 of 258 | 0.75 |
-| Mean | 0.809 | | | 0.83 |
+| Mount | 0.924 | 0.92 / 0.93 | 163 of 195 | 0.90 |
+| Attack | 0.765 | 0.87 / 0.68 | 138 of 258 | 0.75 |
+| Mean | 0.846 | | | 0.83 |
 
-Attack is below the published figure: the chosen smoothing drops many short attacks. Published figures were read
-from the LISBET model card and not rerun.
+Attack is level with the published figure in time, but only about half of the attack bouts are found: the chosen
+smoothing drops short ones. Measured again on 2026-12-23 with the classifier as it has been since the session 22 review
+(folds by recording, smoothing chosen inside them); the classifier before that gave attack 0.655 and a mean of 0.809.
+Published figures were read from the LISBET model card and not rerun. JABS and SimBA on the same points: section 16b.
 
 ### 17b. From Vole's own tracking and pose model
 
@@ -1088,7 +1132,7 @@ worked examples only (with the misses listed above).
   TriMouse about twice SuperAnimal's published figures; the tail end is not estimated; the
   model's doubt catches about half of its large errors on still pictures, and was never checked on video.
 - **Behaviours:** classifiers do not transfer between apparatus; open-field grooming, unsupported rearing,
-  stretches and attack are below people.
+  and stretches are below people; about half of short attacks are missed.
 - **Speed:** 4.6x real time on one core (target 5x); learned finder under 30 frames per second with 4 threads.
 - **Platforms:** only Windows has been built and tested, and not on a clean machine. Rats, 3-D and live camera
   recording are not supported.

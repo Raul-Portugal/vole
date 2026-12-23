@@ -191,7 +191,11 @@ scoring windows by hand, training a pose model through the screens.
   warned about, not corrected** (it would need a second real length); in the known limits. `.mpg` files mostly read
   correctly on the old code too; in an almost still, noiseless one a single frame can be left out and times are up to one frame off,
   before and after the fixes; `.ts` and `.mts` were and are fixed.
-- **Section 4 corrected** in README and VALIDATION. Left as it is: CalMS21 attack F1 0.655. The better 0.765 belongs to
-  the behaviour comparison, which is not finished.
-- **Not done:** a person taking a real study through the program (order, step 5); the behaviour comparison (step 6);
+- **The behaviour comparison (section 5) finished** under its terms: the same tidying for every tool beside each tool as it comes, JABS on
+  CalMS21, SimBA's 8 points on all videos, CalMS21 as the more neutral test. It found one more unfairness the review had only named: Vole
+  knew the arena and the others did not. Without it Vole's lead on wall rearing and head dips is gone, and JABS given the
+  arena's corners matches Vole (`docs/VALIDATION.md` 16b).
+- **Section 4 corrected** in README and VALIDATION. CalMS21 attack F1 is now 0.765 (it was 0.655,
+  measured with the classifier before session 22).
+- **Not done:** a person taking a real study through the program (order, step 5);
   macOS and Linux; cutting STATUS and CLAUDE.md to the present state.

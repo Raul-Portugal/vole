@@ -1,0 +1,152 @@
+{
+ "title": "Finding behaviours from tracked points: Vole beside JABS, SimBA, DeepOF and keypoint-MoSeq",
+ "summary": [
+  "With the same points, the same labels and the same tidying of the output, Vole agrees with people better than JABS and SimBA on rearing against the wall (kappa, agreement beyond chance: Vole [[vole/lovo_oft_tidied/Supported/kappa_software/mean]], JABS [[jabs/lovo_oft_tidied/Supported/kappa_software/mean]], SimBA [[simba_bp8/lovo_oft_tidied/Supported/kappa_software/mean]]) and on head dips (Vole [[vole/lovo_epm_tidied/Head Dip/kappa_software/mean]], JABS [[jabs/lovo_epm_tidied/Head Dip/kappa_software/mean]], SimBA [[simba_bp8/lovo_epm_tidied/Head Dip/kappa_software/mean]]). There it agrees with the people about as well as they agree with each other. <b>That lead comes from knowing where the arena's edge is, not from learning better from the points.</b> Without the arena's outline Vole falls to [[vole_noarena/lovo_oft_tidied/Supported/kappa_software/mean]] and [[vole_noarena/lovo_epm_tidied/Head Dip/kappa_software/mean]]: level with JABS on the first and behind it on the second. And JABS, given the open field's four corners, reaches [[jabs_corners/curve_oft_tidied/summary/Supported/16/kappa]] where Vole, on the same split of the videos, has [[vole/curve_oft_tidied/summary/Supported/16/kappa]].",
+  "<b>On two mice together (CalMS21), the three tools are close:</b> average F1 [[vole/calms21_tidied/macro_frame_f1]] for Vole, [[jabs/calms21_tidied/macro_frame_f1]] for JABS and [[simba/calms21_tidied/macro_frame_f1]] for SimBA. Vole and JABS cannot be told apart there; SimBA is behind by one to two hundredths. No arena is used there, and it is the more neutral test: Vole's measures were developed on the single-mouse videos above. On the other single-mouse behaviours Vole is ahead on stretches, slightly ahead on free rearing and level with JABS on the rest; there every tool stays below the people, except Vole and JABS on grooming in the plus maze.",
+  "What Vole does offer a user as it comes is that it knows the arena and tidies its own output without being asked. Used without tidying, JABS and SimBA do clearly worse."
+ ],
+ "findings": [
+  "<b>Tell the tool where the arena is, if it can use it.</b> For behaviours at a wall or an edge this mattered more than the choice between Vole and JABS. Vole always has it, because the arena is drawn before anything is measured. JABS can be given the four corners of a square arena: with them its rearing against the wall goes from [[jabs/curve_oft_tidied/summary/Supported/16/kappa]] to [[jabs_corners/curve_oft_tidied/summary/Supported/16/kappa]] (Vole, taught and judged on the same videos, [[vole/curve_oft_tidied/summary/Supported/16/kappa]]).",
+  "<b>Tidying matters as much as the tool.</b> JABS's free rearing goes from [[jabs/lovo_oft/Unsupported/kappa_software/mean]] to [[jabs/lovo_oft_tidied/Unsupported/kappa_software/mean]] and its open-field grooming from [[jabs/lovo_oft/Grooming/kappa_software/mean]] to [[jabs/lovo_oft_tidied/Grooming/kappa_software/mean]] once its probabilities are smoothed and cut at a suitable threshold. Vole does this by itself; in JABS and SimBA it is left to you.",
+  "<b>Few labels are enough for rearing against the wall when the arena is known:</b> with two labelled videos Vole reaches [[vole/curve_oft_tidied/summary/Supported/2/kappa]]; JABS, without the arena, [[jabs/curve_oft_tidied/summary/Supported/2/kappa]]. Free rearing and grooming still improve at 16 videos for both.",
+  "<b>No tool carries a taught rearing to another apparatus</b> (kappa [[vole/transfer/epm->oft/Rearing/kappa_software/mean]] to [[simba_bp8/transfer/epm->oft/Rearing/kappa_software/mean]]). Grooming carries from the open field to the plus maze in Vole ([[vole/transfer/oft->epm/Grooming/kappa_software/mean]]; the others [[simba_bp8/transfer/oft->epm/Grooming/kappa_software/mean]] to [[jabs/transfer/oft->epm/Grooming/kappa_software/mean]]), but in no tool the other way. Label some of your own videos, whichever tool you use.",
+  "<b>SimBA depends heavily on the layout of points you choose.</b> With your own one-animal layout it computes no measure of posture; with its built-in eight points it does, and rearing against the wall goes from [[simba/lovo_oft_tidied/Supported/kappa_software/mean]] to [[simba_bp8/lovo_oft_tidied/Supported/kappa_software/mean]], head dips from [[simba/lovo_epm_tidied/Head Dip/kappa_software/mean]] to [[simba_bp8/lovo_epm_tidied/Head Dip/kappa_software/mean]]. In the text, SimBA means the better of the two unless it says otherwise.",
+  "<b>Without labels,</b> DeepOF, keypoint-MoSeq and Vole's movement syllables all separate saline from 3 mg/kg diazepam; Vole's older window patterns just miss it (p = 0.055). None of them says much about the behaviours people name."
+ ],
+ "sure": [
+  "Each video was drawn again at random, 5,000 times, to see how much the differences depend on which videos were used. In bold, the differences whose range does not include zero. The ranges cover the choice of videos only: not another lab, other people or another round of teaching. The plus maze has only five videos, so its ranges are rough."
+ ],
+ "q1": [
+  "Each tool was taught by the same labels (what at least two of the three people marked) and judged on a video it had not seen, 20 times on the open field and 5 times on the plus maze.",
+  "JABS and SimBA give a probability for every frame and leave its smoothing, threshold and shortest bout to you. Vole chooses these by itself from the training videos. To compare what the tools learned, the first chart gives all of them the same tidying: one list of 216 combinations, and for each video the one that works best on the other videos. The second chart shows each tool as it comes. In both charts Vole knows where the arena is and the others do not; the section after them shows what that is worth.",
+  "SimBA as it comes marks [[simba/lovo_epm/Head Dip/mean_bouts/software|0]] separate head dips per video with your own layout, where people count 31 to 42; tidied, [[simba/lovo_epm_tidied/Head Dip/mean_bouts/software|0]]. Its answer flickers from frame to frame.",
+  "From its own tracking and pose model instead of the shared points, Vole was measured earlier (as it comes, not rerun here): rearing against the wall [[file:behaviour_sturman/classify_lovo_pose::lovo_oft/Supported/kappa_software/mean]], free rearing [[file:behaviour_sturman/classify_lovo_pose::lovo_oft/Unsupported/kappa_software/mean]], open-field grooming [[file:behaviour_sturman/classify_lovo_pose::lovo_oft/Grooming/kappa_software/mean]], head dips [[file:behaviour_sturman/classify_lovo_pose::lovo_epm/Head Dip/kappa_software/mean]], stretch [[file:behaviour_sturman/classify_lovo_pose::lovo_epm/Stretch/kappa_software/mean]], plus-maze rearing [[file:behaviour_sturman/classify_lovo_pose::lovo_epm/Rearing/kappa_software/mean]], plus-maze grooming [[file:behaviour_sturman/classify_lovo_pose::lovo_epm/Grooming/kappa_software/mean]]. JABS and SimBA were only given points here, so they have no such row."
+ ],
+ "arena": [
+  "Vole's measures include how far the mouse is from the arena's edge, because in Vole the arena is drawn before anything else. JABS and SimBA were not told where the arena is in the charts above. So Vole was taught again without those measures, and JABS was taught again with the open field's four corners, which it can use when they are in its file of points.",
+  "Both runs point the same way: <b>on behaviours at a wall or an edge, knowing the arena matters more than the choice between Vole and JABS.</b> Without it Vole loses its lead on rearing against the wall and on head dips. With it JABS is level with Vole on rearing against the wall ([[jabs_corners/curve_oft_tidied/summary/Supported/16/kappa]] and [[vole/curve_oft_tidied/summary/Supported/16/kappa]]) and on free rearing ([[jabs_corners/curve_oft_tidied/summary/Unsupported/16/kappa]] and [[vole/curve_oft_tidied/summary/Unsupported/16/kappa]]); on grooming, which has nothing to do with the walls, the corners change nothing.",
+  "The plus maze has no four corners, so JABS could not be given its edges this way: whether JABS would also match Vole on head dips is not known. SimBA can measure distances to regions drawn on the video; that was not tried."
+ ],
+ "curve": [
+  "Taught with 1, 2, 4, 8 or 16 of the open-field videos, judged on four others, five times. Vole keeps one video back to check itself, so it cannot be taught from a single one. The tidying here is chosen on the other test videos: more labels than the tool learned from, so the solid lines are kinder than a real start with few videos would be, equally for all."
+ ],
+ "transfer": [
+  "Taught on one apparatus and used on the other, as each tool comes. There is no tidied version: choosing the tidying on the new apparatus's own labels would no longer be a transfer."
+ ],
+ "calms": [
+  "Kappa is replaced here by F1, the measure of the dataset's authors: the balance between finding every frame of the behaviour and marking no others, from 0 to 1. Seventy training videos and 19 test videos of a resident and an intruder, scored by one expert. The points are the dataset's own, the test set is fixed, and no arena is used. The published rows are from the dataset's paper, on the same test set as far as its text says; they were not rerun here.",
+  "With the same tidying Vole and JABS are level on all three behaviours (difference of the averages [[differences/calms21/vole-jabs/difference|3]], 95% range −[[differences/calms21/minus_low|3]] to [[differences/calms21/vole-jabs/high|3]]), and SimBA is slightly behind Vole ([[differences/calms21/vole-simba/difference|3]]; [[differences/calms21/vole-simba/low|3]] to [[differences/calms21/vole-simba/high|3]]). As the tools come the averages are [[vole/calms21/macro_frame_f1]], [[jabs/calms21/macro_frame_f1]] and [[simba/calms21/macro_frame_f1]].",
+  "Compare the published rows with the rows “as it comes”. The tidying was chosen for each test video on the other 18 test videos' labels, a help the published methods did not have.",
+  "Attack occurs in only 5 of the 19 test videos, and how the tidying is chosen decides the result for it. We first chose it by the mean kappa per video, which gives a zero to every video without attacks as soon as one frame is marked; that rewarded marking nothing and held JABS at [[jabs/calms21_tidied/by_mean_kappa/attack/frame_f1]] and SimBA at [[simba/calms21_tidied/by_mean_kappa/attack/frame_f1]] on attack, against [[jabs/calms21_tidied/attack/frame_f1]] and [[simba/calms21_tidied/attack/frame_f1]] now (Vole's [[vole/calms21_tidied/attack/frame_f1]] did not change). An independent check of this comparison found it, and the tidying is now chosen by F1."
+ ],
+ "strips": [
+  "For each behaviour, the video on which the tools differ most and, in it, the two minutes where they are most often wrong. These are the worst stretches, chosen to show how the tools fail, not typical ones. Every tool has the same tidying."
+ ],
+ "q2": [
+  "Rules that need no labels, at their shipped settings. The match between each tool's rule and the people's behaviour was fixed before any score was seen. DeepOF has no rule for grooming, stretching or free rearing, and its authors have switched its rearing rule off.",
+  "Vole and DeepOF are level on rearing against the wall. DeepOF is ahead on head dips from the shared points; Vole's rule does better from its own tracking, which sees the mouse's outline. On CalMS21, DeepOF's default limit on how sure a point must be (its likelihood) removes most of this dataset's points, so the row with every likelihood set to 1 is the fair one for it."
+ ],
+ "q3": [
+  "Patterns found without labels, each tool at its default or tutorial settings. On Sturman's open field the patterns say little about the behaviours people named, for every tool: a pattern is not a named behaviour. Vole has two methods, window patterns and the newer movement syllables; both are shown.",
+  "On the diazepam videos DeepOF, keypoint-MoSeq and Vole's syllables separate saline from the highest dose; Vole's window patterns do not quite. None raises more false alarms than chance would when the saline group is split in two at random (40 tries, 2 expected at 5%). Vole's limit of 20 syllables was itself settled on after seeing Sturman's and these diazepam videos, so its result here is not an independent test. Vole was fitted once and the others three times, so its row says nothing about how much it varies."
+ ],
+ "methods": [
+  "Sturman et al. (2020): 20 open-field and 5 plus-maze videos, each scored by three people, with the lab's own DeepLabCut points. Every tool was given the same file of points and the same labels, split the same way, but each keeps the points it has a place for (table below). Kappa is agreement moment by moment beyond chance, with each person in turn, averaged; the people's own agreement is measured the same way. CalMS21 is scored as its paper does: F1 per frame over all test videos joined.",
+  "JABS 0.53.0: random forest, its default window and settings, decision at the likelier class. SimBA 5.6.1: 2,000-tree forests, its interface's defaults with the tutorial's balancing of the classes, and its threshold taken from its own precision-recall curve. Two SimBA layouts were run: Sturman's 13 points as a layout of your own, and its built-in eight points. Vole: its classifier as the program trains it, points under 0.6 likelihood left out as its import does.",
+  "The tidying: smoothing over 0, 0.3 or 0.7 s; a threshold from 0.1 to 0.8; gaps up to 0, 0.3 or 0.6 s joined; bouts shorter than 0, 0.3 or 0.6 s dropped. The best combination is the one with the highest mean kappa on the other videos; on CalMS21, the highest F1. On Sturman's videos the other videos' answers come from models that had been taught with the judged video among theirs, so this row is slightly kind, equally to every tool.",
+  "On CalMS21, JABS was trained without the features that never vary there (two thirds of them need points the dataset lacks), because the full table did not fit in memory. On the plus maze this route gave the same accuracy as the full one."
+ ],
+ "caveats": [
+  "<b>We make Vole, and we ran this comparison.</b> Vole's measures and default settings were developed on these same Sturman videos (each result is still on a video left out of the teaching). JABS and SimBA met them for the first time. CalMS21 had been used to check Vole before too, though its settings were not chosen on it.",
+  "Vole is given the arena's outline in every single-mouse chart except where the page says otherwise. JABS was given the open field's four corners in one extra run; the plus maze has no four corners to give. SimBA can use regions drawn on the video as extra measures: that was not tried, so SimBA may do better than shown on behaviours at a wall.",
+  "The other tools were run by us, from their documentation, at their defaults. Someone who knows them well may get more out of them.",
+  "The tidying is ours. Its list of choices comes from Vole, with two lower thresholds added for the others.",
+  "The plus maze has five videos, with few stretches and rears: differences of a tenth in kappa there mean little.",
+  "Both JABS and SimBA can be tuned further by hand (JABS's window, SimBA's outlier correction and number of trees). A longer window might help JABS on grooming and stretches: not tried.",
+  "On CalMS21 too, SimBA's built-in measures for two mice describe distances between them, not each one's posture.",
+  "One lab's videos of single mice and one lab's videos of pairs. Nothing here tells how the tools compare on other set-ups.",
+  "Times were measured on a computer busy with other work, and are rough."
+ ],
+ "needs": {
+  "vole": [
+   "Windows program",
+   "Videos; it tracks by itself or reads DeepLabCut and SLEAP results. At least two scored videos to teach a behaviour",
+   "About 14 min to teach one CalMS21 behaviour, choosing its tidying included",
+   "BSD-3; the pose model is for non-commercial use"
+  ],
+  "jabs": [
+   "Python package with its own window",
+   "Points from a pose tool in its file layout; bouts labelled in its window",
+   "8 to 10 min for one CalMS21 behaviour, by our shortened route; longer, and more memory than 16 GB, by its own",
+   "MIT; its pose models are non-commercial"
+  ],
+  "simba": [
+   "Python 3.10 package with its own window",
+   "Points from a pose tool, labels made in it, a threshold and a shortest bout chosen by you",
+   "11 min to 2 h for one CalMS21 behaviour",
+   "Its own version of BSD-3: academic and research use only"
+  ],
+  "deepof": [
+   "Python package, no window",
+   "Points from a pose tool, the arena, some Python",
+   "About 40 min per fit of patterns (tutorial settings, graphics card)",
+   "MIT"
+  ],
+  "kpms": [
+   "Python package, notebooks",
+   "Points from a pose tool, some Python",
+   "About 3 h for three fits on the 20 open-field videos (processor)",
+   "Academic, non-commercial"
+  ]
+ },
+ "settings": [
+  [
+   "Classifier",
+   "Boosted trees",
+   "Random forest",
+   "Random forest, 2,000 trees"
+  ],
+  [
+   "Looks at how much time around a frame",
+   "Up to 2 s",
+   "0.44 s on Sturman's videos, 0.37 s on CalMS21 (its default, 11 frames; its guide suggests trying others)",
+   "Up to about half a second (its fixed windows)"
+  ],
+  [
+   "Points used, Sturman (13 given)",
+   "All",
+   "8: it has no place for the other 5",
+   "13 in your own layout; 8 in its built-in one"
+  ],
+  [
+   "Points used, CalMS21 (7 per mouse)",
+   "All, and a body centre worked out from neck and hips",
+   "5: no place for the hips; the body centre was not given, so only a third of its measures vary",
+   "All 7"
+  ],
+  [
+   "Uncertain points",
+   "Left out below 0.6",
+   "Left out at 0.3 or below; it gives no answer on frames with too few points (5% of attack frames; Vole 0.1%)",
+   "Kept as they are: its outlier correction was skipped, because at the setting tried it froze or erased points in most videos"
+  ],
+  [
+   "Rare behaviours given more weight",
+   "Yes, always",
+   "No (its default; it has the option)",
+   "Yes, by leaving out frames without the behaviour (its tutorial)"
+  ],
+  [
+   "Threshold as it comes",
+   "Chosen in the training videos, with the tidying",
+   "The likelier answer",
+   "From its own curve on the training videos"
+  ],
+  [
+   "Arena",
+   "Its outline",
+   "None, except in the run with the four corners",
+   "None"
+  ]
+ ]
+}

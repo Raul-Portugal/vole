@@ -5,7 +5,8 @@
 Reads the scored files in ``eval/results/bh_compare/`` (``score.py TOOL``, ``score_rules.py``), the discovery scores in
 ``eval/results/parity/`` (``deepof_sturman.json``, ``kpms_sturman.json``, ``syllables_diazepam.json``), the published
 numbers (``published.json``) and the words in ``eval/results/bh_compare/report_text.json`` (written after reading the
-numbers). Ethogram strips are computed here from the predictions and the people's majority. Charts are drawn in the
+numbers; ``[[tool/key/key/...]]`` in them is replaced by that number of ``TOOL.json``, two decimals, so no number is
+copied by hand; ``[[file:NAME/...]]`` reads ``eval/results/NAME.json``). Ethogram strips are computed here from the predictions and the people's majority. Charts are drawn in the
 page from the embedded numbers (no outside scripts), each with a table view. A tool whose file is missing shows "–".
 """
 
@@ -14,7 +15,9 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import numpy as np
@@ -52,6 +55,85 @@ def esc(s: object) -> str:
     return html.escape(str(s))
 
 
+def dec(x: float, digits: int = 2) -> str:
+    """A stored figure (three decimals) shown with fewer: halves go up, 0.865 to 0.87, as the validation report writes them."""
+    return str(Decimal(str(x)).quantize(Decimal(1).scaleb(-digits), ROUND_HALF_UP))
+
+
+def filled(words: dict) -> dict:
+    """The words with every ``[[path]]`` replaced by its number; a path that leads nowhere stops the report."""
+    files: dict = {}
+
+    def number(m: re.Match) -> str:
+        where, digits = (m.group(1).split("|") + ["2"])[:2]
+        name, *keys = where.split("/") if not where.startswith("file:") else where[5:].split("::")[0:1] + where.split("::")[1].split("/")
+        path = common.REPO / "eval" / "results" / f"{name}.json" if where.startswith("file:") else common.RESULTS / f"{name}.json"
+        if path not in files:
+            files[path] = json.loads(path.read_text(encoding="utf-8"))
+        x = files[path]
+        for k in keys:
+            x = x[int(k)] if isinstance(x, list) else x[k]
+        return dec(x, int(digits))
+
+    return json.loads(re.sub(r"\[\[([^\]]+)\]\]", number, json.dumps(words)))
+
+
+def arena_tables() -> str:
+    """Vole with and without the arena (each video left out in turn), and, on the learning curve's 16-video split, the tools
+    that were given the arena beside JABS without it. JABS takes the four corners of a square floor: open field only."""
+    a, b, j, c = (rd(common.RESULTS / f"{n}.json") for n in ("vole", "vole_noarena", "jabs", "jabs_corners"))
+    if not (a and b and j and c):
+        return ""
+
+    def table(heads: list[str], rows: list[list[str]]) -> str:
+        head = "".join(f"<th class='num'>{h}</th>" for h in heads)
+        body = "".join(f"<tr><th>{r[0]}</th>" + "".join(f"<td class='num'>{v}</td>" for v in r[1:]) + "</tr>" for r in rows)
+        return (f"<div class='card scroll'><table><thead><tr><th>Kappa, same tidying</th>{head}</tr></thead>"
+                f"<tbody>{body}</tbody></table></div>")
+
+    def loo(d: dict, t: str, beh: str, who: str = "kappa_software") -> str:
+        return dec(d[f"lovo_{t}_tidied"][beh][who]["mean"])
+
+    def split(d: dict, beh: str) -> str:
+        return dec(d["curve_oft_tidied"]["summary"][beh]["16"]["kappa"])
+
+    one = [[f"{TEST_WORDS[t]}: {WORDS[beh].lower()}", loo(a, t, beh), loo(b, t, beh), loo(j, t, beh), loo(a, t, beh, "kappa_people")]
+           for t in ("oft", "epm") for beh in common.TARGETS[t]]
+    two = [[f"Open field: {WORDS[beh].lower()}", split(a, beh), split(c, beh), split(j, beh), loo(a, "oft", beh, "kappa_people")]
+           for beh in common.TARGETS["oft"]]
+    return ("<p class='sub'>Each video judged by a tool taught on all the others.</p>"
+            + table(["Vole, with the arena", "Vole, without", "JABS, without", "People"], one)
+            + "<p class='sub'>Open field, both given the arena: each video judged by a tool taught on 16 others, the same 16 for both.</p>"
+            + table(["Vole, with the arena", "JABS, with the corners", "JABS, without", "People"], two))
+
+
+def people_band(g: str) -> dict:
+    """The three pairs of people's average agreement: lowest, highest, mean (``differences.py``). ``g``: test|behaviour."""
+    return json.loads((common.RESULTS / "differences.json").read_text(encoding="utf-8"))["people_pairs"][g]
+
+
+def differences_table() -> str:
+    """Vole minus the other tool, the same tidying, with the 95% range over videos."""
+    d = rd(common.RESULTS / "differences.json")
+    if not d:
+        return ""
+
+    def cell(x: dict) -> str:
+        num = lambda v: dec(v).replace("-0.00", "0.00").replace("-", "−")  # noqa: E731
+        won = f", {x['first_better_in']} of {x['videos']} videos" if "videos" in x else ""
+        text = f"{num(x['difference'])} ({num(x['low'])} to {num(x['high'])}{won})"
+        return f"<td class='num'>{'<b>' + text + '</b>' if x['low'] > 0 or x['high'] < 0 else text}</td>"
+
+    rows = ""
+    for t in ("oft", "epm"):
+        for b in common.TARGETS[t]:
+            cells = "".join(cell(d["left_out"][p][f"{t}|{b}"]) for p in ("vole-jabs", "vole_noarena-jabs", "vole-simba_bp8"))
+            rows += f"<tr><th>{TEST_WORDS[t]}: {WORDS[b].lower()}</th>{cells}</tr>"
+    return ("<table><thead><tr><th>Difference in kappa (95% range, videos where Vole is better)</th><th class='num'>Vole − JABS</th>"
+            "<th class='num'>Vole without the arena − JABS</th><th class='num'>Vole − SimBA (8-point)</th></tr></thead>"
+            f"<tbody>{rows}</tbody></table>")
+
+
 def sturman(scored: dict, suffix: str = "") -> dict:
     """kappa (mean, min, max over people), bout F1, seconds ICC per tool, test and behaviour; people's band."""
     out: dict = {"people": {}, "tools": {}}
@@ -62,7 +144,7 @@ def sturman(scored: dict, suffix: str = "") -> dict:
                 t = ((res or {}).get(f"lovo_{test}{suffix}") or {}).get(b)
                 if not t:
                     continue
-                out["people"].setdefault(g, t["kappa_people"])
+                out["people"].setdefault(g, people_band(g))
                 out["tools"].setdefault(k, {})[g] = {
                     "kappa": t["kappa_software"], "bout_f1": t["bout_f1_software"]["mean"],
                     "bout_f1_people": t["bout_f1_people"]["mean"],
@@ -80,7 +162,7 @@ def transfer(scored: dict) -> dict:
         for k, res in scored.items():
             t = (((res or {}).get("transfer") or {}).get(f"{a}->{b}") or {}).get(beh)
             if t:
-                out["people"].setdefault(g, t["kappa_people"])
+                out["people"].setdefault(g, people_band(f"{b}|{beh}"))
                 out["tools"].setdefault(k, {})[g] = t["kappa_software"]["mean"]
     return out
 
@@ -167,12 +249,17 @@ def discovery() -> dict:
                        "ari": (d.get("ari_between_fits") or {}).get("mean"), "fits": len(nmi)}
             if k == "kpms" and d.get("vole_discovery_recorded"):
                 v = d["vole_discovery_recorded"]
-                rows["vole"] = {"nmi": [v["nmi"], v["nmi"]], "ami": None, "patterns": None,
+                rows["vole"] = {"nmi": [v["nmi"], v["nmi"]], "ami": None, "patterns": None, "how": "window patterns",
                                 "ari": v["stability"].get("agreement_between_runs_ari_mean"), "fits": v["stability"].get("runs")}
+    s = rd(PARITY / "vole_syllables_sturman_k20.json")
+    if s:
+        nmi, ami = list(s["nmi_by_fit"].values()), list(s["ami_by_fit"].values())
+        rows["vole_syllables"] = {"key": "vole", "how": "movement syllables, at most 20", "nmi": [min(nmi), max(nmi)], "ami": [min(ami), max(ami)],
+                                  "patterns": list(s["patterns_by_fit"].values()), "ari": None, "fits": len(nmi)}
     dz = rd(PARITY / "syllables_diazepam.json") or {}
     drug = {}
-    for k, name, label in (("vole", "syllables_diazepam_k20", "Vole, at most 20 patterns (its default)"),
-                           ("vole", "syllables_diazepam_k10", "Vole, at most 10 patterns"),
+    for k, name, label in (("vole", "syllables_diazepam_k20", "Vole, movement syllables, at most 20 (its default)"),
+                           ("vole", "syllables_diazepam_k10", "Vole, movement syllables, at most 10"),
                            ("deepof", "deepof_diazepam", "DeepOF (10 patterns, its default)"),
                            ("kpms", "kpms_diazepam", "keypoint-MoSeq")):
         r = dz.get("results", {}).get(name)
@@ -185,6 +272,11 @@ def discovery() -> dict:
                    "p_all_doses": [f["all_four_doses"]["overall_p"] for f in fits],
                    "false_alarms": [f["shuffled_saline_only"]["overall_p_below_0.05"] for f in fits],
                    "trials": fits[0]["shuffled_saline_only"]["trials"]}
+    w = dz.get("vole_window_patterns_recorded")
+    if w:
+        drug["vole_window_patterns"] = {"key": "vole", "label": "Vole, window patterns", "fits": 1, "patterns": ["–"],
+            "p_saline_3mg": [w["saline_vs_3mg_overall_p"]], "q_patterns": ["–"], "p_all_doses": [w["all_four_doses_overall_p"]],
+            "false_alarms": [w["shuffled_saline_only"]["overall_p_below_0.05"]], "trials": w["shuffled_saline_only"]["trials"]}
     return {"sturman": rows, "diazepam": drug}
 
 
@@ -197,7 +289,7 @@ def main() -> int:
     keys = [k for k in CLASSIFIERS if k in scored]
     published = rd(common.RESULTS / "published.json")
     rules = rd(common.RESULTS / "rules.json") or {}
-    words = rd(common.RESULTS / "report_text.json") or {}
+    words = filled(rd(common.RESULTS / "report_text.json") or {})
     groups = [f"{t}|{b}" for t in ("oft", "epm") for b in common.TARGETS[t]]
     data = {
         "keys": keys, "meta": TOOLS, "groups": groups,
@@ -216,7 +308,8 @@ def main() -> int:
         "{{SUMMARY}}": para("summary"), "{{FINDINGS}}": items("findings"), "{{CAVEATS}}": items("caveats"),
         "{{METHODS}}": para("methods"), "{{Q1}}": para("q1"), "{{CURVE}}": para("curve"), "{{TRANSFER}}": para("transfer"),
         "{{CALMS}}": para("calms"), "{{Q2}}": para("q2"), "{{Q3}}": para("q3"), "{{STRIPS}}": para("strips"),
-        "{{NEEDS}}": needs,
+        "{{NEEDS}}": needs, "{{ARENA}}": para("arena"), "{{ARENA_TABLE}}": arena_tables(), "{{DIFFERENCES}}": differences_table(), "{{SURE}}": para("sure"),
+        "{{SETTINGS}}": "".join("<tr><th>" + r[0] + "</th>" + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>" for r in words.get("settings", [])),
         "{{DATA}}": json.dumps(data, default=float).replace("</", "<\\/"),
         "{{CSS_LIGHT}}": "".join(f"--s{i + 1}:{c};" for i, c in enumerate(LIGHT)),
         "{{CSS_DARK}}": "".join(f"--s{i + 1}:{c};" for i, c in enumerate(DARK)),
@@ -285,12 +378,16 @@ a{color:var(--s1)}
 <section><h2>1. Classifiers taught with a person's labels</h2>{{Q1}}
 <div class="legend" id="lg1"></div>
 <div class="card"><h3>Every tool with the same tidying: agreement with the people, video left out (Cohen's kappa)</h3>
-<p class="sub">Grey band: the range of the three people's agreement with each other; line in it: their average. A tool inside the band agrees with the people as well as they agree with each other. Higher is better.</p>
+<p class="sub">Kappa is agreement moment by moment beyond what chance would give: 1 is perfect, 0 is chance. Grey band: how well the three people agree with each other, from the least to the most alike pair, averaged over the videos; line in it: their average. In both charts only Vole knows where the arena is.</p>
 <div class="chart" id="c_kappa"></div>
 <h3>Each tool as it comes</h3><p class="sub">The answers each tool's own route gives. Vole's include a tidying it chooses by itself from the training videos; JABS's and SimBA's do not.</p>
 <div class="chart" id="c_kappa_raw"></div><details><summary>Show as table, with bout agreement and seconds</summary><div class="scroll" id="t_kappa"></div></details></div>
+<h3>How sure the differences are</h3>{{SURE}}
+<div class="card scroll">{{DIFFERENCES}}</div>
+<h3>How much knowing the arena helps</h3>{{ARENA}}
+{{ARENA_TABLE}}
 <h3>How many videos must be labelled</h3>{{CURVE}}
-<p class="sub">Solid: the same tidying for every tool. Dashed: as the tool comes.</p><div class="grid3" id="c_curve"></div><details class="card"><summary>Show the learning curves as a table</summary><div class="scroll" id="t_curve"></div></details>
+<p class="sub">Solid: the same tidying for every tool. Dashed: as the tool comes. SimBA is shown with your own point layout only; its better 8-point layout was not run with fewer videos.</p><div class="grid3" id="c_curve"></div><details class="card"><summary>Show the learning curves as a table</summary><div class="scroll" id="t_curve"></div></details>
 <h3>Taught on one apparatus, used on the other</h3>{{TRANSFER}}
 <div class="card"><div class="chart" id="c_transfer"></div><details><summary>Show as table</summary><div class="scroll" id="t_transfer"></div></details></div>
 <h3>Two mice together: CalMS21</h3>{{CALMS}}
@@ -311,6 +408,8 @@ a{color:var(--s1)}
 <div class="card scroll"><table><thead><tr><th>Tool</th><th>Install</th><th>What it needs from you</th><th>Time on these data</th><th>Licence</th></tr></thead><tbody>{{NEEDS}}</tbody></table></div></section>
 
 <section><h2>Method</h2>{{METHODS}}
+<h3>How each classifier was set up</h3>
+<div class="card scroll"><table><thead><tr><th></th><th>Vole</th><th>JABS</th><th>SimBA</th></tr></thead><tbody>{{SETTINGS}}</tbody></table></div>
 <h3>Limits of this comparison</h3><ul>{{CAVEATS}}</ul></section>
 <footer>Made with Vole's comparison tools (<code>eval/tools/bh_compare/</code>). Numbers in <code>eval/results/bh_compare/</code> and <code>eval/results/parity/</code>.</footer>
 </main>
@@ -333,7 +432,7 @@ function hover(node,fn){node.addEventListener('pointermove',e=>fn(e));node.addEv
 function legend(id,keys,band){const L=document.getElementById(id);for(const k of keys){const s=document.createElement('span');const i=document.createElement('i');i.style.background=col(k);s.appendChild(i);
  s.appendChild(document.createTextNode(name(k)));L.appendChild(s);}
  if(band){const s=document.createElement('span');const i=document.createElement('i');i.className='band';s.appendChild(i);s.appendChild(document.createTextNode('People with each other'));L.appendChild(s);}}
-const f2=v=>v==null||!isFinite(v)?'–':v.toFixed(2);
+const f2=v=>v==null||!isFinite(v)?'–':(Math.round(v*100+1e-6)/100).toFixed(2);
 function mkTable(host,head,rows){const t=document.createElement('table');const h=t.createTHead().insertRow();
  head.forEach((c,i)=>{const x=document.createElement('th');x.textContent=c;if(i)x.className='num';h.appendChild(x);});
  const b=t.createTBody();for(const r of rows){const tr=b.insertRow();if(r.ref)tr.className='ref';r.cells.forEach((c,i)=>{const td=i?tr.insertCell():document.createElement('th');if(!i)tr.appendChild(td);
@@ -350,14 +449,14 @@ function grouped(id,groups,words,keys,val,band,ymax=1,ymin=0){
    el('line',{x1:x0-6,x2:x1+4,y1:y(bd.mean),y2:y(bd.mean),class:'pm'},svg);}
   keys.forEach((k,ki)=>{const v=val(k,g);if(v==null)return;const x=x0+ki*(bw+2),h=Math.max(0,y(0)-y(v)),r=Math.min(4,h);
    const p=el('path',{d:`M${x},${y(0)}V${y(0)-h+r}q0,-${r} ${r},-${r}h${bw-2*r}q${r},0 ${r},${r}V${y(0)}Z`,fill:col(k),class:'bar',tabindex:0},svg);
-   hover(p,e=>showTip(e,v.toFixed(2),[[name(k),col(k)],[words[g],null]].concat(bd?[[`people ${bd.mean.toFixed(2)} (${bd.min.toFixed(2)}–${bd.max.toFixed(2)})`,null]]:[])));});
+   hover(p,e=>showTip(e,f2(v),[[name(k),col(k)],[words[g],null]].concat(bd?[[`people ${f2(bd.mean)} (${f2(bd.min)}–${f2(bd.max)})`,null]]:[])));});
   const parts=words[g].split(': ');parts.forEach((s,i)=>{const t=el('text',{x:ml+gi*gw+gw/2,y:H-28+i*14,'text-anchor':'middle'},svg);t.textContent=s;});});}
 // Q1
 legend('lg1',D.keys,true);
 const S=D.sturman,SR=D.sturmanRaw;
 grouped('c_kappa_raw',D.groups,D.groupWords,D.keys,(k,g)=>(SR.tools[k]||{})[g]?SR.tools[k][g].kappa.mean:null,g=>SR.people[g]);
 grouped('c_kappa',D.groups,D.groupWords,D.keys,(k,g)=>(S.tools[k]||{})[g]?S.tools[k][g].kappa.mean:null,g=>S.people[g]);
-mkTable('t_kappa',['','Kappa','People','Bout F1','People','Seconds ICC','People','Seconds / video','People'],
+mkTable('t_kappa',['','Kappa','People','Bout F1','People','Seconds per video agree (ICC)','People','Seconds / video','People'],
  D.groups.flatMap(g=>D.keys.flatMap(k=>[[S,'same tidying'],[SR,'as it comes']].filter(([s])=>(s.tools[k]||{})[g]).map(([s,how])=>{const t=s.tools[k][g];
   return{key:k,cells:[D.groupWords[g]+' · '+name(k)+', '+how,f2(t.kappa.mean),f2(S.people[g].mean),f2(t.bout_f1),f2(t.bout_f1_people),f2(t.icc),f2(t.icc_people),t.seconds.toFixed(1),t.seconds_people.toFixed(1)]};}))));
 // learning curves: small multiples, one per open-field behaviour
@@ -381,7 +480,7 @@ mkTable('t_kappa',['','Kappa','People','Bout F1','People','Seconds ICC','People'
   const cross=el('line',{y1:mt,y2:H-mb,class:'ax',style:'display:none'},svg);const hit=el('rect',{x:ml,y:mt,width:W-ml-mr,height:H-mt-mb,fill:'transparent'},svg);
   hit.addEventListener('pointermove',e=>{const bb=svg.getBoundingClientRect();const px=(e.clientX-bb.left)/bb.width*W;const n=ns.reduce((a,c)=>Math.abs(x(c)-px)<Math.abs(x(a)-px)?c:a);
    cross.setAttribute('x1',x(n));cross.setAttribute('x2',x(n));cross.style.display='';
-   showTip(e,`${n} video${n>1?'s':''} labelled`,ks.map(k=>[`${f2((D.curves[k][b]||{})[n])}  ${name(k)}`,col(k)]).concat(pb?[[`people ${pb.mean.toFixed(2)}`,null]]:[]));});
+   showTip(e,`${n} video${n>1?'s':''} labelled`,ks.map(k=>[`${f2((D.curves[k][b]||{})[n])}  ${name(k)}`,col(k)]).concat(pb?[[`people ${f2(pb.mean)}`,null]]:[]));});
   hit.addEventListener('pointerleave',()=>{cross.style.display='none';hideTip();});}
  mkTable('t_curve',['','1','2','4','8','16'],rows);})();
 // transfer
@@ -401,7 +500,7 @@ mkTable('t_kappa',['','Kappa','People','Bout F1','People','Seconds ICC','People'
   const ks=Object.keys(s.tools);const rows=[['People (2 of 3)',s.people,'var(--ink)',null]].concat(ks.map(k=>[name(k),s.tools[k],col(k),s.kappa[k]]));
   const W=900,rh=20,ml=190,mr=10,mt=4,H=mt+rows.length*(rh+6)+22;const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img'},c);const x=t=>ml+(W-ml-mr)*t/s.length_s;
   for(const u of s.unscored)el('rect',{x:x(u[0]),width:Math.max(1,x(u[1])-x(u[0])),y:mt,height:rows.length*(rh+6),class:'band'},svg);
-  rows.forEach(([nm,runs,colour,kap],i)=>{const yy=mt+i*(rh+6);const t=el('text',{x:ml-8,y:yy+rh-6,'text-anchor':'end',style:'font-size:13px'},svg);t.textContent=nm+(kap!=null?`  κ ${kap.toFixed(2)}`:'');
+  rows.forEach(([nm,runs,colour,kap],i)=>{const yy=mt+i*(rh+6);const t=el('text',{x:ml-8,y:yy+rh-6,'text-anchor':'end',style:'font-size:13px'},svg);t.textContent=nm+(kap!=null?`  κ ${f2(kap)}`:'');
    el('line',{x1:ml,x2:W-mr,y1:yy+rh/2,y2:yy+rh/2,class:'gl'},svg);
    for(const r of runs){const rc=el('rect',{x:x(r[0]),width:Math.max(1.5,x(r[1])-x(r[0])),y:yy,height:rh,rx:2,fill:colour,class:'bar',tabindex:0},svg);
     hover(rc,e=>showTip(e,`${(r[1]-r[0]).toFixed(1)} s`,[[nm,colour],[`${(s.start_s+r[0]).toFixed(1)}–${(s.start_s+r[1]).toFixed(1)} s in the video`,null]]));}});
@@ -415,8 +514,8 @@ mkTable('t_kappa',['','Kappa','People','Bout F1','People','Seconds ICC','People'
  mkTable('t_rules',['','Rule','People'],rows);})();
 // discovery
 (function(){const Q=D.discovery;const rng=a=>a==null?'–':(a[0]===a[1]?f2(a[0]):f2(a[0])+'–'+f2(a[1]));
- mkTable('t_disc',['Sturman open field, 20 videos','Patterns','Information about the people\'s labels (NMI)','Adjusted (AMI)','Fits agree with each other (ARI)'],
-  Object.entries(Q.sturman).map(([k,r])=>({key:k,cells:[name(k)+` (${r.fits} fits)`,r.patterns?[...new Set(r.patterns)].join(', '):'–',rng(r.nmi),rng(r.ami),f2(r.ari)]})));
+ mkTable('t_disc',['Sturman open field, 20 videos','Patterns','Overlap with the people\'s labels, 0 to 1 (NMI)','The same, chance taken out (AMI)','Two fits agree with each other, 0 to 1 (ARI)'],
+  Object.entries(Q.sturman).map(([k,r])=>({key:r.key||k,cells:[name(r.key||k)+(r.how?', '+r.how:'')+` (${r.fits} fit${r.fits>1?'s':''})`,r.patterns?[...new Set(r.patterns)].join(', '):'–',rng(r.nmi),rng(r.ami),f2(r.ari)]})));
  mkTable('t_drug',['Diazepam, 10 min per mouse','Patterns','Saline vs 3 mg/kg (p)','Patterns that differ (q < 0.05)','All four doses (p)','False alarms, saline split in two'],
   Object.values(Q.diazepam).map(r=>({key:r.key,cells:[r.label+` (${r.fits} fit${r.fits>1?'s':''})`,r.patterns.join(', '),r.p_saline_3mg.map(f=>f.toFixed(3)).join(', '),r.q_patterns.join(', '),r.p_all_doses.map(f=>f.toFixed(3)).join(', '),r.false_alarms.map(f=>f+' of '+r.trials).join(', ')]})));})();
 </script></body></html>

@@ -65,7 +65,7 @@ protocol, number and the command that reproduces it: **[docs/VALIDATION.md](docs
 | General pose model on labs it never saw (five labs) | SuperAnimal-TopViewMouse (DeepLabCut), people's labels | three labs: level or better on nose and tail base, ears behind on one. Two others (DeepLabCut's open field, TriMouse): behind over all points, 9.2 against 4.9 px and 22.9 against 9.0 |
 | Training pose from 10–50 labelled frames | DeepLabCut on two labs, SLEAP on one of them, same frames, people's labels | lower error than both; about level with DeepLabCut's best from 100 frames on |
 | Three look-alike mice, 7 minutes (UDMT data) | a person's names on 94 frames, one every 4.5 s | no name change left unlisted; 6 of 117 contacts listed for checking |
-| Pair behaviours (CalMS21, with the dataset's pose) | an expert's frame labels | F1: investigation 0.85, mount 0.92, attack 0.66 (published baseline 0.84, 0.90, 0.75) |
+| Pair behaviours (CalMS21, with the dataset's pose) | an expert's frame labels | F1: investigation 0.85, mount 0.92, attack 0.77 (published baseline 0.84, 0.90, 0.75) |
 | White mice on white bedding (one 6-second DAMM clip, three mice) | a person's outlines | found on 84% of frames (0% before the learned finder), names right 95%; promising, not proven |
 
 What has **not** been shown yet, and other known limits, are listed in the report and in the

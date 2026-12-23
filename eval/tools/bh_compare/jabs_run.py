@@ -120,7 +120,8 @@ def write_placeholder_video(path: Path, frames: int, fps: float) -> None:
     tmp.replace(path)
 
 
-def write_legacy_pose(path: Path, xy: np.ndarray, conf: np.ndarray, cm_per_pixel: float | None):
+def write_legacy_pose(path: Path, xy: np.ndarray, conf: np.ndarray, cm_per_pixel: float | None,
+                      corners: np.ndarray | None = None):
     """Legacy JABS pose file. xy (T, [N,] 12, 2) as x, y pixels; conf (T, [N,] 12).
 
     v2 (no instance axis): points, confidence. v4: plus id_mask (0 = valid) and
@@ -146,6 +147,8 @@ def write_legacy_pose(path: Path, xy: np.ndarray, conf: np.ndarray, cm_per_pixel
         if cm_per_pixel is not None:
             g.attrs["cm_per_pixel"] = np.float32(cm_per_pixel)
             g.attrs["cm_per_pixel_source"] = "manually_set"
+        if corners is not None:  # (4, 2), x, y pixels: JABS's one static object of an arena
+            h5.create_dataset("static_objects/corners", data=np.asarray(corners, np.float32))
     tmp.replace(path)
 
 
@@ -173,14 +176,16 @@ def map_points(points: np.ndarray, scores: np.ndarray, names: list[str], mapping
     return xy, cf
 
 
-def prepare_sturman() -> dict:
+def prepare_sturman(corners: bool = False) -> dict:
+    """``corners``: the open field only, its four floor corners given as JABS's static object (distances and bearings
+    to corners, walls and centre): the arena knowledge JABS can use. The plus maze has no such four corners."""
     m = manifest()
-    feat = WORK / "feat_sturman"
+    feat = WORK / ("feat_open_field_corners" if corners else "feat_sturman")
     feat.mkdir(parents=True, exist_ok=True)
     legacy_dir = WORK / "legacy"
     legacy_dir.mkdir(parents=True, exist_ok=True)
     info = {}
-    for test in ("oft", "epm"):
+    for test in ("oft",) if corners else ("oft", "epm"):
         for video in m["tests"][test]:
             d = sturman_npz(test, video)
             T = len(d["time_s"])
@@ -188,8 +193,11 @@ def prepare_sturman() -> dict:
             fps = round(fps, 3)
             xy, cf = map_points(d["points"][..., :2], d["points"][..., 2], STURMAN_POINTS,
                                 STURMAN_MAP)
-            legacy = legacy_dir / f"{video}_pose_est_v2.h5"
-            write_legacy_pose(legacy, xy, cf, 1.0 / STURMAN_PX_PER_CM[test])
+            ring = np.load(INPUTS / f"arena_{test}_{video}.npy") if corners else None
+            if corners and ring.shape != (4, 2):
+                raise RuntimeError(f"{video}: the floor outline has {len(ring)} corners, not four")
+            legacy = legacy_dir / (f"{video}_corners_v2.h5" if corners else f"{video}_pose_est_v2.h5")
+            write_legacy_pose(legacy, xy, cf, 1.0 / STURMAN_PX_PER_CM[test], ring)
             import cv2
 
             cap = cv2.VideoCapture(str(ROOT / f"eval/data/sturman/{video}.mp4"))
@@ -251,6 +259,10 @@ def cmd_prepare(which: str) -> None:
         out["sturman_videos"] = prepare_sturman()
         out["sturman_pose_seconds"] = time.perf_counter() - t0
         out["sturman_jabs_init_seconds"] = jabs_init(WORK / "feat_sturman")
+        p.write_text(json.dumps(out, indent=1))
+    if which == "corners":
+        prepare_sturman(corners=True)
+        out["corners_jabs_init_seconds"] = jabs_init(WORK / "feat_open_field_corners")
         p.write_text(json.dumps(out, indent=1))
     if which in ("calms21", "all"):
         t0 = time.perf_counter()
@@ -544,12 +556,15 @@ def calms_labels(behaviours):
     return labels_of
 
 
+WORK_RUNS = "runs"
+
+
 def run_fold(tag: str, feat: Path, train_videos, test_videos, behaviours, labels_of, T_of,
              identity=0) -> dict:
     """Train one classifier per behaviour on train_videos, predict test_videos.
 
     Writes preds/jabs/<tag>/<video>.npz. Test labels are never read here."""
-    work = WORK / "runs" / tag
+    work = WORK / WORK_RUNS / tag
     proj = work / "project"
     rec = {"train": list(train_videos), "test": list(test_videos), "behaviours": {}}
     t0 = time.perf_counter()
@@ -603,12 +618,15 @@ def calms_T(name):
     return len(np.load(CALMS / f"{name}.npz")["annotations"])
 
 
+CORNERS = False  # run --corners: the curve's 16-video folds with the arena's corners, in preds/jabs/_corners
+
+
 def protocol(name: str, only: str | None) -> None:
     if TRAINER == "varying" and name == "lovo_epm":  # the check of that route: written beside the results
         global PREDS
         PREDS = WORK / "verify" / "varying"
     m = manifest()
-    feat_s = WORK / "feat_sturman"
+    feat_s = WORK / ("feat_open_field_corners" if CORNERS else "feat_sturman")
     oft, epm = m["tests"]["oft"], m["tests"]["epm"]
     beh_oft = ["Supported", "Unsupported", "Grooming"]
     beh_epm = ["Head_Dip", "Stretch", "Rearing", "Grooming"]
@@ -629,6 +647,8 @@ def protocol(name: str, only: str | None) -> None:
         splits = json.loads((INPUTS / "curve_splits.json").read_text())
         for s in splits:
             tag = f"curve/f{s['fold']}_n{s['videos']}"
+            if CORNERS and s["videos"] != 16:
+                continue
             if only and tag != only:
                 continue
             if (PREDS / tag).exists() and all((PREDS / tag / f"{v}.npz").exists()
@@ -742,7 +762,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("prepare")
-    p.add_argument("--set", default="all", choices=["sturman", "calms21", "all"])
+    p.add_argument("--set", default="all", choices=["sturman", "corners", "calms21", "all"])
     r = sub.add_parser("run")
     r.add_argument("protocol")
     r.add_argument("--only", default=None)
@@ -750,13 +770,18 @@ def main() -> None:
     r.add_argument("--varying", action="store_true", help="leave out features that never vary (CalMS21: fits in memory); "
                    "with lovo_epm, the check of that route")
     sub.add_parser("settings")
+    r.add_argument("--corners", action="store_true", help="the curve's 16-video folds with the arena's corners given to JABS")
     a = ap.parse_args()
     from jabs.classifier import classifier_utils
     assert classifier_utils.LABEL_THRESHOLD == MIN_LABELS
     if a.cmd == "prepare":
         cmd_prepare(a.set)
     elif a.cmd == "run":
-        global TRAINER
+        global TRAINER, CORNERS, PREDS, WORK_RUNS
+        if a.corners:
+            if a.protocol != "curve":
+                raise SystemExit("--corners is for curve (each open-field video judged once, taught by 16 others)")
+            CORNERS, PREDS, WORK_RUNS = True, PREDS / "_corners", "runs_corners"
         TRAINER = "cli" if a.cli else "varying" if a.varying else "lean"
         names = (["lovo_epm", "transfer_oft_epm", "transfer_epm_oft", "lovo_oft", "curve",
                   "calms21"] if a.protocol == "all" else [a.protocol])
@@ -764,7 +789,12 @@ def main() -> None:
             t0 = time.perf_counter()
             protocol(n, a.only)
             print(f"== {n} done in {time.perf_counter() - t0:.0f}s", flush=True)
-        cmd_settings()
+        if a.corners:
+            base = json.loads((PREDS.parent / "settings.json").read_text())
+            base["arena"] = "the floor's four corners as the pose file's static object: distances and bearings to corners, walls, centre"
+            (PREDS / "settings.json").write_text(json.dumps(base, indent=1))
+        else:
+            cmd_settings()
     else:
         cmd_settings()
 

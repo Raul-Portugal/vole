@@ -476,10 +476,25 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
   `8b7337a`, tag on `676daf8`, which differs only in tests and documents). Installed copy checked: plus-maze self-check, two-mouse
   social test, pose on the graphics card, clean uninstall (`eval/results/install_check/2026-12-23.json`). GitHub's tests
   passed; the files were downloaded again and match SHA256SUMS. Models unchanged.
-- **Next:** one person taking one real study through the program, watched without help (needs the lab); then the
-  behaviour comparison under REVIEW-3 section 5's terms. No new features before that.
+- **Next:** one person taking one real study through the program, watched without help (needs the lab). No new features before
+  that.
 
-**Session 37 (to 2026-12-15): behaviour comparison with SimBA, JABS and DeepOF, in progress (`docs/BH-COMPARE.md`).**
+**Behaviour comparison with JABS, SimBA, DeepOF and keypoint-MoSeq: finished 2026-12-23 (`docs/BH-COMPARE.md`, VALIDATION 16b).**
+- With the same tidying for every tool, Vole leads on rearing against the wall (kappa 0.87; JABS 0.70, SimBA 0.62) and head dips
+  (0.77; 0.60; 0.47), level with people. **The lead is the arena's outline, not the classifier:** without it Vole falls to 0.69 and 0.48;
+  JABS given the open field's corners reaches 0.87 on the split where Vole has 0.89.
+- On the other five Vole is ahead on stretches, slightly on free rearing, level with JABS on the rest; both below people except
+  plus-maze grooming. **On CalMS21 the tools are close:** mean F1 0.86, JABS 0.85, SimBA 0.85.
+- An independent review of the report found that the tidying on CalMS21 was chosen by a rule that rewarded marking nothing
+  (mean kappa per video, attack in 5 of 19 videos), which had made a lead for Vole. Corrected, with ten smaller points.
+- **Found in Vole itself, not changed:** `classify.choose_smoothing` uses the same rule (mean kappa per video), so a behaviour
+  absent from many training videos gets too strict a tidying. Probably why half of the short attacks are missed (17a). Changing it moves
+  every trained classifier: needs its own measurement on Sturman and CalMS21.
+- Not done: SimBA with drawn regions; Vole's own tracking with the shared tidying (dropped, the owner's word).
+- The page is made by `eval/tools/bh_compare/report.py` into `eval/out/bh_compare/report.html`. It shows stretches of the people's
+  labels (GPL-3.0, evaluation only), so it is not in the repository. Lessons: `docs/notes/comparing-behaviour-tools-fairly.md`.
+
+**Session 37 (to 2026-12-15): where the comparison stood before it was finished.**
 - Not ready to publish: only Vole's output is tidied (threshold, smoothing), SimBA's 8-point run stopped at 6 of 20 open-field
   videos, JABS has no CalMS21, and `score.py` must be run again. Terms for finishing it are in REVIEW-3 section 5. The SimBA and
   JABS adapters and two result files are not committed yet.
