@@ -18,7 +18,8 @@ free rearing from 0.45 to 0.52 (Vole on the same split 0.89 and 0.51).
 **How the tidying is chosen.** Kappa is undefined in a video without the behaviour when nothing is marked, and 0 as soon as one frame is.
 Choosing by the mean kappa per video therefore rewards marking nothing when the behaviour is rare. On CalMS21 (attack in 5 of
 19 test videos) that alone held JABS at 0.67 on attack instead of 0.78, and made a lead for Vole that was not real. Choose by
-the measure reported, over the videos joined. `vole.behaviour.classify.choose_smoothing` still has this weakness.
+the measure reported, over the videos joined. `vole.behaviour.classify.choose_smoothing` still has this weakness
+(`choosing-the-tidying-for-rare-behaviours.md`).
 
 **Say how sure.** Draw the videos again and give the range (`differences.py`). The people's band must be the averages of the pairs of
 people, not the lowest and highest single video: that band was so wide that a kappa of 0.14 fell inside it.

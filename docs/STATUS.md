@@ -488,8 +488,10 @@ session 15 section. **Shipped** as the general top-view mouse model (`vole.pose.
 - An independent review of the report found that the tidying on CalMS21 was chosen by a rule that rewarded marking nothing
   (mean kappa per video, attack in 5 of 19 videos), which had made a lead for Vole. Corrected, with ten smaller points.
 - **Found in Vole itself, not changed:** `classify.choose_smoothing` uses the same rule (mean kappa per video), so a behaviour
-  absent from many training videos gets too strict a tidying. Probably why half of the short attacks are missed (17a). Changing it moves
-  every trained classifier: needs its own measurement on Sturman and CalMS21.
+  absent from many training videos gets too strict a tidying. Measured the same day: one kappa
+  over the videos joined finds more attacks (test F1 0.765 to 0.805) with more false ones, but on the 70 training videos gains
+  0.011 where 0.02 was asked beforehand. **Not taken**; it waits on the local branch `tidying-rule`
+  (`docs/notes/choosing-the-tidying-for-rare-behaviours.md`).
 - Not done: SimBA with drawn regions; Vole's own tracking with the shared tidying (dropped, the owner's word).
 - The page is made by `eval/tools/bh_compare/report.py` into `eval/out/bh_compare/report.html`. It shows stretches of the people's
   labels (GPL-3.0, evaluation only), so it is not in the repository. Lessons: `docs/notes/comparing-behaviour-tools-fairly.md`.

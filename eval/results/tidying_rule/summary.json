@@ -1,0 +1,330 @@
+{
+ "rules": [
+  "mean kappa per video (now)",
+  "kappa over the videos joined",
+  "F1 over the videos joined",
+  "mean kappa, videos with it"
+ ],
+ "calms21": {
+  "training_videos_nested": {
+   "mean kappa per video (now)": {
+    "attack": {
+     "f1": 0.711,
+     "precision": 0.801,
+     "recall": 0.64,
+     "kappa_joined": 0.704,
+     "mean_kappa_videos_with_it": 0.521
+    },
+    "investigation": {
+     "f1": 0.857,
+     "precision": 0.836,
+     "recall": 0.878,
+     "kappa_joined": 0.796,
+     "mean_kappa_videos_with_it": 0.685
+    },
+    "mount": {
+     "f1": 0.85,
+     "precision": 0.846,
+     "recall": 0.855,
+     "kappa_joined": 0.841,
+     "mean_kappa_videos_with_it": 0.732
+    },
+    "average_f1": 0.806
+   },
+   "kappa over the videos joined": {
+    "attack": {
+     "f1": 0.722,
+     "precision": 0.697,
+     "recall": 0.749,
+     "kappa_joined": 0.714,
+     "mean_kappa_videos_with_it": 0.593
+    },
+    "investigation": {
+     "f1": 0.854,
+     "precision": 0.843,
+     "recall": 0.866,
+     "kappa_joined": 0.794,
+     "mean_kappa_videos_with_it": 0.679
+    },
+    "mount": {
+     "f1": 0.852,
+     "precision": 0.831,
+     "recall": 0.874,
+     "kappa_joined": 0.843,
+     "mean_kappa_videos_with_it": 0.736
+    },
+    "average_f1": 0.809
+   },
+   "F1 over the videos joined": {
+    "attack": {
+     "f1": 0.724,
+     "precision": 0.697,
+     "recall": 0.754,
+     "kappa_joined": 0.716,
+     "mean_kappa_videos_with_it": 0.596
+    },
+    "investigation": {
+     "f1": 0.856,
+     "precision": 0.837,
+     "recall": 0.876,
+     "kappa_joined": 0.795,
+     "mean_kappa_videos_with_it": 0.682
+    },
+    "mount": {
+     "f1": 0.852,
+     "precision": 0.826,
+     "recall": 0.879,
+     "kappa_joined": 0.843,
+     "mean_kappa_videos_with_it": 0.738
+    },
+    "average_f1": 0.811
+   },
+   "mean kappa, videos with it": {
+    "attack": {
+     "f1": 0.723,
+     "precision": 0.666,
+     "recall": 0.791,
+     "kappa_joined": 0.715,
+     "mean_kappa_videos_with_it": 0.613
+    },
+    "investigation": {
+     "f1": 0.857,
+     "precision": 0.836,
+     "recall": 0.878,
+     "kappa_joined": 0.796,
+     "mean_kappa_videos_with_it": 0.685
+    },
+    "mount": {
+     "f1": 0.846,
+     "precision": 0.796,
+     "recall": 0.902,
+     "kappa_joined": 0.836,
+     "mean_kappa_videos_with_it": 0.739
+    },
+    "average_f1": 0.809
+   }
+  },
+  "test_videos": {
+   "mean kappa per video (now)": {
+    "attack": {
+     "f1": 0.765,
+     "precision": 0.87,
+     "recall": 0.682,
+     "kappa_joined": 0.754,
+     "mean_kappa_videos_with_it": 0.728
+    },
+    "investigation": {
+     "f1": 0.849,
+     "precision": 0.822,
+     "recall": 0.878,
+     "kappa_joined": 0.801,
+     "mean_kappa_videos_with_it": 0.746
+    },
+    "mount": {
+     "f1": 0.924,
+     "precision": 0.92,
+     "recall": 0.927,
+     "kappa_joined": 0.913,
+     "mean_kappa_videos_with_it": 0.799
+    },
+    "average_f1": 0.846
+   },
+   "kappa over the videos joined": {
+    "attack": {
+     "f1": 0.805,
+     "precision": 0.818,
+     "recall": 0.793,
+     "kappa_joined": 0.796,
+     "mean_kappa_videos_with_it": 0.778
+    },
+    "investigation": {
+     "f1": 0.848,
+     "precision": 0.841,
+     "recall": 0.856,
+     "kappa_joined": 0.802,
+     "mean_kappa_videos_with_it": 0.747
+    },
+    "mount": {
+     "f1": 0.924,
+     "precision": 0.92,
+     "recall": 0.927,
+     "kappa_joined": 0.913,
+     "mean_kappa_videos_with_it": 0.799
+    },
+    "average_f1": 0.859
+   },
+   "F1 over the videos joined": {
+    "attack": {
+     "f1": 0.805,
+     "precision": 0.818,
+     "recall": 0.793,
+     "kappa_joined": 0.796,
+     "mean_kappa_videos_with_it": 0.778
+    },
+    "investigation": {
+     "f1": 0.849,
+     "precision": 0.822,
+     "recall": 0.878,
+     "kappa_joined": 0.801,
+     "mean_kappa_videos_with_it": 0.746
+    },
+    "mount": {
+     "f1": 0.923,
+     "precision": 0.909,
+     "recall": 0.939,
+     "kappa_joined": 0.913,
+     "mean_kappa_videos_with_it": 0.802
+    },
+    "average_f1": 0.859
+   },
+   "mean kappa, videos with it": {
+    "attack": {
+     "f1": 0.817,
+     "precision": 0.798,
+     "recall": 0.838,
+     "kappa_joined": 0.808,
+     "mean_kappa_videos_with_it": 0.794
+    },
+    "investigation": {
+     "f1": 0.849,
+     "precision": 0.822,
+     "recall": 0.878,
+     "kappa_joined": 0.801,
+     "mean_kappa_videos_with_it": 0.746
+    },
+    "mount": {
+     "f1": 0.919,
+     "precision": 0.889,
+     "recall": 0.95,
+     "kappa_joined": 0.907,
+     "mean_kappa_videos_with_it": 0.798
+    },
+    "average_f1": 0.862
+   }
+  },
+  "chosen": {
+   "mean kappa per video (now)": {
+    "attack": {
+     "smooth_s": 0.0,
+     "threshold": 0.8,
+     "min_s": 0.6,
+     "gap_s": 0.6
+    },
+    "investigation": {
+     "smooth_s": 0.3,
+     "threshold": 0.6,
+     "min_s": 0.0,
+     "gap_s": 0.6
+    },
+    "mount": {
+     "smooth_s": 0.3,
+     "threshold": 0.6,
+     "min_s": 0.6,
+     "gap_s": 0.6
+    }
+   },
+   "kappa over the videos joined": {
+    "attack": {
+     "smooth_s": 0.7,
+     "threshold": 0.4,
+     "min_s": 0.6,
+     "gap_s": 0.6
+    },
+    "investigation": {
+     "smooth_s": 0.0,
+     "threshold": 0.7,
+     "min_s": 0.0,
+     "gap_s": 0.6
+    },
+    "mount": {
+     "smooth_s": 0.3,
+     "threshold": 0.6,
+     "min_s": 0.6,
+     "gap_s": 0.6
+    }
+   },
+   "F1 over the videos joined": {
+    "attack": {
+     "smooth_s": 0.7,
+     "threshold": 0.4,
+     "min_s": 0.6,
+     "gap_s": 0.6
+    },
+    "investigation": {
+     "smooth_s": 0.3,
+     "threshold": 0.6,
+     "min_s": 0.0,
+     "gap_s": 0.6
+    },
+    "mount": {
+     "smooth_s": 0.3,
+     "threshold": 0.5,
+     "min_s": 0.6,
+     "gap_s": 0.6
+    }
+   },
+   "mean kappa, videos with it": {
+    "attack": {
+     "smooth_s": 0.0,
+     "threshold": 0.3,
+     "min_s": 0.3,
+     "gap_s": 0.6
+    },
+    "investigation": {
+     "smooth_s": 0.3,
+     "threshold": 0.6,
+     "min_s": 0.0,
+     "gap_s": 0.6
+    },
+    "mount": {
+     "smooth_s": 0.0,
+     "threshold": 0.4,
+     "min_s": 0.6,
+     "gap_s": 0.6
+    }
+   }
+  }
+ },
+ "sturman": {
+  "mean kappa per video (now)": {
+   "oft|Supported": 0.8654,
+   "oft|Unsupported": 0.4882,
+   "oft|Grooming": 0.5298,
+   "epm|Head Dip": 0.7722,
+   "epm|Stretch": 0.3077,
+   "epm|Rearing": 0.2324,
+   "epm|Grooming": 0.8356,
+   "average": 0.5759
+  },
+  "kappa over the videos joined": {
+   "oft|Supported": 0.8654,
+   "oft|Unsupported": 0.5033,
+   "oft|Grooming": 0.5255,
+   "epm|Head Dip": 0.7722,
+   "epm|Stretch": 0.33,
+   "epm|Rearing": 0.2181,
+   "epm|Grooming": 0.8358,
+   "average": 0.5786
+  },
+  "F1 over the videos joined": {
+   "oft|Supported": 0.8654,
+   "oft|Unsupported": 0.5033,
+   "oft|Grooming": 0.5279,
+   "epm|Head Dip": 0.7722,
+   "epm|Stretch": 0.3289,
+   "epm|Rearing": 0.2188,
+   "epm|Grooming": 0.8358,
+   "average": 0.5789
+  },
+  "mean kappa, videos with it": {
+   "oft|Supported": 0.8654,
+   "oft|Unsupported": 0.4882,
+   "oft|Grooming": 0.5298,
+   "epm|Head Dip": 0.7722,
+   "epm|Stretch": 0.3077,
+   "epm|Rearing": 0.2324,
+   "epm|Grooming": 0.8356,
+   "average": 0.5759
+  }
+ }
+}
