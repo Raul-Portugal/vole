@@ -288,7 +288,7 @@ def output_folder(project: Project, video_id: int, run_id: int) -> Path:
     """Each analysis writes into its own folder, so a later analysis of the same video with other
     settings never overwrites the files an earlier one's record points to."""
     video = project.get_video(video_id)
-    return project.path / "tracks" / f"{video_id:04d}_{Path(video.abs_path).stem}" / f"run_{run_id:04d}"
+    return project.path / "tracks" / f"{video_id:04d}_{Path(video.abs_path).stem.rstrip(' .')}" / f"run_{run_id:04d}"
 
 
 def parent_alive() -> bool:

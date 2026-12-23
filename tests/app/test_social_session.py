@@ -208,7 +208,7 @@ def test_motifs_of_the_pair(qapp, social_video, tmp_path):
     s.set_fit(OpenFieldFit(corners=c, side_cm=40.0))
     s.duration_min = 0.0
     for i, k in enumerate(keys):
-        s.set_subject(k, animal="Rex, Tom", group="a" if i < 3 else "b")
+        s.set_subject(k, animal=f"Rex{i}, Tom{i}", group="a" if i < 3 else "b")
     import copy as _copy
 
     for i, k in enumerate(keys):  # each copy a little different, so the pairs differ
@@ -233,6 +233,27 @@ def test_motifs_of_the_pair(qapp, social_video, tmp_path):
     c = s.compare_two_groups("a", "b", permutations=50)
     motif = next(r for r in c.rows if r.name.startswith("Motif"))
     dots = s.subject_group_values(motif)
-    assert len(dots) == 6 and dots[0][0] == "pair0.mp4"
+    assert len(dots) == 6 and dots[0][0] == "Rex0 + Tom0"
     lone = Session()
     assert lone.pairs_unavailable()  # nothing analysed
+
+
+def test_renaming_the_animals_renames_them_in_the_corrections(qapp, social_video, tmp_path):
+    from vole.app.saved_session import open_session, save_session
+    from vole.corrections import exchange_names
+
+    s, key = _session(qapp, social_video, tmp_path)
+    s.add_correction(key, exchange_names(100, "Rex", "Tom"))
+    before = [dict(r.values) for _, r in s.results[key].analysis.results_by_animal]
+    s.set_subject(key, animal="Ada, Bob")
+    c = s.results[key].corrections[0]
+    assert (c.individual, c.other) == ("Ada", "Bob")
+    assert [n for n, _ in s.results[key].analysis.results_by_animal] == ["Ada", "Bob"]
+    assert [r.values["distance_total"] for _, r in s.results[key].analysis.results_by_animal] == [b["distance_total"] for b in before]
+    s.results[key].paths = {"tracks": str(tmp_path / "t.h5")}
+    from vole.tracks import save_tracks
+
+    save_tracks(s.results[key].tracks, tmp_path / "t.h5")
+    t = Session()
+    assert open_session(t, save_session(s)) == [] and len(t.results[key].corrections) == 1
+    assert s.results[key].analysis.record["tracker"].get("splitter", "missing") is None

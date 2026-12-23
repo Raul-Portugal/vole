@@ -78,6 +78,7 @@ CAPPED = "capped"
 NOSE_ONLY = "nose_only"
 # when to say that a lost nose may hide exploration: at least this many seconds beside the object, and more
 # than this share of the time that was, or may have been, exploring
+SLANT_WARN = 1.15  # the scale differing this much across the floor is said beside distances
 NOSE_LOST_WARN_S, NOSE_LOST_WARN_SHARE = 1.0, 0.05
 STOOD_IN_WARN_S = 0.5  # seconds judged by a stand-in body before the result says so
 OPTIONS = (WITH_START, NO_REPEATS, PER_ENTRY, CAPPED, NOSE_ONLY)
@@ -367,6 +368,19 @@ def compute_assay(
     scale = 1.0 / arena.px_per_cm if arena.px_per_cm else None
     if scale is None and any(m.kind in ("distance", "speed") for m in definition.measures):
         warnings.append("The arena has no scale, so distances and speeds are in pixels.")
+    in_cm = any(m.kind in ("distance", "speed", "path_to_entry", *PLACE_KINDS, *EXPLORE_KINDS, *SOCIAL_KINDS)
+                for m in definition.measures)
+    spread = arena.scale_spread()
+    if in_cm and spread > SLANT_WARN:
+        warnings.append(f"The camera looks at the floor at a slant: a centimetre takes {spread:.1f} times as many pixels at "
+                        "one side of the floor as at the other. The zones allow for that, but distances and speeds use one "
+                        "scale for the whole floor, so they read too short where the floor is far from the camera and too "
+                        "long where it is near. Compare them only between animals filmed the same way.")
+    aspect = float((tracks.attrs.get("video") or {}).get("pixel_aspect") or 1.0)
+    if in_cm and abs(aspect - 1.0) > 0.005:
+        warnings.append(f"The pixels of this video are not square (each is {aspect:.2f} times as wide as it is high), and "
+                        "distances do not allow for that: they can be off by as much. Convert the video to square pixels "
+                        "and analyse the copy.")
     if definition.immobility_rule is not None and len(time_s) > 1:
         fps = 1.0 / float(np.median(np.diff(time_s)))
         if fps < LOW_FRAME_RATE:
@@ -569,7 +583,7 @@ def compute_assay(
         settings={"start_s": float(start_s), "duration_s": duration, "px_per_cm": arena.px_per_cm,
                   "zone_rule": definition.zone_rule.to_dict(), "motion_rule": definition.motion_rule.to_dict(),
                   "assay": definition.id, "assay_version": definition.version,
-                  **({"immobility_rule": definition.immobility_rule.to_dict()} if imm is not None else {}),
+                  **({"immobility_rule": imm.rule.to_dict()} if imm is not None else {}),  # the one used
                   **({"exploration_rule": (definition.exploration_rule or ExplorationRule()).to_dict()}
                      if explore_cache else {}),
                   **({"social_rule": (definition.social_rule or SocialRule()).to_dict()} if social is not None else {})},

@@ -212,6 +212,18 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
 KEPT = " Its corrections, checks and scoring are kept in the saved work."
 
 
+def _moved(path: Path, folder: Path) -> Path:
+    """Where a file of a results folder is now that the folder was moved or renamed: the same place inside
+    ``folder``, if it is there; else ``path`` as it was."""
+    if path.exists():
+        return path
+    for i in range(1, len(path.parts)):
+        here = Path(folder).joinpath(*path.parts[i:])
+        if here.is_file():
+            return here
+    return path
+
+
 def _apply(session: Any, state: dict[str, Any], folder: str | Path) -> list[str]:
     """See :func:`apply_state`. Videos are indexed here (a
     second or two each); track files are read and the measures computed again. Returns plain
@@ -250,7 +262,7 @@ def _apply(session: Any, state: dict[str, Any], folder: str | Path) -> list[str]
             session.labels = LabelStore.load(labels_file)
         except (OSError, ValueError, KeyError):
             session.labels = None
-    session.out_dir = Path(state["out_dir"]) if state.get("out_dir") else folder
+    session.out_dir = Path(state["out_dir"]) if state.get("out_dir") and Path(state["out_dir"]).is_dir() else folder
     if state.get("behaviours"):
         from vole.behaviour.workspace import Workspace
 
@@ -326,13 +338,24 @@ def _apply(session: Any, state: dict[str, Any], folder: str | Path) -> list[str]
         if not tracks_file.is_absolute():
             tracks_file = folder / tracks_file
         if not tracks_file.exists():
+            tracks_file = _moved(tracks_file, folder)
+        if not tracks_file.exists():
             session.not_opened[key] = saved
             problems.append(f"The track file of {entry.name} was not found ({tracks_file}); bring it back and open this "
                             "work again, or run this video again." + (KEPT if _hand_work(saved) else ""))
             continue
+        tracks = load_tracks(tracks_file)
+        about = tracks.attrs.get("video")
+        made_from = about.get("fingerprint") if isinstance(about, dict) else None
+        if made_from and made_from != entry.index.fingerprint:
+            session.not_opened[key] = saved
+            problems.append(f"{entry.name} is not the video its results were made from: another file has taken its place. "
+                            "Its results are not shown; put the first one back and open this work again, or run this "
+                            "video again." + (KEPT if _hand_work(saved) else ""))
+            continue
         r = session.result(key)
-        r.paths = dict(saved["paths"])
-        r.tracks, r.status, r.progress = load_tracks(tracks_file), "done", 1.0
+        r.paths = {k: str(_moved(Path(p), folder)) for k, p in saved["paths"].items()}
+        r.tracks, r.status, r.progress = tracks, "done", 1.0
         r.start_s = saved.get("start_s")
         r.corrections = [Correction.from_dict(c) for c in saved.get("corrections", [])]
         r.undone = [Correction.from_dict(c) for c in saved.get("undone", [])]

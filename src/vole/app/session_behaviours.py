@@ -477,7 +477,7 @@ class BehavioursMixin:
         (``method`` "patterns": windows of posture and movement; "syllables": movement syllables from the pose
         points) over every subject's analysis window, and compares the groups when at least two have two or
         more animals."""
-        from vole.behaviour.discover import DiscoverSettings, compare_groups, discover_patterns
+        from vole.behaviour.discover import DiscoverSettings, discover_patterns
 
         subjects = {}
         for key, _ in self.behaviour_subjects():
@@ -501,13 +501,7 @@ class BehavioursMixin:
             self.discovery = discover_patterns(subjects, settings, progress)
         # a new fit numbers its patterns afresh: names given to the old numbers would land on other patterns
         self.pattern_names().clear()
-        groups = self._pair_groups() if method == "pairs" else self.discovery_groups()
-        sizes: dict[str, int] = {}
-        for g in groups.values():
-            sizes[g] = sizes.get(g, 0) + 1
-        usable = {k: g for k, g in groups.items() if sizes[g] >= 2}
-        self.discovery_comparison = (compare_groups(self.discovery, usable, permutations=2000)
-                                     if len(set(usable.values())) >= 2 else None)
+        self._compare_discovered()
 
     def discovery_done(self) -> None:
         self.changed.emit("behaviours")  # type: ignore[attr-defined]
@@ -626,13 +620,72 @@ class BehavioursMixin:
             names.update({str(v.path): v.name for v, _r in self.done_results()})  # type: ignore[attr-defined]
         return names
 
+    def subject_animal(self, key: str) -> str:
+        """Which animal a subject is: the name the user typed for it (the pair's names while motifs of the pair are
+        on show), else the subject itself. One animal in several videos is one animal in every statistic."""
+        path, i = self._split_subject(key)
+        if "::" not in key and self.is_social:  # type: ignore[attr-defined]
+            n = len(self.animal_names(path))  # type: ignore[attr-defined]
+            typed = [self.typed_animal(path, k) for k in range(n)]  # type: ignore[attr-defined]
+            return " + ".join(sorted(typed)) if typed and all(typed) else key
+        return self.typed_animal(path, i) or key  # type: ignore[attr-defined]
+
+    def _per_animal_values(self, per: dict[str, float], groups: dict[str, str]) -> dict[tuple[str, str], float]:
+        """(animal, group) -> the mean over that animal's subjects (its videos)."""
+        out: dict[tuple[str, str], list[float]] = {}
+        for k, x in per.items():
+            if k in groups:
+                out.setdefault((self.subject_animal(k), groups[k]), []).append(x)
+        return {a: float(np.mean(xs)) for a, xs in out.items()}
+
+    def _comparison_tag(self) -> tuple:
+        """What the group comparisons were made from: the subjects, their groups and animals, their results and the
+        patterns on show. A comparison made from anything else is out of date."""
+        s: Any = self
+        groups = self.comparison_groups()
+        return (tuple(sorted((k, g, self.subject_animal(k)) for k, g in groups.items())),
+                tuple((v.key, id(r.analysis)) for v, r in s.done_results()),
+                id(getattr(self, "discovery", None)), tuple(sorted(self.pattern_names().items())),
+                tuple(sorted((k, b, id(r)) for k, per in self.behaviours.results.items() for b, r in per.items())))
+
+    def drop_old_comparisons(self) -> None:
+        """Forget a comparison of groups made before the groups, animals, starts, corrections or videos changed: it
+        would be shown and exported as if it were of the data on screen."""
+        made = self.__dict__.get("_comparison_made")
+        if getattr(self, "group_comparison", None) is not None and made is not None and made != self._comparison_tag():
+            self.group_comparison = None
+        made = self.__dict__.get("_discovery_groups_made")
+        if getattr(self, "discovery_comparison", None) is not None and made is not None \
+                and made != self._discovery_animals():
+            self._compare_discovered()
+
+    def _discovery_animals(self) -> dict[str, tuple[str, str]]:
+        """Subject of the discovery -> (animal, group), for the subjects that have a group."""
+        res = getattr(self, "discovery", None)
+        groups = self._pair_groups() if self.discovery_method() == "pairs" else self.discovery_groups()
+        return {k: (self.subject_animal(k), groups[k]) for k in (res.subjects if res is not None else []) if k in groups}
+
+    def _compare_discovered(self) -> None:
+        """The patterns compared between the groups, animal by animal (at least two animals per group)."""
+        from vole.behaviour.discover import compare_groups
+
+        who = self._discovery_animals()
+        self._discovery_groups_made = who
+        sizes: dict[str, set[str]] = {}
+        for animal, g in who.values():
+            sizes.setdefault(g, set()).add(animal)
+        usable = {k: g for k, (_a, g) in who.items() if len(sizes[g]) >= 2}
+        self.discovery_comparison = (compare_groups(self.discovery, usable, permutations=2000,
+                                                    animals={k: who[k][0] for k in usable})
+                                     if len(set(usable.values())) >= 2 else None)
+
     def comparable_groups(self) -> list[str]:
-        """The groups (from the Videos step) with at least three subjects, in name order (with two animals a group's
+        """The groups (from the Videos step) with at least three animals, in name order (with two animals a group's
         spread, and so an effect size and its interval, means nothing)."""
-        sizes: dict[str, int] = {}
-        for g in self.comparison_groups().values():
-            sizes[g] = sizes.get(g, 0) + 1
-        return sorted(g for g, n in sizes.items() if n >= MIN_PER_GROUP)
+        sizes: dict[str, set[str]] = {}
+        for k, g in self.comparison_groups().items():
+            sizes.setdefault(g, set()).add(self.subject_animal(k))
+        return sorted(g for g, who in sizes.items() if len(who) >= MIN_PER_GROUP)
 
     # ------------------------------------------------------------------ posture and gait (D5)
     def posture_of(self, key: str) -> dict | None:
@@ -768,8 +821,18 @@ class BehavioursMixin:
         measures = {m: per for m, per in measures.items() if sum(k in per for k in wanted) == len(wanted)}
         if not measures:
             raise ValueError("no measure exists for every animal of the two groups")
-        self.group_comparison = group_differences(measures, groups, group_a, group_b, kinds=kinds, notes=notes,
-                                                  permutations=permutations)
+        # an animal in several videos counts once, with the mean of its videos
+        tag = self._comparison_tag()
+        chosen = {k: g for k, g in groups.items() if g in (group_a, group_b)}
+        merged = {m: self._per_animal_values(per, chosen) for m, per in measures.items()}
+        animals = {(self.subject_animal(k), g): g for k, g in chosen.items()}
+        made = group_differences(merged, animals, group_a, group_b, kinds=kinds, notes=notes, permutations=permutations)
+        both = sorted({a for a, _ in animals if (a, group_a) in animals and (a, group_b) in animals})
+        if both:
+            made.warning = (f"{', '.join(both[:5])}{'...' if len(both) > 5 else ''} {'is' if len(both) == 1 else 'are'} in "
+                            "both groups. This comparison is for different animals in each group: for the same animals "
+                            "tested twice use a paired test on the exported table. " + made.warning)
+        self.group_comparison, self._comparison_made = made, tag
         self.changed.emit("behaviours")  # type: ignore[attr-defined]
         return self.group_comparison
 
@@ -785,10 +848,10 @@ class BehavioursMixin:
         if c is None:
             return []
         names = self.comparison_names()
-        groups = self.comparison_groups()
+        groups = {k: g for k, g in self.comparison_groups().items() if g in (c.group_a, c.group_b)}
         measures, _, _ = self.group_measures()
-        per = measures.get(row.name, {})
-        return [(names.get(k, k), groups[k], v) for k, v in sorted(per.items()) if groups.get(k) in (c.group_a, c.group_b)]
+        per = self._per_animal_values(measures.get(row.name, {}), groups)
+        return [(names.get(a, a), g, v) for (a, g), v in sorted(per.items())]
 
     def video_labels(self, video_key: str) -> list:  # noqa: ANN201 - list[vole.labelled_video.Label]
         """The named behaviours (the software's bouts) and the discovered patterns of every subject of one video,

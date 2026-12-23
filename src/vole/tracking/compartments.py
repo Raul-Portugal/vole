@@ -310,8 +310,7 @@ def track_compartments(video: str | Path, arena: Arena, params: CompartmentParam
         tracks = Tracks.empty(index.time_s, individuals=names, keypoints=("body_centre",),
                               attrs={"tracker": "compartments", "version": __version__,
                                      "params": params.to_dict(), "polarity": params.polarity,
-                                     "video": {"fingerprint": index.fingerprint, "width": index.width,
-                                               "height": index.height, "n_frames": index.n_frames}})
+                                     "video": index.about()})
         tracks.state[:] = FrameState.NOT_ANALYSED
         limit = animal_limit(learn_background(reader, params), params)
         sized = for_size(params, index.height)

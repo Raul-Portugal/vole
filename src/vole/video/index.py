@@ -19,7 +19,7 @@ from pathlib import Path
 import av
 import numpy as np
 
-INDEX_VERSION = 1
+INDEX_VERSION = 2
 _FINGERPRINT_CHUNK = 4 * 1024 * 1024
 
 
@@ -77,6 +77,13 @@ class VideoIndex:
     pix_fmt: str
     rotation: int  # degrees the picture should be turned for display (phone videos); 0 if none
     fingerprint: str
+    pixel_aspect: float = 1.0  # width of a pixel over its height; 1 unless the file says otherwise (DVD, capture cards)
+
+    def about(self, n_frames: int | None = None) -> dict:
+        """What tracks and run records keep about the video."""
+        return {"fingerprint": self.fingerprint, "width": self.width, "height": self.height,
+                "n_frames": self.n_frames if n_frames is None else int(n_frames),
+                **({"pixel_aspect": round(self.pixel_aspect, 4)} if self.pixel_aspect != 1.0 else {})}
 
     @property
     def n_frames(self) -> int:
@@ -133,6 +140,7 @@ class VideoIndex:
             time_base=np.array([self.time_base.numerator, self.time_base.denominator], np.int64),
             size=np.array([self.width, self.height, self.rotation], np.int64),
             nominal_fps=self.nominal_fps,
+            pixel_aspect=self.pixel_aspect,
             text=np.array([self.codec, self.pix_fmt, self.fingerprint]),
         )
         os.replace(tmp, path)
@@ -156,6 +164,7 @@ class VideoIndex:
                 pix_fmt=pix_fmt,
                 rotation=rotation,
                 fingerprint=fp,
+                pixel_aspect=float(z["pixel_aspect"]),
             )
 
 
@@ -241,6 +250,7 @@ def _build_index(path: Path) -> VideoIndex:
             pix_fmt=str(ctx.pix_fmt),
             rotation=rotation,
             fingerprint=fingerprint(path),
+            pixel_aspect=float(stream.sample_aspect_ratio or ctx.sample_aspect_ratio or 1.0) or 1.0,
         )
 
 

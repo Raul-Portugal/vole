@@ -35,6 +35,9 @@ class Arena:
     # animal is in it only when it is in no other zone (the rest of an open box around two objects
     # a user has drawn). "" when the zones cover the floor between them, as in every template.
     background: str = ""
+    # The four corners of a floor laid out by perspective (top-left, top-right, bottom-right, bottom-left), so
+    # that how much the scale differs across it is known; None for the arenas made of arms, rings and drawn zones.
+    floor: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         self.zones = {k: np.asarray(v, float).reshape(-1, 2) for k, v in self.zones.items()}
@@ -45,6 +48,8 @@ class Arena:
             missing = [m for m in members if m not in self.zones]
             if missing:
                 raise ValueError(f"group {group!r} names zones that do not exist: {missing}")
+        if self.floor is not None:
+            self.floor = np.asarray(self.floor, float).reshape(4, 2)
         if self.background and self.background not in self.zones:
             raise ValueError(f"the background zone {self.background!r} is not a zone of this arena")
         self.roles = {k: list(v) for k, v in self.roles.items()}
@@ -126,6 +131,17 @@ class Arena:
             raise ValueError("this arena has no scale yet: enter one real dimension to calibrate it")
         return pixels / self.px_per_cm
 
+    def scale_spread(self) -> float:
+        """How many times more pixels a centimetre takes where the floor is nearest the camera than where it is
+        farthest (at the middles of the floor's four edges); 1 for a camera straight above, or when the floor's
+        corners are not known. Zones follow the perspective; distances use one scale for the whole floor."""
+        if self.floor is None:
+            return 1.0
+        h = _unit_square_to(self.floor)
+        h = h / h[2, 2]
+        size = [abs(np.linalg.det(h)) / abs(h[2] @ [u, v, 1.0]) ** 3 for u, v in ((0.5, 0), (1, 0.5), (0.5, 1), (0, 0.5))]
+        return float(np.sqrt(max(size) / min(size)))
+
     def calibrate(self, pixel_length: float, real_cm: float) -> None:
         """Set the scale from one known length, e.g. an arm measured in the picture and in life."""
         if pixel_length <= 0 or real_cm <= 0:
@@ -147,6 +163,7 @@ class Arena:
                            for layer, zones in self.layers.items()}} if self.layers else {}),
             **({"roles": {k: list(v) for k, v in self.roles.items()}} if self.roles else {}),
             **({"background": self.background} if self.background else {}),
+            **({"floor": np.round(self.floor, 2).tolist()} if self.floor is not None else {}),
         }
 
     @classmethod
@@ -159,6 +176,7 @@ class Arena:
             name=data["name"], zones=data["zones"], px_per_cm=data.get("px_per_cm"),
             groups=data.get("groups", {}), kind=data.get("kind", "custom"), notes=data.get("notes", ""),
             layers=data.get("layers", {}), roles=data.get("roles", {}), background=data.get("background", ""),
+            floor=data.get("floor"),
         )
 
 
@@ -317,7 +335,7 @@ def open_field(
     h = _unit_square_to(corners)
     m = (1.0 - np.sqrt(centre_share)) / 2.0
     inner = _map(h, np.array([[m, m], [1 - m, m], [1 - m, 1 - m], [m, 1 - m]]))
-    arena = Arena(name=name, zones={"centre": inner, "wall": _band(corners, inner)}, kind="open_field",
+    arena = Arena(name=name, zones={"centre": inner, "wall": _band(corners, inner)}, kind="open_field", floor=corners,
                   groups={"centre": ["centre"], "wall": ["wall"]},
                   notes=f"centre_share={centre_share:g}")
     if side_cm:
@@ -351,7 +369,7 @@ def light_dark_box(
     left = _map(h, np.array([[0, 0], [cut, 0], [cut, 1], [0, 1]]))
     right = _map(h, np.array([[cut, 0], [1, 0], [1, 1], [cut, 1]]))
     light, dark = (left, right) if dark_side == "right" else (right, left)
-    arena = Arena(name=name, zones={"light": light, "dark": dark}, kind="light_dark",
+    arena = Arena(name=name, zones={"light": light, "dark": dark}, kind="light_dark", floor=corners,
                   groups={"light": ["light"], "dark": ["dark"]},
                   notes=f"dark_share={dark_share:g}; dark_side={dark_side}")
     if length_cm:
@@ -393,7 +411,7 @@ def place_preference(
     zones["right"] = _map(h, np.array([[b, 0], [1, 0], [1, 1], [b, 1]]))
     paired = [paired_side] if paired_side else []
     unpaired = [s for s in CPP_SIDES if s != paired_side] if paired_side else []
-    arena = Arena(name=name, zones=zones, kind="place_preference", groups={z: [z] for z in zones},
+    arena = Arena(name=name, zones=zones, kind="place_preference", groups={z: [z] for z in zones}, floor=corners,
                   roles={"paired": paired, "unpaired": unpaired, "neutral": ["centre"] if three else []},
                   notes=f"cuts={a:g},{b:g}; compartments={3 if three else 2}; paired_side={paired_side or 'not given'}")
     if length_cm:
@@ -677,7 +695,7 @@ def object_box(
             layer[oname] = np.asarray(spec, float).reshape(-1, 2)
     all_roles = {r: [] for pair in OBJECT_ROLES.values() for r in pair}
     all_roles.update(roles or {})
-    return Arena(name=name, zones=arena.zones, px_per_cm=arena.px_per_cm, groups=arena.groups,
+    return Arena(name=name, zones=arena.zones, px_per_cm=arena.px_per_cm, groups=arena.groups, floor=arena.floor,
                  kind="object_box", notes=arena.notes + f"; objects={len(layer)}",
                  layers={"objects": layer}, roles=all_roles)
 
@@ -720,7 +738,7 @@ def three_chamber(
              "empty": [f"cup_{other[stranger_side]}"] if stranger_side else [],
              "stranger_chamber": [stranger_side] if stranger_side else [],
              "empty_chamber": [other[stranger_side]] if stranger_side else []}
-    arena = Arena(name=name, zones=zones, kind="three_chamber", groups={z: [z] for z in zones},
+    arena = Arena(name=name, zones=zones, kind="three_chamber", groups={z: [z] for z in zones}, floor=corners,
                   layers={"cups": cups}, roles=roles,
                   notes=f"stranger_side={stranger_side or 'not given'}")
     if length_cm:
@@ -749,7 +767,7 @@ def hole_board(
             cx, cy = (col + 0.5) / holes, (row + 0.5) / holes
             layer[f"hole_{k}"] = _map(h, np.stack([cx + r * np.cos(ang), cy + r * np.sin(ang)], 1))
             k += 1
-    return Arena(name=name, zones=arena.zones, px_per_cm=arena.px_per_cm, groups=arena.groups,
+    return Arena(name=name, zones=arena.zones, px_per_cm=arena.px_per_cm, groups=arena.groups, floor=arena.floor,
                  kind="hole_board", notes=arena.notes + f"; holes={holes}x{holes}",
                  layers={"holes": layer}, roles={"all_holes": list(layer)})
 

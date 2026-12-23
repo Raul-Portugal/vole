@@ -182,7 +182,9 @@ def write_group_table(path: str | Path, rows: list[dict[str, Any]], measures: li
     """One table for a study. ``rows`` hold ``video``, ``animal``, ``group``, ``treatment`` and
     ``status`` ("done" or why not), and a value for each id in ``measures`` (None when missing).
     Below the videos, for every group with at least one finished video: its mean, standard
-    deviation (n - 1) and number of videos with a value, per measure. Videos without a group are
+    deviation (n - 1) and number of animals with a value, per measure. Rows with the same ``subject``
+    (one named animal in several videos) are averaged first, so that an animal counts once; a row
+    without a ``subject`` is an animal of its own. Videos without a group are
     summarised together as "(no group)". ``titles`` gives each measure's column title. ``labels``
     (id -> column title) are text columns after the status, such as the drug-paired side of a
     place-preference test; they are left empty in the group summaries. ``head`` replaces the first
@@ -203,11 +205,15 @@ def write_group_table(path: str | Path, rows: list[dict[str, Any]], measures: li
         done = [r for r in rows if r.get("status") == "done"]
         at = head.index(summary_by) if summary_by in head else 2
         for g in sorted({r.get(summary_by) or "" for r in done}):
-            members = [r for r in done if (r.get(summary_by) or "") == g]
+            animals: dict[Any, list[dict[str, Any]]] = {}
+            for k, r in enumerate(done):
+                if (r.get(summary_by) or "") == g:
+                    animals.setdefault(r.get("subject") or k, []).append(r)
             for stat in ("mean", "SD", "n"):
                 cells = []
                 for m in measures:
-                    vals = np.array([float(r[m]) for r in members if _finite(r.get(m))], float)
+                    each = [[float(r[m]) for r in rs if _finite(r.get(m))] for rs in animals.values()]
+                    vals = np.array([np.mean(x) for x in each if x], float)
                     if stat == "n":
                         cells.append(str(len(vals)))
                     elif stat == "mean":

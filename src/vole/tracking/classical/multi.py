@@ -641,7 +641,7 @@ def track_video_multi(
         band_narrowed=st.band_narrowed,
         working_scale=st.scale,
         splitter=None if splitter is None else splitter.card.get("name", "learned"),
-        video={"fingerprint": index.fingerprint, "width": index.width, "height": index.height, "n_frames": T},
+        video=index.about(T),
         px_per_cm=context.px_per_cm,
         polarity=context.polarity,
         animal_length_cm=context.animal_length_cm,
@@ -743,7 +743,7 @@ def _learn_identity(crops, events: list[ContactEvent], dets: list[list[_Detectio
     def prog(x: float) -> bool | None:
         return progress(track_share + (1 - track_share) * x) if progress is not None else None
 
-    from vole.identity.learn import out_of_memory, pick_device
+    from vole.identity.learn import card_fault, out_of_memory, pick_device
     from vole.machine import gpu_slot
     from vole.stage import IDENTITY, set_stage
 
@@ -764,10 +764,10 @@ def _learn_identity(crops, events: list[ContactEvent], dets: list[list[_Detectio
             try:
                 res = learn_embeddings(pics, frags, n, LearnSettings(network=network, device=device), prog)
             except RuntimeError as exc:
-                if not out_of_memory(exc):
+                if pick_device(device).type == "cpu" or not (out_of_memory(exc) or card_fault(exc)):
                     raise
-                # the graphics card was full: learn on the processor instead of failing the video
-                record["gpu_out_of_memory"] = True
+                # the graphics card was full or failed: learn on the processor instead of failing the video
+                record["gpu_out_of_memory" if out_of_memory(exc) else "gpu_failed"] = True
                 res = learn_embeddings(pics, frags, n, LearnSettings(network="light", device="cpu"), prog)
     except ValueError as exc:
         record["why"] = str(exc)

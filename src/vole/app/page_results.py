@@ -483,7 +483,8 @@ def full_methods_text(session: Session) -> str:
     """The methods paragraph from the run records, then a sentence for each behaviour found."""
     from vole.methods import methods_text
 
-    text = methods_text([r.analysis.record for _, r in session.done_results()])
+    hand = session.mouse_score_agreement() if session.has_compartments else session.score_agreement()
+    text = methods_text([r.analysis.record for _, r in session.done_results()], hand)
     if session.behaviours_problem() is None and session.behaviours.results:
         extra = " ".join(session.behaviour_methods())
         if extra:

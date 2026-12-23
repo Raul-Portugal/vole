@@ -35,7 +35,7 @@ CHECK_DOUBTFUL_FRAMES = 10  # and up to this many the tracker itself was unsure 
 ENTRY_DEPTH = "depth"  # body centre at least N cm into the arm
 ENTRY_SHARE = "share"  # at least 80% (plus maze) or 85% (Y-maze) of the body in the arm
 
-VIDEO_SUFFIXES = (".mp4", ".avi", ".mov", ".mkv", ".wmv", ".mpg", ".mpeg", ".m4v")
+VIDEO_SUFFIXES = (".mp4", ".avi", ".mov", ".mkv", ".wmv", ".mpg", ".mpeg", ".m4v", ".mts", ".m2ts")
 
 
 def format_duration(seconds: float) -> str:
@@ -105,7 +105,7 @@ class VideoEntry:
 
     @property
     def stem(self) -> str:
-        return self.file_stem or self.path.stem
+        return (self.file_stem or self.path.stem).rstrip(" .") or "video"
 
     @property
     def loading(self) -> bool:
@@ -124,7 +124,11 @@ class VideoEntry:
         if self.index is None:
             return ""
         t = self.index.timing()
-        return timing_note(t.missing_fraction, t.n_gaps)
+        aspect = getattr(self.index, "pixel_aspect", 1.0)
+        shape = ("" if abs(aspect - 1.0) <= 0.005 else
+                 f"The pixels of this video are not square (width {aspect:.2f} of height), so distances will be off by up "
+                 "to as much; convert it to square pixels first.")
+        return " ".join(x for x in (shape, timing_note(t.missing_fraction, t.n_gaps)) if x)
 
 
 def name_videos(videos: list[VideoEntry]) -> None:
@@ -229,15 +233,21 @@ class Session(BehavioursMixin, QObject):
     def __init__(self) -> None:
         super().__init__()
         self._start_empty()
+        self.changed.connect(self._keep_comparisons_true)  # before any screen listens: they show what is left
 
     def reset(self) -> None:
         """Back to an empty session, as if just made: nothing of the work before may reach the next (saved
         work is opened into this)."""
-        for name in ("behaviour_checks", "_pattern_names", "discovery", "discovery_comparison", "group_comparison"):
+        for name in ("behaviour_checks", "_pattern_names", "discovery", "discovery_comparison", "group_comparison",
+                     "_comparison_made", "_discovery_groups_made"):
             self.__dict__.pop(name, None)  # made when first used (session_behaviours.py)
         self._start_empty()
         self.changed.emit("results")
         self.changed.emit("videos")
+
+    def _keep_comparisons_true(self, what: str) -> None:
+        if what in ("subjects", "videos", "results", "measures", "corrections", "behaviours"):
+            self.drop_old_comparisons()
 
     def _start_empty(self) -> None:
         self.videos: list[VideoEntry] = []
@@ -293,7 +303,8 @@ class Session(BehavioursMixin, QObject):
         entry = VideoEntry(path)
         self.videos.append(entry)
         name_videos(self.videos)
-        self._reset_from(ARENA, results=True)  # the maze fit should be checked on the new video
+        self._reset_from(ARENA, results=False)  # the maze fit should be checked on the new video; what is
+        # done was made with the same settings, and keeps its corrections, checks and scoring
         self.changed.emit("videos")
         return entry
 
@@ -310,17 +321,29 @@ class Session(BehavioursMixin, QObject):
         entry = self.video(key)
         if entry is None:
             return
+        before = self.animal_names(key)
         if animal is not None:
             entry.animal = animal.strip()
+            self._rename_in_corrections(key, before)
         if group is not None:
             entry.group = group.strip()
         if treatment is not None:
             entry.treatment = treatment.strip()
             if entry.treatment and TREATMENT not in self.extra_columns:
                 self.extra_columns.append(TREATMENT)
-        if self.has_compartments and animal is not None and key in self.results:
+        if (self.has_compartments or self.is_social) and animal is not None and key in self.results:
             self.remeasure(key, emit=False)  # the mice's names are part of their results
         self.changed.emit("subjects")
+
+    def _rename_in_corrections(self, key: str, before: list[str]) -> None:
+        """Corrections and hand scoring name the animals; when the user renames them, those follow."""
+        r, after = self.results.get(key), self.animal_names(key)
+        if r is None or before == after or len(before) != len(after):
+            return
+        new = dict(zip(before, after, strict=True))
+        for some in (r.corrections, r.undone):
+            some[:] = [replace(c, individual=new.get(c.individual, c.individual), other=new.get(c.other, c.other))
+                       for c in some]
 
     # ------------------------------------------------------------------ the user's own columns
     def add_column(self, name: str) -> str:
@@ -423,7 +446,9 @@ class Session(BehavioursMixin, QObject):
         self.camera_checks.pop(key, None)
         if key == self.camera_reference:
             self.set_camera_reference(None)
-        self._reset_from(ARENA, results=True)
+        for k in [k for k in self.behaviours.results if k == key or k.startswith(key + "::")]:
+            self.behaviours.results.pop(k)
+        self._reset_from(ARENA, results=False)
         self.changed.emit("videos")
 
     # ------------------------------------------------------------------ assay
@@ -702,6 +727,18 @@ class Session(BehavioursMixin, QObject):
         found = _name_range(entry.path.stem, n)
         return found if found is not None else [f"Mouse {k + 1}" for k in range(n)]
 
+    def typed_animal(self, key: str, animal: int = 0) -> str:
+        """The name the user typed for an animal, "" when none was: only a typed name says that animals in
+        two videos are one ("Mouse 1" of two videos are not)."""
+        entry = self.video(key)
+        if entry is None or not entry.animal.strip():
+            return ""
+        if not (self.has_compartments or self.is_social):
+            return entry.animal.strip()
+        typed = [a.strip() for a in entry.animal.split(",")]
+        names = self.animal_names(key)
+        return typed[animal] if typed == names and animal < len(typed) else ""
+
     def animal_groups(self, key: str) -> list[str]:
         """The group of each animal in a video: groups separated by commas, one per compartment,
         or one group for all of them. A list of the wrong length gives no group at all (and
@@ -934,11 +971,12 @@ class Session(BehavioursMixin, QObject):
             raise KeyError(key)
         notes: list[str] = []
         if path:
-            from vole.pose.importers import read_pose_file, table_to_tracks
+            from vole.pose.importers import read_pose_file, table_for_video, table_to_tracks
 
             if entry.index is None:
                 raise ValueError("the video could not be read, so its points cannot be placed on it")
-            tr = table_to_tracks(read_pose_file(path), entry.index.time_s, **(options or {}))
+            table = table_for_video(read_pose_file(path), entry.index)
+            tr = table_to_tracks(table, entry.index.time_s, **(options or {}))
             notes = list(tr.attrs.get("import_notes", []))
             new = (str(Path(path).resolve()), dict(options or {}), file_sha256(path))
         else:
@@ -983,9 +1021,16 @@ class Session(BehavioursMixin, QObject):
             return None
         if str(r.tracks.attrs.get("tracker", "")).startswith("import:"):
             return None
-        from vole.pose.importers import guess_standard_points, read_pose_file, suggest_frame_offset
+        from vole.pose.importers import (
+            guess_standard_points,
+            read_pose_file,
+            suggest_frame_offset,
+            table_for_video,
+        )
 
         table = read_pose_file(path)
+        if entry.index is not None:
+            table = table_for_video(table, entry.index)
         point = point or (entry.points_options.get("mapping") or {}).get("body_centre") or \
             guess_standard_points(table.points).get("body_centre")
         if point is None:
@@ -1590,7 +1635,7 @@ class Session(BehavioursMixin, QObject):
             "median_px": float(np.median(d)) if len(d) else None,
             "p95_px": float(np.percentile(d, 95)) if len(d) else None,
             "max_px": float(d.max()) if len(d) else None,
-            "px_per_cm": self.px_per_cm(),
+            "px_per_cm": self.px_per_cm(next((k for k, v in self.results.items() if v is r), None)),
         }
 
     def unfinished_videos(self) -> list[VideoEntry]:
@@ -1634,6 +1679,7 @@ class Session(BehavioursMixin, QObject):
             animals = (r.analysis.record.get("animals") or []) if done else []
             for k, name in enumerate(names):
                 row: dict[str, Any] = {"video": v.name, "animal": name, "group": groups[k], "treatment": treatments[k],
+                                       "subject": self.typed_animal(v.key, k),
                                        "status": status if status != "error" else "could not be analysed",
                                        **{f"column:{c}": vals[k] if k < len(vals) else "" for c, vals in columns.items()}}
                 if self.arena_kind in SIDE_CHOICES:  # the per-video choice: drug-paired side, novel object ...

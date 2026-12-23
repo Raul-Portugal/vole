@@ -263,3 +263,88 @@ def test_c6_a_result_made_with_settings_changed_since_is_not_taken(qapp, synth_m
     page._done(str(b), paths)  # taken off the list meanwhile
     assert str(b) not in s.results
     window.close()
+
+
+# ---------------------------------------------------------------------------- section 3
+def test_adding_or_removing_a_video_keeps_what_is_done(qapp, synth_maze, synth_tracks, tmp_path):
+    a, b = tmp_path / "a.mp4", tmp_path / "b.mp4"
+    s = _study(synth_maze, synth_tracks, [a, b], tmp_path / "out")
+    s.add_correction(str(a), set_point(int(s.results[str(a)].tracks.frame[40]), 30.0, 40.0))
+    s.add_video(tmp_path / "c.mp4")
+    assert len(s.done_results()) == 2 and len(s.results[str(a)].corrections) == 1 and not s.is_reachable(ARENA + 1)
+    s.remove_video(str(b))
+    assert [v.name for v, _ in s.done_results()] == ["a.mp4"]
+
+
+def test_run_again_asks_when_there_is_hand_work(qapp, synth_maze, synth_tracks, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    from vole.app.page_run import RunPage
+
+    a = tmp_path / "a.mp4"
+    s = _study(synth_maze, synth_tracks, [a], tmp_path / "out")
+    page = RunPage(s)
+    asked = []
+    monkeypatch.setattr(QMessageBox, "question",
+                        lambda *x, **k: asked.append(x[2]) or QMessageBox.StandardButton.No)
+    assert page._may_start_over() and not asked  # nothing a person did: no question
+    s.add_correction(str(a), set_point(int(s.results[str(a)].tracks.frame[40]), 30.0, 40.0))
+    page.start()
+    assert len(asked) == 1 and "1 video has" in asked[0] and len(s.results[str(a)].corrections) == 1
+    page.runner.shutdown()
+
+
+def test_another_video_in_the_place_of_the_first_is_noticed(qapp, synth_maze, synth_tracks, tmp_path):
+    a = tmp_path / "a.mp4"
+    s = _study(synth_maze, synth_tracks, [a], tmp_path / "out")
+    path = save_session(s)
+    a.write_bytes(a.read_bytes() + b"\0" * 64)  # still a video, not the same one
+    t = Session()
+    said = open_session(t, path)
+    assert len(said) == 1 and "not the video its results were made from" in said[0] and not t.results
+
+
+def test_a_results_folder_that_was_moved_opens_with_its_results(qapp, synth_maze, synth_tracks, tmp_path):
+    a = tmp_path / "a.mp4"
+    out = tmp_path / "out"
+    s = _study(synth_maze, synth_tracks, [a], out)
+    (out / "vole_files").mkdir(parents=True)
+    kept = {k: str(shutil.copy(p, out / "vole_files" / Path(p).name)) for k, p in s.results[str(a)].paths.items()}
+    s.results[str(a)].paths = kept
+    save_session(s)
+    out.rename(tmp_path / "elsewhere")
+    t = Session()
+    assert open_session(t, tmp_path / "elsewhere" / "vole_session.json") == []
+    assert len(t.done_results()) == 1 and t.out_dir == tmp_path / "elsewhere"
+    assert Path(t.results[str(a)].paths["tracks"]).is_file()
+
+
+def test_an_animal_in_several_videos_counts_once_and_old_comparisons_go(qapp, synth_maze, synth_tracks, tmp_path):
+    videos = [tmp_path / f"v{i}.mp4" for i in range(8)]
+    s = _study(synth_maze, synth_tracks, videos, tmp_path / "out")
+    for i, v in enumerate(videos):  # six animals; M0 and M3 have two videos
+        s.set_subject(str(v), animal=f"M{i % 6}" if i < 6 else f"M{3 * (i - 6)}", group="a" if (i % 6 if i < 6 else 3 * (i - 6)) < 3 else "b")
+    for i, v in enumerate(videos):
+        s.results[str(v)].analysis.result.values["distance_total"] = float(i)
+    c = s.compare_two_groups("a", "b", include=("measures",), permutations=50)
+    row = next(r for r in c.rows if r.name.startswith("Distance"))
+    assert (row.n_a, row.n_b) == (3, 3)
+    assert sorted(row.values_a) == [1.0, 2.0, 3.0] and sorted(row.values_b) == [4.0, 5.0, 5.0]  # (0+6)/2, (3+7)/2
+    assert len(s.subject_group_values(row)) == 6
+    s.set_summary_by("")
+    assert s.group_comparison is c
+    s.set_subject(str(videos[1]), group="b")
+    assert s.group_comparison is None  # the groups are not the ones it compared
+    s.set_subject(str(videos[1]), group="a")
+    c = s.compare_two_groups("a", "b", include=("measures",), permutations=50)
+    s.set_start(str(videos[2]), 0.5)
+    assert s.group_comparison is None
+    s.set_subject(str(videos[4]), animal="M0")
+    s.set_subject(str(videos[7]), animal="M9")
+    assert "both groups" in s.compare_two_groups("a", "b", include=("measures",), permutations=50).warning
+
+
+def test_a_name_with_a_space_before_the_ending_makes_folders_windows_keeps(qapp, tmp_path):
+    s = Session()
+    s.add_video(tmp_path / "mouse 1 .mp4")
+    assert s.videos[0].stem == "mouse 1"

@@ -276,7 +276,8 @@ def _base_record(video: str | Path, tracks: Tracks, arena: Arena, definition: As
             "finder": tracks.attrs.get("finder"),
             "band_narrowed": tracks.attrs.get("band_narrowed"),
             "trial_start_found_s": found_start,
-            **({"n_animals": int(tracks.attrs["n_animals"])} if tracks.attrs.get("n_animals") else {}),
+            **({"n_animals": int(tracks.attrs["n_animals"]), "splitter": tracks.attrs.get("splitter")}
+               if tracks.attrs.get("n_animals") else {}),
             **_pose_record(tracks),
         },
         "arena": arena.to_dict(),
@@ -585,6 +586,10 @@ def reproduce(video: str | Path, record: dict[str, Any],
                                  "since, so the run cannot be repeated exactly")
     tracks = track(video, arena, tracker.get("polarity") or "dark", float(tracker["animal_length_cm"]),
                    params, progress, n_animals=int(tracker.get("n_animals") or 1))
+    if "splitter" in tracker and tracks.attrs.get("splitter") != tracker["splitter"]:
+        raise ReproduceError("touching animals were divided " + (
+            "by the learned splitter, which is not installed" if tracker["splitter"] else
+            "without the learned splitter, which this copy uses") + ", so the run cannot be repeated exactly")
     if "finder" in tracker:  # the run repeats the recorded decision; keep how it was first made
         tracks.attrs["finder"] = tracker["finder"]
     names = [a["name"] for a in record.get("animals", [])]

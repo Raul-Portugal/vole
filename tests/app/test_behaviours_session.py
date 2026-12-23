@@ -72,7 +72,7 @@ def test_rules_training_results_and_honest_comparison(two_videos):
         strips = s.behaviour_strips(k)
         assert strips["sniffing"]["person"] and strips["sniffing"]["stretch"][0] == pytest.approx(w0)
     assert "learned from this video" in s.behaviour_comparison_words(keys[0], "sniffing")
-    assert s.behaviour_standing("head dip") == "agrees"
+    assert s.behaviour_standing("head dip") == "rough"
     assert any("gradient-boosted" in m for m in s.behaviour_methods())
 
     s.out_dir.mkdir(parents=True, exist_ok=True)

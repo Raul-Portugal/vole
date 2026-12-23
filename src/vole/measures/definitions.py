@@ -751,8 +751,8 @@ def t_maze_alternation() -> AssayDefinition:
               "an alternation when it differs from the previous trial's. Two scores: over the runs that could "
               "be compared, and only for sessions where every run has a choice (d'Isa et al. 2021, where a run "
               "over the time limit invalidates the session: alternations / 6 x 100 over six choice runs; 50% "
-              "is chance). Their 60 s limit on the sample run is not applied: every run is measured for the "
-              "length set.",
+              "is chance). Their time limits, 60 s for the sample run and 180 s for a choice run, are applied in "
+              "that table: a run over its limit has no choice. This video's own measures cover the length set.",
     )
 
 

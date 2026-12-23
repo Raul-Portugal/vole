@@ -472,20 +472,30 @@ def _between(values: np.ndarray, groups: np.ndarray) -> np.ndarray:
     return out
 
 
-def compare_groups(res: DiscoverResult, groups: dict[str, str], permutations: int = 2000, seed: int = 0) -> dict:
+def compare_groups(res: DiscoverResult, groups: dict[str, str], permutations: int = 2000, seed: int = 0,
+                   animals: dict[str, str] | None = None) -> dict:
     """Groups compared animal by animal: per pattern the share of time (permutation p, Benjamini-Hochberg q,
-    effect size), and overall the transitions between patterns (one permutation test)."""
-    subjects = [k for k in res.subjects if k in groups]
-    labels = np.array([groups[k] for k in subjects])
+    effect size), and overall the transitions between patterns (one permutation test). ``animals`` (subject ->
+    animal) says which recordings are of one animal: they are averaged first, so that it counts once."""
+    recordings = [k for k in res.subjects if k in groups]
+    members: dict[tuple[str, str], list[int]] = {}
+    for i, k in enumerate(recordings):
+        members.setdefault(((animals or {}).get(k, k), groups[k]), []).append(i)
+    subjects = list(members)
+    labels = np.array([g for _, g in subjects])
+
+    def per_animal(rows: np.ndarray) -> np.ndarray:
+        return np.array([rows[i].mean(axis=0) for i in members.values()])
+
     names, counts = np.unique(labels, return_counts=True)
     if len(names) < 2:
         raise ValueError("comparing needs at least two groups")
-    usage = np.array([res.usage(k) for k in subjects])
+    usage = per_animal(np.array([res.usage(k) for k in recordings]))
     trans = []
-    for k in subjects:
+    for k in recordings:
         t = res.transitions(k)
         trans.append((t / t.sum()).ravel() if t.sum() > 0 else t.ravel())
-    trans = np.array(trans)
+    trans = per_animal(np.array(trans))
     rng = np.random.default_rng(seed)
     obs_u, obs_t = _between(usage, labels), _between(trans, labels).sum()
     ge_u = np.zeros(usage.shape[1])

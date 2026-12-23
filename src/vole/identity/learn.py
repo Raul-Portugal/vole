@@ -81,6 +81,12 @@ def out_of_memory(exc: BaseException) -> bool:
     return "out of memory" in str(exc).lower()
 
 
+def card_fault(exc: BaseException) -> bool:
+    """Whether a PyTorch error came from the graphics card itself (a driver reset, an unknown CUDA error)."""
+    text = str(exc).lower()
+    return any(w in text for w in ("cuda", "cudnn", "cublas", "nvrm", "device-side"))
+
+
 EMBED_CHUNK = 1024  # pictures through the network at once when embedding all of them
 GPU_FREE_MIN_GB = 1.5  # learn on the graphics card only when at least this much of its memory is free
 

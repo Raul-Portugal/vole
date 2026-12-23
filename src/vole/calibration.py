@@ -63,10 +63,13 @@ class ThresholdSuggestion:
     unit: str = ""
 
 
-def candidate_thresholds(signal: str) -> np.ndarray:
-    """Every threshold the box for this signal offers (its range and step)."""
+def candidate_thresholds(signal: str, in_use: float | None = None) -> np.ndarray:
+    """Every threshold the box for this signal offers (its range and step), and the one ``in_use``: a test's
+    default may lie between two steps (forced swim's 0.225), and without it the suggestion could be worse than
+    what it replaces."""
     _, (low, high, step, _), _ = signal_words(signal)
-    return np.round(np.arange(low, high + step / 2, step), 6)
+    grid = np.round(np.arange(low, high + step / 2, step), 6)
+    return grid if in_use is None else np.unique(np.append(grid, float(in_use)))
 
 
 def _prepare(m: ScoredMouse, margin_s: float) -> _Prepared | None:
@@ -106,12 +109,14 @@ def suggest_threshold(mice: list[ScoredMouse], rule: ImmobilityRule, margin_s: f
     """The threshold under which the software agrees best with the person's scoring (see the module text), or
     None if there is too little scored time or the tracks lack the rule's signal (made by an older version)."""
     prepared = [p for p in (_prepare(m, margin_s) for m in mice) if p is not None]
+    # a mouse whose every scored moment is close to a change has nothing to agree on
+    prepared = [p for p in prepared if p.weight.sum() > 0]
     if not prepared or any(rule.signal not in p.tracks.signals for p in prepared):
         return None
     scored = float(sum(p.weight.sum() for p in prepared))
     if scored < MIN_SCORED_S:
         return None
-    grid = candidate_thresholds(rule.signal)
+    grid = candidate_thresholds(rule.signal, rule.threshold)
     # agreement[i, j]: mouse i under threshold j; still time per mouse too (for the held-out check)
     agree = np.full((len(prepared), len(grid)), np.nan)
     still_s = np.zeros((len(prepared), len(grid)))
@@ -121,6 +126,11 @@ def suggest_threshold(mice: list[ScoredMouse], rule: ImmobilityRule, margin_s: f
             agree[i, j] = _agreement(p, imm.immobile, imm.known)
             ok = imm.known[p.all_rows]
             still_s[i, j] = float(p.all_weight[ok & imm.immobile[p.all_rows]].sum())
+    seen = np.isfinite(agree).any(axis=1)  # a mouse not found in its scored time has no agreement either
+    if not seen.any():
+        return None
+    prepared, agree, still_s = [p for p, s in zip(prepared, seen, strict=True) if s], agree[seen], still_s[seen]
+    scored = float(sum(p.weight.sum() for p in prepared))
 
     def best(rows: list[int]) -> int:
         score = np.nanmean(agree[rows], axis=0)

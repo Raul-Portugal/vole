@@ -10,6 +10,7 @@ Two promises:
 
 from __future__ import annotations
 
+import itertools
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -23,6 +24,8 @@ _FORMATS = {"gray": "gray", "rgb": "rgb24", "bgr": "bgr24"}
 
 
 
+DAMAGED_LIMIT = 1000  # damaged packets passed over in one read before giving up
+SEEKS_PAST = ("mpeg", "mpegts")  # formats without a list of frames, where a seek may land after the frame asked for
 UNMATCHED_LIMIT = 300  # decoded frames in a row, from the start of a read, none of them in the frame list
 DECODE_THREAD_TYPE = "AUTO"  # how the decoder may use threads (FFmpeg's "AUTO", "SLICE", "FRAME"; "NONE": one)
 
@@ -37,6 +40,11 @@ class VideoReader:
     ) -> None:
         self.path = Path(path)
         self.index = index if index is not None else load_or_build_index(self.path, cache_dir)
+        self._open()
+        self._decoder: Iterator[av.VideoFrame] | None = None
+        self._next: int | None = None  # frame number the running decoder will produce next
+
+    def _open(self) -> None:
         try:
             self._container = av.open(str(self.path))
         except av.error.FFmpegError as e:
@@ -44,8 +52,6 @@ class VideoReader:
         self._stream = self._container.streams.video[0]
         if DECODE_THREAD_TYPE != "NONE":
             self._stream.thread_type = DECODE_THREAD_TYPE
-        self._decoder: Iterator[av.VideoFrame] | None = None
-        self._next: int | None = None  # frame number the running decoder will produce next
 
     # ------------------------------------------------------------------ housekeeping
     def close(self) -> None:
@@ -64,12 +70,59 @@ class VideoReader:
 
     # ------------------------------------------------------------------ decoding
     def _start_decoder_at(self, keyframe: int) -> None:
-        """Position the decoder so the next frames come from ``keyframe`` onward."""
+        """Position the decoder so the next frames come from ``keyframe`` onward (or a little before)."""
+        self._seek(keyframe)
+        if self._container.format.name not in SEEKS_PAST:
+            return
+        # an MPEG program or transport stream (.mpg, .ts, .mts) has no list of its frames: a seek can land after the
+        # one asked for, and the first stretch of the file was then never read. Look at the first frame and step
+        # back until it is early enough; for the start of the file, open it again.
+        keys = np.flatnonzero(self.index.keyframe[: keyframe + 1])
+        back = 1
+        while True:
+            seen: list[av.VideoFrame] = []
+            first = None
+            for frame in itertools.islice(self._decoder, UNMATCHED_LIMIT):
+                seen.append(frame)
+                i = self.index.frame_of_pts(frame.pts) if frame.pts is not None else -1
+                if i >= 0:
+                    first = i
+                    break
+            if (first is not None and first <= keyframe) or back > 2 * len(keys):
+                self._decoder = itertools.chain(seen, self._decoder)
+                return
+            if back >= len(keys):
+                self._reopen()
+                back = 2 * len(keys) + 1
+            else:
+                self._seek(int(keys[-1 - back]))
+                back *= 2
+
+    def _seek(self, keyframe: int) -> None:
         self._container.seek(
             int(self.index.pts[keyframe]), stream=self._stream, backward=True, any_frame=False
         )
-        self._decoder = self._container.decode(self._stream)
+        self._decoder = self._decode()
         self._next = None  # unknown until a frame arrives
+
+    def _reopen(self) -> None:
+        """Start again from the first packet of the file."""
+        self._container.close()
+        self._open()
+        self._decoder = self._decode()
+        self._next = None
+
+    def _decode(self) -> Iterator[av.VideoFrame]:
+        """Decoded frames from where the file stands; a damaged packet is passed over, not the end of the read."""
+        damaged = 0
+        while True:
+            try:
+                yield from self._container.decode(self._stream)
+                return
+            except av.error.InvalidDataError:
+                damaged += 1
+                if damaged > DAMAGED_LIMIT:
+                    raise
 
     def _decoded(self) -> Iterator[tuple[int, av.VideoFrame]]:
         """Frames from the running decoder, each with its frame number from the index."""

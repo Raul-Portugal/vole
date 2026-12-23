@@ -65,7 +65,7 @@ RULES: dict[str, RuleInfo] = {r.rule_id: r for r in (
              "the nose reaches beyond the edge of the maze's floor while the body stays on it",
              "on 5 plus-maze videos from another lab, seconds of head dips per video agreed with three people about "
              "as well as they agreed with each other; moment by moment less (kappa 0.61 against 0.76), and it "
-             "counts more bouts than people do", "agrees", ("plus_maze",), NoseBeyondFloor),
+             "counts more bouts than people do", "rough", ("plus_maze",), NoseBeyondFloor),
     RuleInfo("head_dip_zero_maze", "head dip",
              "the nose reaches beyond the edge of the maze's floor while the body stays on it",
              "not checked on a zero maze: on 5 plus-maze videos from another lab, seconds of head dips per video "

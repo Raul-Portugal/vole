@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLineEdit,
+    QMessageBox,
     QProgressBar,
     QPushButton,
     QRadioButton,
@@ -708,6 +709,8 @@ class RunPage(Page):
         self.session.out_dir = Path(out)
         definition = self.session.definition().to_dict()
         left = self.session.unfinished_videos()
+        if self.session.done_results() and not left and not self._may_start_over():
+            return
         if self.session.done_results() and left:
             videos = left  # carry on: what is done (with its corrections and checks) is kept
             for v in videos:
@@ -732,6 +735,18 @@ class RunPage(Page):
             self.runner.start(jobs)
         self._update_rows()
         self._update()
+
+    def _may_start_over(self) -> bool:
+        """Running every video again drops what a person did on their results: ask first when there is any."""
+        n = sum(1 for _, r in self.session.done_results()
+                if r.corrections or r.answers or r.manual_score or r.explore_score or r.mouse_scores or r.manual_tracks)
+        if not n:
+            return True
+        what = "1 video has" if n == 1 else f"{n} videos have"
+        answer = QMessageBox.question(
+            self, "Run again", f"{what} corrections, checks or scoring by hand, which running again leaves behind. A copy of "
+            "the work as it is now is kept in the results folder (vole_session_before_…). Run every video again?")
+        return answer == QMessageBox.StandardButton.Yes
 
     def cancel(self) -> None:
         self.runner.cancel()

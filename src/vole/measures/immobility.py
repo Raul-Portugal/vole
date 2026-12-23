@@ -163,10 +163,15 @@ def immobility(tracks: Tracks, rule: ImmobilityRule, individual: int = 0) -> Imm
 def immobility_measures(imm: Immobility, time_s: np.ndarray, start_s: float, end_s: float) -> dict[str, float]:
     """Immobile and mobile time, latency to the first immobile stretch, the longest stretch and
     the number of stretches, within ``[start_s, end_s)``. Stretches are cut at the window's
-    edges; one already going on when the window opens gives a latency of 0."""
+    edges; one already going on when the window opens gives a latency of 0. All are empty (NaN) when
+    nothing is known about the animal there (it was never found, or the video ended before): 0 s
+    would say it was watched and never still."""
     dt = frame_durations(time_s)
     inside = np.clip(np.minimum(time_s + dt, end_s) - np.maximum(time_s, start_s), 0.0, None)
     cut = [(max(a, start_s), min(b, end_s)) for a, b in imm.bouts if b > start_s and a < end_s]
+    if not float(inside[imm.known].sum()) > 0:
+        return dict.fromkeys(("immobile_time", "mobile_time", "immobile_latency", "immobile_longest", "immobile_bouts"),
+                             math.nan)
     return {
         "immobile_time": float(inside[imm.immobile].sum()),
         "mobile_time": float(inside[imm.known & ~imm.immobile].sum()),

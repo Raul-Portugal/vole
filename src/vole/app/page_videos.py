@@ -35,7 +35,7 @@ from .session import Session, format_duration
 from .threads import run_in_thread
 from .widgets import Page, card, label
 
-VIDEO_FILTER = "Videos (*.mp4 *.avi *.mov *.mkv *.wmv *.mpg *.mpeg *.m4v);;All files (*)"
+VIDEO_FILTER = "Videos (*.mp4 *.avi *.mov *.mkv *.wmv *.mpg *.mpeg *.m4v *.mts *.m2ts *.ts);;All files (*)"
 
 
 def open_error_message(exc: BaseException, name: str) -> str:
@@ -55,14 +55,15 @@ ANIMAL, GROUP, NOTES = 3, 4, 5  # NOTES moves right by one for each column the u
 FIRST_EXTRA = 5
 SUBJECT_FIELDS = {ANIMAL: "animal", GROUP: "group"}
 SUBJECT_HINT = ("Name the animal and its group to get a table with one row per animal and the mean of "
-                "each group (Results step). Optional. Add a column for anything else that describes the animals "
+                "each group (Results step). Optional. The same name in two videos is one animal: it counts once "
+                "in the means, with the average of its videos. Add a column for anything else that describes the animals "
                 "(sex, genotype, dose, day): it goes into every table, and the means can be taken per its values "
                 "instead. For tail suspension with several mice in one video, type their names or groups "
                 "separated by commas, left to right.")
 KEYS_HINT = (" Typing: Enter goes down, Tab goes right; paste a column copied from a spreadsheet; Ctrl+D "
              "fills the selected cells down.")
 SOCIAL_SUBJECT_HINT = ("Animals sharing the arena: in the Animal column type their names separated by commas, one per "
-                       "animal (for example: Rex, Tom). Groups and other columns: one for all, or one per animal, "
+                       "animal (for example: Rex, Tom); the same name in two videos is one animal. Groups and other columns: one for all, or one per animal, "
                        "separated by commas. Without names they are called Animal 1, Animal 2 ...")
 
 

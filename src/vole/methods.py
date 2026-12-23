@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from vole.scoring import MIN_VIDEOS_FOR_AGREEMENT
 from vole.validation import RANDOM
 
 SOFTWARE_NAME = "Vole"
@@ -23,6 +24,15 @@ def _speck_scaled(params: dict) -> str:
     """How the speck size depends on the picture (scaled by area since session 33)."""
     height = params.get("speck_height")
     return f" (for a picture {height} pixels tall; scaled by area for others)" if height else ""
+
+def _spread(record: dict[str, Any]) -> float:
+    """How much the scale differs across the floor in a record's arena (1: not at all, or not known)."""
+    if not (record.get("arena") or {}).get("floor"):
+        return 1.0
+    from vole.arena import Arena
+
+    return Arena.from_dict(record["arena"]).scale_spread()
+
 
 def _same(records: list[dict[str, Any]], *path: str) -> tuple[bool, Any]:
     """Whether every record has the same value at ``path``, and the first record's value."""
@@ -118,7 +128,48 @@ def _intro(records: list[dict[str, Any]]) -> str:
             "open-source program for rodent behaviour analysis.")
 
 
-def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
+def _import_words(records: list[dict[str, Any]]) -> list[str]:
+    """Points taken from another program's results file: from which, by what choices."""
+    imports = [((r.get("tracker") or {}).get("import"), str((r.get("tracker") or {}).get("name", ""))) for r in records]
+    imports = [(i, name.partition(":")[2]) for i, name in imports if i]
+    if not imports:
+        return []
+    n = len(records)
+    where = "every video" if len(imports) == n else f"{len(imports)} of the {n} videos"
+    programs = " and ".join(sorted({p for _, p in imports if p})) or "another program"
+    text = (f"In {where} the animal's position was not found by {SOFTWARE_NAME}: it was read from results files of {programs}")
+    first = imports[0][0]
+    same = all((i.get("mapping"), i.get("min_score")) == (first.get("mapping"), first.get("min_score")) for i, _ in imports)
+    if same and first.get("mapping"):
+        text += " (" + ", ".join(f"{k.replace('_', ' ')} from its point {v}" for k, v in first["mapping"].items())
+        if first.get("min_score") is not None:
+            text += f"; points scored under {first['min_score']:g} left out"
+        text += ")"
+    offsets = sorted({int(i.get("frame_offset") or 0) for i, _ in imports} - {0})
+    if offsets:
+        text += f", moved by {', '.join(str(o) for o in offsets)} frame{'s' if offsets != [1] else ''} to match the video"
+    return [text + ". The model behind those points, its training and its error are to be described from that program."]
+
+
+def _hand_scoring_words(hand: dict[str, Any] | None, what: str) -> str:
+    """What scoring by hand said in this study (``vole.scoring.agreement_across``), or that there was none."""
+    if not hand or not hand.get("n_videos"):
+        return ""
+    n = int(hand["n_videos"])
+    parts = []
+    for lab, v in hand["labels"].items():
+        s = v["seconds"]
+        icc = s.get("icc_a1")
+        if n >= MIN_VIDEOS_FOR_AGREEMENT and icc is not None and icc == icc:
+            parts.append(f"{lab.replace('_', ' ')}: mean difference {s['bias']:+.1f} s, limits of agreement "
+                         f"{s['lower']:+.1f} to {s['upper']:+.1f} s, intraclass correlation {icc:.2f}")
+        else:
+            parts.append(f"{lab.replace('_', ' ')}: " + ", ".join(
+                f"{a:.0f} s against {b:.0f} s by hand" for a, b in zip(s["automatic"], s["manual"], strict=True)))
+    return f"In this study {n} {what} scored by hand (software minus hand; " + "; ".join(parts) + ")."
+
+
+def _tail_suspension_text(records: list[dict[str, Any]], hand: dict[str, Any] | None = None) -> str:
     """The methods paragraph for tail-suspension or forced-swim videos: one mouse or several in one
     video, each in its own compartment, each with its own start."""
     n = len(records)
@@ -167,7 +218,13 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
     parts.append("Compartments were placed by hand in a frame of the video; no real length was needed, because "
                  "movement was measured as a share of the mouse's own area.")
 
-    same_rule, rule = _same(records, "assay", "immobility_rule")
+    # the rule used, which for tracks made by an older version is not the test's current one
+    used = [(r.get("analysis") or {}).get("immobility_rule") or (r.get("assay") or {}).get("immobility_rule")
+            for r in records]
+    same_rule, rule = all(u == used[0] for u in used), used[0]
+    default = _default_rule((records[0].get("assay") or {}).get("id"))
+    as_default = bool(same_rule and rule and default and all(
+        rule.get(k) == default.get(k) for k in ("signal", "threshold", "smooth_s", "min_bout_s")))
     if same_rule and isinstance(rule, dict) and rule:
         smooth, bout, threshold = rule.get("smooth_s", 1.0), rule.get("min_bout_s", 1.0), rule.get("threshold", 0)
         flow = rule.get("signal") == "flow_residual"
@@ -235,26 +292,30 @@ def _tail_suspension_text(records: list[dict[str, Any]]) -> str:
              if a.get("quality", {}).get("found_share") is not None]
     if found:
         parts.append(f"A mouse was found in {_range(found, '.1f', '%')} of its window.")
-    if freeze:
-        parts.append("The tracking could not be corrected by hand in this version, and the rule was not checked "
-                     "against scoring by hand in this study. Vole's default threshold (0.9) was checked on two "
+    scored = _hand_scoring_words(hand, "mouse was" if hand and hand.get("n_videos") == 1 else "mice were")
+    parts.append("The tracking could not be corrected by hand in this version."
+                 + (f" {scored}" if scored else " The rule was not checked against scoring by hand in this study."))
+    if not as_default:
+        parts.append("The rule is not Vole's default for this test, so Vole's published checks of the default do not "
+                     "describe it." + ("" if scored else " Score a few of the mice by hand to say how well it does."))
+    elif freeze:
+        parts.append("Vole's default threshold (0.9) was checked on two "
                      "fear-conditioning videos of another laboratory, each scored by one person (BehaviorDEPOT's demo "
                      "videos, Gabriel et al. 2022): with the threshold chosen on the other video, it agreed with the "
                      "person on 88% and 85% of seconds.")
     elif swim:
-        parts.append("The tracking could not be corrected by hand in this version, and the rule was not checked "
-                     "against scoring by hand in this study. Vole's default threshold (0.225 body sizes per second on the motion "
-                     "inside the mouse; 1.75 of its area per second on the outline before version 3) was chosen on 10 "
-                     "videos of another laboratory scored for floating by four people (Sturman et al. 2020); judged on "
-                     "each video with the threshold chosen on the other nine, its floating time was within 10 s of "
+        parts.append("Vole's default threshold (0.225 body sizes per second on the motion inside the mouse) was chosen "
+                     "on 10 videos of another laboratory scored for floating by four people (Sturman et al. 2020); judged "
+                     "on each video with the threshold chosen on the other nine, its floating time was within 10 s of "
                      "the people's mean on average and it agreed with the people's majority on 93.8% of 1-second "
                      "moments (each person agreed with the other three on 89.2%); another set-up (camera, cylinder, "
                      "water, frame rate) may need another threshold.")
     else:
-        parts.append("The tracking could not be corrected by hand in this version, and the immobility rule was not "
-                     "checked against scoring by hand in this study. On three videos of our own, with the rule set "
-                     "as above, it agreed with a blind labelling of 4-second moments by an AI model on 85-90% "
-                     "of them; another set-up (camera, lighting, frame rate) may need another threshold.")
+        parts.append("Vole's default (0.30 body sizes per second on the motion inside the mouse) was checked on 16 mice of "
+                     "another laboratory scored by one person (iMOSS): with the threshold for each mouse chosen on the "
+                     "others, immobile time was 8.2 s from the person's on average. The kind of movement measured had "
+                     "been chosen on the same mice, so the error on a new set-up is probably larger; another camera, "
+                     "lighting or frame rate may need another threshold.")
     cites = _citations(records)
     if cites:
         parts.append("Measures follow " + "; ".join(cites) + ".")
@@ -320,15 +381,24 @@ def _pose_words(records: list[dict[str, Any]]) -> list[str]:
     return [text]
 
 
-def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
-    """A methods paragraph for one or several analysed videos, from their run records."""
+def _default_rule(assay_id: str | None) -> dict[str, Any] | None:
+    """The immobility rule a test comes with."""
+    from vole.measures import forced_swim, freezing, tail_suspension
+
+    make = {"tail_suspension": tail_suspension, "forced_swim": forced_swim, "freezing": freezing}.get(assay_id or "")
+    return make().immobility_rule.to_dict() if make is not None else None
+
+
+def methods_text(records: dict[str, Any] | list[dict[str, Any]], hand_scoring: dict[str, Any] | None = None) -> str:
+    """A methods paragraph for one or several analysed videos, from their run records. ``hand_scoring`` is the
+    study's agreement with scoring by hand (``vole.scoring.agreement_across``), where there is any."""
     if isinstance(records, dict):
         records = [records]
     if not records:
         return ""
     n = len(records)
     if all((r.get("assay") or {}).get("id") in ("tail_suspension", "forced_swim", "freezing") for r in records):
-        return _tail_suspension_text(records)
+        return _tail_suspension_text(records, hand_scoring)
     parts: list[str] = [_intro(records)]
 
     same_pol, polarity = _same(records, "tracker", "polarity")
@@ -395,6 +465,7 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
     if tracker in ("classical", "classical_multi"):
         parts.extend(_finder_words(records))
     parts.extend(_pose_words(records))
+    parts.extend(_import_words(records))
     if tracker == "manual":
         parts.append("The position of the animal was marked by hand and filled in on a straight line "
                      "between marked frames.")
@@ -411,6 +482,11 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
         parts.append("Zones were placed by hand on the floor of the apparatus in a frame of the video, "
                      f"and the image was calibrated at {_range(scales, '.2f')} pixels per cm from one "
                      "known dimension of the apparatus.")
+        spread = max(_spread(r) for r in records)
+        if spread > 1.15:
+            parts.append(f"The camera was at a slant (up to {spread:.1f} times as many pixels per cm at one side of the "
+                         "floor as at the other); the zones were laid out in perspective, but distances and speeds were "
+                         "computed with one mean scale and are approximate.")
     else:
         parts.append("Zones were placed by hand on the floor of the apparatus in a frame of the video. "
                      "The image was not calibrated, so distances are in pixels.")
@@ -517,6 +593,10 @@ def methods_text(records: dict[str, Any] | list[dict[str, Any]]) -> str:
                      "rare or local failures.")
     else:
         parts.append("The tracking was not checked against marks made by hand.")
+    scored = _hand_scoring_words(hand_scoring, "video was" if hand_scoring and hand_scoring.get("n_videos") == 1
+                                 else "videos were")
+    if scored:
+        parts.append(scored)
 
     cites = _citations(records)
     if cites:

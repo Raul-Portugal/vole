@@ -103,7 +103,8 @@ def test_the_tail_suspension_definition_survives_a_file_and_uses_each_animals_st
     # still from 2 s; averaging over 1 s centred delays the start by up to 0.3 s here
     assert r.values["immobile_latency"] == pytest.approx(1.0, abs=0.35)
     assert r.values["immobile_pct"] == pytest.approx(100 * r.values["immobile_time"] / 5.0)
-    assert r.settings["immobility_rule"] == d.immobility_rule.to_dict()
+    # these tracks hold only the oldest movement signal: the settings say the rule that was used, not the current one
+    assert r.settings["immobility_rule"]["signal"] == "changed_share" and "earlier one" in " ".join(r.warnings)
 
 
 def test_trial_start_is_the_first_unbroken_presence():

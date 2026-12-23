@@ -23,7 +23,7 @@ from __future__ import annotations
 import csv
 import math
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import numpy as np
@@ -290,6 +290,30 @@ def read_pose_file(path: str | os.PathLike) -> PoseTable:
     return read_dlc_results(path)
 
 
+# ------------------------------------------------------------------------- a video stored turned
+def table_for_video(table: PoseTable, index) -> PoseTable:  # noqa: ANN001 - vole.video.VideoIndex
+    """The table in the picture as Vole reads it. A phone held upright stores its picture lying on its side with
+    a note to turn it; DeepLabCut and SLEAP read the turned picture, Vole the stored one, so their points are
+    turned back here. Points that lie outside the turned picture but inside the stored one show that the program
+    did not turn it, and are left as they are."""
+    turn = int(index.rotation) % 360
+    if turn not in (90, 180, 270):
+        return table
+    w, h = index.width, index.height
+    x, y = table.xy[..., 0], table.xy[..., 1]
+    seen = np.isfinite(x) & np.isfinite(y)
+    if turn != 180 and seen.any():
+        out_turned = float(((x[seen] > h) | (y[seen] > w)).mean())
+        out_stored = float(((x[seen] > w) | (y[seen] > h)).mean())
+        if out_turned > 0.01 and out_turned > out_stored:
+            return replace(table, notes=[*table.notes, "The video is stored turned; these points were already in the "
+                                                       "picture as stored."])
+    back = {270: (y, h - 1 - x), 90: (w - 1 - y, x), 180: (w - 1 - x, h - 1 - y)}[turn]
+    return replace(table, xy=np.stack(back, axis=-1), notes=[*table.notes, (
+        f"The video is stored turned ({360 - turn if turn != 180 else 180}°, as phones do) and {table.source} read it "
+        "upright, so its points were turned to match. Check that they lie on the animal.")])
+
+
 # ------------------------------------------------------------------------- table + video = Tracks
 def table_to_tracks(
     table: PoseTable,
@@ -400,9 +424,8 @@ def import_pose_results(
 
     table = read_pose_file(results_path)
     index = load_or_build_index(video_path)
-    tr = table_to_tracks(table, index.time_s, **kwargs)
-    tr.attrs["video"] = {"fingerprint": index.fingerprint, "width": index.width, "height": index.height,
-                         "n_frames": index.n_frames}
+    tr = table_to_tracks(table_for_video(table, index), index.time_s, **kwargs)
+    tr.attrs["video"] = index.about()
     return tr
 
 

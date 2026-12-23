@@ -343,10 +343,12 @@ def layer_seconds(layer: IntervalLayer, t0: float, t1: float) -> dict[str, float
 
 def layer_onsets(layer: IntervalLayer, label: str, t0: float, t1: float) -> list[float]:
     """Moments in the window at which ``label`` began after something else. The interval the
-    scoring opens with is not an onset: the animal was put there, it did not go there."""
+    scoring opens with is not an onset: the animal was put there, it did not go there. The same
+    label again after a gap (the animal lost from view for a while, or not scored) is not one
+    either: that is how the exported entries are counted."""
     out = []
     for i, (a, lab) in enumerate(zip(layer.start_s, layer.label, strict=True)):
-        if lab == label and i > 0 and t0 <= a < t1:
+        if lab == label and i > 0 and layer.label[i - 1] != lab and t0 <= a < t1:
             out.append(float(a))
     return out
 
