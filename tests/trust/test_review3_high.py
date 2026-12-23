@@ -160,17 +160,39 @@ def test_the_methods_paragraph_names_imported_points():
 
 
 # ---------------------------------------------------------------- reading videos
+def _write_stream(path, b_frames: int, noise: int) -> None:
+    rng = np.random.default_rng(0)
+    with av.open(str(path), "w") as c:
+        s = c.add_stream("mpeg2video", rate=25)
+        s.width, s.height, s.pix_fmt, s.bit_rate = 160, 120, "yuv420p", 4_000_000
+        s.codec_context.gop_size, s.codec_context.max_b_frames = 15, b_frames
+        s.codec_context.thread_count = 1  # the same file on every computer
+        for i in range(90):
+            picture = numbered_frame(i).astype(int)
+            if noise:
+                picture += rng.integers(-noise, noise + 1, picture.shape)
+            c.mux(s.encode(av.VideoFrame.from_ndarray(np.clip(picture, 0, 255).astype(np.uint8), format="gray")))
+        c.mux(s.encode(None))
+
+
+@pytest.mark.parametrize("b_frames", [0, 2])
+def test_frames_sharing_a_packet_of_an_mpg_file_keep_their_time_to_one_frame(tmp_path, b_frames):
+    """In a still, noiseless picture several frames fit in one packet of an .mpg file, and FFmpeg then gives two of
+    them the same time. One may be left out; no other may be more than one frame off."""
+    p = tmp_path / "still.mpg"
+    _write_stream(p, b_frames, noise=0)
+    with VideoReader(p) as r:
+        assert r.n_frames >= 89
+        seen = [(r.index.time_s[i], read_number(g)) for i, g in r.frames()]
+    assert len({n for _, n in seen}) >= 89
+    assert max(abs(t - n / 25) for t, n in seen) <= 1 / 25 + 1e-6
+
+
 @pytest.mark.parametrize("ext", ["mpg", "ts", "mts"])
 @pytest.mark.parametrize("b_frames", [0, 2])
 def test_every_frame_of_a_program_or_transport_stream_is_read(tmp_path, ext, b_frames):
     p = tmp_path / f"v.{ext}"
-    with av.open(str(p), "w") as c:
-        s = c.add_stream("mpeg2video", rate=25)
-        s.width, s.height, s.pix_fmt, s.bit_rate = 160, 120, "yuv420p", 4_000_000
-        s.codec_context.gop_size, s.codec_context.max_b_frames = 15, b_frames
-        for i in range(90):
-            c.mux(s.encode(av.VideoFrame.from_ndarray(numbered_frame(i), format="gray")))
-        c.mux(s.encode(None))
+    _write_stream(p, b_frames, noise=20)  # as a camera's picture: every frame larger than one packet
     with VideoReader(p) as r:
         assert r.n_frames == 90
         assert [read_number(g) for _, g in r.frames()] == list(range(90))

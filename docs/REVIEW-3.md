@@ -188,8 +188,9 @@ scoring windows by hand, training a pose model through the screens.
 - **The end-to-end test** (`tests/app/test_study_end_to_end.py`): two videos of one name, a decimal comma, a change during the run, a
   video away, a reopened window; the exported table against the drawn truth.
 - **Section 3 fixed** (`f0b039e`, `tests/trust/test_review3_high.py`), with one exception: **distances under a slanted camera are
-  warned about, not corrected** (it would need a second real length); in the known limits. Six kinds of drawn `.mpg` file read
-  correctly on the old code too, so that part of the finding was not reproduced; `.ts` and `.mts` were and are fixed.
+  warned about, not corrected** (it would need a second real length); in the known limits. `.mpg` files mostly read
+  correctly on the old code too; in an almost still, noiseless one a single frame can be left out and times are up to one frame off,
+  before and after the fixes; `.ts` and `.mts` were and are fixed.
 - **Section 4 corrected** in README and VALIDATION. Left as it is: CalMS21 attack F1 0.655. The better 0.765 belongs to
   the behaviour comparison, which is not finished.
 - **Not done:** a person taking a real study through the program (order, step 5); the behaviour comparison (step 6);
