@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMainWindow,
+    QMessageBox,
     QPushButton,
     QStackedWidget,
     QVBoxLayout,
@@ -83,6 +84,9 @@ class MainWindow(QMainWindow):
             self.step_buttons.append(b)
             self.step_marks.append(mark)
         sl.addStretch(1)
+        self.save_problem = label("", "error")  # shown while the work cannot be saved
+        self.save_problem.setVisible(False)
+        sl.addWidget(self.save_problem)
         sl.addWidget(label("Appearance", "muted"))
         self.appearance = QComboBox()
         self.appearance.addItem("Follow the system", "system")
@@ -194,24 +198,36 @@ class MainWindow(QMainWindow):
             w.update()
         self._shown.refresh()
 
-    def save_work(self) -> None:
-        """Save the session beside the results once there is a finished analysis to keep."""
+    def save_work(self) -> bool:
+        """Save the session beside the results once there is a finished analysis to keep. False if it could
+        not be saved (a full or read-only disk); the sidebar then says so until a save works."""
         from .saved_session import save_session
 
         if not self.session.done_results():
-            return
+            return True
         try:
             path = save_session(self.session)
             if path is not None:
                 from . import recent
 
                 recent.remember(path.parent)
-        except (OSError, ValueError):
-            pass  # a full or read-only disk must not stop the work; exporting still says why
+        except (OSError, ValueError) as exc:  # must not stop the work, but must be said
+            self.save_problem.setText(f"Your work is not being saved: {exc}. Free some space or choose another "
+                                      "results folder on the Run step.")
+            self.save_problem.setVisible(True)
+            return False
+        self.save_problem.setVisible(False)
+        return True
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self.save_timer.stop()
-        self.save_work()
+        if not self.save_work():
+            answer = QMessageBox.question(
+                self, "Work not saved",
+                f"{self.save_problem.text()}\n\nClose anyway? What you did since the last save would be lost.")
+            if answer != QMessageBox.StandardButton.Yes:
+                event.ignore()
+                return
         run_page = self.pages[RUN]
         if isinstance(run_page, RunPage):
             run_page.runner.shutdown()

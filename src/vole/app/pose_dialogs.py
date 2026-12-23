@@ -9,7 +9,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
-    QDoubleSpinBox,
     QFileDialog,
     QGridLayout,
     QHBoxLayout,
@@ -22,7 +21,11 @@ from PySide6.QtWidgets import (
 from vole.pose.general import unseen_lab_words
 
 from .session import Session
-from .widgets import card, label
+from .widgets import (
+    NumberBox,
+    card,
+    label,
+)
 
 FILE_FILTER = "DeepLabCut results (*.csv);;SLEAP analysis files (*.h5 *.hdf5);;All files (*)"
 INTRO = ("Use the points another program found on this video instead of Vole's own tracking. "
@@ -126,7 +129,7 @@ class PointsFileDialog(QDialog):
         grid2 = QGridLayout()
         grid2.setHorizontalSpacing(12)
         grid2.addWidget(label("Leave out points scored below", "", wrap=False), 0, 0)
-        self.min_score = QDoubleSpinBox()
+        self.min_score = NumberBox()
         self.min_score.setRange(0.0, 1.0)
         self.min_score.setSingleStep(0.05)
         self.min_score.setDecimals(2)

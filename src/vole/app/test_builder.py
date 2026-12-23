@@ -12,7 +12,6 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
-    QDoubleSpinBox,
     QFileDialog,
     QFrame,
     QGridLayout,
@@ -42,7 +41,11 @@ from vole.measures.builder import (
     slug,
 )
 
-from .widgets import card, label
+from .widgets import (
+    NumberBox,
+    card,
+    label,
+)
 
 ZONE_NAME_WORDS = ("Zone names are kept in lower case with _ for spaces, so that formulas can use them: "
                    "“Novel object” becomes novel_object. The rest of the floor, outside every zone, is "
@@ -111,7 +114,7 @@ class TestBuilderDialog(QDialog):
         self.name_edit.setPlaceholderText("e.g. Novel object recognition, test day")
         grid.addWidget(self.name_edit, 0, 1, 1, 3)
         grid.addWidget(QLabel("Length of the test"), 1, 0)
-        self.length = QDoubleSpinBox()
+        self.length = NumberBox()
         self.length.setRange(0.5, 180.0)
         self.length.setSingleStep(0.5)
         self.length.setDecimals(1)
@@ -123,7 +126,7 @@ class TestBuilderDialog(QDialog):
         grid.addWidget(self.whole_video, 1, 2)
         grid.addWidget(label("from the start of the test, which you confirm in the Review step", "muted"), 1, 3)
         grid.addWidget(QLabel("Entry depth"), 2, 0)
-        self.depth = QDoubleSpinBox()
+        self.depth = NumberBox()
         self.depth.setRange(0.0, 20.0)
         self.depth.setSingleStep(0.5)
         self.depth.setDecimals(1)

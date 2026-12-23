@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QFileDialog,
     QHBoxLayout,
     QListWidget,
@@ -31,7 +30,14 @@ from .arena_fit import REAL_SIZE_FIELD, load_fit, scale_px
 from .assays import LD_HIDDEN
 from .session import Session, format_duration
 from .threads import FrameDecoder, run_in_thread
-from .widgets import ArenaEditor, Page, card, label, zone_legend
+from .widgets import (
+    ArenaEditor,
+    NumberBox,
+    Page,
+    card,
+    label,
+    zone_legend,
+)
 
 HOW_TO_START = (
     "Drag the shape so it covers the floor of the maze:<br>"
@@ -547,7 +553,7 @@ class ArenaPage(Page):
         hbl.addLayout(hrow)
         hbl.addWidget(label("Hole size", "sectionTitle"))
         hsrow = QHBoxLayout()
-        self.hole_size = QDoubleSpinBox()
+        self.hole_size = NumberBox()
         self.hole_size.setRange(1.0, 90.0)
         self.hole_size.setDecimals(1)
         self.hole_size.setSingleStep(0.5)
@@ -567,7 +573,7 @@ class ArenaPage(Page):
         bbl.setContentsMargins(0, 0, 0, 0)
         bbl.setSpacing(6)
         bbl.addWidget(label("Zone around the target hole", "sectionTitle"))
-        self.target_zone = QDoubleSpinBox()
+        self.target_zone = NumberBox()
         self.target_zone.setRange(2.0, 20.0)
         self.target_zone.setDecimals(1)
         self.target_zone.setSingleStep(0.5)
@@ -585,7 +591,7 @@ class ArenaPage(Page):
         self.barnes_holes.setRange(0, 100)
         self.barnes_holes.setSpecialValueText("not laid out")
         self.barnes_holes.setSuffix(" holes")
-        self.barnes_hole_cm = QDoubleSpinBox()
+        self.barnes_hole_cm = NumberBox()
         self.barnes_hole_cm.setRange(1.0, 15.0)
         self.barnes_hole_cm.setDecimals(1)
         self.barnes_hole_cm.setSingleStep(0.5)
@@ -646,11 +652,11 @@ class ArenaPage(Page):
         pbl = QVBoxLayout(self.pool_box)
         pbl.setContentsMargins(0, 0, 0, 0)
         pbl.setSpacing(6)
-        self.pool_fields: dict[str, QDoubleSpinBox] = {}
+        self.pool_fields: dict[str, NumberBox] = {}
         for field, title, (low, high), hint in POOL_FIELDS:
             pbl.addSpacing(6)
             pbl.addWidget(label(title, "sectionTitle"))
-            box = QDoubleSpinBox()
+            box = NumberBox()
             box.setRange(low, high)
             box.setDecimals(1)
             box.setSingleStep(1.0)
@@ -666,7 +672,7 @@ class ArenaPage(Page):
         self.size_title = label("Real arm length", "sectionTitle")
         al.addWidget(self.size_title)
         lr = QHBoxLayout()
-        self.arm_cm = QDoubleSpinBox()
+        self.arm_cm = NumberBox()
         self.arm_cm.setRange(0.0, 400.0)
         self.arm_cm.setDecimals(1)
         self.arm_cm.setSingleStep(0.5)
@@ -684,7 +690,7 @@ class ArenaPage(Page):
         self.line_check.toggled.connect(self._line_toggled)
         al.addWidget(self.line_check)
         line_row = QHBoxLayout()
-        self.line_cm = QDoubleSpinBox()
+        self.line_cm = NumberBox()
         self.line_cm.setRange(0.0, 400.0)
         self.line_cm.setDecimals(1)
         self.line_cm.setSingleStep(0.5)
@@ -971,7 +977,8 @@ class ArenaPage(Page):
         self.editor.set_fit(fit)
         if fit is None:
             return
-        quiet = (self.open_h, self.open_v, self.arm_cm, self.count, self.quarters_h, self.quarters_v,
+        quiet = (self.open_group, self.quarters_group,  # the groups' own signals reach _fields_changed too
+                 self.open_h, self.open_v, self.arm_cm, self.count, self.quarters_h, self.quarters_v,
                  self.centre_pct, self.target_zone, self.holes, self.hole_size, self.barnes_holes,
                  self.barnes_hole_cm, *self.pool_fields.values())
         for w in quiet:

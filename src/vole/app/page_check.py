@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
     QDialog,
-    QDoubleSpinBox,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -29,7 +28,12 @@ from PySide6.QtWidgets import (
 from .page_arena import VideoChooser
 from .session import Session, format_duration
 from .threads import run_in_thread, to_qimage
-from .widgets import Page, card, label
+from .widgets import (
+    NumberBox,
+    Page,
+    card,
+    label,
+)
 
 N_CHECK_FRAMES = 12  # one video
 N_CHECK_FRAMES_EACH = 6  # each video, when all are checked together
@@ -441,7 +445,7 @@ class CheckPage(Page):
         al = QGridLayout(self.advanced_box)
         al.setContentsMargins(18, 0, 0, 0)
         al.addWidget(QLabel("Animal length"), 0, 0)
-        self.length = QDoubleSpinBox()
+        self.length = NumberBox()
         self.length.setRange(2.0, 40.0)
         self.length.setDecimals(1)
         self.length.setSuffix(" cm")

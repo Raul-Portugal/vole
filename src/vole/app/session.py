@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import math
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -88,6 +90,10 @@ class VideoEntry:
     points_file: str = ""
     points_options: dict = field(default_factory=dict)
     points_sha256: str = ""
+    # what the video is called on screen and in every table, and the start of its files' names: the file's own
+    # name, unless another video in the list has the same one (``name_videos``)
+    label: str = ""
+    file_stem: str = ""
 
     @property
     def key(self) -> str:
@@ -95,7 +101,11 @@ class VideoEntry:
 
     @property
     def name(self) -> str:
-        return self.path.name
+        return self.label or self.path.name
+
+    @property
+    def stem(self) -> str:
+        return self.file_stem or self.path.stem
 
     @property
     def loading(self) -> bool:
@@ -115,6 +125,40 @@ class VideoEntry:
             return ""
         t = self.index.timing()
         return timing_note(t.missing_fraction, t.n_gaps)
+
+
+def name_videos(videos: list[VideoEntry]) -> None:
+    """Give every video a name and a file stem no other video in the list has. Two files called ``mouse1.mp4``
+    in ``day1`` and ``day2`` become ``day1/mouse1.mp4`` and ``day2/mouse1.mp4`` (as many folders as it takes),
+    with the stems ``day1_mouse1`` and ``day2_mouse1``. Without this they shared one row and one folder of the
+    export. Upper and lower case count as the same, as Windows takes them."""
+    def low(text: str) -> str:
+        return text.casefold()
+
+    names = Counter(low(v.path.name) for v in videos)
+    for v in videos:
+        v.label = ""
+        if names[low(v.path.name)] > 1:
+            twins = [w for w in videos if w is not v and low(w.path.name) == low(v.path.name)]
+            parts = v.path.parts
+            for n in range(2, len(parts) + 1):
+                v.label = "/".join(p.strip("\\/:") for p in parts[-n:])
+                if all(low("/".join(w.path.parts[-n:])) != low("/".join(parts[-n:])) for w in twins):
+                    break
+    stems = Counter(low(v.path.stem) for v in videos)
+    taken: set[str] = {low(v.path.stem) for v in videos if stems[low(v.path.stem)] == 1}
+    for v in videos:
+        v.file_stem = ""
+        if stems[low(v.path.stem)] == 1:
+            continue
+        folders, stem = v.label.split("/")[:-1], v.path.stem
+        wanted = "_".join([*folders, stem]) if folders else f"{stem}_{v.path.suffix.lstrip('.').lower()}"
+        wanted, k = "".join(c if c not in '<>:"/\\|?*' else "_" for c in wanted), 1
+        v.file_stem = wanted
+        while low(v.file_stem) in taken:  # the same name in the same folder with another suffix, or a real file
+            k += 1
+            v.file_stem = f"{wanted}_{k}"
+        taken.add(low(v.file_stem))
 
 
 @dataclass(frozen=True)
@@ -184,6 +228,18 @@ class Session(BehavioursMixin, QObject):
 
     def __init__(self) -> None:
         super().__init__()
+        self._start_empty()
+
+    def reset(self) -> None:
+        """Back to an empty session, as if just made: nothing of the work before may reach the next (saved
+        work is opened into this)."""
+        for name in ("behaviour_checks", "_pattern_names", "discovery", "discovery_comparison", "group_comparison"):
+            self.__dict__.pop(name, None)  # made when first used (session_behaviours.py)
+        self._start_empty()
+        self.changed.emit("results")
+        self.changed.emit("videos")
+
+    def _start_empty(self) -> None:
         self.videos: list[VideoEntry] = []
         self.assay_id: str = DEFAULT_ASSAY
         self.custom_test = None  # vole.measures.builder.BuiltTest: the test built or opened in the builder
@@ -206,6 +262,9 @@ class Session(BehavioursMixin, QObject):
         self.check_done: bool = False
         self.out_dir: Path | None = None
         self.results: dict[str, VideoResult] = {}
+        # results of saved work that could not be opened (the video or its track file is away): kept as they
+        # were saved, and saved again, until the video is analysed again or taken off the list
+        self.not_opened: dict[str, dict[str, Any]] = {}
         self.confirmed: set[int] = set()  # steps the user has said they are done with
         from vole.measures import ImmobilityRule
 
@@ -233,6 +292,7 @@ class Session(BehavioursMixin, QObject):
             return None
         entry = VideoEntry(path)
         self.videos.append(entry)
+        name_videos(self.videos)
         self._reset_from(ARENA, results=True)  # the maze fit should be checked on the new video
         self.changed.emit("videos")
         return entry
@@ -356,7 +416,9 @@ class Session(BehavioursMixin, QObject):
 
     def remove_video(self, key: str) -> None:
         self.videos = [v for v in self.videos if v.key != key]
+        name_videos(self.videos)
         self.results.pop(key, None)
+        self.not_opened.pop(key, None)
         self.video_fits.pop(key, None)
         self.camera_checks.pop(key, None)
         if key == self.camera_reference:
@@ -633,7 +695,7 @@ class Session(BehavioursMixin, QObject):
                 return typed
             return [f"Animal {k + 1}" for k in range(n)]
         if not self.has_compartments:
-            return [entry.animal or entry.path.stem]
+            return [entry.animal or entry.stem]
         typed = [a.strip() for a in entry.animal.split(",")] if entry.animal else []
         if len(typed) == n and all(typed) and len(set(typed)) == n:
             return typed
@@ -1051,6 +1113,18 @@ class Session(BehavioursMixin, QObject):
             raise ValueError("choose where to save the results first")
         return {"model": self.pose_model, "videos": videos, "out_dir": str(self.models_dir()), "name": name}
 
+    def tracking_settings(self, key: str) -> str:
+        """Everything that decides what the tracker finds in one video, as text to compare: a finished
+        analysis is taken only if this is still what it was when it was started (``vole.batch.tracking_key``;
+        the measures' own settings are not in it, they are computed again)."""
+        from vole.batch import tracking_key
+
+        arena = self.arena(key)
+        return json.dumps(tracking_key({
+            "arena": arena.to_dict() if arena is not None else None, "definition": self.definition().to_dict(),
+            "polarity": self.polarity, "animal_length_cm": float(self.animal_length_cm),
+            "points": self.job_points(key), "n_animals": self.shared_animals}), sort_keys=True, default=str)
+
     def job_points(self, key: str) -> dict | None:
         """The ``points`` of this video's analysis job (``vole.app.jobs.Job``)."""
         entry = self.video(key)
@@ -1073,6 +1147,8 @@ class Session(BehavioursMixin, QObject):
         self.confirmed = {s for s in self.confirmed if s < step}
         if step <= CHECK:
             self.check_done = False
+        if results:
+            self.not_opened = {}  # they were made with the settings before
         if results and self.results:
             self.results = {}
             self.changed.emit("results")
@@ -1092,6 +1168,7 @@ class Session(BehavioursMixin, QObject):
     def set_tracks(self, key: str, tracks: Tracks) -> None:
         """A finished video's tracks: compute its measures in this process (fast)."""
         r = self.result(key)
+        self.not_opened.pop(key, None)
         r.tracks, r.status, r.progress = tracks, "done", 1.0
         r.start_s = tracks.attrs.get("trial_start_s")
         self.remeasure(key, emit=False)
@@ -1550,7 +1627,7 @@ class Session(BehavioursMixin, QObject):
             names, groups, treatments = self.animal_names(v.key), self.animal_groups(v.key), self.animal_treatments(v.key)
             columns = {c: self._per_animal(v.key, "column:" + c) for c in self.extra_columns}
             if not (self.has_compartments or self.is_social):  # one animal: one row
-                names, groups, treatments = [v.animal or v.path.stem], [v.group], [v.treatment]
+                names, groups, treatments = [v.animal or v.stem], [v.group], [v.treatment]
                 columns = {c: [self.column_value(v, c)] for c in self.extra_columns}
             done = r is not None and r.status == "done" and r.analysis is not None
             per_animal = r.analysis.results_by_animal if done else [None] * len(names)
@@ -1589,7 +1666,7 @@ class Session(BehavioursMixin, QObject):
         done = {v.key: r for v, r in self.done_results()}
         by_animal: dict[str, list] = {}
         for v in self.good_videos:  # a trial that failed or is not analysed stays in the chain, as a gap
-            by_animal.setdefault(v.animal or v.path.stem, []).append(v)
+            by_animal.setdefault(v.animal or v.stem, []).append(v)
         rows = []
         for animal, items in sorted(by_animal.items(), key=lambda kv: natural_key(kv[0])):
             items.sort(key=lambda v: natural_key(v.name))

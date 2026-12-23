@@ -19,8 +19,10 @@ from PySide6.QtGui import (
     QPaintEvent,
     QPen,
     QPolygonF,
+    QValidator,
 )
 from PySide6.QtWidgets import (
+    QDoubleSpinBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -34,6 +36,37 @@ from . import theme
 from .arena_fit import MazeFit
 
 Overlay = Callable[[QPainter, float], None]  # painter in picture pixels, screen px per picture px
+
+
+# ---------------------------------------------------------------------------- numbers
+class NumberBox(QDoubleSpinBox):
+    """A box for a number with decimals that takes both decimal signs. Qt's own reads the sign that is not the
+    computer's as a separator of thousands, so 37.5 typed on a computer set to a comma became 375 without a word.
+    No number asked for here needs a separator of thousands."""
+
+    def _read(self, text: str) -> str:
+        point = self.locale().decimalPoint()
+        for sign in ".,":
+            if sign != point:
+                text = text.replace(sign, point)
+        return text
+
+    def validate(self, text: str, pos: int):  # noqa: ANN201 - what Qt expects: (state, text, position)
+        head, tail = self.prefix(), self.suffix()
+        inner = text[len(head):] if head and text.startswith(head) else text
+        rest = ""
+        if tail and inner.endswith(tail):
+            inner, rest = inner[: -len(tail)], tail
+        kept = (head if head and text.startswith(head) else "") + self._read(inner) + rest
+        if self._read(inner).count(self.locale().decimalPoint()) > 1:
+            return QValidator.State.Invalid, text, pos
+        return super().validate(kept, pos)
+
+    def valueFromText(self, text: str) -> float:  # noqa: N802 - Qt's name
+        head, tail = self.prefix(), self.suffix()
+        inner = text[len(head):] if head and text.startswith(head) else text
+        inner = inner[: -len(tail)] if tail and inner.endswith(tail) else inner
+        return super().valueFromText(head + self._read(inner) + tail)
 
 
 # ---------------------------------------------------------------------------- page layout

@@ -10,7 +10,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QButtonGroup,
     QDialog,
-    QDoubleSpinBox,
     QFileDialog,
     QGridLayout,
     QHBoxLayout,
@@ -28,7 +27,12 @@ from vole.measures.immobility import signal_words
 
 from .assays import ASSAYS, SOCIAL_CHECKED, SOCIAL_NAMES_HINT, Y_CONVENTIONS
 from .session import ENTRY_DEPTH, ENTRY_SHARE, Session
-from .widgets import Page, card, label
+from .widgets import (
+    NumberBox,
+    Page,
+    card,
+    label,
+)
 
 UNIT_WORDS = {"s": "seconds", "count": "count", "%": "percent", "cm": "centimetres", "cm/s": "cm per second", "": "letters"}
 
@@ -148,7 +152,7 @@ class AssayPage(Page):
         grid.setHorizontalSpacing(10)
         grid.setVerticalSpacing(8)
         grid.addWidget(QLabel("Length of the test"), 0, 0)
-        self.duration = QDoubleSpinBox()
+        self.duration = NumberBox()
         self.duration.setRange(0.0, 120.0)
         self.duration.setSpecialValueText("the whole video")  # 0: no window, the whole video is measured
         self.duration.setSingleStep(0.5)
@@ -171,7 +175,7 @@ class AssayPage(Page):
         self.rule_group = QButtonGroup(self)
         depth_row = QHBoxLayout()
         self.rule_depth = QRadioButton("the body centre is at least")
-        self.depth = QDoubleSpinBox()
+        self.depth = NumberBox()
         self.depth.setRange(0.0, 10.0)
         self.depth.setSingleStep(0.5)
         self.depth.setDecimals(1)
@@ -209,17 +213,17 @@ class AssayPage(Page):
         ibl.setSpacing(6)
         self.immo_title = label("A mouse counts as immobile when:", "")
         ibl.addWidget(self.immo_title)
-        self.threshold = QDoubleSpinBox()
+        self.threshold = NumberBox()
         self.threshold.setRange(0.5, 10.0)
         self.threshold.setSingleStep(0.25)
         self.threshold.setDecimals(2)  # forced swim's default is 1.75
         self.threshold.setSuffix(" body areas per second")
-        self.smooth = QDoubleSpinBox()
+        self.smooth = NumberBox()
         self.smooth.setRange(0.1, 5.0)
         self.smooth.setSingleStep(0.1)
         self.smooth.setDecimals(1)
         self.smooth.setSuffix(" s")
-        self.min_bout = QDoubleSpinBox()
+        self.min_bout = NumberBox()
         self.min_bout.setRange(0.0, 10.0)
         self.min_bout.setSingleStep(0.5)
         self.min_bout.setDecimals(1)

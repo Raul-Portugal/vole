@@ -27,7 +27,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QGridLayout,
@@ -57,7 +56,11 @@ from vole.homecage.workspace import CageArena, HomeCageWorkspace
 
 from . import theme
 from .threads import run_in_thread, to_qimage
-from .widgets import card, label
+from .widgets import (
+    NumberBox,
+    card,
+    label,
+)
 
 __all__ = ["Actogram", "CageDialog", "CageFloorDialog", "DayCalendar", "HomeCageWindow", "measure_words", "open_study"]
 
@@ -298,12 +301,12 @@ class CageFloorDialog(QDialog):
         side.addWidget(again)
         side.addSpacing(12)
         form = QFormLayout()
-        self.px_per_cm = QDoubleSpinBox()
+        self.px_per_cm = NumberBox()
         self.px_per_cm.setRange(0.1, 200.0)
         self.px_per_cm.setDecimals(2)
         self.px_per_cm.setValue(5.0)
         form.addRow("Pixels per cm", self.px_per_cm)
-        self.length = QDoubleSpinBox()
+        self.length = NumberBox()
         self.length.setRange(2.0, 30.0)
         self.length.setDecimals(1)
         self.length.setSuffix(" cm")
@@ -646,7 +649,7 @@ class HomeCageWindow(QWidget):
         self.lights_on.setDisplayFormat("HH:mm")
         self.lights_on.timeChanged.connect(self._study_edited)
         form.addRow("Lights on at", self.lights_on)
-        self.light_hours = QDoubleSpinBox()
+        self.light_hours = NumberBox()
         self.light_hours.setRange(1.0, 23.0)
         self.light_hours.setDecimals(1)
         self.light_hours.setSuffix(" h")

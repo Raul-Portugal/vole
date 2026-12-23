@@ -14,12 +14,15 @@ from __future__ import annotations
 
 import json
 import math
+import time
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 SESSION_FILE = "vole_session.json"
+EARLIER_FILE = "vole_session_before_{when}.json"  # the saved work as it was before hand work went out of it
+KEEP_EARLIER = 5
 FORMAT = "vole-session"
 FORMAT_VERSION = 2  # 2: the Y-maze default entry rule became 85% of the body
 
@@ -76,7 +79,9 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
             continue  # an unfinished analysis is run again, not saved
         hand = None
         if r.manual_tracks is not None:
-            hand = save_tracks(r.manual_tracks, folder / f"{Path(key).stem}_marked_by_hand.h5").name
+            entry = session.video(key)
+            stem = entry.stem if entry is not None else Path(key).stem
+            hand = save_tracks(r.manual_tracks, folder / f"{stem}_marked_by_hand.h5").name
         results[key] = {
             "paths": dict(r.paths), "start_s": r.start_s,
             "corrections": [c.to_dict() for c in r.corrections],
@@ -92,6 +97,9 @@ def to_state(session: Any, folder: Path) -> dict[str, Any]:
             "mouse_scores": {str(k): _layer_to_dict(v) for k, v in sorted(r.mouse_scores.items())},
             "manual_tracks": hand,
         }
+    for key, saved in session.not_opened.items():  # their video or track file is away: kept as they were
+        if key not in results and session.video(key) is not None:
+            results[key] = saved
     return _finite({
         "format": FORMAT, "format_version": FORMAT_VERSION,
         "videos": [str(v.path) for v in session.videos],
@@ -138,10 +146,38 @@ def save_session(session: Any, path: str | Path | None = None) -> Path | None:
         return None
     path.parent.mkdir(parents=True, exist_ok=True)
     state = to_state(session, path.parent)
+    _keep_earlier(path, state)
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(state, indent=1, allow_nan=False), encoding="utf-8")
     tmp.replace(path)
     return path
+
+
+def _hand_work(saved: dict[str, Any]) -> bool:
+    """Whether a saved result holds anything a person did."""
+    return any(saved.get(k) for k in ("corrections", "answers", "validation", "manual_score", "explore_score",
+                                      "mouse_scores", "manual_tracks"))
+
+
+def _keep_earlier(path: Path, state: dict[str, Any]) -> Path | None:
+    """Before saving over work whose corrections, checks or scoring are no longer in the session (results
+    cleared by a new setting, a video taken off, a run started again): keep the saved file as it was, under a
+    name with the time. Opening it brings that work back. The newest few are kept."""
+    if not path.is_file():
+        return None
+    try:
+        text = path.read_text(encoding="utf-8")
+        before = json.loads(text).get("results") or {}
+    except (OSError, ValueError, AttributeError):
+        return None
+    now = state.get("results") or {}
+    if not any(_hand_work(r) and not _hand_work(now.get(k) or {}) for k, r in before.items()):
+        return None
+    target = path.with_name(EARLIER_FILE.format(when=time.strftime("%Y-%m-%d_%H%M%S")))
+    target.write_text(text, encoding="utf-8")
+    for old in sorted(path.parent.glob(EARLIER_FILE.format(when="*")))[:-KEEP_EARLIER]:
+        old.unlink(missing_ok=True)
+    return target
 
 
 def read_state(path: str | Path) -> dict[str, Any]:
@@ -158,7 +194,26 @@ def read_state(path: str | Path) -> dict[str, Any]:
 
 
 def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list[str]:
-    """Put a saved session into ``session`` (which should be new). Videos are indexed here (a
+    """Put a saved session into ``session``, which is emptied first: nothing of the work before may stay (a
+    scale line once did, and changed every distance of the work opened after it). If the file cannot be
+    applied the session is left empty, so that a half-opened study is never saved over a whole one."""
+    session.reset()
+    try:
+        return _apply(session, state, folder)
+    except SessionFileError:
+        session.reset()
+        raise
+    except Exception as exc:
+        session.reset()
+        raise SessionFileError(f"This saved work could not be opened ({type(exc).__name__}: {exc}). The file was left "
+                               "as it is.") from exc
+
+
+KEPT = " Its corrections, checks and scoring are kept in the saved work."
+
+
+def _apply(session: Any, state: dict[str, Any], folder: str | Path) -> list[str]:
+    """See :func:`apply_state`. Videos are indexed here (a
     second or two each); track files are read and the measures computed again. Returns plain
     sentences about anything that could not be restored (a video or track file that moved)."""
     from vole.corrections import Correction
@@ -220,7 +275,9 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
             session.set_index(entry.key, build_index(entry.path))
         except Exception as exc:  # noqa: BLE001 - reported to the user, the rest still opens
             session.set_index(entry.key, None, str(exc))
-            problems.append(f"{entry.name} could not be opened ({exc}); its results were not restored.")
+            saved = (state.get("results") or {}).get(p) or (state.get("results") or {}).get(entry.key)
+            problems.append(f"{entry.name} could not be opened ({exc}); its results are not shown."
+                            + (KEPT + " Open this work again when the video is back." if saved else ""))
     for key, s in state.get("subjects", {}).items():
         entry = session.video(key)
         if entry is not None:
@@ -260,13 +317,18 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
     session.check_done = bool(state.get("check_done"))
     for key, saved in state.get("results", {}).items():
         entry = session.video(key)
-        if entry is None or not entry.ok:
+        if entry is None:
+            continue
+        if not entry.ok:
+            session.not_opened[key] = saved
             continue
         tracks_file = Path(saved["paths"].get("tracks", ""))
         if not tracks_file.is_absolute():
             tracks_file = folder / tracks_file
         if not tracks_file.exists():
-            problems.append(f"The track file of {entry.name} was not found ({tracks_file}); run this video again.")
+            session.not_opened[key] = saved
+            problems.append(f"The track file of {entry.name} was not found ({tracks_file}); bring it back and open this "
+                            "work again, or run this video again." + (KEPT if _hand_work(saved) else ""))
             continue
         r = session.result(key)
         r.paths = dict(saved["paths"])
@@ -290,7 +352,12 @@ def apply_state(session: Any, state: dict[str, Any], folder: str | Path) -> list
                 r.manual_tracks = load_tracks(hand)
             else:
                 problems.append(f"The positions marked by hand on {entry.name} were not found ({hand.name}).")
-        session.remeasure(key, emit=False)  # also compares the hand scoring and marks again
+        try:
+            session.remeasure(key, emit=False)  # also compares the hand scoring and marks again
+        except (ValueError, KeyError, IndexError) as exc:  # one video must not keep the others from opening
+            session.results.pop(key, None)
+            session.not_opened[key] = saved
+            problems.append(f"The results of {entry.name} could not be restored ({exc})." + KEPT)
     session.confirmed = set(int(s) for s in state.get("confirmed", []))
     session.changed.emit("opened")
     return problems

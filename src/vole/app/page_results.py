@@ -540,7 +540,7 @@ def export_all(session: Session, out_dir: Path) -> list[Path]:
     written.extend(behaviour_files)  # behaviours.csv, behaviour_bouts.csv, patterns (if any)
     for v, r in done:
         a = r.analysis
-        stem = v.path.stem
+        stem = v.stem
         vdir = out_dir / VIDEOS_DIR / stem  # everything about one video in its own folder
         vdir.mkdir(parents=True, exist_ok=True)
         arena = session.arena(v.key) or arena  # its own fit, if the maze moved in this video
@@ -667,7 +667,7 @@ def _explore_hand_files(session: Session, v, r, out_dir: Path, written: list) ->
 
     from vole.export import write_hand_scoring_csv
 
-    layer, stem = r.explore_score, v.path.stem
+    layer, stem = r.explore_score, v.stem
     target = out_dir / f"{stem}_exploration_by_hand.json"
     target.write_text(json.dumps(json_safe({
         "source": layer.source,
@@ -694,7 +694,7 @@ def _mouse_hand_rows(session: Session, v, r, k: int, layer, out_dir: Path, writt
     if imm is None:
         return []
     tracks = r.analysis.tracks
-    stem = f"{v.path.stem}_{safe_name(name)}"
+    stem = f"{v.stem}_{safe_name(name)}"
     written.append(write_hand_scoring_csv(out_dir / f"{stem}_scored_by_hand.csv", layer))
     target = out_dir / f"{stem}_scored_by_hand.json"
     target.write_text(json.dumps(json_safe({

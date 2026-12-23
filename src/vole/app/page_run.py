@@ -72,6 +72,10 @@ def _colour_words(s) -> str:  # noqa: ANN001
     return f"{who} {'darker' if s.polarity == 'dark' else 'lighter'} than the floor."
 
 
+OUTDATED = ("The arena, the animal's settings or the points changed while this video was being analysed, so its result was "
+            "not taken. Start again to analyse it with the settings as they are now.")
+
+
 class RunPage(Page):
     def __init__(self, session: Session, runner: Any = None) -> None:
         super().__init__("Run", "Analyse every video. Each video is analysed separately, so a problem with "
@@ -201,6 +205,7 @@ class RunPage(Page):
         other.addStretch(1)
         ql.addLayout(other)
         self._cards: dict[str, dict] = {}  # pose model path -> its card
+        self._asked: dict[str, str] = {}  # video -> the tracking settings its analysis was started with
         self.label_window = None
         self.point_rows: dict[str, tuple] = {}
 
@@ -347,8 +352,9 @@ class RunPage(Page):
             if status == "done" and (r.analysis is None):
                 text = "Computing the measures…"
             words.setText(text)
-            detail.setText(r.message if r and status == "error" else "")
-            detail.setVisible(bool(r and status == "error"))
+            said = r.message if r and status in ("error", "cancelled") else ""
+            detail.setText(said)
+            detail.setVisible(bool(said))
         for key, (button, source, source_words, _track) in self.point_rows.items():
             entry = self.session.video(key)
             imported = bool(entry is not None and entry.points_file)
@@ -377,6 +383,10 @@ class RunPage(Page):
                         "settings; the earlier results are used.") if reused and not busy else ""
         if busy and getattr(self.runner, "paused", False):
             self.status.setText("Stopping… the videos being analysed stop at their next frame.")
+        elif busy and any(self._outdated(k) for k in self._asked if self.session.video(k) is not None
+                          and self.session.result(k).status != "done"):
+            self.status.setText("The arena or the animal's settings changed after Start. What is being analysed now used "
+                                "the old ones and will not be taken: press Stop, then start again.")
         elif busy:
             self.status.setText("Analysing… The window stays usable. Stop keeps the finished videos and the others "
                                 "in the queue (also if you close the window); you can then change the settings.")
@@ -402,6 +412,9 @@ class RunPage(Page):
         self._show_adapt()
 
     def _session_changed(self, what: str) -> None:
+        if what in ("fit", "assay"):
+            self._update_rows()
+            self._update()
         if what == "tracking":
             self._show_pose()
             self._update_rows()
@@ -703,6 +716,7 @@ class RunPage(Page):
             videos = self.session.good_videos
             self.session.results = {}
         jobs = []
+        self._asked = {v.key: self.session.tracking_settings(v.key) for v in videos}
         for v in videos:
             self.session.result(v.key).status = "waiting"
             # each video's own arena: a place-preference box knows its animal's drug-paired side
@@ -724,17 +738,30 @@ class RunPage(Page):
         self.status.setText("Pausing…")
         self.cancel_button.setEnabled(False)
 
+    def _outdated(self, key: str) -> bool:
+        """Whether the settings that decide the tracking changed since this video's analysis was started."""
+        return key in self._asked and self.session.tracking_settings(key) != self._asked[key]
+
     def _stage(self, key: str, words: str) -> None:
+        if self.session.video(key) is None:
+            return  # taken off the list while it was being analysed
         self._stages[key] = words
         self.session.result(key).status = "running"
         self._update_rows()
 
     def _progress(self, key: str, fraction: float) -> None:
+        if self.session.video(key) is None:
+            return
         r = self.session.result(key)
         r.status, r.progress = "running", fraction
         self._update_rows()
 
     def _done(self, key: str, paths: dict) -> None:
+        if self.session.video(key) is None:
+            return
+        if self._outdated(key):
+            self._refuse_outdated(key)
+            return
         r = self.session.result(key)
         r.paths, r.progress = paths, 1.0
         r.status = "done"
@@ -748,6 +775,12 @@ class RunPage(Page):
 
         def loaded(tracks) -> None:  # noqa: ANN001
             self._loading -= 1
+            if self.session.video(key) is None:
+                self._update()
+                return
+            if self._outdated(key):  # changed while the file was being read
+                self._refuse_outdated(key)
+                return
             self.session.set_tracks(key, tracks)
             self._update_rows()
             self._update()
@@ -759,13 +792,24 @@ class RunPage(Page):
 
         run_in_thread(load, loaded, failed)
 
+    def _refuse_outdated(self, key: str) -> None:
+        """A video analysed with settings that are no longer the study's: its result is not taken."""
+        r = self.session.result(key)
+        r.status, r.progress, r.message = "cancelled", 0.0, OUTDATED
+        self._update_rows()
+        self._update()
+
     def _failed(self, key: str, message: str) -> None:
+        if self.session.video(key) is None:
+            return
         r = self.session.result(key)
         r.status, r.message = "error", message
         self._update_rows()
         self._update()
 
     def _cancelled(self, key: str) -> None:
+        if self.session.video(key) is None:
+            return
         r = self.session.result(key)
         r.status = "cancelled"
         self._update_rows()

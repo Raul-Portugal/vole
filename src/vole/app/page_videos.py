@@ -307,10 +307,6 @@ class VideosPage(Page):
             "saved in their results folder and can be opened again.")
         return answer == QMessageBox.StandardButton.Yes
 
-    def _clear(self) -> None:
-        for v in list(self.session.videos):
-            self.session.remove_video(v.key)
-
     def _open_found(self) -> None:
         if self._found is not None:
             self.open_saved(self._found)
@@ -320,9 +316,14 @@ class VideosPage(Page):
         ``ask``). The words say what could not be restored."""
         if ask and not self._clear_for_opening():
             return []
-        self._clear()
-        from .saved_session import SessionFileError, open_session
+        from .saved_session import SessionFileError, open_session, save_session
 
+        if self.session.done_results():  # what was done in the last moments is not saved yet
+            try:
+                save_session(self.session)
+            except (OSError, ValueError) as exc:
+                self.status.setText(f"The work in the list now could not be saved ({exc}), so nothing was opened.")
+                return [self.status.text()]
         self._found = None
         QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:

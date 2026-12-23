@@ -10,7 +10,6 @@ from PySide6.QtCore import QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QImage, QKeyEvent, QKeySequence, QPainter, QPalette
 from PySide6.QtWidgets import (
     QCheckBox,
-    QDoubleSpinBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -30,6 +29,7 @@ from .stretches import MIN_DIFFERENCE_S, WATCH_SPEEDS
 from .threads import FrameDecoder
 from .widgets import (
     FrameView,
+    NumberBox,
     Page,
     Timeline,
     ZoneLanes,
@@ -296,7 +296,7 @@ class ReviewPage(Page):
         at = QHBoxLayout()
         at.setSpacing(4)
         at.addWidget(label("Start at", "", wrap=False))
-        self.start_spin = QDoubleSpinBox()
+        self.start_spin = NumberBox()
         self.start_spin.setDecimals(2)
         self.start_spin.setSuffix(" s")
         self.start_spin.setKeyboardTracking(False)
